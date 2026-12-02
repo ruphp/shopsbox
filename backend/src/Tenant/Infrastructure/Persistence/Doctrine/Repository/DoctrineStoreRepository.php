@@ -79,9 +79,10 @@ final class DoctrineStoreRepository implements StoreRepository
         return $this->entityManager->createQueryBuilder()
             ->select('COUNT(store.id)')
             ->from(Store::class, 'store')
-            ->where('store.publicSubdomain = :publicSubdomain')
+            ->where('(store.publicSubdomain = :publicSubdomain OR store.domain = :domain)')
             ->andWhere('store.id != :exceptStoreId')
             ->setParameter('publicSubdomain', $publicSubdomain)
+            ->setParameter('domain', $publicSubdomain . '.shopsbox.ru')
             ->setParameter('exceptStoreId', $exceptStoreId)
             ->getQuery()
             ->getSingleScalarResult() > 0;
@@ -179,6 +180,10 @@ final class DoctrineStoreRepository implements StoreRepository
             $store->publicationStatus(),
             $store->publicationTermsAcceptedAt()?->format('Y-m-d H:i'),
             $store->publicationReviewReason(),
+            $store->plan(),
+            $store->trialStartedAt()?->format('Y-m-d H:i'),
+            $store->planExpiresAt()?->format('Y-m-d H:i'),
+            $store->trialActive(),
         );
     }
 }

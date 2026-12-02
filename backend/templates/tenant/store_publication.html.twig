@@ -34,6 +34,7 @@
             {% endif %}
 
             <form class="legal-note" method="post" action="{{ path('owner_store_publication_update') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('store_publication') }}">
                 <p>
                     <label for="owner-name">ФИО владельца</label><br>
                     <input id="owner-name" name="owner_name" type="text" value="{{ settings.publicationOwnerName ?: '' }}" required>

@@ -32,7 +32,7 @@ final class DemoTenantFixtures extends Fixture
         if (!$tenant instanceof Tenant) {
             $tenant = new Tenant(
                 self::DEMO_TENANT_ID,
-                'Demo Tenant',
+                'Демонстрационный проект',
                 'active',
                 'billing@demo.shopsbox.local',
             );
@@ -45,7 +45,7 @@ final class DemoTenantFixtures extends Fixture
             $store = new Store(
                 self::DEMO_STORE_ID,
                 $tenant,
-                'Demo Store',
+                'Демо Витрина',
                 'demo-store',
                 'demo.shopsbox.ru',
                 'active',
@@ -55,6 +55,8 @@ final class DemoTenantFixtures extends Fixture
 
             $manager->persist($store);
         }
+
+        $store->approvePublication('system:demo-fixture');
 
         $this->addReference(self::DEMO_TENANT_REFERENCE, $tenant);
         $this->addReference(self::DEMO_STORE_REFERENCE, $store);

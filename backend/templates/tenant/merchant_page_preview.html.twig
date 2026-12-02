@@ -1,0 +1,6 @@
+{% extends 'tenant/_owner_layout.html.twig' %}
+{% block title %}Предпросмотр: {{ page.draft_title }}{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/merchant-pages.css?v=20261202">{% endblock %}
+{% block owner_content %}<section class="section"><div class="wrap merchant-document"><p class="merchant-notice">Предпросмотр черновика. Доступен только владельцу магазина.</p><a href="{{ path('owner_merchant_page_edit', {documentSlug: page.slug}) }}">Вернуться к редактированию</a><h1>{{ page.draft_title }}</h1><div class="merchant-document-body">{{ page.draft_body }}</div></div></section>{% endblock %}

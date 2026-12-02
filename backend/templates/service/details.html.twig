@@ -1,0 +1,15 @@
+{% extends 'service/_layout.html.twig' %}
+{% block title %}Исполнитель и контакты | ShopsBox{% endblock %}
+{% block service_content %}
+    <h1>Исполнитель и контакты</h1>
+    <dl class="service-details">
+        <div><dt>Услуга</dt><dd>Доступ к платформе ShopsBox для управления интернет-магазином</dd></div>
+        <div><dt>Исполнитель</dt><dd>{{ service.provider_name }}</dd></div>
+        <div><dt>Статус</dt><dd>{{ service.provider_status }}</dd></div>
+        <div><dt>ИНН</dt><dd>{{ service.provider_inn }}</dd></div>
+        <div><dt>Электронная почта</dt><dd><a href="mailto:{{ service.email }}">{{ service.email }}</a></dd></div>
+        <div><dt>Телефон</dt><dd><a href="tel:{{ service.phone }}">{{ service.phone }}</a></dd></div>
+        <div><dt>Почтовый адрес для обращений</dt><dd>{{ service.postal_address ?: 'Уточняется до подключения онлайн-оплаты. Сейчас обращения принимаются по электронной почте и телефону.' }}</dd></div>
+    </dl>
+    <p>Эти реквизиты относятся к услуге платформы ShopsBox, а не к продавцам и товарам отдельных магазинов.</p>
+{% endblock %}

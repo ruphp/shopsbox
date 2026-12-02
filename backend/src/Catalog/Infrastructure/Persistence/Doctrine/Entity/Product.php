@@ -19,6 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_products_store', columns: ['store_id'])]
 #[ORM\Index(name: 'idx_products_category', columns: ['category_id'])]
 #[ORM\Index(name: 'idx_products_status', columns: ['status'])]
+#[ORM\Index(name: 'idx_products_store_views', columns: ['store_id', 'view_count'])]
 class Product
 {
     #[ORM\Id]
@@ -45,6 +46,9 @@ class Product
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description;
+
+    #[ORM\Column(type: 'decimal', precision: 12, scale: 2)]
+    private string $price;
 
     #[ORM\Column(length: 32, enumType: ProductStatus::class)]
     private ProductStatus $status;
@@ -73,6 +77,9 @@ class Product
     #[ORM\Column]
     private DateTimeImmutable $updatedAt;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $viewCount = 0;
+
     public function __construct(
         string $id,
         Tenant $tenant,
@@ -82,6 +89,7 @@ class Product
         string $slug,
         ?string $description,
         ProductStatus $status,
+        string $price = '0.00',
     ) {
         $now = new DateTimeImmutable();
 
@@ -92,6 +100,7 @@ class Product
         $this->name = $name;
         $this->slug = $slug;
         $this->description = $description;
+        $this->price = $price;
         $this->status = $status;
         $this->createdAt = $now;
         $this->updatedAt = $now;
@@ -132,6 +141,11 @@ class Product
         return $this->description;
     }
 
+    public function price(): string
+    {
+        return $this->price;
+    }
+
     public function status(): ProductStatus
     {
         return $this->status;
@@ -162,18 +176,27 @@ class Product
         return $this->updatedAt;
     }
 
-    public function updateDetails(?Category $category, string $name, string $slug, ?string $description): void
+    public function viewCount(): int
+    {
+        return $this->viewCount;
+    }
+
+    public function updateDetails(?Category $category, string $name, string $slug, ?string $description, string $price): void
     {
         $this->category = $category;
         $this->name = $name;
         $this->slug = $slug;
         $this->description = $description;
+        $this->price = $price;
         $this->updatedAt = new DateTimeImmutable();
     }
 
     public function changeStatus(ProductStatus $status): void
     {
         $this->status = $status;
+        if ($status === ProductStatus::ACTIVE && $this->publicationStatus === ProductPublicationStatus::DRAFT) {
+            $this->approvePublication(null);
+        }
         $this->updatedAt = new DateTimeImmutable();
     }
 

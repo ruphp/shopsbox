@@ -1,0 +1,680 @@
+{% extends 'tenant/_owner_layout.html.twig' %}
+
+{% macro preview_tools(section, label, locked = false) %}
+    <div class="preview-block-tools" aria-label="Управление блоком {{ label }}">
+        {% if not locked %}<span class="preview-block-drag" draggable="true" title="Перетащить блок" aria-label="Перетащить блок">↕</span>{% endif %}
+        {% if not locked %}<button type="button" data-preview-up title="Переместить выше" aria-label="Переместить {{ label }} выше">↑</button>{% endif %}
+        {% if not locked %}<button type="button" data-preview-down title="Переместить ниже" aria-label="Переместить {{ label }} ниже">↓</button>{% endif %}
+        <button type="button" data-preview-edit title="Редактировать" aria-label="Редактировать {{ label }}">✎</button>
+        {% if not locked %}<button type="button" data-preview-hide title="Скрыть блок" aria-label="Скрыть {{ label }}">×</button>{% endif %}
+    </div>
+{% endmacro %}
+
+{% block title %}Оформление витрины | ShopsBox{% endblock %}
+{% block meta_description %}Настройка внешнего вида витрины магазина ShopsBox.{% endblock %}
+
+{% block owner_content %}
+    {% set theme = appearanceTheme|default(settings.themeSettings) %}
+    {% set template = theme.template|default('classic') %}
+    {% set primaryColor = theme.primary_color|default('#0077b6') %}
+    {% set fontFamily = theme.font_family|default('system') %}
+    {% set contentWidth = theme.content_width|default('standard') %}
+    {% set pageBackground = theme.page_background|default('white') %}
+    {% set cornerStyle = theme.corner_style|default('soft') %}
+    {% set sectionSpacing = theme.section_spacing|default('standard') %}
+    {% set cardStyle = theme.card_style|default('outlined') %}
+    {% set sections = theme.sections|default(['hero', 'featured']) %}
+    {% set logoImageId = theme.logo_image_id|default('') %}
+    {% set showStoreNameWithLogo = theme.show_store_name_with_logo|default(false) %}
+    {% set heroImageId = theme.hero_image_id|default('') %}
+    {% set heroSlides = theme.hero_slides|default([]) %}
+    {% if heroSlides is empty %}
+        {% set heroSlides = [{
+            eyebrow: theme.hero_eyebrow|default(''),
+            title: theme.hero_title|default('') ?: settings.name,
+            text: theme.hero_text|default(''),
+            button_label: theme.hero_button_label|default('Смотреть товары'),
+            button_url: '', secondary_label: '', secondary_url: '',
+            alignment: theme.hero_alignment|default('left'),
+            vertical_alignment: 'center',
+            content_width: 'medium',
+            image_position: 'center',
+            height: 'regular',
+            text_tone: 'auto',
+            button_style: 'accent',
+            content_order: 'text-first',
+            overlay: theme.hero_overlay|default(60),
+            image_id: heroImageId,
+            image_url: theme.hero_image_url|default('')
+        }] %}
+    {% endif %}
+    {% set firstHeroSlide = heroSlides|first %}
+    {% set heroImageId = firstHeroSlide.image_id|default('') %}
+    {% set heroAlignment = firstHeroSlide.alignment|default('left') %}
+    {% set heroVerticalAlignment = firstHeroSlide.vertical_alignment|default('center') %}
+    {% set heroContentWidth = firstHeroSlide.content_width|default('medium') %}
+    {% set heroImagePosition = firstHeroSlide.image_position|default('center') %}
+    {% set heroHeight = firstHeroSlide.height|default('regular') %}
+    {% set heroTextTone = firstHeroSlide.text_tone|default('auto') %}
+    {% set heroButtonStyle = firstHeroSlide.button_style|default('accent') %}
+    {% set heroContentOrder = firstHeroSlide.content_order|default('text-first') %}
+    {% set heroOverlay = firstHeroSlide.overlay|default(60) %}
+    {% set productBlocks = theme.product_blocks|default([]) %}
+    {% if productBlocks is empty %}
+        {% set productBlocks = [{
+            id: 'featured', title: theme.featured_title|default('Популярное'),
+            columns: theme.featured_columns|default(4), show_description: theme.featured_show_description|default(true),
+            layout: theme.featured_layout|default('grid'), limit: theme.featured_limit|default(6),
+            source: theme.featured_source|default('latest'), category_slug: theme.featured_category_slug|default(''),
+            product_ids: theme.featured_product_ids|default([]), autoplay: theme.featured_autoplay|default(true),
+            interval: theme.featured_interval|default(5)
+        }] %}
+    {% endif %}
+    {% set firstProductBlock = productBlocks|first %}
+    {% set normalizedSections = [] %}
+    {% for section in sections %}
+        {% set normalizedSections = normalizedSections|merge([section == 'featured' ? 'product:' ~ firstProductBlock.id : section]) %}
+    {% endfor %}
+    {% set sections = normalizedSections %}
+    {% set categoryImages = theme.category_images|default({}) %}
+    {% set benefits = theme.benefits|default([]) %}
+    {% if benefits is empty %}{% set benefits = [{title: '', text: ''}, {title: '', text: ''}, {title: '', text: ''}] %}{% endif %}
+    {% set benefitIconKeys = systemBenefitIcons|map(item => item.key) %}
+    {% set reviews = theme.reviews|default([]) %}
+    {% set reviewAvatarKeys = systemReviewAvatars|map(item => item.key) %}
+    {% set faqs = theme.faqs|default([]) %}
+    {% set sectionLabels = {'hero': 'Главный блок', 'categories': 'Категории', 'benefits': 'Преимущества', 'content': 'Текст и изображение', 'reviews': 'Отзывы', 'faq': 'Частые вопросы', 'contacts': 'Контакты'} %}
+    {% for productBlock in productBlocks %}
+        {% set sectionLabels = sectionLabels|merge({('product:' ~ productBlock.id): productBlock.title}) %}
+    {% endfor %}
+    {% set sectionPositions = {} %}
+    {% for enabledSection in sections %}
+        {% set sectionPositions = sectionPositions|merge({(enabledSection): loop.index}) %}
+    {% endfor %}
+
+    <section class="section appearance-page" data-appearance-editor data-store-settings-url="{{ path('owner_store_settings') }}">
+        <div class="wrap">
+            <header class="appearance-heading">
+                <div>
+                    <p class="eyebrow">Внешний вид</p>
+                    <h1>Оформление витрины</h1>
+                    <p class="muted">Настройте главную страницу магазина и сразу посмотрите результат.</p>
+                </div>
+                <div class="appearance-heading-actions">
+                    {% if hasAppearanceDraft|default(false) %}<a class="button" href="{{ path('owner_store_appearance_preview') }}">Предпросмотр черновика</a>{% endif %}
+                    <a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: settings.slug}) }}">Открыть опубликованную витрину</a>
+                </div>
+            </header>
+
+            {% if error is defined %}<p class="appearance-message is-error" role="alert">{{ error }}</p>{% endif %}
+            {% if draftSaved|default(false) %}<p class="appearance-message is-success">Черновик сохранён. Покупатели пока видят прежнее оформление.</p>{% endif %}
+            {% if published|default(false) %}<p class="appearance-message is-success">Оформление опубликовано и уже применяется на витрине.</p>{% endif %}
+            {% if previewMissing|default(false) %}<p class="appearance-message is-error">Сначала сохраните оформление как черновик.</p>{% endif %}
+            {% if hasAppearanceDraft|default(false) and not draftSaved|default(false) %}<p class="appearance-message">Открыт сохранённый черновик. Изменения попадут на витрину только после публикации.</p>{% endif %}
+
+            <form class="appearance-layout" method="post" action="{{ path('owner_store_appearance_update') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('store_appearance') }}">
+
+                <div class="appearance-controls">
+                    <div class="appearance-sidebar-head">
+                        <nav class="appearance-editor-tabs" aria-label="Разделы редактора">
+                            <button type="button" class="is-active" data-editor-tab="layout" aria-pressed="true">Макет</button>
+                            <button type="button" data-editor-tab="style" aria-pressed="false">Стиль</button>
+                            <button type="button" data-editor-tab="seo" aria-pressed="false">SEO</button>
+                        </nav>
+                        <div class="appearance-actions appearance-actions-top">
+                            <div>
+                                <strong>{{ hasAppearanceDraft|default(false) ? 'Открыт черновик' : 'Изменения ещё не сохранены' }}</strong>
+                                <span>{{ hasAppearanceDraft|default(false) ? 'Покупатели не увидят его до публикации.' : 'Сохраните черновик или сразу опубликуйте оформление.' }}</span>
+                            </div>
+                            <button class="button button-secondary" type="submit" name="appearance_action" value="draft">Сохранить</button>
+                            <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать изменения</button>
+                        </div>
+                    </div>
+                    <button class="appearance-library-open" type="button" data-block-library-open data-editor-panel="layout">Добавить блок</button>
+
+                    <fieldset class="appearance-group" data-editor-panel="style">
+                        <legend>Шаблон</legend>
+                        <div class="template-options">
+                            <label class="template-option">
+                                <input type="radio" name="template" value="classic" {{ template == 'classic' ? 'checked' : '' }}>
+                                <span><strong>Классический</strong><small>Ровная спокойная подача</small></span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="catalog" {{ template == 'catalog' ? 'checked' : '' }}>
+                                <span><strong>Каталог</strong><small>Товары ближе к началу</small></span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="accent" {{ template == 'accent' ? 'checked' : '' }}>
+                                <span><strong>Акцентный</strong><small>Выразительный главный блок</small></span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-editor-panel="style">
+                        <legend>Типографика</legend>
+                        <label class="appearance-field">
+                            <span>Шрифт витрины</span>
+                            <select name="font_family" data-global-style>
+                                {% for value, label in {'system': 'Системный', 'modern': 'Современный', 'humanist': 'Мягкий', 'serif': 'С засечками'} %}
+                                    <option value="{{ value }}" {{ fontFamily == value ? 'selected' : '' }}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="field-hint">Используются системные шрифты: витрина загружается без обращения к внешним сервисам.</small>
+                        </label>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-editor-panel="style">
+                        <legend>Размеры страницы</legend>
+                        <div class="appearance-field-row">
+                            <label class="appearance-field">
+                                <span>Ширина контента</span>
+                                <select name="content_width" data-global-style>
+                                    <option value="compact" {{ contentWidth == 'compact' ? 'selected' : '' }}>Компактная</option>
+                                    <option value="standard" {{ contentWidth == 'standard' ? 'selected' : '' }}>Стандартная</option>
+                                    <option value="wide" {{ contentWidth == 'wide' ? 'selected' : '' }}>Широкая</option>
+                                </select>
+                            </label>
+                            <label class="appearance-field">
+                                <span>Отступы секций</span>
+                                <select name="section_spacing" data-global-style>
+                                    <option value="compact" {{ sectionSpacing == 'compact' ? 'selected' : '' }}>Компактные</option>
+                                    <option value="standard" {{ sectionSpacing == 'standard' ? 'selected' : '' }}>Обычные</option>
+                                    <option value="spacious" {{ sectionSpacing == 'spacious' ? 'selected' : '' }}>Просторные</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label class="appearance-field">
+                            <span>Фон витрины</span>
+                            <select name="page_background" data-global-style>
+                                <option value="white" {{ pageBackground == 'white' ? 'selected' : '' }}>Белый</option>
+                                <option value="soft" {{ pageBackground == 'soft' ? 'selected' : '' }}>Светло-серый</option>
+                                <option value="cool" {{ pageBackground == 'cool' ? 'selected' : '' }}>Холодный светлый</option>
+                            </select>
+                        </label>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-editor-panel="style">
+                        <legend>Элементы интерфейса</legend>
+                        <div class="appearance-field-row">
+                            <label class="appearance-field">
+                                <span>Скругление</span>
+                                <select name="corner_style" data-global-style>
+                                    <option value="square" {{ cornerStyle == 'square' ? 'selected' : '' }}>Без скругления</option>
+                                    <option value="soft" {{ cornerStyle == 'soft' ? 'selected' : '' }}>Небольшое</option>
+                                    <option value="rounded" {{ cornerStyle == 'rounded' ? 'selected' : '' }}>Выраженное</option>
+                                </select>
+                            </label>
+                            <label class="appearance-field">
+                                <span>Карточки товаров</span>
+                                <select name="card_style" data-global-style>
+                                    <option value="outlined" {{ cardStyle == 'outlined' ? 'selected' : '' }}>С рамкой</option>
+                                    <option value="shadow" {{ cardStyle == 'shadow' ? 'selected' : '' }}>С тенью</option>
+                                    <option value="flat" {{ cardStyle == 'flat' ? 'selected' : '' }}>Без рамки</option>
+                                </select>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-config-section="categories" data-editor-panel="layout">
+                        <legend>Категории на главной</legend>
+                        <p class="field-hint">Назначьте обложки категориям. Файл останется защищённым от удаления, пока используется на витрине.</p>
+                        {% if categories is empty %}
+                            <p class="muted">Категории появятся здесь после добавления товаров с категориями.</p>
+                        {% elseif mediaImages is empty %}
+                            <p class="muted">Сначала загрузите изображения в медиатеку.</p>
+                        {% else %}
+                            <div class="category-image-settings">
+                                {% for category in categories %}
+                                    {% set selectedCategoryImage = categoryImages[category.slug]|default({}) %}
+                                    <label class="category-image-setting">
+                                        <strong>{{ category.name }}</strong>
+                                        <select name="category_image_ids[{{ category.slug }}]" data-category-image-select data-category-slug="{{ category.slug }}">
+                                            <option value="" data-image-url="">Без изображения</option>
+                                            {% for image in mediaImages %}
+                                                <option value="{{ image.id }}" data-image-url="{{ image.publicUrl }}" {{ selectedCategoryImage.image_id|default('') == image.id ? 'selected' : '' }}>{{ image.originalName ?: image.key }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <span class="category-image-thumb" data-category-image-thumb {{ selectedCategoryImage.image_url|default('') ? '' : 'hidden' }}>
+                                            <img src="{{ selectedCategoryImage.image_url|default('') }}" alt="" loading="lazy">
+                                        </span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-editor-panel="style">
+                        <legend>Основной цвет</legend>
+                        <div class="color-options">
+                            {% for color, label in {'#0077b6': 'Синий', '#16876b': 'Зелёный', '#d1492e': 'Красный', '#6d4bb8': 'Фиолетовый'} %}
+                                <label class="color-option" title="{{ label }}">
+                                    <input type="radio" name="primary_color" value="{{ color }}" {{ primaryColor == color ? 'checked' : '' }}>
+                                    <span style="--swatch: {{ color }}"></span>
+                                    <small>{{ label }}</small>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-editor-panel="style">
+                        <legend>Логотип</legend>
+                        {% if mediaImages is empty %}
+                            <p class="muted">В медиатеке пока нет изображений.</p>
+                            <a href="{{ path('owner_products') }}">Загрузить изображения к товарам</a>
+                        {% else %}
+                            <div class="media-picker">
+                                <h3>Логотип</h3>
+                                <p class="field-hint">Лучше использовать компактное изображение на светлом фоне.</p>
+                                <div class="media-options" role="radiogroup" aria-label="Логотип магазина">
+                                    <label class="media-option media-option-none">
+                                        <input type="radio" name="logo_image_id" value="" data-image-url="" {{ logoImageId == '' ? 'checked' : '' }}>
+                                        <span>Без логотипа</span>
+                                    </label>
+                                    {% for image in mediaImages|slice(0, 12) %}
+                                        <label class="media-option" title="{{ image.usage }}">
+                                            <input type="radio" name="logo_image_id" value="{{ image.id }}" data-image-url="{{ image.publicUrl }}" {{ logoImageId == image.id ? 'checked' : '' }}>
+                                            <span><img src="{{ image.publicUrl }}" alt="" loading="lazy"></span>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                                <label class="active-check">
+                                    <input type="checkbox" name="show_store_name_with_logo" value="1" {{ showStoreNameWithLogo ? 'checked' : '' }}>
+                                    Показывать название магазина рядом с логотипом
+                                </label>
+                            </div>
+
+                        {% endif %}
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-config-section="hero" data-editor-panel="layout">
+                        <legend>Баннеры</legend>
+                        <p class="field-hint">Первый слайд содержит единственный H1 страницы. Остальные заголовки выводятся как H2, чтобы сохранить правильную SEO-структуру.</p>
+                        <div class="appearance-slider-settings">
+                            <label class="active-check">
+                                <input type="checkbox" name="hero_autoplay" value="1" {{ theme.hero_autoplay|default(true) ? 'checked' : '' }}>
+                                Переключать слайды автоматически
+                            </label>
+                            <label class="appearance-field">
+                                <span>Интервал</span>
+                                <select name="hero_interval">
+                                    {% for seconds in [3, 5, 7, 10] %}<option value="{{ seconds }}" {{ theme.hero_interval|default(5) == seconds ? 'selected' : '' }}>{{ seconds }} сек.</option>{% endfor %}
+                                </select>
+                            </label>
+                        </div>
+                        <div class="appearance-slides" data-hero-slides>
+                            {% for slide in heroSlides %}
+                                {% include 'tenant/_appearance_slide.html.twig' with {slide: slide, index: loop.index0, mediaImages: mediaImages} only %}
+                            {% endfor %}
+                        </div>
+                        <button class="button button-secondary" type="button" data-slide-add>Добавить слайд</button>
+                        <template data-slide-template>
+                            {% include 'tenant/_appearance_slide.html.twig' with {slide: {title: settings.name}, index: 0, mediaImages: mediaImages} only %}
+                        </template>
+                    </fieldset>
+
+                    <div data-product-block-editors>
+                        {% for productBlock in productBlocks %}
+                            {% include 'tenant/_appearance_product_block.html.twig' with {block: productBlock, categories: categories, products: products} only %}
+                        {% endfor %}
+                    </div>
+                    <button class="button button-secondary product-block-add" type="button" data-product-block-add>Добавить товарный блок</button>
+                    <template data-product-block-template>
+                        {% include 'tenant/_appearance_product_block.html.twig' with {block: {id: '__ID__', title: 'Новая подборка', source: 'latest', layout: 'carousel', columns: 4, limit: 6, show_description: true, autoplay: true, interval: 5}, categories: categories, products: products} only %}
+                    </template>
+
+                    <fieldset class="appearance-group" data-config-section="benefits" data-editor-panel="layout">
+                        <legend>Преимущества</legend>
+                        <p class="field-hint">Коротко объясните покупателю, почему стоит заказать именно у вас. Пустые пункты не выводятся.</p>
+                        <label class="appearance-field">
+                            <span>Заголовок блока</span>
+                            <input name="benefits_title" type="text" maxlength="80" value="{{ theme.benefits_title|default('Почему выбирают нас') }}">
+                        </label>
+                        <div class="benefit-settings">
+                            {% for index in 0..5 %}
+                                {% set benefit = benefits[index]|default({}) %}
+                                {% set fallbackBenefit = systemBenefitIcons[index % (systemBenefitIcons|length)] %}
+                                {% set benefitIcon = benefit.icon|default('') in benefitIconKeys ? benefit.icon : fallbackBenefit.key %}
+                                {% set benefitSource = benefit.media_source|default(benefit.image_id|default('') ? 'media:' ~ benefit.image_id : 'system-benefit:' ~ benefitIcon) %}
+                                {% set benefitImageUrl = benefit.image_url|default('/assets/system-media/benefits/' ~ benefitIcon ~ '.svg') %}
+                                {% set benefitColor = benefit.color|default(primaryColor) %}
+                                <div class="benefit-setting">
+                                    <div class="benefit-setting-heading">
+                                        <strong>Пункт {{ index + 1 }}</strong>
+                                        <span class="benefit-icon-swatch {{ benefitSource starts with 'system-benefit:' ? 'is-system' : '' }}" style="--media-url: url('{{ benefitImageUrl }}'); --media-color: {{ benefitColor }}" data-media-preview>
+                                            <img src="{{ benefitImageUrl }}" alt="">
+                                        </span>
+                                    </div>
+                                    <div class="media-choice-control">
+                                        <input type="hidden" name="benefits[{{ index }}][media]" value="{{ benefitSource }}" data-media-value>
+                                        <button class="button button-secondary" type="button" data-media-picker-open data-media-kind="benefit">Выбрать из медиатеки</button>
+                                        <label class="media-color-control"><span>Цвет иконки</span><input type="color" name="benefits[{{ index }}][color]" value="{{ benefitColor }}" data-benefit-color></label>
+                                    </div>
+                                    <input name="benefits[{{ index }}][title]" type="text" maxlength="60" value="{{ benefit.title|default('') }}" placeholder="Например, быстрая доставка">
+                                    <textarea name="benefits[{{ index }}][text]" maxlength="240" rows="2" placeholder="Короткое пояснение">{{ benefit.text|default('') }}</textarea>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-config-section="content" data-editor-panel="layout">
+                        <legend>Текст и изображение</legend>
+                        <p class="field-hint">Подходит для рассказа о магазине, производстве, доставке или отдельном предложении.</p>
+                        <label class="appearance-field">
+                            <span>Заголовок</span>
+                            <input name="content_title" type="text" maxlength="120" value="{{ theme.content_title|default('О магазине') }}">
+                        </label>
+                        <label class="appearance-field">
+                            <span>Текст</span>
+                            <textarea name="content_text" maxlength="1500" rows="5">{{ theme.content_text|default('') }}</textarea>
+                        </label>
+                        <div class="appearance-field-row">
+                            <label class="appearance-field">
+                                <span>Изображение</span>
+                                <select name="content_image_id" data-content-image-select>
+                                    <option value="" data-image-url="">Без изображения</option>
+                                    {% for image in mediaImages %}
+                                        <option value="{{ image.id }}" data-image-url="{{ image.publicUrl }}" {{ theme.content_image_id|default('') == image.id ? 'selected' : '' }}>{{ image.originalName ?: image.key }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <label class="appearance-field">
+                                <span>Расположение изображения</span>
+                                <select name="content_image_position">
+                                    <option value="left" {{ theme.content_image_position|default('left') == 'left' ? 'selected' : '' }}>Слева</option>
+                                    <option value="right" {{ theme.content_image_position|default('left') == 'right' ? 'selected' : '' }}>Справа</option>
+                                </select>
+                            </label>
+                        </div>
+                        <span class="content-image-thumb" data-content-image-thumb {{ theme.content_image_url|default('') ? '' : 'hidden' }}>
+                            <img src="{{ theme.content_image_url|default('') }}" alt="" loading="lazy">
+                        </span>
+                        <div class="appearance-field-row">
+                            <label class="appearance-field">
+                                <span>Текст кнопки</span>
+                                <input name="content_button_label" type="text" maxlength="40" value="{{ theme.content_button_label|default('') }}" placeholder="Подробнее">
+                            </label>
+                            <label class="appearance-field">
+                                <span>Ссылка кнопки</span>
+                                <input name="content_button_url" type="text" maxlength="500" value="{{ theme.content_button_url|default('') }}" placeholder="/s/магазин/products или https://">
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-config-section="reviews" data-editor-panel="layout">
+                        <legend>Отзывы</legend>
+                        <p class="field-hint">Добавляйте только реальные отзывы, которые можно подтвердить при необходимости.</p>
+                        <label class="appearance-field"><span>Заголовок блока</span><input name="reviews_title" type="text" maxlength="80" value="{{ theme.reviews_title|default('Отзывы покупателей') }}"></label>
+                        <div class="editor-item-list">
+                            {% for index in 0..5 %}
+                                {% set review = reviews[index]|default({}) %}
+                                {% set reviewAvatar = review.avatar|default('') in reviewAvatarKeys ? review.avatar : systemReviewAvatars[index % (systemReviewAvatars|length)].key %}
+                                {% set reviewSource = review.media_source|default(review.avatar_image_id|default('') ? 'media:' ~ review.avatar_image_id : 'system-review:' ~ reviewAvatar) %}
+                                {% set reviewAvatarUrl = review.avatar_url|default('/assets/system-media/people/' ~ reviewAvatar ~ '.jpg') %}
+                                {% set reviewShape = review.avatar_shape|default('circle') %}
+                                <div class="editor-item">
+                                    <strong>Отзыв {{ index + 1 }}</strong>
+                                    <input name="reviews[{{ index }}][author]" type="text" maxlength="80" value="{{ review.author|default('') }}" placeholder="Имя покупателя">
+                                    <textarea name="reviews[{{ index }}][text]" maxlength="600" rows="3" placeholder="Текст отзыва">{{ review.text|default('') }}</textarea>
+                                    <div class="review-editor-meta">
+                                        <span class="review-avatar-preview shape-{{ reviewShape }}" data-media-preview><img src="{{ reviewAvatarUrl }}" alt=""></span>
+                                        <div class="media-choice-control">
+                                            <input type="hidden" name="reviews[{{ index }}][media]" value="{{ reviewSource }}" data-media-value>
+                                            <button class="button button-secondary" type="button" data-media-picker-open data-media-kind="review">Выбрать фото</button>
+                                        </div>
+                                        <label><span>Форма фото</span><select name="reviews[{{ index }}][avatar_shape]" data-review-shape><option value="circle" {{ reviewShape == 'circle' ? 'selected' : '' }}>Круг</option><option value="rounded" {{ reviewShape == 'rounded' ? 'selected' : '' }}>Скруглённые углы</option><option value="square" {{ reviewShape == 'square' ? 'selected' : '' }}>Квадрат</option></select></label>
+                                        <label><span>Оценка</span><select name="reviews[{{ index }}][rating]">{% for rating in 5..1 %}<option value="{{ rating }}" {{ review.rating|default(5) == rating ? 'selected' : '' }}>{{ rating }} из 5</option>{% endfor %}</select></label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-config-section="faq" data-editor-panel="layout">
+                        <legend>Частые вопросы</legend>
+                        <p class="field-hint">Ответы выводятся раскрывающимся списком и получают SEO-разметку FAQPage.</p>
+                        <label class="appearance-field"><span>Заголовок блока</span><input name="faq_title" type="text" maxlength="80" value="{{ theme.faq_title|default('Частые вопросы') }}"></label>
+                        <div class="editor-item-list">
+                            {% for index in 0..7 %}
+                                {% set faq = faqs[index]|default({}) %}
+                                <div class="editor-item">
+                                    <strong>Вопрос {{ index + 1 }}</strong>
+                                    <input name="faqs[{{ index }}][question]" type="text" maxlength="180" value="{{ faq.question|default('') }}" placeholder="Вопрос покупателя">
+                                    <textarea name="faqs[{{ index }}][answer]" maxlength="1000" rows="3" placeholder="Ответ">{{ faq.answer|default('') }}</textarea>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-editor-panel="layout">
+                        <legend>Блоки на главной</legend>
+                        <p class="field-hint">Включите нужные блоки и задайте их порядок.</p>
+                        <div class="section-options">
+                            {% set allSections = sections %}
+                            {% for section in ['hero', 'categories', 'benefits', 'content', 'reviews', 'faq', 'contacts'] %}
+                                {% if section not in allSections %}{% set allSections = allSections|merge([section]) %}{% endif %}
+                            {% endfor %}
+                            {% for productBlock in productBlocks %}
+                                {% set productSection = 'product:' ~ productBlock.id %}
+                                {% if productSection not in allSections %}{% set allSections = allSections|merge([productSection]) %}{% endif %}
+                            {% endfor %}
+                            {% for section in allSections %}
+                                {% set position = sectionPositions[section]|default(loop.index) %}
+                                <div class="section-option" data-section-control="{{ section }}">
+                                    <span class="section-drag-handle" draggable="true" title="Перетащить блок" aria-label="Перетащить блок">↕</span>
+                                    <label>
+                                        {% if section == 'hero' %}
+                                            <input type="hidden" name="enabled_sections[]" value="hero">
+                                            <input type="checkbox" value="hero" checked disabled>
+                                        {% else %}
+                                            <input type="checkbox" name="enabled_sections[]" value="{{ section }}" {{ section in sections ? 'checked' : '' }}>
+                                        {% endif %}
+                                        <span data-section-label>{{ sectionLabels[section]|default('Товарный блок') }}</span>
+                                    </label>
+                                    <select class="section-position" name="section_positions[{{ section }}]" aria-label="Порядок блока {{ sectionLabels[section]|default('Товарный блок') }}">
+                                        {% for number in 1..(allSections|length) %}<option value="{{ number }}" {{ position == number ? 'selected' : '' }}>{{ number }}</option>{% endfor %}
+                                    </select>
+                                    <button type="button" class="icon-button" data-section-up aria-label="Переместить {{ sectionLabels[section]|default('товарный блок') }} выше">↑</button>
+                                    <button type="button" class="icon-button" data-section-down aria-label="Переместить {{ sectionLabels[section]|default('товарный блок') }} ниже">↓</button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="appearance-group" data-editor-panel="seo">
+                        <legend>SEO главной страницы</legend>
+                        <p class="field-hint">Если оставить поля пустыми, ShopsBox подставит название и описание магазина. Адрес страницы и canonical формируются автоматически.</p>
+                        <label class="appearance-field" for="seo-title">
+                            <span>Заголовок для поиска</span>
+                            <input id="seo-title" name="seo_title" type="text" maxlength="70" value="{{ theme.seo_title|default('') }}" placeholder="{{ settings.name }}">
+                            <small class="field-hint">Желательно до 60–70 символов.</small>
+                        </label>
+                        <label class="appearance-field" for="seo-description">
+                            <span>Описание для поиска</span>
+                            <textarea id="seo-description" name="seo_description" rows="3" maxlength="180" placeholder="Кратко опишите ассортимент и преимущества магазина">{{ theme.seo_description|default('') }}</textarea>
+                            <small class="field-hint">Обычно достаточно 120–160 символов.</small>
+                        </label>
+                    </fieldset>
+
+                    <div class="appearance-actions">
+                        <button class="button button-secondary" type="submit" name="appearance_action" value="draft">Сохранить черновик</button>
+                        <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать изменения</button>
+                        <a href="{{ path('owner_dashboard') }}">Вернуться к плану запуска</a>
+                    </div>
+                </div>
+
+                <aside class="appearance-preview-wrap" aria-label="Предварительный просмотр">
+                    <div class="appearance-preview-toolbar">
+                        <div><strong>Макет главной</strong><span>Перетаскивайте блоки мышкой</span></div>
+                        <div class="preview-device-switch" aria-label="Ширина предпросмотра">
+                            <button type="button" class="is-active" data-preview-device="desktop" aria-pressed="true" title="Компьютер">100%</button>
+                            <button type="button" data-preview-device="tablet" aria-pressed="false" title="Планшет">768</button>
+                            <button type="button" data-preview-device="mobile" aria-pressed="false" title="Телефон">390</button>
+                        </div>
+                    </div>
+                    <div class="appearance-preview-stage" data-preview-stage data-preview-device="desktop">
+                    <div class="preview-block-library">
+                        <button type="button" data-block-library-open>Добавить блок</button>
+                        <span data-preview-library-summary>Соберите главную страницу из готовых блоков</span>
+                    </div>
+                    <div class="appearance-preview template-{{ template }} font-{{ fontFamily }} width-{{ contentWidth }} background-{{ pageBackground }} corners-{{ cornerStyle }} spacing-{{ sectionSpacing }} cards-{{ cardStyle }}" style="--preview-accent: {{ primaryColor }}" data-appearance-preview>
+                        <header>
+                            <div class="preview-brand">
+                                <img data-preview-logo src="{{ theme.logo_image_url|default('') }}" alt="" {{ logoImageId == '' ? 'hidden' : '' }}>
+                                <strong data-preview-store-name {{ logoImageId != '' and not showStoreNameWithLogo ? 'hidden' : '' }}>{{ settings.name }}</strong>
+                            </div>
+                            <span>Товары&nbsp;&nbsp; Корзина</span>
+                        </header>
+                        <div class="preview-section preview-hero align-{{ heroAlignment }} vertical-{{ heroVerticalAlignment }} content-{{ heroContentWidth }} height-{{ heroHeight }} tone-{{ heroTextTone }} buttons-{{ heroButtonStyle }} order-{{ heroContentOrder }} {{ heroImageId != '' ? 'has-image' : '' }}" data-preview-section="hero" style="--preview-overlay: {{ heroOverlay / 100 }}; --preview-image-position: {{ heroImagePosition }}{% if heroImageId != '' %}; --preview-image: url('{{ firstHeroSlide.image_url|default('') }}'){% endif %}">
+                            {{ _self.preview_tools('hero', sectionLabels.hero, true) }}
+                            <div class="preview-hero-content" data-preview-hero-content>
+                                <small class="preview-eyebrow" data-preview-eyebrow {{ firstHeroSlide.eyebrow|default('') == '' ? 'hidden' : '' }}>{{ firstHeroSlide.eyebrow|default('') }}</small>
+                                <h2 data-preview-title>{{ firstHeroSlide.title|default(settings.name) }}</h2>
+                                <p data-preview-text>{{ firstHeroSlide.text|default('') ?: 'Описание вашего магазина и его главного предложения.' }}</p>
+                                <div class="preview-hero-actions"><span class="preview-button" data-preview-button>{{ firstHeroSlide.button_label|default('Смотреть товары') }}</span><span class="preview-button is-secondary" data-preview-secondary-button {{ firstHeroSlide.secondary_label|default('') == '' ? 'hidden' : '' }}>{{ firstHeroSlide.secondary_label|default('') }}</span></div>
+                            </div>
+                            <div class="preview-slide-switcher" data-preview-slide-switcher hidden><button type="button" data-preview-slide-prev aria-label="Предыдущий слайд">‹</button><div data-preview-slide-nav></div><button type="button" data-preview-slide-next aria-label="Следующий слайд">›</button></div>
+                        </div>
+                        {% for productBlock in productBlocks %}
+                            {% set productSection = 'product:' ~ productBlock.id %}
+                            <div class="preview-section preview-products" data-preview-section="{{ productSection }}" data-preview-product-block="{{ productBlock.id }}">
+                                {{ _self.preview_tools(productSection, productBlock.title) }}
+                                <h3 data-preview-product-title>{{ productBlock.title }}</h3>
+                                <div class="{{ productBlock.layout|default('carousel') == 'carousel' ? 'is-carousel' : '' }}" data-preview-product-grid style="--preview-columns: {{ productBlock.columns|default(4) }}">{% for item in 1..(productBlock.columns|default(4)) %}<i></i>{% endfor %}</div>
+                            </div>
+                        {% endfor %}
+                        <template data-product-preview-template>
+                            <div class="preview-section preview-products" data-preview-section="product:__ID__" data-preview-product-block="__ID__">
+                                {{ _self.preview_tools('product:__ID__', 'Новая подборка') }}
+                                <h3 data-preview-product-title>Новая подборка</h3>
+                                <div class="is-carousel" data-preview-product-grid style="--preview-columns: 4"><i></i><i></i><i></i><i></i></div>
+                            </div>
+                        </template>
+                        <div class="preview-section preview-categories" data-preview-section="categories">
+                            {{ _self.preview_tools('categories', sectionLabels.categories) }}
+                            <h3>Категории</h3>
+                            <div>{% for category in categories|slice(0, 4) %}<span>{{ category.name }}</span>{% endfor %}</div>
+                        </div>
+                        <div class="preview-section preview-benefits" data-preview-section="benefits">
+                            {{ _self.preview_tools('benefits', sectionLabels.benefits) }}
+                            <h3 data-preview-benefits-title>{{ theme.benefits_title|default('Почему выбирают нас') }}</h3>
+                            <div data-preview-benefits-list>
+                                {% for benefit in benefits|filter(item => item.title|default('') or item.text|default('')) %}{% set previewBenefitIcon = benefit.icon|default('') in benefitIconKeys ? benefit.icon : benefitIconKeys[loop.index0 % (benefitIconKeys|length)] %}{% set previewBenefitUrl = benefit.image_url|default('/assets/system-media/benefits/' ~ previewBenefitIcon ~ '.svg') %}{% set previewBenefitSystem = benefit.media_source|default('system-benefit:' ~ previewBenefitIcon) starts with 'system-benefit:' %}<span><i class="preview-benefit-media {{ previewBenefitSystem ? 'is-system' : '' }}" style="--media-url:url('{{ previewBenefitUrl }}');--media-color:{{ benefit.color|default(primaryColor) }}"><img src="{{ previewBenefitUrl }}" alt=""></i><strong>{{ benefit.title }}</strong><small>{{ benefit.text }}</small></span>{% endfor %}
+                            </div>
+                        </div>
+                        <div class="preview-section preview-content" data-preview-section="content">
+                            {{ _self.preview_tools('content', sectionLabels.content) }}
+                            <div class="preview-content-layout image-{{ theme.content_image_position|default('left') }}" data-preview-content-layout>
+                                <span class="preview-content-image" data-preview-content-image{% if theme.content_image_url|default('') %} style="background-image:url('{{ theme.content_image_url }}')"{% endif %}></span>
+                                <div><h3 data-preview-content-title>{{ theme.content_title|default('О магазине') }}</h3><p data-preview-content-text>{{ theme.content_text|default('') ?: 'Кратко расскажите о магазине.' }}</p></div>
+                            </div>
+                        </div>
+                        <div class="preview-section preview-reviews" data-preview-section="reviews">
+                            {{ _self.preview_tools('reviews', sectionLabels.reviews) }}
+                            <h3 data-preview-reviews-title>{{ theme.reviews_title|default('Отзывы покупателей') }}</h3>
+                            <div class="preview-review-list" data-preview-reviews-list>
+                                {% for review in reviews|filter(item => item.author|default('') or item.text|default('')) %}
+                                    {% set previewAvatar = review.avatar|default('') in reviewAvatarKeys ? review.avatar : systemReviewAvatars[loop.index0 % (systemReviewAvatars|length)].key %}
+                                    <article><blockquote>{{ review.text }}</blockquote><div class="preview-review-author"><img class="shape-{{ review.avatar_shape|default('circle') }}" src="{{ review.avatar_url|default('/assets/system-media/people/' ~ previewAvatar ~ '.jpg') }}" alt=""><strong>{{ review.author }}</strong></div></article>
+                                {% else %}
+                                    <article><blockquote>Здесь появится отзыв покупателя.</blockquote><div class="preview-review-author"><img class="shape-circle" src="/assets/system-media/people/person-1.jpg" alt=""><strong>Имя покупателя</strong></div></article>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="preview-section preview-contacts" data-preview-section="contacts">
+                            {{ _self.preview_tools('contacts', sectionLabels.contacts) }}
+                            <h3>Контакты магазина</h3>
+                            <div class="store-contact-list">
+                                {% if settings.contactPhone %}<span>{{ settings.contactPhone }}</span>{% endif %}
+                                {% if settings.contactEmail %}<span>{{ settings.contactEmail }}</span>{% endif %}
+                                {% if settings.contactCity or settings.contactAddress %}
+                                    <p>{{ [settings.contactCity, settings.contactAddress]|filter(value => value)|join(', ') }}</p>
+                                {% endif %}
+                                {% if not settings.contactPhone and not settings.contactEmail and not settings.contactCity and not settings.contactAddress %}
+                                    <p>Контакты пока не указаны.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="preview-section preview-faq" data-preview-section="faq">
+                            {{ _self.preview_tools('faq', sectionLabels.faq) }}
+                            <h3 data-preview-faq-title>{{ theme.faq_title|default('Частые вопросы') }}</h3>
+                            <div data-preview-faq-list>{% for faq in faqs|filter(item => item.question|default('')) %}<span>{{ faq.question }}</span>{% endfor %}</div>
+                        </div>
+                    </div>
+                    </div>
+                </aside>
+
+                <dialog class="appearance-block-dialog" data-block-library-dialog aria-labelledby="block-library-title">
+                    <div class="appearance-block-dialog-head">
+                        <div><p class="eyebrow">Библиотека</p><h2 id="block-library-title">Добавить блок</h2></div>
+                        <button type="button" class="icon-button" data-block-library-close aria-label="Закрыть">×</button>
+                    </div>
+                    <nav class="appearance-library-tabs" aria-label="Разделы библиотеки">
+                        <button type="button" class="is-active" data-library-tab="blocks" aria-pressed="true">Блоки</button>
+                        <button type="button" data-library-tab="presets" aria-pressed="false">Готовые наборы</button>
+                    </nav>
+                    <div data-library-panel="blocks">
+                        <div class="appearance-block-grid" data-preview-block-library>
+                            {% set blockDescriptions = {
+                                'categories': 'Навигация по разделам каталога',
+                                'benefits': 'Преимущества магазина',
+                                'content': 'Текст с изображением и кнопкой',
+                                'reviews': 'Отзывы покупателей',
+                                'faq': 'Ответы на частые вопросы',
+                                'contacts': 'Контактные данные магазина'
+                            } %}
+                            <button type="button" data-product-block-add><strong>Товарная подборка</strong><span>Новая сетка или карусель товаров</span></button>
+                            {% for section in ['categories', 'benefits', 'content', 'reviews', 'faq', 'contacts'] %}
+                                <button type="button" data-preview-add="{{ section }}"><strong>{{ sectionLabels[section] }}</strong><span>{{ blockDescriptions[section] }}</span></button>
+                            {% endfor %}
+                            <p data-preview-library-empty hidden>Все доступные блоки уже добавлены.</p>
+                        </div>
+                    </div>
+                    <div data-library-panel="presets" hidden>
+                        <div class="appearance-preset-grid">
+                            <button type="button" data-layout-preset="hero,categories,product:{{ firstProductBlock.id }},benefits,contacts"><strong>Каталог</strong><span>Категории, товары, преимущества и контакты</span></button>
+                            <button type="button" data-layout-preset="hero,product:{{ firstProductBlock.id }},content,reviews,contacts"><strong>Брендовый магазин</strong><span>Товары, история магазина, отзывы и контакты</span></button>
+                            <button type="button" data-layout-preset="hero,categories,product:{{ firstProductBlock.id }},benefits,content,reviews,faq,contacts"><strong>Полная витрина</strong><span>Все доступные блоки главной страницы</span></button>
+                        </div>
+                    </div>
+                </dialog>
+
+                <dialog class="appearance-media-dialog" data-media-picker-dialog aria-labelledby="media-picker-title">
+                    <div class="appearance-block-dialog-head">
+                        <div><p class="eyebrow">Общая медиатека</p><h2 id="media-picker-title" data-media-picker-title>Выберите изображение</h2></div>
+                        <button type="button" class="icon-button" data-media-picker-close aria-label="Закрыть">×</button>
+                    </div>
+                    <div class="appearance-media-picker-body">
+                        <section data-media-picker-group="benefit">
+                                <h3>Иконки Bootstrap</h3>
+                            <p class="field-hint">Единый аккуратный набор. Цвет задаётся отдельно.</p>
+                            <div class="appearance-media-picker-grid">
+                                {% for icon in systemBenefitIcons %}<button type="button" data-media-option data-media-kind="benefit" data-media-value="system-benefit:{{ icon.key }}" data-media-url="{{ icon.url }}" data-media-system="1"><span class="is-system" style="--media-url:url('{{ icon.url }}')"></span><strong>{{ icon.label }}</strong></button>{% endfor %}
+                            </div>
+                        </section>
+                        <section data-media-picker-group="review">
+                            <h3>Готовые фотографии</h3>
+                            <p class="field-hint">10 защищённых фото для отзывов.</p>
+                            <div class="appearance-media-picker-grid is-people">
+                                {% for avatar in systemReviewAvatars %}<button type="button" data-media-option data-media-kind="review" data-media-value="system-review:{{ avatar.key }}" data-media-url="{{ avatar.url }}"><img src="{{ avatar.url }}" alt=""><strong>{{ avatar.label }}</strong></button>{% endfor %}
+                            </div>
+                        </section>
+                        <section data-media-picker-group="uploads">
+                            <h3>Ваши изображения</h3>
+                            {% if mediaImages is not empty %}
+                                <div class="appearance-media-picker-grid">
+                                    {% for image in mediaImages %}<button type="button" data-media-option data-media-kind="upload" data-media-value="media:{{ image.id }}" data-media-url="{{ image.publicUrl }}"><img src="{{ image.publicUrl }}" alt=""><strong>{{ image.originalName ?: image.key }}</strong></button>{% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="muted">Вы ещё не загрузили своих изображений.</p>
+                            {% endif %}
+                        </section>
+                    </div>
+                    <footer class="appearance-media-dialog-footer"><a class="button button-secondary" href="{{ path('owner_media_library') }}">Открыть медиатеку</a></footer>
+                </dialog>
+            </form>
+        </div>
+    </section>
+
+    <script src="/assets/store-appearance.js?v=20261022-global-style" defer></script>
+{% endblock %}

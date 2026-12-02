@@ -1,0 +1,109 @@
+{% extends 'tenant/_owner_layout.html.twig' %}
+{% block title %}ApiShip | ShopsBox{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="/assets/delivery-settings.css?v=20261202-apiship">
+{% endblock %}
+{% block owner_content %}
+    <section class="section">
+        <div class="wrap delivery-settings">
+            <p><a href="{{ path('owner_dashboard') }}">Кабинет магазина</a></p>
+            <h1>ApiShip</h1>
+            <nav class="apiship-modes" aria-label="Контур ApiShip">
+                <a href="{{ path('owner_apiship', {mode: 'test'}) }}"{% if mode == 'test' %} aria-current="page"{% endif %}>Тестовый</a>
+                <a href="{{ path('owner_apiship', {mode: 'live'}) }}"{% if mode == 'live' %} aria-current="page"{% endif %}>Боевой</a>
+            </nav>
+            {% if mode == 'test' %}<p class="order-notice">Общий демо-аккаунт ApiShip. Только демонстрационные адреса, без реальных отправлений и данных покупателей.</p>{% endif %}
+            {% for message in app.flashes('apiship_success') %}<p class="order-notice" role="status">{{ message }}</p>{% endfor %}
+            {% if error %}<p class="order-notice order-notice-error" role="alert">{{ error }}</p>{% endif %}
+            {% if not view.storageReady %}<p class="order-notice order-notice-error">Защищенное хранилище подключений не настроено. Обратитесь в поддержку ShopsBox.</p>{% endif %}
+            <section>
+                <h2>Подключение</h2>
+                {% if view.connection %}
+                    <p>{{ view.connection.status == 'verified' ? 'Доступ подтвержден' : 'Нужна повторная проверка доступа' }}{% if view.connection.checkedAt %}: {{ view.connection.checkedAt|date('d.m.Y H:i', settings.timezone) }}{% endif %}</p>
+                    {% if view.connection.providers is empty %}<p>Доступ к кабинету есть, но подключения перевозчиков не найдены.</p>{% endif %}
+                {% else %}<p>Этот контур не подключен.</p>{% endif %}
+                <form method="post" autocomplete="off">
+                    <input type="hidden" name="_token" value="{{ csrf_token('apiship_connection') }}">
+                    <input type="hidden" name="mode" value="{{ mode }}">
+                    <input type="hidden" name="revision" value="{{ view.connection.revision|default('') }}">
+                    <fieldset{% if not view.storageReady %} disabled{% endif %}>
+                        {% if mode == 'live' %}
+                            <div class="delivery-fields">
+                                <label>Токен API ApiShip<input type="password" name="token" autocomplete="new-password" maxlength="2048" spellcheck="false"{% if not view.connection %} required{% endif %}></label>
+                            </div>
+                            {% if view.connection %}<p class="muted">Ключ уже сохранен. Пустое поле оставляет текущий ключ.</p>{% endif %}
+                        {% endif %}
+                        <button class="button" type="submit" name="action" value="connect">{{ mode == 'test' ? 'Подключить и проверить демо' : 'Сохранить и проверить' }}</button>
+                        {% if view.connection %}<button class="button button-secondary" type="submit" name="action" value="disconnect" formnovalidate>Отключить</button>{% endif %}
+                    </fieldset>
+                </form>
+                <p><a href="https://apiship.ru/start" target="_blank" rel="noopener noreferrer">Регистрация в ApiShip</a> · <a href="https://docs.apiship.ru/docs/api/" target="_blank" rel="noopener noreferrer">Получение API-доступа</a></p>
+                {% if view.connection.providers %}
+                    <h3>Подключения перевозчиков</h3>
+                    <ul>{% for provider in view.connection.providers %}<li>{{ provider.provider }} · {{ provider.id }}</li>{% endfor %}</ul>
+                {% endif %}
+            </section>
+            {% if view.connection and view.connection.status == 'verified' %}
+                <section>
+                    <h2>Рассчитать доставку</h2>
+                    <p class="muted">Расчет без наложенного платежа. Заявка перевозчику не создается, сумма заказа не меняется.</p>
+                    <form method="post">
+                        <input type="hidden" name="_token" value="{{ csrf_token('apiship_connection') }}">
+                        <input type="hidden" name="mode" value="{{ mode }}">
+                        <input type="hidden" name="action" value="calculate">
+                        <div class="delivery-fields">
+                            <label>Откуда<textarea name="fromAddress" maxlength="500" required{% if mode == 'test' %} readonly{% endif %}>{{ values.fromAddress }}</textarea></label>
+                            <label>Куда<textarea name="toAddress" maxlength="500" required{% if mode == 'test' %} readonly{% endif %}>{{ values.toAddress }}</textarea></label>
+                            <label>Вес с упаковкой, г<input type="number" name="weightGrams" min="1" max="2000000" value="{{ values.weightGrams }}" required></label>
+                            <label>Длина, см<input type="number" name="lengthCm" min="1" max="1000" value="{{ values.lengthCm }}" required></label>
+                            <label>Ширина, см<input type="number" name="widthCm" min="1" max="1000" value="{{ values.widthCm }}" required></label>
+                            <label>Высота, см<input type="number" name="heightCm" min="1" max="1000" value="{{ values.heightCm }}" required></label>
+                            <label>Объявленная стоимость, ₽<input type="text" inputmode="decimal" name="assessedCost" value="{{ values.assessedCost }}" required></label>
+                        </div>
+                        <button class="button" type="submit">Рассчитать</button>
+                    </form>
+                    {% if rates is not null %}
+                        {% if rates.partial %}<p class="order-notice">Не все службы вернули полный ответ. Доступные результаты показаны ниже.</p>{% endif %}
+                        {% if rates.rates is empty %}<p role="status">Тарифы не найдены. Проверьте адреса, упаковку и подключения в ApiShip. Бесплатная доставка не назначена.</p>{% endif %}
+                        <div class="apiship-rates">
+                            {% for rate in rates.rates %}
+                                <article>
+                                    <strong>{{ rate.provider }} · {{ rate.name }}</strong>
+                                    <span>{{ rate.destination }}</span>
+                                    <strong>{{ (rate.priceMinor / 100)|number_format(2, ',', ' ') }} ₽</strong>
+                                    {% if rate.daysMin is not null and rate.daysMax is not null %}
+                                        <span>Срок, календарных дней: {{ rate.daysMin }}{% if rate.daysMax != rate.daysMin %} - {{ rate.daysMax }}{% endif %}</span>
+                                    {% elseif rate.daysMin is not null %}<span>От {{ rate.daysMin }} календарных дней</span>
+                                    {% elseif rate.daysMax is not null %}<span>До {{ rate.daysMax }} календарных дней</span>{% endif %}
+                                    {% if not rate.feesIncluded %}<span class="muted">Полнота сборов не подтверждена.</span>{% endif %}
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </section>
+                {% if view.connection.providers %}
+                    <section>
+                        <h2>Пункты выдачи</h2>
+                        <form method="post">
+                            <input type="hidden" name="_token" value="{{ csrf_token('apiship_connection') }}">
+                            <input type="hidden" name="mode" value="{{ mode }}">
+                            <input type="hidden" name="action" value="points">
+                            <div class="delivery-fields">
+                                <label>Город<input name="city" value="{{ values.city }}" maxlength="100" required></label>
+                                <label>Служба<select name="provider">{% for provider in view.connection.providers %}<option value="{{ provider.provider }}"{% if values.provider == provider.provider %} selected{% endif %}>{{ provider.provider }}</option>{% endfor %}</select></label>
+                            </div>
+                            <button class="button" type="submit">Найти пункты</button>
+                        </form>
+                        {% if points is not null %}
+                            {% if points is empty %}<p role="status">Доступных пунктов по этому запросу не найдено.</p>{% endif %}
+                            <ul>{% for point in points %}<li><strong>{{ point.name }}</strong><p>{{ point.address }}</p><p>{{ point.timetable }}</p></li>{% endfor %}</ul>
+                        {% endif %}
+                    </section>
+                {% endif %}
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

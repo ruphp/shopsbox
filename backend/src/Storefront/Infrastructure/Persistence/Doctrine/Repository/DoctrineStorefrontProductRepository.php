@@ -61,6 +61,17 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return array_map(fn (Product $product): StorefrontProductView => $this->map($product), $products);
     }
 
+    public function listPopularByStore(string $storeId): array
+    {
+        $products = $this->activeProductsQuery($storeId)
+            ->orderBy('product.viewCount', 'DESC')
+            ->addOrderBy('product.createdAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        return array_map(fn (Product $product): StorefrontProductView => $this->map($product), $products);
+    }
+
     public function listActiveByStoreAndCategory(string $storeId, string $categorySlug): array
     {
         $products = $this->entityManager->createQueryBuilder()
@@ -116,8 +127,34 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return $product instanceof Product ? $this->map($product) : null;
     }
 
+    public function incrementViewCount(string $productId): void
+    {
+        $this->entityManager->createQueryBuilder()
+            ->update(Product::class, 'product')
+            ->set('product.viewCount', 'product.viewCount + 1')
+            ->where('product.id = :productId')
+            ->setParameter('productId', $productId)
+            ->getQuery()
+            ->execute();
+    }
+
+    private function activeProductsQuery(string $storeId): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->entityManager->createQueryBuilder()
+            ->select('product')
+            ->from(Product::class, 'product')
+            ->where('IDENTITY(product.store) = :storeId')
+            ->andWhere('product.status = :status')
+            ->andWhere('product.publicationStatus = :publicationStatus')
+            ->setParameter('storeId', $storeId)
+            ->setParameter('status', ProductStatus::ACTIVE)
+            ->setParameter('publicationStatus', ProductPublicationStatus::PUBLISHED);
+    }
+
     private function map(Product $product): StorefrontProductView
     {
+        $imageUrls = $this->imageUrls($product);
+
         return new StorefrontProductView(
             $product->id(),
             $product->store()->id(),
@@ -125,10 +162,12 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             $product->slug(),
             $product->description(),
             $product->category() instanceof Category ? $this->mapCategory($product->category()) : null,
-            $this->firstImageUrl($product),
+            $imageUrls[0] ?? null,
             $this->attributes($product),
             $this->optionGroups($product),
             $this->variants($product),
+            $product->price(),
+            $imageUrls,
         );
     }
 
@@ -137,9 +176,12 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return new StorefrontCategoryView($category->id(), $category->name(), $category->slug());
     }
 
-    private function firstImageUrl(Product $product): ?string
+    /**
+     * @return list<string>
+     */
+    private function imageUrls(Product $product): array
     {
-        $image = $this->entityManager->createQueryBuilder()
+        $images = $this->entityManager->createQueryBuilder()
             ->select('image')
             ->from(ProductImage::class, 'image')
             ->where('image.product = :product')
@@ -147,11 +189,13 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             ->setParameter('product', $product)
             ->orderBy('image.primaryImage', 'DESC')
             ->addOrderBy('image.position', 'ASC')
-            ->setMaxResults(1)
             ->getQuery()
-            ->getOneOrNullResult();
+            ->getResult();
 
-        return $image instanceof ProductImage ? $image->publicUrl() : null;
+        return array_map(
+            static fn (ProductImage $image): string => $image->publicUrl(),
+            $images,
+        );
     }
 
     /**
@@ -224,6 +268,7 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             ->getResult();
 
         return array_map(fn (ProductVariant $variant): StorefrontProductVariantView => new StorefrontProductVariantView(
+            $variant->id(),
             $variant->name(),
             $variant->sku(),
             $variant->priceAdjustment(),

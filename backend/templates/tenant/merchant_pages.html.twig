@@ -1,0 +1,27 @@
+{% extends 'tenant/_owner_layout.html.twig' %}
+{% block title %}Страницы магазина | ShopsBox{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/merchant-pages.css?v=20261202">{% endblock %}
+{% block owner_content %}
+<section class="section"><div class="wrap merchant-pages-admin">
+    <p class="eyebrow">{{ settings.name }}</p><h1>Страницы магазина</h1>
+    {% for message in app.flashes('merchant_page_success') %}<p class="merchant-notice" role="status">{{ message }}</p>{% endfor %}
+    {% if error %}<p class="merchant-notice merchant-error" role="alert">{{ error }}</p>{% endif %}
+    <p class="muted">Сведения продавца, условия покупки и получения нужны покупателям и сервисам подключения. Заполните их для своего магазина. Публикация страниц не означает одобрение заявки платежным сервисом.</p>
+    <div class="merchant-section-heading"><h2>Для подключения модулей</h2><span>Опубликовано {{ view.publishedCount }} из {{ view.required|length }}</span></div>
+    <div class="merchant-page-list">
+        {% for page in view.required %}{% include 'tenant/_merchant_page_row.html.twig' with {page: page} only %}{% endfor %}
+    </div>
+    <h2>Дополнительные страницы</h2>
+    {% if view.custom is not empty %}<div class="merchant-page-list">{% for page in view.custom %}{% include 'tenant/_merchant_page_row.html.twig' with {page: page} only %}{% endfor %}</div>{% endif %}
+    <details class="merchant-create"{% if error %} open{% endif %}><summary>Добавить страницу</summary>
+        <form method="post" class="merchant-form merchant-create-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('merchant_pages') }}">
+            <label>Название<input name="title" maxlength="180" value="{{ newPage.title }}" required></label>
+            <label>Адрес страницы<input name="slug" maxlength="64" pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*" placeholder="warranty" value="{{ newPage.slug }}" required></label>
+            <div><button class="button" type="submit">Создать черновик</button></div>
+        </form>
+    </details>
+</div></section>
+{% endblock %}

@@ -1,16 +1,54 @@
 {% extends 'base.html.twig' %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/storefront.css">
+    <link rel="stylesheet" href="/assets/storefront.css?v=20261022-global-style">
+    <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261202">
 {% endblock %}
 
 {% block body %}
-    <header class="header">
-        <div class="wrap nav">
-            <a class="brand" href="{{ path('storefront_home', {storeSlug: store.slug}) }}">{{ store.name }}</a>
-            <nav class="links" aria-label="Навигация витрины">
-                <a href="{{ path('storefront_home', {storeSlug: store.slug}) }}">Главная</a>
-                <a href="{{ path('storefront_products', {storeSlug: store.slug}) }}">Товары</a>
+    {% set current_route = app.request.attributes.get('_route')|default('') %}
+    {% set route_prefix = current_route starts with 'local_host_' ? 'local_host_' : (current_route starts with 'host_' ? 'host_' : '') %}
+    {% set storefront_route_slug = app.request.attributes.get('storefront_host_slug', store.slug) %}
+    {% set storefront_home_route = route_prefix ~ 'storefront_home' %}
+    {% set storefront_products_route = route_prefix ~ 'storefront_products' %}
+    {% set storefront_product_route = route_prefix ~ 'storefront_product' %}
+    {% set storefront_category_route = route_prefix ~ 'storefront_category' %}
+    {% set storefront_cart_route = route_prefix ~ 'storefront_cart' %}
+    {% set storefront_cart_add_route = route_prefix ~ 'storefront_cart_add' %}
+    {% set storefront_cart_update_route = route_prefix ~ 'storefront_cart_update' %}
+    {% set storefront_checkout_route = route_prefix ~ 'storefront_checkout' %}
+    {% set currency_symbol = store.currency == 'RUB' ? '₽' : store.currency %}
+    {% set storefront_theme = store.themeSettings %}
+    {% set storefront_logo = storefront_theme.logo_image_url|default('') %}
+    {% set show_store_name_with_logo = storefront_theme.show_store_name_with_logo|default(false) %}
+    <div class="storefront-shell font-{{ storefront_theme.font_family|default('system') }} width-{{ storefront_theme.content_width|default('standard') }} background-{{ storefront_theme.page_background|default('white') }} corners-{{ storefront_theme.corner_style|default('soft') }} spacing-{{ storefront_theme.section_spacing|default('standard') }} cards-{{ storefront_theme.card_style|default('outlined') }}" style="--storefront-accent: {{ storefront_theme.primary_color|default('#0077b6') }}">
+    {% if appearancePreview|default(false) %}
+        <div class="storefront-preview-bar">
+            <div class="wrap">
+                <div><strong>Предпросмотр черновика</strong><span>Эту версию видите только вы.</span></div>
+                <a href="{{ path('owner_store_appearance') }}">Вернуться к редактору</a>
+            </div>
+        </div>
+    {% endif %}
+    <header class="header storefront-header responsive-header" data-responsive-header>
+        <div class="wrap nav storefront-header-row responsive-header-row">
+            <a class="brand" href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">
+                {% if storefront_logo %}
+                    <img class="storefront-logo" src="{{ storefront_logo }}" alt="{{ store.name }}">
+                {% endif %}
+                {% if not storefront_logo or show_store_name_with_logo %}<span class="storefront-brand-name">{{ store.name }}</span>{% endif %}
+            </a>
+            <button class="responsive-menu-toggle" type="button" aria-expanded="false" aria-controls="storefront-menu" aria-label="Открыть меню" data-responsive-menu-toggle>
+                <span></span><span></span><span></span>
+            </button>
+            <nav class="links storefront-menu responsive-menu" id="storefront-menu" aria-label="Навигация витрины" data-responsive-menu>
+                <a href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">Главная</a>
+                <a href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Товары</a>
+                {% set cart_count = app.session.get('shopsbox_cart_' ~ store.slug)|default([])|length %}
+                <a href="{{ path(storefront_cart_route, {storeSlug: storefront_route_slug}) }}">Корзина{% if cart_count > 0 %} ({{ cart_count }}){% endif %}</a>
+                {% if app.session.get('shopsbox_auth_email') %}
+                    <a href="{{ path('owner_dashboard') }}">{{ store.slug == 'demo-store' ? 'Выйти из демо-витрины' : 'Выйти из витрины' }}</a>
+                {% endif %}
             </nav>
         </div>
     </header>
@@ -24,5 +62,8 @@
             <span>{{ store.name }}</span>
             <span>{{ store.domain }}</span>
         </div>
+        {% set merchant_links = merchant_page_links(store.id, store.slug, route_prefix != '') %}
+        {% if merchant_links is not empty %}<nav class="wrap merchant-footer-links" aria-label="Информация о магазине">{% for link in merchant_links %}<a href="{{ link.path }}">{{ link.title }}</a>{% endfor %}</nav>{% endif %}
     </footer>
+    </div>
 {% endblock %}

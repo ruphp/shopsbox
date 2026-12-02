@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tenant\Presentation\Http\Controller;
 
+use App\Tenant\Application\Contracts\UserPasswordRepository;
 use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
@@ -13,6 +14,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
 
 #[Route('/owner/store/publication')]
@@ -23,6 +26,8 @@ final readonly class StorePublicationController
         private ShowStoreSettingsUseCase $showStoreSettings,
         private UpdateStorePublicationUseCase $updateStorePublication,
         private UpdateStorePublicationForm $form,
+        private UserPasswordRepository $users,
+        private CsrfTokenManagerInterface $csrfTokens,
     ) {
     }
 
@@ -31,9 +36,9 @@ final readonly class StorePublicationController
     {
         $ownerEmail = $this->ownerEmail($request);
         if ($ownerEmail === null) {
-            return new RedirectResponse('/auth/code');
+            return new RedirectResponse('/auth/login');
         }
-        if (!$this->hasVerifiedPhone($request)) {
+        if (!$this->users->hasVerifiedPhone($ownerEmail)) {
             return new RedirectResponse('/auth/code?phone_required=1');
         }
 
@@ -53,10 +58,13 @@ final readonly class StorePublicationController
     {
         $ownerEmail = $this->ownerEmail($request);
         if ($ownerEmail === null) {
-            return new RedirectResponse('/auth/code');
+            return new RedirectResponse('/auth/login');
         }
-        if (!$this->hasVerifiedPhone($request)) {
+        if (!$this->users->hasVerifiedPhone($ownerEmail)) {
             return new RedirectResponse('/auth/code?phone_required=1');
+        }
+        if (!$this->csrfTokens->isTokenValid(new CsrfToken('store_publication', $request->request->getString('_token')))) {
+            return new Response('Недействительный защитный токен.', Response::HTTP_FORBIDDEN);
         }
 
         try {
@@ -85,10 +93,4 @@ final readonly class StorePublicationController
         return is_string($email) && $email !== '' ? $email : null;
     }
 
-    private function hasVerifiedPhone(Request $request): bool
-    {
-        $phone = $request->getSession()->get('shopsbox_auth_phone');
-
-        return is_string($phone) && preg_match('/^\+79\d{9}$/', $phone) === 1;
-    }
 }

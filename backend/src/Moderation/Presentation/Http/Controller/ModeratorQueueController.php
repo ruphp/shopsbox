@@ -6,6 +6,8 @@ namespace App\Moderation\Presentation\Http\Controller;
 
 use App\Moderation\Application\UseCase\ListModerationQueueUseCase;
 use App\Moderation\Application\UseCase\ReviewModerationItemUseCase;
+use App\System\Presentation\Http\PlatformRouteGuard;
+use App\Tenant\Application\Contracts\StoreRepository;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,6 +22,7 @@ final readonly class ModeratorQueueController
         private Environment $twig,
         private ListModerationQueueUseCase $listQueue,
         private ReviewModerationItemUseCase $reviewItem,
+        private StoreRepository $stores,
     ) {
     }
 
@@ -29,6 +32,9 @@ final readonly class ModeratorQueueController
         return new Response($this->twig->render('moderation/queue.html.twig', [
             'queue' => $this->listQueue->execute(),
             'error' => $request->query->get('error'),
+            'hasOwnerStore' => $this->stores->findSettingsByOwnerEmail(
+                (string) $request->getSession()->get('shopsbox_auth_email', ''),
+            ) !== null,
         ]));
     }
 
@@ -41,7 +47,7 @@ final readonly class ModeratorQueueController
                 $id,
                 (string) $request->request->get('decision', ''),
                 (string) $request->request->get('reason', ''),
-                'dev-moderator',
+                $request->attributes->getString(PlatformRouteGuard::ACTOR_ID),
             );
         } catch (RuntimeException $exception) {
             return new RedirectResponse('/moderator?error=' . rawurlencode($exception->getMessage()));

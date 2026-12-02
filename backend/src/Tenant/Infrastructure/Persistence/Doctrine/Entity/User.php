@@ -11,6 +11,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 #[ORM\Entity]
 #[ORM\Table(name: 'users')]
 #[ORM\UniqueConstraint(name: 'uniq_users_email', columns: ['email'])]
+#[ORM\UniqueConstraint(name: 'uniq_users_verified_phone', columns: ['verified_phone'], options: ['where' => '(verified_phone IS NOT NULL)'])]
 class User implements PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
@@ -87,9 +88,19 @@ class User implements PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
+    public function tenant(): ?Tenant
+    {
+        return $this->tenant;
+    }
+
     public function displayName(): string
     {
         return $this->displayName;
+    }
+
+    public function verifiedPhone(): ?string
+    {
+        return $this->verifiedPhone;
     }
 
     public function getPassword(): ?string

@@ -7,60 +7,118 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
-    file_storage.local_root: '%kernel.project_dir%/%env(FILE_STORAGE_LOCAL_PATH)%'
+  env(COMMERCE_CREDENTIAL_KEY_FILE): '/var/www/shopsbox/backend/var/commerce-secrets/master.key'
+  file_storage.local_root: '%kernel.project_dir%/%env(FILE_STORAGE_LOCAL_PATH)%'
+  shopsbox.service_information: "%env(json:file:SHOPSBOX_SERVICE_INFO_FILE)%"
+  env(SHOPSBOX_SERVICE_INFO_FILE): "%kernel.project_dir%/var/private/service-information.json"
 
 services:
-    # default configuration for services in *this* file
-    _defaults:
-        autowire: true      # Automatically injects dependencies in your services.
-        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+  # default configuration for services in *this* file
+  _defaults:
+    autowire: true # Automatically injects dependencies in your services.
+    autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
 
-    # makes classes in src/ available to be used as services
-    # this creates a service per class whose id is the fully-qualified class name
-    App\:
-        resource: '../src/'
+  # makes classes in src/ available to be used as services
+  # this creates a service per class whose id is the fully-qualified class name
+  App\:
+    resource: '../src/'
 
-    # add more service definitions when explicit configuration is needed
-    # please note that last definitions always *replace* previous ones
-    App\Tenant\Application\Contracts\TenantRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineTenantRepository'
-    App\Tenant\Application\Contracts\StoreRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineStoreRepository'
-    App\Tenant\Application\Contracts\OwnerRegistrationRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineOwnerRegistrationRepository'
-    App\Tenant\Application\Contracts\AuthCodeRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineAuthCodeRepository'
-    App\Tenant\Application\Contracts\AuthCodeDelivery: '@App\Tenant\Infrastructure\Adapters\DevFileAuthCodeDelivery'
-    App\Tenant\Application\Contracts\EntityFlusher: '@App\Tenant\Infrastructure\Adapters\DoctrineEntityFlusher'
-    App\Tenant\Application\Contracts\UuidGenerator: '@App\Tenant\Infrastructure\Adapters\SymfonyUuidGenerator'
-    App\Catalog\Application\Contracts\CategoryRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineCategoryRepository'
-    App\Catalog\Application\Contracts\ProductRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductRepository'
-    App\Catalog\Application\Contracts\ProductImageRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductImageRepository'
-    App\Catalog\Application\Contracts\EntityFlusher: '@App\Catalog\Infrastructure\Adapters\DoctrineEntityFlusher'
-    App\Catalog\Application\Contracts\UuidGenerator: '@App\Catalog\Infrastructure\Adapters\SymfonyUuidGenerator'
-    App\Storefront\Application\Contracts\StorefrontStoreRepository: '@App\Storefront\Infrastructure\Persistence\Doctrine\Repository\DoctrineStorefrontStoreRepository'
-    App\Storefront\Application\Contracts\StorefrontProductRepository: '@App\Storefront\Infrastructure\Persistence\Doctrine\Repository\DoctrineStorefrontProductRepository'
-    App\FileStorage\Application\Contracts\FileStorage: '@App\FileStorage\Infrastructure\Storage\FlysystemFileStorage'
-    App\FileStorage\Application\Contracts\FileUrlBuilder: '@App\FileStorage\Infrastructure\Url\ConfiguredFileUrlBuilder'
-    App\Moderation\Application\Contracts\ModerationQueueRepository: '@App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModerationQueueRepository'
-    App\Moderation\Application\Contracts\ModerationNotificationRepository: '@App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModerationNotificationRepository'
-    App\Moderation\Application\Contracts\ModeratorRepository: '@App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModeratorRepository'
-    App\Moderation\Application\Contracts\EntityFlusher: '@App\Moderation\Infrastructure\Adapters\DoctrineEntityFlusher'
-    League\Flysystem\FilesystemOperator:
-        factory: ['@App\FileStorage\Infrastructure\Storage\FlysystemFactory', 'create']
+  App\Sales\Application\Contracts\ShippingConnectionRepository: '@App\Sales\Infrastructure\Persistence\Doctrine\Repository\DoctrineShippingConnectionRepository'
+  App\Sales\Application\Contracts\ShippingGateway: '@App\Sales\Infrastructure\Shipping\ApiShipGateway'
+  App\Sales\Application\Contracts\CredentialCipher: '@App\Sales\Infrastructure\Security\SodiumCredentialCipher'
+  App\Sales\Infrastructure\Security\SodiumCredentialCipher:
+    arguments:
+      $keyFile: '%env(COMMERCE_CREDENTIAL_KEY_FILE)%'
+  shopsbox.shipping_http_client:
+    class: Symfony\Contracts\HttpClient\HttpClientInterface
+    factory: [ 'Symfony\Component\HttpClient\HttpClient', 'create' ]
+    autowire: false
+    autoconfigure: false
+  App\Sales\Infrastructure\Shipping\ApiShipGateway:
+    arguments:
+      $httpClient: '@shopsbox.shipping_http_client'
 
-    App\FileStorage\Infrastructure\Storage\FlysystemFactory:
-        arguments:
-            $adapter: '%env(FILE_STORAGE_ADAPTER)%'
-            $localRoot: '%file_storage.local_root%'
-            $s3Endpoint: '%env(S3_ENDPOINT)%'
-            $s3Bucket: '%env(S3_BUCKET)%'
-            $s3AccessKey: '%env(S3_ACCESS_KEY)%'
-            $s3SecretKey: '%env(S3_SECRET_KEY)%'
-            $s3Region: '%env(S3_REGION)%'
-            $s3PathStyle: '%env(bool:S3_PATH_STYLE)%'
+  App\System\Presentation\Http\Controller\ServiceInformationController:
+    arguments:
+      $serviceInformation: '%shopsbox.service_information%'
 
-    App\FileStorage\Infrastructure\Url\ConfiguredFileUrlBuilder:
-        arguments:
-            $publicBaseUrl: '%env(FILE_STORAGE_PUBLIC_BASE_URL)%'
+  # add more service definitions when explicit configuration is needed
+  # please note that last definitions always *replace* previous ones
+  App\Tenant\Application\Contracts\TenantRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineTenantRepository'
+  App\Tenant\Application\Contracts\StoreRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineStoreRepository'
+  App\Tenant\Application\Contracts\MerchantPagesRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineMerchantPagesRepository'
+  App\Tenant\Application\Contracts\OwnerRegistrationRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineOwnerRegistrationRepository'
+  App\Tenant\Application\Contracts\AuthCodeRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineAuthCodeRepository'
+  App\Tenant\Application\Contracts\AuthCodeDelivery: '@App\Tenant\Infrastructure\Adapters\ConfiguredAuthCodeDelivery'
+  App\Tenant\Application\Contracts\UserPasswordRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineUserPasswordRepository'
+  App\Tenant\Application\Contracts\UserPhoneRepository: '@App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineUserPasswordRepository'
+  App\Tenant\Application\Contracts\EntityFlusher: '@App\Tenant\Infrastructure\Adapters\DoctrineEntityFlusher'
+  App\Tenant\Application\Contracts\UuidGenerator: '@App\Tenant\Infrastructure\Adapters\SymfonyUuidGenerator'
+  App\Catalog\Application\Contracts\CategoryRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineCategoryRepository'
+  App\Catalog\Application\Contracts\ProductRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductRepository'
+  App\Catalog\Application\Contracts\ProductImageRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductImageRepository'
+  App\Catalog\Application\Contracts\ProductStructureRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductStructureRepository'
+  App\Catalog\Application\Contracts\EntityFlusher: '@App\Catalog\Infrastructure\Adapters\DoctrineEntityFlusher'
+  App\Catalog\Application\Contracts\UuidGenerator: '@App\Catalog\Infrastructure\Adapters\SymfonyUuidGenerator'
+  App\Storefront\Application\Contracts\StorefrontStoreRepository: '@App\Storefront\Infrastructure\Persistence\Doctrine\Repository\DoctrineStorefrontStoreRepository'
+  App\Storefront\Application\Contracts\StorefrontProductRepository: '@App\Storefront\Infrastructure\Persistence\Doctrine\Repository\DoctrineStorefrontProductRepository'
+  App\Sales\Application\Contracts\SalesRepository: '@App\Sales\Infrastructure\Persistence\Doctrine\Repository\DoctrineSalesRepository'
+  App\Sales\Application\Contracts\EntityFlusher: '@App\Sales\Infrastructure\Adapters\DoctrineEntityFlusher'
+  App\Sales\Application\Contracts\UuidGenerator: '@App\Sales\Infrastructure\Adapters\SymfonyUuidGenerator'
+  App\FileStorage\Application\Contracts\FileStorage: '@App\FileStorage\Infrastructure\Storage\FlysystemFileStorage'
+  App\FileStorage\Application\Contracts\FileUrlBuilder: '@App\FileStorage\Infrastructure\Url\ConfiguredFileUrlBuilder'
+  App\Moderation\Application\Contracts\ModerationQueueRepository: '@App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModerationQueueRepository'
+  App\Moderation\Application\Contracts\ModerationNotificationRepository: '@App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModerationNotificationRepository'
+  App\Moderation\Application\Contracts\ModeratorRepository: '@App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModeratorRepository'
+  App\Moderation\Application\Contracts\EntityFlusher: '@App\Moderation\Infrastructure\Adapters\DoctrineEntityFlusher'
+  League\Flysystem\FilesystemOperator:
+    factory: [ '@App\FileStorage\Infrastructure\Storage\FlysystemFactory', 'create' ]
 
-    App\Tenant\Infrastructure\Adapters\DevFileAuthCodeDelivery:
-        arguments:
-            $projectDir: '%kernel.project_dir%'
-            $requestStack: '@request_stack'
+  App\FileStorage\Infrastructure\Storage\FlysystemFactory:
+    arguments:
+      $adapter: '%env(FILE_STORAGE_ADAPTER)%'
+      $localRoot: '%file_storage.local_root%'
+      $s3Endpoint: '%env(S3_ENDPOINT)%'
+      $s3Bucket: '%env(S3_BUCKET)%'
+      $s3AccessKey: '%env(S3_ACCESS_KEY)%'
+      $s3SecretKey: '%env(S3_SECRET_KEY)%'
+      $s3Region: '%env(S3_REGION)%'
+      $s3PathStyle: '%env(bool:S3_PATH_STYLE)%'
+
+  App\FileStorage\Infrastructure\Url\ConfiguredFileUrlBuilder:
+    arguments:
+      $publicBaseUrl: '%env(FILE_STORAGE_PUBLIC_BASE_URL)%'
+
+  App\Tenant\Infrastructure\Adapters\DevFileAuthCodeDelivery:
+    arguments:
+      $projectDir: '%kernel.project_dir%'
+      $requestStack: '@request_stack'
+
+  App\Tenant\Infrastructure\Adapters\SiteWidgetSmsAuthCodeDelivery:
+    arguments:
+      $apiUrl: '%env(SITEWIDGET_SMS_API_URL)%'
+      $token: '%env(SITEWIDGET_SMS_TOKEN)%'
+
+  App\Tenant\Infrastructure\Adapters\EmailAuthCodeDelivery:
+    arguments:
+      $fromAddress: '%env(NOTIFICATION_EMAIL_FROM)%'
+      $mailerDsn: '%env(MAILER_DSN)%'
+
+  App\Tenant\Infrastructure\Adapters\ConfiguredAuthCodeDelivery:
+    arguments:
+      $smsProvider: '%env(SMS_PROVIDER)%'
+      $emailProvider: '%env(AUTH_EMAIL_PROVIDER)%'
+
+  App\Tenant\Application\UseCase\RequestAuthCodeUseCase:
+    arguments:
+      $authCodeSecret: '%kernel.secret%'
+      $smsProvider: '%env(SMS_PROVIDER)%'
+      $emailProvider: '%env(AUTH_EMAIL_PROVIDER)%'
+
+  App\Tenant\Application\UseCase\VerifyAuthCodeUseCase:
+    arguments:
+      $authCodeSecret: '%kernel.secret%'
+
+  App\Tenant\Infrastructure\Persistence\Doctrine\Repository\DoctrineOwnerRegistrationRepository:
+    arguments:
+      $phoneVerificationProvider: '%env(SMS_PROVIDER)%'

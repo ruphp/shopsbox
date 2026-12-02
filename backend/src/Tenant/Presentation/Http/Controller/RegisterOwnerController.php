@@ -7,6 +7,7 @@ namespace App\Tenant\Presentation\Http\Controller;
 use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Contracts\OwnerRegistrationRepository;
 use App\Tenant\Application\UseCase\RegisterOwnerUseCase;
+use App\Tenant\Application\UseCase\ConfirmUserPhoneUseCase;
 use App\Tenant\Presentation\Http\Form\RegisterOwnerForm;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -14,12 +15,16 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Throwable;
 use Twig\Environment;
 
-#[Route('/register')]
 final readonly class RegisterOwnerController
 {
+    private const REGISTRATION_SESSION_TTL_SECONDS = 1800;
+
     private const RESERVED_STORE_SLUGS = [
         'demo',
         'www',
@@ -43,12 +48,18 @@ final readonly class RegisterOwnerController
         private RegisterOwnerForm $form,
         private LoggerInterface $logger,
         private OwnerRegistrationRepository $registrationRepository,
+        private CsrfTokenManagerInterface $csrfTokenManager,
+        private ConfirmUserPhoneUseCase $confirmUserPhone,
     ) {
     }
 
-    #[Route('', name: 'owner_register_form', methods: ['GET'])]
-    public function form(Request $request): Response
+    #[Route('/register', name: 'owner_register_form', methods: ['GET'])]
+    public function start(Request $request): Response
     {
+        if ($redirect = $this->redirectAuthenticatedOwner($request)) {
+            return $redirect;
+        }
+
         $phone = $this->verifiedPhone($request);
         if ($phone === null) {
             return new Response($this->twig->render('tenant/auth_code.html.twig', [
@@ -57,18 +68,41 @@ final readonly class RegisterOwnerController
             ]));
         }
 
+        return new RedirectResponse('/owner/registration');
+    }
+
+    #[Route('/owner/registration', name: 'owner_registration_form', methods: ['GET'])]
+    public function form(Request $request): Response
+    {
+        if ($redirect = $this->redirectAuthenticatedOwner($request)) {
+            return $redirect;
+        }
+
+        $phone = $this->verifiedPhone($request);
+        if ($phone === null) {
+            return new RedirectResponse('/register');
+        }
+
         return new Response($this->twig->render('tenant/register_owner.html.twig', [
             'phone' => $phone,
             'email' => (string) $request->getSession()->get('shopsbox_auth_email', ''),
         ]));
     }
 
-    #[Route('', name: 'owner_register_submit', methods: ['POST'])]
+    #[Route('/owner/registration', name: 'owner_register_submit', methods: ['POST'])]
     public function submit(Request $request): Response
     {
+        if ($redirect = $this->redirectAuthenticatedOwner($request)) {
+            return $redirect;
+        }
+
+        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('owner_registration', (string) $request->request->get('_token')))) {
+            throw new AccessDeniedHttpException('Invalid CSRF token.');
+        }
+
         $phone = $this->verifiedPhone($request);
         if ($phone === null) {
-            return new RedirectResponse('/auth/code?phone_required=1');
+            return new RedirectResponse('/register');
         }
 
         if ($request->request->get('terms') !== '1' || $request->request->get('privacy') !== '1') {
@@ -118,7 +152,7 @@ final readonly class RegisterOwnerController
         return new RedirectResponse('/owner');
     }
 
-    #[Route('/slug/check', name: 'owner_register_slug_check', methods: ['GET'])]
+    #[Route('/owner/registration/slug/check', name: 'owner_register_slug_check', methods: ['GET'])]
     public function checkSlug(Request $request): JsonResponse
     {
         $slug = strtolower(trim((string) $request->query->get('slug', '')));
@@ -167,7 +201,32 @@ final readonly class RegisterOwnerController
     private function verifiedPhone(Request $request): ?string
     {
         $phone = $request->getSession()->get('shopsbox_auth_phone');
+        $verifiedAt = $request->getSession()->get('shopsbox_auth_phone_verified_at');
+
+        if (!is_int($verifiedAt) || $verifiedAt < time() - self::REGISTRATION_SESSION_TTL_SECONDS) {
+            return null;
+        }
 
         return is_string($phone) && preg_match('/^\+79\d{9}$/', $phone) === 1 ? $phone : null;
+    }
+
+    private function redirectAuthenticatedOwner(Request $request): ?RedirectResponse
+    {
+        $email = $request->getSession()->get('shopsbox_auth_email');
+        if (!is_string($email) || $email === '') {
+            return null;
+        }
+
+        $phone = $this->verifiedPhone($request);
+        if ($phone !== null) {
+            $this->confirmUserPhone->execute(
+                $email,
+                $phone,
+                $request->getClientIp(),
+                $request->headers->get('User-Agent'),
+            );
+        }
+
+        return new RedirectResponse('/owner');
     }
 }

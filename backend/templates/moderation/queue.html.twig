@@ -2,9 +2,24 @@
 
 {% block title %}Модерация ShopsBox{% endblock %}
 {% block meta_description %}Очередь модерации товаров и магазинов ShopsBox.{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block body %}
-    {% include 'site/_header.html.twig' %}
+    <header class="header responsive-header" data-responsive-header>
+        <div class="wrap nav responsive-header-row">
+            <a class="brand" href="{{ path('moderator_queue') }}">Модерация ShopsBox</a>
+            <button class="responsive-menu-toggle" type="button" aria-expanded="false" aria-controls="moderator-menu" aria-label="Открыть меню" data-responsive-menu-toggle><span></span><span></span><span></span></button>
+            <nav class="links responsive-menu" id="moderator-menu" aria-label="Навигация модерации" data-responsive-menu>
+                {% if hasOwnerStore %}
+                    <a href="{{ path('owner_dashboard') }}">В кабинет магазина</a>
+                {% endif %}
+                <form class="nav-form" method="post" action="{{ path('auth_logout') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('logout') }}">
+                    <button type="submit">Выйти</button>
+                </form>
+            </nav>
+        </div>
+    </header>
 
     <main class="main">
         <section class="section">
@@ -27,6 +42,7 @@
                             <p>Последняя причина: {{ product.reviewReason }}</p>
                         {% endif %}
                         <form method="post" action="{{ path('moderator_review', {type: 'product', id: product.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('platform_write') }}">
                             <p>
                                 <input name="reason" type="text" placeholder="Причина отказа или блокировки">
                             </p>
@@ -49,6 +65,7 @@
                             <p>Последняя причина: {{ store.reviewReason }}</p>
                         {% endif %}
                         <form method="post" action="{{ path('moderator_review', {type: 'store', id: store.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('platform_write') }}">
                             <p>
                                 <input name="reason" type="text" placeholder="Причина отказа или блокировки">
                             </p>

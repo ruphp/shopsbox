@@ -22,8 +22,10 @@ final readonly class DoctrineStorefrontStoreRepository implements StorefrontStor
             ->from(Store::class, 'store')
             ->where('store.slug = :storeSlug')
             ->andWhere('store.status = :status')
+            ->andWhere('store.publicationStatus = :publicationStatus')
             ->setParameter('storeSlug', $storeSlug)
             ->setParameter('status', 'active')
+            ->setParameter('publicationStatus', 'published')
             ->getQuery()
             ->getOneOrNullResult();
 
@@ -36,8 +38,13 @@ final readonly class DoctrineStorefrontStoreRepository implements StorefrontStor
             $store->tenant()->id(),
             $store->name(),
             $store->slug(),
-            $store->domain(),
+            $store->publicDomain(),
             $store->themeSettings(),
+            $store->defaultCurrency(),
+            $store->contactEmail(),
+            $store->contactPhone(),
+            $store->contactCity(),
+            $store->contactAddress(),
         );
     }
 }

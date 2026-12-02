@@ -1,0 +1,6 @@
+<div class="merchant-page-row">
+    <div><a class="merchant-page-title" href="{{ path('owner_merchant_page_edit', {documentSlug: page.slug}) }}">{{ page.draft_title }}</a>
+        <span class="muted">{{ page.published_title is null ? (page.revision ? 'Черновик' : 'Не заполнено') : ((page.draft_title != page.published_title or page.draft_body != page.published_body) ? 'Опубликовано, есть новый черновик' : 'Опубликовано') }}</span>
+    </div>
+    <a class="button button-secondary" href="{{ path('owner_merchant_page_edit', {documentSlug: page.slug}) }}">{{ page.revision ? 'Редактировать' : 'Заполнить' }}</a>
+</div>

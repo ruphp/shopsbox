@@ -14,16 +14,25 @@ use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\UserRoleAssignment;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistrationRepository
 {
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private string $phoneVerificationProvider,
+        private UserPasswordHasherInterface $passwordHasher,
+    ) {
     }
 
     public function emailExists(string $email): bool
     {
         return $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email]) instanceof User;
+    }
+
+    public function phoneExists(string $phone): bool
+    {
+        return $this->entityManager->getRepository(User::class)->findOneBy(['verifiedPhone' => $phone]) instanceof User;
     }
 
     public function storeSlugExists(string $slug): bool
@@ -33,7 +42,16 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
 
     public function storeDomainExists(string $domain): bool
     {
-        return $this->entityManager->getRepository(Store::class)->findOneBy(['domain' => $domain]) instanceof Store;
+        $subdomain = str_ends_with($domain, '.shopsbox.ru') ? substr($domain, 0, -strlen('.shopsbox.ru')) : null;
+
+        return (int) $this->entityManager->createQueryBuilder()
+            ->select('COUNT(store.id)')
+            ->from(Store::class, 'store')
+            ->where('store.domain = :domain OR store.publicSubdomain = :subdomain')
+            ->setParameter('domain', $domain)
+            ->setParameter('subdomain', $subdomain)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
     }
 
     public function register(
@@ -47,13 +65,16 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
         string $storeSlug,
         string $storeDomain,
         string $timezone,
+        string $password,
     ): RegisterOwnerResult {
         $tenant = new Tenant($tenantId, $storeName, 'active', $email);
         $store = new Store($storeId, $tenant, $storeName, $storeSlug, $storeDomain, 'draft', 'RUB', $timezone);
         $store->updateSettings($storeName, null, $email, $phone, 'RUB', $timezone);
+        $store->startTrial(10);
 
         $user = new User($userId, $tenant, $email, $ownerName, 'active', false);
-        $user->confirmPhone($phone, null, null, 'flash_dev');
+        $user->setPasswordHash($this->passwordHasher->hashPassword($user, $password));
+        $user->confirmPhone($phone, null, null, $this->phoneVerificationProvider);
 
         $role = $this->entityManager->getRepository(Role::class)->findOneBy(['code' => 'store_owner']);
         if (!$role instanceof Role) {
