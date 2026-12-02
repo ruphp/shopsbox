@@ -1,0 +1,43 @@
+{% extends 'tenant/_owner_layout.html.twig' %}
+{% block title %}Упаковка и расчет доставки | ShopsBox{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/delivery-settings.css?v=20261202-parcels">{% endblock %}
+{% block owner_content %}
+<section class="section"><div class="wrap delivery-settings">
+    <a href="{{ path('owner_delivery_settings') }}">Доставка и получение</a>
+    <h1>Упаковка и расчет доставки</h1>
+    {% if error %}<p class="order-notice order-notice-error" role="alert">{{ error }}</p>{% endif %}
+    {% if saved %}<p class="order-notice" role="status">Настройки сохранены.</p>{% endif %}
+    <form method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('shipping_parcels') }}">
+        <input type="hidden" name="revision" value="{{ values.revision }}"><input type="hidden" name="action" value="settings">
+        <fieldset><legend>Отправление</legend><div class="delivery-fields">
+            <label>Адрес забора курьером<input name="fromAddress" maxlength="500" value="{{ values.fromAddress }}"></label>
+            <label class="parcel-switch"><input type="checkbox" name="enabled" value="1"{% if values.enabled %} checked{% endif %}> Расчет ApiShip в корзине</label>
+            <p><a href="{{ path('owner_apiship', {mode: 'live'}) }}">Подключение ApiShip</a></p>
+        </div><button class="button" type="submit">Сохранить</button></fieldset>
+    </form>
+    <h2>Товары и упаковка</h2>
+    <p class="muted">Каждая физическая единица отправляется отдельным упакованным местом. Укажите размеры с упаковкой для каждого варианта. Цифровые позиции в посылки не включаются.</p>
+    <div class="parcel-products">
+    {% for row in rows %}
+        {% set key = row.product_id ~ ':' ~ (row.variant_id ?? 'base') %}
+        {% set profile = values.profiles[key]|default({kind: 'unset', weightGrams: '', lengthCm: '', widthCm: '', heightCm: ''}) %}
+        <details class="parcel-product"><summary>{{ row.product_name }}{% if row.variant_name %} - {{ row.variant_name }}{% endif %}<span class="muted">{{ profile.kind == 'physical' ? profile.weightGrams ~ ' г' : (profile.kind == 'digital' ? 'Цифровой' : 'Не настроено') }}</span></summary>
+            <form method="post" class="delivery-fields">
+                <input type="hidden" name="_token" value="{{ csrf_token('shipping_parcels') }}"><input type="hidden" name="revision" value="{{ values.revision }}">
+                <input type="hidden" name="action" value="profile"><input type="hidden" name="item_key" value="{{ key }}">
+                <label>Тип товара<select name="kind"><option value="unset"{% if profile.kind == 'unset' %} selected{% endif %}>Не настроено</option><option value="physical"{% if profile.kind == 'physical' %} selected{% endif %}>Физический</option><option value="digital"{% if profile.kind == 'digital' %} selected{% endif %}>Цифровой</option></select></label>
+                <div class="parcel-dimensions">
+                {% for field, title in {weightGrams: 'Вес, г', lengthCm: 'Длина, см', widthCm: 'Ширина, см', heightCm: 'Высота, см'} %}
+                    <label>{{ title }}<input type="number" name="{{ field }}" value="{{ profile[field] ?: '' }}" min="1" max="{{ field == 'weightGrams' ? 2000000 : 1000 }}" step="1"></label>
+                {% endfor %}
+                </div><div><button class="button" type="submit">Сохранить товар</button></div>
+            </form>
+        </details>
+    {% else %}<p>Товары пока не добавлены.</p>{% endfor %}
+    </div>
+    <nav aria-label="Страницы товаров" class="parcel-pagination">{% if page > 1 %}<a href="?page={{ page - 1 }}">Назад</a>{% endif %}<span>Страница {{ page }}</span>{% if hasNext %}<a href="?page={{ page + 1 }}">Далее</a>{% endif %}</nav>
+</div></section>
+{% endblock %}

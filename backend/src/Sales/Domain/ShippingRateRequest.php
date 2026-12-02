@@ -41,6 +41,10 @@ final readonly class ShippingRateRequest
         public int $widthCm,
         public int $heightCm,
         public int $assessedCostMinor,
+        public array $places = [],
+        public ?string $pointOutId = null,
+        public ?string $providerKey = null,
+        public ?int $deliveryType = null,
     ) {
         foreach ([$fromAddress, $toAddress] as $address) {
             if (mb_strlen(trim($address)) < 8 || mb_strlen($address) > 500) {
@@ -52,6 +56,18 @@ final readonly class ShippingRateRequest
         }
         if ($assessedCostMinor < 0 || $assessedCostMinor > 999999999) {
             throw new InvalidArgumentException('Укажите корректную объявленную стоимость.');
+        }
+        if (count($places) > 50 || ($pointOutId !== null && !preg_match('/^\d{1,18}$/D', $pointOutId))
+            || ($providerKey !== null && !preg_match('/^[a-zA-Z0-9_-]{1,40}$/D', $providerKey))
+            || ($deliveryType !== null && !in_array($deliveryType, [1, 2], true))) {
+            throw new InvalidArgumentException('Некорректные параметры расчета доставки.');
+        }
+        foreach ($places as $place) {
+            if (!is_array($place)) {
+                throw new InvalidArgumentException('Некорректная упаковка.');
+            }
+            ShippingItemProfile::fromArray(['kind' => 'physical', 'weightGrams' => $place['weight'] ?? 0,
+                'lengthCm' => $place['length'] ?? 0, 'widthCm' => $place['width'] ?? 0, 'heightCm' => $place['height'] ?? 0]);
         }
     }
 }

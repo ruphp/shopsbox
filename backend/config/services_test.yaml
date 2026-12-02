@@ -1,0 +1,6 @@
+services:
+    shopsbox.shipping_http_client:
+        class: Symfony\Component\HttpClient\MockHttpClient
+        factory: ['App\Tests\Support\CheckoutShippingHttp', 'create']
+        autowire: false
+        autoconfigure: false

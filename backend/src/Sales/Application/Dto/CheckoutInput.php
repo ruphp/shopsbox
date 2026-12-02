@@ -14,6 +14,25 @@ final readonly class CheckoutInput
         public string $customerEmail,
         public string $customerPhone,
         public ?string $comment,
+        public string $checkoutKey = '',
+        public string $cartSignature = '',
+        public string $deliveryMethod = 'quote',
+        public string $deliveryAddress = '',
+        public string $shippingOfferId = '',
+        public string $shippingSessionHash = '',
     ) {
+    }
+
+    public function fingerprint(): string
+    {
+        $values = [
+            $this->customerName, $this->customerEmail, $this->customerPhone,
+            $this->comment, $this->cartSignature, $this->deliveryMethod, $this->deliveryAddress,
+        ];
+        if ($this->deliveryMethod === 'apiship') {
+            $values[] = $this->shippingOfferId;
+        }
+
+        return hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
     }
 }

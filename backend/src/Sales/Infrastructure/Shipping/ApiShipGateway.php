@@ -50,14 +50,29 @@ final readonly class ApiShipGateway implements ShippingGateway
 
     public function calculate(ShippingCredentials $credentials, ShippingRateRequest $request): array
     {
-        $data = $this->request($credentials->mode, 'POST', 'calculator', $credentials->token(), ['json' => [
+        $payload = [
             'from' => ['countryCode' => 'RU', 'addressString' => $request->fromAddress],
             'to' => ['countryCode' => 'RU', 'addressString' => $request->toAddress],
             'weight' => $request->weightGrams, 'length' => $request->lengthCm,
             'width' => $request->widthCm, 'height' => $request->heightCm,
             'assessedCost' => $request->assessedCostMinor / 100, 'codCost' => 0,
             'includeFees' => true, 'timeout' => 10000,
-        ]]);
+        ];
+        if ($request->places !== []) {
+            unset($payload['weight'], $payload['length'], $payload['width'], $payload['height']);
+            $payload['places'] = $request->places;
+        }
+        if ($request->deliveryType !== null) {
+            $payload['deliveryTypes'] = [$request->deliveryType];
+            $payload['pickupTypes'] = [1];
+        }
+        if ($request->pointOutId !== null) {
+            $payload['pointOutId'] = (int) $request->pointOutId;
+        }
+        if ($request->providerKey !== null) {
+            $payload['providerKeys'] = [$request->providerKey];
+        }
+        $data = $this->request($credentials->mode, 'POST', 'calculator', $credentials->token(), ['json' => $payload]);
         $rates = [];
         foreach (['deliveryToDoor' => 'До двери', 'deliveryToPoint' => 'В пункт выдачи'] as $group => $label) {
             $groupRows = $data[$group] ?? [];
@@ -93,6 +108,9 @@ final readonly class ApiShipGateway implements ShippingGateway
                         'feesIncluded' => ($tariff['feesIncluded'] ?? null) === true,
                         'daysMin' => $minimumDays,
                         'daysMax' => $maximumDays,
+                        'deliveryType' => $group === 'deliveryToDoor' ? 1 : 2,
+                        'pickupTypes' => array_values(array_filter(is_array($tariff['pickupTypes'] ?? null) ? $tariff['pickupTypes'] : [], static fn (mixed $type): bool => is_int($type) && in_array($type, [1, 2], true))),
+                        'pointIds' => array_map('strval', array_values(array_filter(is_array($tariff['pointIds'] ?? null) ? $tariff['pointIds'] : [], static fn (mixed $id): bool => (is_int($id) || is_string($id)) && preg_match('/^\d{1,18}$/D', (string) $id)))),
                     ];
                 }
             }

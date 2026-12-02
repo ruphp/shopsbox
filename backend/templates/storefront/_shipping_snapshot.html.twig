@@ -1,0 +1,2 @@
+{% if shipping.point %}<p>Пункт выдачи: {{ shipping.point.name }} ({{ shipping.point.id }}). {{ shipping.point.timetable }}</p>{% endif %}
+{% if shipping.daysMin is not null and shipping.daysMax is not null %}<p>Расчетный срок: {{ shipping.daysMin }}-{{ shipping.daysMax }} календарных дней.</p>{% endif %}

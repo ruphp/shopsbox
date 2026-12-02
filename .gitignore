@@ -1,4 +1,5 @@
 .env.local
+backend/.env
 .env.*.local
 backend/.env.*
 !backend/.env.example

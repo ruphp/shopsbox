@@ -9,6 +9,12 @@ use App\Sales\Application\Dto\CheckoutInput;
 use App\Sales\Application\Exception\InvalidCheckout;
 use App\Sales\Application\UseCase\BuildCartUseCase;
 use App\Sales\Application\UseCase\CheckoutUseCase;
+use App\Sales\Application\UseCase\ShowCheckoutConfirmationUseCase;
+use App\Sales\Application\UseCase\CheckoutShippingUseCase;
+use App\Sales\Application\Exception\ShippingUnavailable;
+use App\Sales\Domain\DeliveryQuote;
+use InvalidArgumentException;
+use App\Sales\Presentation\Http\CheckoutSession;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
+use Symfony\Component\Uid\Uuid;
 
 final readonly class StorefrontCartController
 {
@@ -24,6 +31,9 @@ final readonly class StorefrontCartController
         private BuildCartUseCase $buildCart,
         private CheckoutUseCase $checkout,
         private CsrfTokenManagerInterface $csrfTokenManager,
+        private CheckoutSession $checkoutSession,
+        private ShowCheckoutConfirmationUseCase $showConfirmation,
+        private CheckoutShippingUseCase $shipping,
     ) {
     }
 
@@ -43,6 +53,9 @@ final readonly class StorefrontCartController
         $this->requireValidToken($request, 'cart_add');
         $productId = trim((string) $request->request->get('product_id'));
         $variantId = trim((string) $request->request->get('variant_id')) ?: null;
+        if (!Uuid::isValid($productId) || ($variantId !== null && !Uuid::isValid($variantId))) {
+            return new Response('Некорректный товар или вариант.', Response::HTTP_BAD_REQUEST);
+        }
         $quantity = max(1, min(99, $request->request->getInt('quantity', 1)));
         if ($productId !== '') {
             $lines = $this->sessionLines($request, $storeSlug);
@@ -79,18 +92,85 @@ final readonly class StorefrontCartController
         return new RedirectResponse($this->cartPath($request, $storeSlug));
     }
 
+    #[Route('/s/{storeSlug}/cart/shipping', name: 'storefront_cart_shipping', methods: ['POST'])]
+    #[Route('/cart/shipping', name: 'host_storefront_cart_shipping', host: '{storeSlug}.shopsbox.ru', methods: ['POST'])]
+    #[Route('/cart/shipping', name: 'local_host_storefront_cart_shipping', host: '{storeSlug}.shopsbox.local', methods: ['POST'])]
+    public function shipping(Request $request, string $storeSlug): Response
+    {
+        $this->requireValidToken($request, 'cart_shipping');
+        $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
+        if ($cart === null) {
+            return $this->privateResponse('Магазин не найден.', Response::HTTP_NOT_FOUND);
+        }
+        $values = [];
+        foreach (['address', 'city', 'provider', 'point_id', 'target'] as $key) {
+            $values[$key] = trim($request->request->getString($key));
+        }
+        $error = null;
+        $points = [];
+        try {
+            $limitKey = 'shopsbox_shipping_attempt_' . $cart->store->id;
+            if ((int) $request->getSession()->get($limitKey, 0) > time() - 3) {
+                throw new InvalidArgumentException('Повторите запрос через несколько секунд.');
+            }
+            $request->getSession()->set($limitKey, time());
+            if ($request->request->getString('action') === 'points') {
+                $values['target'] = 'point';
+                $points = $this->shipping->points($cart, $values['city'], $values['provider']);
+                if ($points === []) {
+                    $error = 'Пункты выдачи не найдены. Выберите другую службу или доставку до двери.';
+                }
+            } elseif ($request->request->getString('action') === 'calculate') {
+                $request->getSession()->set('shopsbox_shipping_offers_' . $storeSlug, []);
+                if (!in_array($values['target'], ['door', 'point'], true) || ($values['target'] === 'point' && $values['point_id'] === '')) {
+                    throw new InvalidArgumentException('Выберите адресную доставку или конкретный пункт выдачи.');
+                }
+                $result = $this->shipping->calculate($cart, $this->checkoutSession->shippingHash($request->getSession(), $storeSlug), $values['address'], $values['city'], $values['provider'], $values['target'] === 'point' ? $values['point_id'] : '');
+                $request->getSession()->set('shopsbox_shipping_offers_' . $storeSlug, array_column($result['offers'], 'id'));
+                if ($result['offers'] === []) {
+                    $error = 'Нет доступных тарифов с полной стоимостью. Выберите другой адрес, пункт или способ получения.';
+                } elseif ($result['partial']) {
+                    $request->getSession()->getFlashBag()->add('shipping_notice', 'Часть служб не ответила. Показаны только полученные тарифы с полной стоимостью.');
+                }
+            } else {
+                throw new InvalidArgumentException('Неизвестное действие доставки.');
+            }
+        } catch (ShippingUnavailable|InvalidArgumentException $exception) {
+            $error = $exception->getMessage();
+        }
+
+        return $this->renderCart($request, $storeSlug, null, [], $values, $points, $error);
+    }
+
     #[Route('/s/{storeSlug}/checkout', name: 'storefront_checkout', methods: ['POST'])]
     #[Route('/checkout', name: 'host_storefront_checkout', host: '{storeSlug}.shopsbox.ru', methods: ['POST'])]
     #[Route('/checkout', name: 'local_host_storefront_checkout', host: '{storeSlug}.shopsbox.local', methods: ['POST'])]
     public function checkout(Request $request, string $storeSlug): Response
     {
         $this->requireValidToken($request, 'checkout');
+        $checkoutKey = $request->request->getString('checkout_key');
+        $signature = $this->checkoutSession->signature($request->getSession(), $storeSlug, $checkoutKey);
+        if ($signature === null) {
+            $this->checkoutSession->rotate($request->getSession(), $storeSlug);
+
+            return $this->renderCart($request, $storeSlug, 'Обновите корзину перед оформлением заказа.');
+        }
         $customer = [
             'name' => trim((string) $request->request->get('customer_name')),
             'email' => trim((string) $request->request->get('customer_email')),
             'phone' => trim((string) $request->request->get('customer_phone')),
             'comment' => trim((string) $request->request->get('comment')),
+            'deliveryMethod' => $request->request->getString('delivery_method'),
+            'deliveryAddress' => trim($request->request->getString('delivery_address')),
         ];
+        $offerId = '';
+        if (str_starts_with($customer['deliveryMethod'], 'apiship:')) {
+            $offerId = substr($customer['deliveryMethod'], 8);
+            $customer['deliveryMethod'] = 'apiship';
+            // The destination is part of the stored offer, never an editable checkout field.
+            $customer['deliveryAddress'] = '';
+        }
+        $customer['shippingOfferId'] = $offerId;
 
         try {
             $order = $this->checkout->execute(new CheckoutInput(
@@ -100,37 +180,90 @@ final readonly class StorefrontCartController
                 $customer['email'],
                 $customer['phone'],
                 $customer['comment'],
+                $checkoutKey,
+                $signature,
+                $customer['deliveryMethod'],
+                $customer['deliveryAddress'],
+                $offerId,
+                $this->checkoutSession->shippingHash($request->getSession(), $storeSlug),
             ));
         } catch (InvalidCheckout $exception) {
+            if ($exception->field === 'checkout') {
+                $this->checkoutSession->rotate($request->getSession(), $storeSlug);
+            }
+
             return $this->renderCart($request, $storeSlug, $exception->getMessage(), $customer);
         }
 
-        $request->getSession()->remove($this->sessionKey($storeSlug));
+        $currentCart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
+        if ($currentCart !== null && hash_equals($signature, $currentCart->signature())) {
+            $request->getSession()->remove($this->sessionKey($storeSlug));
+        }
+        $this->checkoutSession->remember($request->getSession(), $storeSlug, $order->id, $checkoutKey);
 
+        return new RedirectResponse($this->confirmationPath($request, $storeSlug, $order->id), Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/s/{storeSlug}/orders/{orderId}', name: 'storefront_order_confirmation', requirements: ['orderId' => '[0-9a-fA-F-]{36}'], methods: ['GET'])]
+    #[Route('/orders/{orderId}', name: 'host_storefront_order_confirmation', host: '{storeSlug}.shopsbox.ru', requirements: ['orderId' => '[0-9a-fA-F-]{36}'], methods: ['GET'])]
+    #[Route('/orders/{orderId}', name: 'local_host_storefront_order_confirmation', host: '{storeSlug}.shopsbox.local', requirements: ['orderId' => '[0-9a-fA-F-]{36}'], methods: ['GET'])]
+    public function confirmation(Request $request, string $storeSlug, string $orderId): Response
+    {
+        $key = $this->checkoutSession->receiptKey($request->getSession(), $storeSlug, $orderId);
+        $order = $key === null ? null : $this->showConfirmation->execute($storeSlug, $key, $orderId);
+        if ($order === null) {
+            return $this->privateResponse('Заказ не найден.', Response::HTTP_NOT_FOUND);
+        }
         $emptyCart = $this->buildCart->execute($storeSlug, []);
         if ($emptyCart === null) {
             return new Response('Магазин не найден.', Response::HTTP_NOT_FOUND);
         }
 
-        return new Response($this->twig->render('storefront/order_confirmation.html.twig', [
+        return $this->privateResponse($this->twig->render('storefront/order_confirmation.html.twig', [
             'store' => $emptyCart->store,
             'order' => $order,
         ]));
     }
 
     /** @param array{name: string, email: string, phone: string, comment: string} $customer */
-    private function renderCart(Request $request, string $storeSlug, ?string $error = null, array $customer = []): Response
+    private function renderCart(Request $request, string $storeSlug, ?string $error = null, array $customer = [], array $shippingValues = [], array $points = [], ?string $shippingError = null): Response
     {
         $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
         if ($cart === null) {
             return new Response('Магазин не найден.', Response::HTTP_NOT_FOUND);
         }
 
-        return new Response($this->twig->render('storefront/cart.html.twig', [
+        $deliveryOptions = $cart->deliverySettings->options($cart->totalMinor);
+        $shipping = $this->shipping->view($cart, $this->checkoutSession->shippingHash($request->getSession(), $storeSlug));
+        $visibleIds = $request->getSession()->get('shopsbox_shipping_offers_' . $storeSlug, []);
+        foreach ($shipping['offers'] as $offer) {
+            if (is_array($visibleIds) && in_array($offer['id'], $visibleIds, true)) {
+                $deliveryOptions[] = new DeliveryQuote('apiship:' . $offer['id'], $offer['carrier'] . ' - ' . ($offer['point'] !== null ? 'ПВЗ' : 'Курьер'), $offer['priceMinor'], $offer['address'],
+                    $offer['tariffName'] . "\n" . ($offer['point'] !== null ? 'ПВЗ: ' . $offer['point']['name'] . "\n" : '')
+                    . ($offer['daysMin'] !== null && $offer['daysMax'] !== null ? $offer['daysMin'] . '-' . $offer['daysMax'] . ' календарных дней. ' : '') . 'Расчет действует 15 минут с момента запроса.');
+            }
+        }
+        $selectedDelivery = $deliveryOptions[0];
+        foreach ($deliveryOptions as $option) {
+            $requestedMethod = ($customer['deliveryMethod'] ?? '') === 'apiship' ? 'apiship:' . ($customer['shippingOfferId'] ?? '') : ($customer['deliveryMethod'] ?? '');
+            if ($option->method === $requestedMethod) {
+                $selectedDelivery = $option;
+            }
+        }
+
+        return $this->privateResponse($this->twig->render('storefront/cart.html.twig', [
             'store' => $cart->store,
             'cart' => $cart,
             'checkoutError' => $error,
             'customer' => $customer,
+            'checkoutKey' => $this->checkoutSession->issue($request->getSession(), $storeSlug, $cart->signature()),
+            'deliveryOptions' => $deliveryOptions,
+            'selectedDelivery' => $selectedDelivery,
+            'shipping' => $shipping,
+            'shippingValues' => $shippingValues + ['address' => '', 'city' => '', 'provider' => '', 'point_id' => '', 'target' => 'door'],
+            'shippingPoints' => $points,
+            'shippingError' => $shippingError,
+            'shippingPath' => $this->cartPath($request, $storeSlug) . '/shipping',
         ]), $error === null ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
@@ -157,6 +290,9 @@ final readonly class StorefrontCartController
                 continue;
             }
             $variantId = $line['variant_id'] ?? null;
+            if (!Uuid::isValid($line['product_id']) || (is_string($variantId) && $variantId !== '' && !Uuid::isValid($variantId))) {
+                continue;
+            }
             $lines[$key] = [
                 'product_id' => $line['product_id'],
                 'variant_id' => is_string($variantId) && $variantId !== '' ? $variantId : null,
@@ -184,5 +320,21 @@ final readonly class StorefrontCartController
         return str_starts_with((string) $request->attributes->get('_route'), 'storefront_')
             ? '/s/' . rawurlencode($storeSlug) . '/cart'
             : '/cart';
+    }
+
+    private function confirmationPath(Request $request, string $storeSlug, string $orderId): string
+    {
+        return (str_starts_with((string) $request->attributes->get('_route'), 'storefront_')
+            ? '/s/' . rawurlencode($storeSlug)
+            : '') . '/orders/' . rawurlencode($orderId);
+    }
+
+    private function privateResponse(string $content, int $status = Response::HTTP_OK): Response
+    {
+        return new Response($content, $status, [
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Robots-Tag' => 'noindex, nofollow',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 }

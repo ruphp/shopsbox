@@ -1,32 +1,93 @@
 {% extends 'tenant/_owner_layout.html.twig' %}
 
 {% block title %}Заказы | ShopsBox{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/order-workflow.css?v=20261202">{% endblock %}
 
 {% block owner_content %}
     <section class="section">
         <div class="wrap">
             <p class="eyebrow">{{ settings.name }}</p>
             <h1>Заказы</h1>
+            {% for message in app.flashes('order_success') %}
+                <p class="order-notice" role="status">{{ message }}</p>
+            {% endfor %}
+            {% for message in app.flashes('order_error') %}
+                <p class="order-notice order-notice-error" role="alert">{{ message }}</p>
+            {% endfor %}
+            <form class="order-filters" method="get" action="{{ path('owner_orders') }}">
+                <label for="order-search">Номер заказа
+                    <input id="order-search" type="search" name="q" maxlength="80" value="{{ search }}">
+                </label>
+                <label for="order-filter-status">Статус
+                    <select id="order-filter-status" name="status">
+                        <option value="">Все статусы</option>
+                        {% for status in statuses %}
+                            <option value="{{ status.value }}"{% if selectedStatus == status.value %} selected{% endif %}>{{ status.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button class="button button-secondary" type="submit">Найти</button>
+                {% if selectedStatus or search %}<a href="{{ path('owner_orders') }}">Сбросить</a>{% endif %}
+            </form>
             {% if orders is empty %}
                 <div class="legal-note">
-                    <h2>Заказов пока нет</h2>
-                    <p>После оформления на витрине новые заказы появятся здесь.</p>
+                    <h2>{{ selectedStatus or search ? 'Заказы не найдены' : 'Заказов пока нет' }}</h2>
+                    {% if not selectedStatus and not search %}<p>После оформления на витрине новые заказы появятся здесь.</p>{% endif %}
                 </div>
             {% else %}
                 <div class="order-list">
                     {% for order in orders %}
-                        <article class="owner-order">
+                        <article class="owner-order" id="order-{{ order.id }}">
                             <header>
-                                <div><span class="eyebrow">{{ order.createdAt|date('d.m.Y H:i') }}</span><h2>Заказ {{ order.number }}</h2></div>
-                                <strong>{{ (order.totalMinor / 100)|number_format(2, ',', ' ') }} {{ order.currency }}</strong>
+                                <div><span class="eyebrow">{{ order.createdAt|date('d.m.Y H:i', settings.timezone) }}</span><h2>Заказ {{ order.number }}</h2><span class="order-status">{{ order.statusLabel }}</span></div>
+                                <strong>{% if not order.isTotalFinal %}Товары: {% endif %}{{ (order.totalMinor / 100)|number_format(2, ',', ' ') }} {{ order.currency }}</strong>
                             </header>
                             <p>{{ order.customerName }} · <a href="tel:{{ order.customerPhone }}">{{ order.customerPhone }}</a> · <a href="mailto:{{ order.customerEmail }}">{{ order.customerEmail }}</a></p>
                             {% if order.comment %}<p class="muted">Комментарий: {{ order.comment }}</p>{% endif %}
+                            {% if order.delivery %}
+                                <p><strong>{{ order.delivery.label }}</strong> · {{ order.delivery.priceMinor is null ? 'Стоимость не согласована' : (order.delivery.priceMinor == 0 ? 'Бесплатно' : (order.delivery.priceMinor / 100)|number_format(2, ',', ' ') ~ ' ' ~ order.currency) }}</p>
+                                {% if order.delivery.address %}<p>{{ order.delivery.address }}</p>{% endif %}
+                                {% if order.delivery.instructions %}<p class="muted" style="white-space: pre-line">{{ order.delivery.instructions }}</p>{% endif %}
+                                {% if order.delivery.shippingSnapshot %}{% include 'storefront/_shipping_snapshot.html.twig' with {shipping: order.delivery.shippingSnapshot} only %}{% endif %}
+                            {% endif %}
                             <div class="owner-order-items">
                                 {% for item in order.items %}
                                     <div><span>{{ item.productName }}{% if item.variantName %} · {{ item.variantName }}{% endif %} × {{ item.quantity }}</span><strong>{{ (item.lineTotalMinor / 100)|number_format(2, ',', ' ') }} {{ order.currency }}</strong></div>
                                 {% endfor %}
                             </div>
+                            {% if order.nextStatuses is not empty %}
+                                <form class="order-transition" method="post" action="{{ path('owner_order_status', {id: order.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('order_status') }}">
+                                    <input type="hidden" name="expected_status" value="{{ order.status }}">
+                                    <label for="status-{{ order.id }}">Следующий статус
+                                        <select id="status-{{ order.id }}" name="status" required>
+                                            {% for value, label in order.nextStatuses %}
+                                                <option value="{{ value }}">{{ label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </label>
+                                    <label for="note-{{ order.id }}">Комментарий / причина отмены
+                                        <textarea id="note-{{ order.id }}" name="note" maxlength="1000" rows="2"></textarea>
+                                    </label>
+                                    <button class="button" type="submit">Сохранить статус</button>
+                                </form>
+                            {% endif %}
+                            <details class="order-history">
+                                <summary>История заказа ({{ order.history|length + 1 }})</summary>
+                                <ol>
+                                    <li><time datetime="{{ order.createdAt }}">{{ order.createdAt|date('d.m.Y H:i', settings.timezone) }}</time><span>Заказ создан</span></li>
+                                    {% for change in order.history %}
+                                        <li>
+                                            <time datetime="{{ change.createdAt }}">{{ change.createdAt|date('d.m.Y H:i', settings.timezone) }}</time>
+                                            <span>{{ change.fromLabel }} - {{ change.toLabel }}</span>
+                                            <span>{{ change.actorName }}</span>
+                                            {% if change.note %}<p>{{ change.note }}</p>{% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ol>
+                            </details>
                         </article>
                     {% endfor %}
                 </div>

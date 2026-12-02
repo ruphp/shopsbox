@@ -10,24 +10,40 @@ use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Product;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\ProductImage;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\ProductVariant;
 use App\Sales\Application\Contracts\SalesRepository;
+use App\Sales\Application\Contracts\OrderWorkflowRepository;
+use App\Sales\Application\Contracts\DeliverySettingsRepository;
 use App\Sales\Application\Dto\CartItemView;
 use App\Sales\Application\Dto\CartLineInput;
 use App\Sales\Application\Dto\CartView;
 use App\Sales\Application\Dto\CheckoutInput;
+use App\Sales\Application\Dto\CompletedCheckout;
 use App\Sales\Application\Dto\OrderItemView;
 use App\Sales\Application\Dto\OrderView;
+use App\Sales\Application\Dto\OrderStatusChangeView;
+use App\Sales\Application\Exception\OwnerOrderNotFound;
+use App\Sales\Application\Exception\InvalidCheckout;
+use App\Sales\Domain\OrderStatus;
+use App\Sales\Application\UseCase\CheckoutShippingUseCase;
 use App\Sales\Infrastructure\Persistence\Doctrine\Entity\CustomerOrder;
 use App\Sales\Infrastructure\Persistence\Doctrine\Entity\CustomerOrderItem;
+use App\Sales\Infrastructure\Persistence\Doctrine\Entity\OrderStatusChange;
 use App\Storefront\Application\Dto\StorefrontStoreView;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\User;
+use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\UserRoleAssignment;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Uid\Uuid;
 
-final readonly class DoctrineSalesRepository implements SalesRepository
+final readonly class DoctrineSalesRepository implements SalesRepository, OrderWorkflowRepository
 {
-    public function __construct(private EntityManagerInterface $entityManager)
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private DeliverySettingsRepository $deliverySettings,
+        private ?CheckoutShippingUseCase $shipping = null,
+    )
     {
     }
 
@@ -126,11 +142,56 @@ final readonly class DoctrineSalesRepository implements SalesRepository
             $items,
             $total,
             $store->defaultCurrency(),
+            $this->deliverySettings->findForStore($store->id()),
         );
     }
 
     public function create(string $id, string $number, CheckoutInput $input, CartView $cart): OrderView
     {
+        return $this->entityManager->getConnection()->transactional(function () use ($id, $number, $input, $cart): OrderView {
+            $this->entityManager->getConnection()->executeQuery(
+                'SELECT pg_advisory_xact_lock(hashtextextended(:checkoutLock, 0))',
+                ['checkoutLock' => $cart->store->id . ':' . $input->checkoutKey],
+            );
+            $existing = $this->findCheckout($input->storeSlug, $input->checkoutKey);
+            if ($existing !== null) {
+                if (!hash_equals($existing->fingerprint, $input->fingerprint())) {
+                    throw new InvalidCheckout('checkout', 'Эта форма уже использована для другого заказа. Обновите корзину.');
+                }
+
+                return $existing->order;
+            }
+
+            $order = $this->createSnapshot($id, $number, $input, $cart);
+            $this->entityManager->flush();
+
+            return $order;
+        });
+    }
+
+    public function findCheckout(string $storeSlug, string $checkoutKey): ?CompletedCheckout
+    {
+        $order = $this->entityManager->createQueryBuilder()
+            ->select('customerOrder', 'items')
+            ->from(CustomerOrder::class, 'customerOrder')
+            ->innerJoin('customerOrder.store', 'store')
+            ->leftJoin('customerOrder.items', 'items')
+            ->where('store.slug = :storeSlug AND customerOrder.checkoutKey = :checkoutKey')
+            ->setParameter('storeSlug', $storeSlug)
+            ->setParameter('checkoutKey', $checkoutKey)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $order instanceof CustomerOrder
+            ? new CompletedCheckout($this->mapOrder($order), $order->checkoutFingerprint() ?? '')
+            : null;
+    }
+
+    private function createSnapshot(string $id, string $number, CheckoutInput $input, CartView $cart): OrderView
+    {
+        $delivery = $input->deliveryMethod === 'apiship'
+            ? ($this->shipping?->resolve($cart, $input->shippingSessionHash, $input->shippingOfferId) ?? throw new InvalidCheckout('delivery', 'Расчет доставки недоступен.'))
+            : $cart->deliverySettings->quote($input->deliveryMethod, $input->deliveryAddress, $cart->totalMinor);
         $tenant = $this->entityManager->getReference(Tenant::class, $cart->store->tenantId);
         $store = $this->entityManager->getReference(Store::class, $cart->store->id);
         $order = new CustomerOrder(
@@ -142,8 +203,12 @@ final readonly class DoctrineSalesRepository implements SalesRepository
             $input->customerEmail,
             $input->customerPhone,
             $input->comment,
-            $cart->totalMinor,
+            $cart->totalMinor + ($delivery->priceMinor ?? 0),
             $cart->currency,
+            $input->checkoutKey,
+            $input->fingerprint(),
+            $delivery,
+            $cart->totalMinor,
         );
         foreach ($cart->items as $position => $item) {
             $order->addItem(new CustomerOrderItem(
@@ -165,22 +230,65 @@ final readonly class DoctrineSalesRepository implements SalesRepository
 
     public function listByOwnerEmail(string $ownerEmail): array
     {
-        $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $ownerEmail]);
-        if (!$user instanceof User || !$user->tenant() instanceof Tenant) {
-            return [];
-        }
-
-        $orders = $this->entityManager->createQueryBuilder()
-            ->select('customerOrder', 'items')
-            ->from(CustomerOrder::class, 'customerOrder')
+        $orders = $this->ownerOrdersQuery($ownerEmail)
+            ->addSelect('items', 'changes')
             ->leftJoin('customerOrder.items', 'items')
-            ->where('IDENTITY(customerOrder.tenant) = :tenantId')
-            ->setParameter('tenantId', $user->tenant()->id())
+            ->leftJoin('customerOrder.statusChanges', 'changes')
             ->orderBy('customerOrder.createdAt', 'DESC')
             ->getQuery()
             ->getResult();
 
         return array_map(fn (CustomerOrder $order): OrderView => $this->mapOrder($order), $orders);
+    }
+
+    public function changeStatusForOwner(
+        string $ownerEmail,
+        string $storeId,
+        string $orderId,
+        OrderStatus $expectedStatus,
+        OrderStatus $targetStatus,
+        ?string $note,
+    ): bool {
+        return $this->entityManager->wrapInTransaction(function () use ($ownerEmail, $storeId, $orderId, $expectedStatus, $targetStatus, $note): bool {
+            $order = $this->ownerOrdersQuery($ownerEmail)
+                ->andWhere('customerOrder.id = :orderId')
+                ->andWhere('IDENTITY(customerOrder.store) = :storeId')
+                ->setParameter('orderId', $orderId)
+                ->setParameter('storeId', $storeId)
+                ->getQuery()
+                ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+                ->getOneOrNullResult();
+            $actor = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $ownerEmail, 'status' => 'active']);
+            if (!$order instanceof CustomerOrder || !$actor instanceof User) {
+                throw new OwnerOrderNotFound('Заказ не найден.');
+            }
+
+            return $order->changeStatus(Uuid::v7()->toRfc4122(), $expectedStatus, $targetStatus, $actor, $note);
+        });
+    }
+
+    private function ownerOrdersQuery(string $email): QueryBuilder
+    {
+        $permission = $this->entityManager->createQueryBuilder()
+            ->select('assignment.id')
+            ->from(UserRoleAssignment::class, 'assignment')
+            ->innerJoin('assignment.user', 'actor')
+            ->innerJoin('assignment.role', 'role')
+            ->where('assignment.store = customerOrder.store AND assignment.tenant = customerOrder.tenant')
+            ->andWhere('actor.email = :ownerEmail')
+            ->andWhere('actor.status = :actorStatus')
+            ->andWhere('IDENTITY(actor.tenant) = IDENTITY(customerOrder.tenant)')
+            ->andWhere('role.code = :ownerRole AND role.scope = :roleScope');
+
+        // Keep permission joins inside EXISTS so a write lock covers only this order.
+        return $this->entityManager->createQueryBuilder()
+            ->select('customerOrder')
+            ->from(CustomerOrder::class, 'customerOrder')
+            ->where('EXISTS (' . $permission->getDQL() . ')')
+            ->setParameter('ownerEmail', $email)
+            ->setParameter('actorStatus', 'active')
+            ->setParameter('ownerRole', 'store_owner')
+            ->setParameter('roleScope', 'store');
     }
 
     private function mapOrder(CustomerOrder $order): OrderView
@@ -203,6 +311,15 @@ final readonly class DoctrineSalesRepository implements SalesRepository
                 $item->quantity(),
                 $item->lineTotalMinor(),
             ), $order->items()),
+            array_map(static fn (OrderStatusChange $change): OrderStatusChangeView => new OrderStatusChangeView(
+                OrderStatus::tryFrom($change->fromStatus())?->label() ?? $change->fromStatus(),
+                OrderStatus::tryFrom($change->toStatus())?->label() ?? $change->toStatus(),
+                $change->actorName(),
+                $change->note(),
+                $change->createdAt()->format(DATE_ATOM),
+            ), $order->statusChanges()),
+            $order->delivery(),
+            $order->itemsTotalMinor(),
         );
     }
 

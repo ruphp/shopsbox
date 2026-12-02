@@ -66,6 +66,14 @@
 .delivery-provider-guide summary { cursor: pointer; color: var(--accent-dark); }
 .delivery-provider-guide li { margin-bottom: 8px; }
 .delivery-provider-guide ol { padding-left: 24px; }
+.parcel-product { border-bottom: 1px solid var(--line); padding: 16px 0; }
+.parcel-product summary { cursor: pointer; font-weight: 700; overflow-wrap: anywhere; }
+.parcel-product summary span { display: block; font-size: 14px; font-weight: 400; margin-top: 4px; }
+.parcel-product form { margin-top: 16px; }
+.parcel-dimensions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; grid-column: 1 / -1; }
+.parcel-dimensions label:first-child { grid-column: auto; }
+.parcel-pagination { display: flex; flex-wrap: wrap; gap: 20px; padding-top: 20px; }
+.delivery-fields .parcel-switch { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; }
 
 @media (max-width: 540px) {
     .delivery-fields { grid-template-columns: minmax(0, 1fr); }

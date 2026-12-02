@@ -1,0 +1,64 @@
+{% extends 'tenant/_owner_layout.html.twig' %}
+{% block title %}Доставка | ShopsBox{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="/assets/delivery-settings.css?v=20261202">
+{% endblock %}
+{% block owner_content %}
+    <section class="section">
+        <div class="wrap delivery-settings">
+            <p class="eyebrow">{{ settings.name }}</p>
+            <h1>Доставка и получение</h1>
+            <p><a class="button button-secondary" href="{{ path('owner_shipping_parcels') }}">Упаковка и расчет ApiShip в корзине</a></p>
+            {% if error %}<p class="order-notice order-notice-error" role="alert">{{ error }}</p>{% endif %}
+            {% if saved %}<p class="order-notice" role="status">Условия получения сохранены.</p>{% endif %}
+            <form method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('delivery_settings') }}">
+                <fieldset>
+                    <legend><label><input type="checkbox" name="pickupEnabled" value="1"{% if values.pickupEnabled %} checked{% endif %}> Самовывоз</label></legend>
+                    <div class="delivery-fields">
+                        <label>Адрес выдачи<textarea name="pickupAddress" rows="2" maxlength="1000">{{ values.pickupAddress }}</textarea></label>
+                        <label>Часы работы<input name="pickupHours" maxlength="1000" value="{{ values.pickupHours }}"></label>
+                        <label>Условия выдачи<textarea name="pickupInstructions" rows="2" maxlength="1000">{{ values.pickupInstructions }}</textarea></label>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend><label><input type="checkbox" name="courierEnabled" value="1"{% if values.courierEnabled %} checked{% endif %}> Курьер магазина</label></legend>
+                    <div class="delivery-fields">
+                        <label>Зона обслуживания<textarea name="courierZone" rows="2" maxlength="1000">{{ values.courierZone }}</textarea></label>
+                        <label>Стоимость, {{ settings.defaultCurrency }}<input type="text" inputmode="decimal" name="courierPrice" value="{{ values.courierPrice }}" required></label>
+                        <label>Бесплатно от суммы товаров, {{ settings.defaultCurrency }}<input type="text" inputmode="decimal" name="freeFrom" value="{{ values.freeFrom }}"></label>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend><label><input type="checkbox" name="quoteEnabled" value="1"{% if values.quoteEnabled %} checked{% endif %}> По согласованию с магазином</label></legend>
+                    <div class="delivery-fields">
+                        <label>Условия согласования<textarea name="quoteInstructions" rows="3" maxlength="1000">{{ values.quoteInstructions }}</textarea></label>
+                    </div>
+                    <p class="muted">Стоимость этого способа не включена в сумму товаров. Итоговую сумму нужно согласовать с покупателем до оплаты.</p>
+                </fieldset>
+                <button class="button" type="submit">Сохранить условия</button>
+            </form>
+            <section class="delivery-providers">
+                <h2>Службы доставки</h2>
+                <dl>
+                    {% for provider in providers %}
+                        <div>
+                            <dt>{{ provider.label }}</dt>
+                            <dd>
+                                {% if provider.id == 'apiship' %}<p><a class="button button-secondary" href="{{ path('owner_apiship') }}">Подключить ApiShip</a></p>{% endif %}
+                                <span class="muted">{{ provider.id == 'apiship' ? 'Подключение, калькулятор и ПВЗ' : 'Прямой API-модуль в плане' }}</span>
+                                <details class="delivery-provider-guide">
+                                    <summary>Подготовка подключения</summary>
+                                    <ol>{% for step in provider.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+                                    <p><strong>Данные для модуля:</strong> {{ provider.credentials }}.</p>
+                                    <p><a href="{{ provider.registration }}" target="_blank" rel="noopener noreferrer">Регистрация и подключение</a> · <a href="{{ provider.documentation }}" target="_blank" rel="noopener noreferrer">Документация API</a></p>
+                                </details>
+                            </dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+            </section>
+        </div>
+    </section>
+{% endblock %}

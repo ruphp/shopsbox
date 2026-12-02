@@ -2,6 +2,9 @@
 
 {% block title %}Корзина - {{ store.name }}{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/checkout-shipping.css?v=20261202">{% endblock %}
 
 {% block storefront_content %}
     <section class="section">
@@ -9,6 +12,7 @@
             <div>
                 <p class="eyebrow">{{ store.name }}</p>
                 <h1>Корзина</h1>
+                {% if checkoutError and cart.items is empty %}<p class="form-error" role="alert">{{ checkoutError }}</p>{% endif %}
 
                 {% if cart.items is empty %}
                     <div class="empty-state">
@@ -40,15 +44,60 @@
                         </div>
                         <div class="cart-update"><button class="button button-secondary" type="submit">Обновить корзину</button></div>
                     </form>
+                    {% if shipping.enabled %}
+                    <section class="cart-shipping" aria-labelledby="shipping-title">
+                        <h2 id="shipping-title">Доставка службой</h2>
+                        {% for notice in app.flashes('shipping_notice') %}<p class="shipping-notice" role="status">{{ notice }}</p>{% endfor %}
+                        {% if shipping.reason %}<p class="muted">{{ shipping.reason }}</p>{% else %}
+                        {% if shippingError %}<p class="form-error" role="alert">{{ shippingError }}</p>{% endif %}
+                        <form method="post" action="{{ shippingPath }}" class="cart-shipping-form">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cart_shipping') }}">
+                            <label>Получение<select name="target"><option value="door"{% if shippingValues.target == 'door' %} selected{% endif %}>Курьером до двери</option><option value="point"{% if shippingValues.target == 'point' %} selected{% endif %}>В пункте выдачи</option></select></label>
+                            <label data-shipping-door>Полный адрес для курьера<textarea name="address" rows="2" maxlength="500" autocomplete="street-address">{{ shippingValues.address }}</textarea></label>
+                            <fieldset data-shipping-point><legend>Пункт выдачи</legend>
+                                <div class="shipping-point-search">
+                                    <label>Город<input name="city" maxlength="100" value="{{ shippingValues.city }}" autocomplete="address-level2"></label>
+                                    <label>Служба<select name="provider">{% for provider in shipping.providers %}<option value="{{ provider }}"{% if provider == shippingValues.provider %} selected{% endif %}>{{ provider }}</option>{% endfor %}</select></label>
+                                </div>
+                                <button class="button button-secondary" type="submit" name="action" value="points" formnovalidate>Найти пункты</button>
+                                {% if shippingPoints is not empty %}
+                                    <label>Пункт выдачи<select name="point_id"><option value="">Выберите пункт</option>{% for point in shippingPoints %}<option value="{{ point.id }}"{% if point.id == shippingValues.point_id %} selected{% endif %}>{{ point.address }} - {{ point.name }}</option>{% endfor %}</select></label>
+                                {% elseif shippingValues.point_id %}
+                                    <input type="hidden" name="point_id" value="{{ shippingValues.point_id }}">
+                                {% endif %}
+                            </fieldset>
+                            <div><button class="button" type="submit" name="action" value="calculate">Рассчитать доставку</button></div>
+                        </form>
+                        {% endif %}
+                    </section>
+                    {% endif %}
                 {% endif %}
             </div>
 
             {% if cart.items is not empty %}
                 <aside class="checkout-panel">
-                    <div class="checkout-total"><span>Итого</span><strong>{{ (cart.totalMinor / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>
+                    <div class="checkout-total"><span>Товары</span><strong>{{ (cart.totalMinor / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>
+                    <div class="checkout-total"><span>Доставка</span><strong data-delivery-price>{{ selectedDelivery.priceMinor is null ? 'По согласованию' : (selectedDelivery.priceMinor == 0 ? 'Бесплатно' : (selectedDelivery.priceMinor / 100)|number_format(2, ',', ' ') ~ ' ' ~ currency_symbol) }}</strong></div>
+                    <div class="checkout-total"><span data-checkout-total-label>{{ selectedDelivery.priceMinor is null ? 'Товары без доставки' : 'Итого' }}</span><strong data-checkout-total>{{ ((cart.totalMinor + (selectedDelivery.priceMinor ?? 0)) / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>
                     {% if checkoutError %}<p class="form-error" role="alert">{{ checkoutError }}</p>{% endif %}
-                    <form class="checkout-form" method="post" action="{{ path(storefront_checkout_route, {storeSlug: storefront_route_slug}) }}">
+                    <form class="checkout-form" method="post" action="{{ path(storefront_checkout_route, {storeSlug: storefront_route_slug}) }}" data-checkout-delivery data-items-total="{{ cart.totalMinor }}" data-currency="{{ cart.currency }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}">
+                        <input type="hidden" name="checkout_key" value="{{ checkoutKey }}">
+                        <label for="delivery-method">Получение</label>
+                        <select id="delivery-method" name="delivery_method" required>
+                            {% for option in deliveryOptions %}
+                                <option value="{{ option.method }}" data-price-minor="{{ option.priceMinor }}"{% if option.method == selectedDelivery.method %} selected{% endif %}>{{ option.label }}{% if option.method starts with 'apiship:' %} - {{ (option.priceMinor / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                        {% for option in deliveryOptions %}
+                            <div data-delivery-details="{{ option.method }}"{% if option.method != selectedDelivery.method %} hidden{% endif %}>
+                                {% if option.address %}<p>{{ option.address }}</p>{% endif %}
+                                {% if option.instructions %}<p style="white-space: pre-line">{{ option.instructions }}</p>{% endif %}
+                                {% if option.priceMinor is null %}<p>Стоимость доставки и итоговую сумму магазин согласует с вами до оплаты.</p>{% endif %}
+                            </div>
+                        {% endfor %}
+                        <label for="delivery-address">Адрес доставки (для курьера)</label>
+                        <textarea id="delivery-address" name="delivery_address" rows="3" maxlength="1000">{{ customer.deliveryAddress|default('') }}</textarea>
                         <label for="customer_name">Имя</label>
                         <input id="customer_name" name="customer_name" maxlength="120" value="{{ customer.name|default('') }}" required>
                         <label for="customer_email">Email</label>
@@ -63,4 +112,5 @@
             {% endif %}
         </div>
     </section>
+    <script src="/assets/checkout-delivery.js?v=20261202-apiship" defer></script>
 {% endblock %}

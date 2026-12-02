@@ -1,0 +1,20 @@
+.order-filters, .order-transition { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 20px 0; }
+.order-filters label, .order-transition label { display: grid; gap: 6px; flex: 1 1 200px; min-width: 0; }
+.order-filters input, .order-filters select, .order-transition select, .order-transition textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: white; color: inherit; font: inherit; }
+.order-filters input, .order-filters select, .order-transition select { min-height: 42px; }
+.order-transition textarea { min-height: 68px; resize: vertical; }
+.order-filters :is(input, select):focus-visible, .order-transition :is(select, textarea):focus-visible { outline: 2px solid #0083bd; outline-offset: 2px; }
+.order-status { display: inline-block; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; background: #edf7f3; }
+.order-list { display: grid; gap: 20px; }
+.owner-order { padding: 20px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; scroll-margin-top: 100px; }
+.owner-order header, .owner-order-items > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.owner-order h2 { margin: 4px 0 8px; font-size: 22px; }
+.owner-order-items { display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.order-notice { padding: 12px 16px; border-left: 3px solid #168057; background: #edf7f3; }
+.order-notice-error { border-color: #b43232; background: #fff0f0; }
+.order-history summary { cursor: pointer; font-weight: 700; }
+.order-history ol { display: grid; gap: 12px; padding-left: 22px; }
+.order-history li > span, .order-history time { display: block; }
+.order-history time { color: var(--muted); font-size: 14px; }
+.order-history p { white-space: pre-wrap; margin: 6px 0 0; }
+@media (max-width: 540px) { .owner-order header, .owner-order-items > div { align-items: flex-start; flex-direction: column; gap: 5px; } }
