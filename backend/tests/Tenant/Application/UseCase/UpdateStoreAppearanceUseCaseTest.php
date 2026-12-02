@@ -16,6 +16,27 @@ use PHPUnit\Framework\TestCase;
 
 final class UpdateStoreAppearanceUseCaseTest extends TestCase
 {
+    public function testPreviewUsesPublicationValidationWithoutWritingAnything(): void
+    {
+        $published = ['hero_title' => 'Published', 'appearance_draft' => ['hero_title' => 'Saved draft']];
+        $current = $this->settings($published);
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($current);
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $flusher = $this->createMock(EntityFlusher::class);
+        $flusher->expects(self::never())->method('flush');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $preview = (new UpdateStoreAppearanceUseCase($repository, $flusher, $media))->preview(new UpdateStoreAppearanceInput(
+            'owner@example.test', 'accent', '#16876b', 'Unsaved', '', ['hero'], action: 'publish',
+        ));
+        self::assertSame($current, $preview->settings);
+        self::assertSame('Unsaved', $preview->theme['hero_title']);
+        self::assertSame('accent', $preview->theme['template']);
+        self::assertSame($published, $current->themeSettings);
+        self::assertArrayNotHasKey('appearance_draft', $preview->theme);
+    }
+
     public function testItUpdatesOnlyAppearanceAndKeepsStoreData(): void
     {
         $current = $this->settings();

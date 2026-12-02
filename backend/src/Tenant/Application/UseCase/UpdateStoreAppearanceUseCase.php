@@ -9,6 +9,7 @@ use App\FileStorage\Application\Dto\StoreMediaFileView;
 use App\Tenant\Application\Contracts\EntityFlusher;
 use App\Tenant\Application\Contracts\StoreRepository;
 use App\Tenant\Application\Dto\StoreSettingsView;
+use App\Tenant\Application\Dto\AppearancePreviewView;
 use App\Tenant\Application\Dto\UpdateStoreAppearanceInput;
 use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
@@ -33,7 +34,7 @@ final readonly class UpdateStoreAppearanceUseCase
     ) {
     }
 
-    public function execute(UpdateStoreAppearanceInput $input): StoreSettingsView
+    private function prepare(UpdateStoreAppearanceInput $input): AppearancePreviewView
     {
         $email = strtolower(trim($input->ownerEmail));
         $current = $this->storeRepository->findSettingsByOwnerEmail($email);
@@ -362,6 +363,21 @@ final readonly class UpdateStoreAppearanceUseCase
             'hero_image_id' => $heroImage?->id,
             'hero_image_url' => $heroImage?->publicUrl,
         ];
+
+        return new AppearancePreviewView($current, $themeSettings);
+    }
+
+    public function preview(UpdateStoreAppearanceInput $input): AppearancePreviewView
+    {
+        return $this->prepare($input);
+    }
+
+    public function execute(UpdateStoreAppearanceInput $input): StoreSettingsView
+    {
+        $preview = $this->prepare($input);
+        $current = $preview->settings;
+        $themeSettings = $preview->theme;
+        $email = strtolower(trim($input->ownerEmail));
 
         if ($input->action === 'draft') {
             $publishedTheme = $current->themeSettings;

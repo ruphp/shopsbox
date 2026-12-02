@@ -1,0 +1,37 @@
+.is-builder-section { position: relative; }
+.is-builder-section:hover,
+.is-builder-section.is-builder-selected { outline: 2px solid #0077b6; outline-offset: -2px; }
+.builder-section-tools {
+    position: absolute;
+    z-index: 35;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid #c8d8e2;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 2px 8px #10263d26;
+    opacity: 0;
+    pointer-events: none;
+}
+.is-builder-section:hover > .builder-section-tools,
+.is-builder-selected > .builder-section-tools,
+.builder-section-tools:focus-within { opacity: 1; pointer-events: auto; }
+.builder-section-tools button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    border: 0;
+    border-radius: 3px;
+    background: #fff;
+    cursor: pointer;
+}
+.builder-section-tools button:hover { background: #eaf5fa; }
+.builder-section-tools button:disabled { opacity: .35; cursor: default; }
+.builder-section-tools img { width: 18px; height: 18px; pointer-events: none; }
+.builder-section-tools [draggable=true] { cursor: grab; }
+.is-builder-dragging { opacity: .55; }

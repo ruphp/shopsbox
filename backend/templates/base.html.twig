@@ -949,6 +949,7 @@
             {% block body %}{% endblock %}
         </div>
         <script src="/assets/responsive-menu.js?v=20261013"></script>
+        {% block cookie_notice %}
         <div class="cookie-banner" data-cookie-banner>
             <p>ShopsBox использует файлы cookie (куки) для анализа статистики сайта, оптимизации работы и удобства сервиса. Продолжая пользоваться сайтом shopsbox.ru, вы даете согласие на использование cookie. Подробнее: <a href="{{ path('site_static', {page: 'cookies'}) }}">Политика cookie</a>.</p>
             <button type="button" data-cookie-accept>Понятно</button>
@@ -981,6 +982,7 @@
                 });
             })();
         </script>
+        {% endblock %}
         {% block external_scripts %}
 		<!-- Yandex.Metrika counter -->
 <script type="text/javascript">

@@ -14,10 +14,12 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\Tenant\Application\UseCase\UpdateStoreAppearanceUseCase;
+use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Presentation\Http\Form\UpdateStoreAppearanceForm;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -55,7 +57,7 @@ final readonly class StoreAppearanceController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
-        return new Response($this->twig->render('tenant/store_appearance.html.twig', [
+        $response = new Response($this->twig->render('tenant/store_appearance.html.twig', [
             'settings' => $settings,
             'appearanceTheme' => $this->appearanceTheme($settings->themeSettings),
             'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
@@ -68,6 +70,64 @@ final readonly class StoreAppearanceController
             'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
             'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
         ]));
+        return $this->privateEditorResponse($response);
+    }
+
+    #[Route('/canvas', name: 'owner_store_appearance_canvas', methods: ['GET', 'POST'])]
+    public function canvas(Request $request): Response
+    {
+        $email = $this->ownerEmail($request);
+        if ($email === null) {
+            return $this->canvasError('Сессия завершена. Войдите снова.', Response::HTTP_UNAUTHORIZED);
+        }
+        if ($request->isMethod('POST') && !$this->csrfTokenManager->isTokenValid(new CsrfToken('store_appearance', $request->request->getString('_token')))) {
+            return $this->canvasError('Обновите страницу перед продолжением.', Response::HTTP_FORBIDDEN);
+        }
+        try {
+            if ($request->isMethod('POST')) {
+                $preview = $this->updateAppearance->preview($this->form->fromRequest($request, $email));
+                $settings = $preview->settings;
+                $theme = $preview->theme;
+            } else {
+                $settings = $this->showStoreSettings->execute($email);
+                $theme = $this->appearanceTheme($settings->themeSettings);
+            }
+            $store = $this->previewStore($settings, $theme);
+            $response = new Response($this->twig->render('tenant/appearance_canvas.html.twig', [
+                'view' => $this->showStorefrontHome->forStore($store),
+                'appearancePreview' => true,
+                'appearanceCanvas' => true,
+            ]));
+        } catch (StoreSettingsAccessDenied) {
+            return $this->canvasError('Оформление магазина недоступно.', Response::HTTP_FORBIDDEN);
+        } catch (InvalidTenantInput $exception) {
+            return $this->canvasError('Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
+        }
+        $response->headers->set('Cache-Control', 'no-store, private, max-age=0');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
+
+        return $response;
+    }
+
+    private function canvasError(string $message, int $status, ?string $field = null): JsonResponse
+    {
+        return new JsonResponse(['error' => $message, 'field' => $field], $status, [
+            'Cache-Control' => 'no-store, private',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
+    }
+
+    /** @param array<string, mixed> $theme */
+    private function previewStore(StoreSettingsView $settings, array $theme): StorefrontStoreView
+    {
+        return new StorefrontStoreView(
+            $settings->storeId, $settings->tenantId, $settings->name,
+            $settings->slug, $settings->domain, $theme, $settings->defaultCurrency,
+            $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress,
+        );
     }
 
     #[Route('/preview', name: 'owner_store_appearance_preview', methods: ['GET'])]
@@ -103,7 +163,7 @@ final readonly class StoreAppearanceController
             $settings->contactAddress,
         );
         $view = $this->showStorefrontHome->forStore($store);
-        $response = new Response($this->twig->render('storefront/home.html.twig', [
+        $response = new Response($this->twig->render('tenant/appearance_canvas.html.twig', [
             'view' => $view,
             'appearancePreview' => true,
         ]));
@@ -131,7 +191,7 @@ final readonly class StoreAppearanceController
             $this->updateAppearance->execute($input);
         } catch (InvalidTenantInput $exception) {
             $settings = $this->showStoreSettings->execute($ownerEmail);
-            return new Response($this->twig->render('tenant/store_appearance.html.twig', [
+            return $this->privateEditorResponse(new Response($this->twig->render('tenant/store_appearance.html.twig', [
                 'settings' => $settings,
                 'appearanceTheme' => $this->appearanceTheme($settings->themeSettings),
                 'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
@@ -141,7 +201,7 @@ final readonly class StoreAppearanceController
                 'products' => $this->listProducts->execute($settings->storeId),
                 'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
                 'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
-            ]), Response::HTTP_UNPROCESSABLE_ENTITY);
+            ]), Response::HTTP_UNPROCESSABLE_ENTITY));
         } catch (StoreSettingsAccessDenied $exception) {
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
@@ -149,6 +209,17 @@ final readonly class StoreAppearanceController
         $result = $input->action === 'publish' ? 'published=1' : 'draft_saved=1';
 
         return new RedirectResponse('/owner/store/appearance?'.$result);
+    }
+
+    private function privateEditorResponse(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; frame-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
+
+        return $response;
     }
 
     private function ownerEmail(Request $request): ?string

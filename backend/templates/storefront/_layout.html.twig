@@ -22,7 +22,7 @@
     {% set storefront_logo = storefront_theme.logo_image_url|default('') %}
     {% set show_store_name_with_logo = storefront_theme.show_store_name_with_logo|default(false) %}
     <div class="storefront-shell font-{{ storefront_theme.font_family|default('system') }} width-{{ storefront_theme.content_width|default('standard') }} background-{{ storefront_theme.page_background|default('white') }} corners-{{ storefront_theme.corner_style|default('soft') }} spacing-{{ storefront_theme.section_spacing|default('standard') }} cards-{{ storefront_theme.card_style|default('outlined') }}" style="--storefront-accent: {{ storefront_theme.primary_color|default('#0077b6') }}">
-    {% if appearancePreview|default(false) %}
+    {% if appearancePreview|default(false) and not appearanceCanvas|default(false) %}
         <div class="storefront-preview-bar">
             <div class="wrap">
                 <div><strong>Предпросмотр черновика</strong><span>Эту версию видите только вы.</span></div>

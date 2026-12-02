@@ -38,7 +38,7 @@
         {% for faq in theme.faqs %}
             {% set faq_entities = faq_entities|merge([{'@type': 'Question', name: faq.question, acceptedAnswer: {'@type': 'Answer', text: faq.answer}}]) %}
         {% endfor %}
-        <script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq_entities}|json_encode(constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+        <script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq_entities}|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
     {% endif %}
 {% endblock %}
 
@@ -46,7 +46,7 @@
     <div class="storefront-page storefront-template-{{ template }}">
         {% for section in sections %}
             {% if section == 'hero' %}
-                <section class="storefront-hero-slider" data-hero-slider data-autoplay="{{ theme.hero_autoplay|default(true) ? '1' : '0' }}" data-interval="{{ theme.hero_interval|default(5) * 1000 }}" aria-label="Главные предложения">
+                <section class="storefront-hero-slider" data-storefront-section="hero" data-hero-slider data-autoplay="{{ theme.hero_autoplay|default(true) ? '1' : '0' }}" data-interval="{{ theme.hero_interval|default(5) * 1000 }}" aria-label="Главные предложения">
                     <div class="storefront-hero-slides">
                         {% for slide in hero_slides %}
                             {% set slide_image = slide.image_url|default('') %}
@@ -80,7 +80,7 @@
                 {% set product_block_id = section == 'featured' ? (view.productBlocks|first).id|default('featured') : section|slice(8) %}
                 {% set product_block = view.productBlocksById[product_block_id]|default(view.productBlocks|first) %}
                 {% if product_block %}
-                <section class="section storefront-featured">
+                <section class="section storefront-featured" data-storefront-section="product:{{ product_block_id }}">
                     <div class="wrap">
                         <h2>{{ product_block.title }}</h2>
 
@@ -114,7 +114,7 @@
                 </section>
                 {% endif %}
             {% elseif section == 'categories' %}
-                <section class="section storefront-categories">
+                <section class="section storefront-categories" data-storefront-section="categories">
                     <div class="wrap">
                         <h2>Категории</h2>
                         {% if view.categories is empty %}
@@ -132,7 +132,7 @@
                     </div>
                 </section>
             {% elseif section == 'contacts' %}
-                <section class="section storefront-contacts">
+                <section class="section storefront-contacts" data-storefront-section="contacts">
                     <div class="wrap">
                         <h2>Контакты магазина</h2>
                         <div class="store-contact-list">
@@ -148,7 +148,7 @@
                     </div>
                 </section>
             {% elseif section == 'benefits' and theme.benefits|default([]) is not empty %}
-                <section class="section storefront-benefits">
+                <section class="section storefront-benefits" data-storefront-section="benefits">
                     <div class="wrap">
                         <h2>{{ theme.benefits_title|default('Почему выбирают нас') }}</h2>
                         <div class="storefront-benefit-grid">
@@ -166,7 +166,7 @@
                     </div>
                 </section>
             {% elseif section == 'content' %}
-                <section class="section storefront-content-band image-{{ theme.content_image_position|default('left') }}">
+                <section class="section storefront-content-band image-{{ theme.content_image_position|default('left') }}" data-storefront-section="content">
                     <div class="wrap storefront-content-layout {{ theme.content_image_url|default('') ? 'has-image' : '' }}">
                         {% if theme.content_image_url|default('') %}
                             <img src="{{ theme.content_image_url }}" alt="{{ theme.content_title|default('О магазине') }}" loading="lazy">
@@ -181,7 +181,7 @@
                     </div>
                 </section>
             {% elseif section == 'reviews' and theme.reviews|default([]) is not empty %}
-                <section class="section storefront-reviews">
+                <section class="section storefront-reviews" data-storefront-section="reviews">
                     <div class="wrap">
                         <h2>{{ theme.reviews_title|default('Отзывы покупателей') }}</h2>
                         <div class="storefront-review-grid">
@@ -197,7 +197,7 @@
                     </div>
                 </section>
             {% elseif section == 'faq' and theme.faqs|default([]) is not empty %}
-                <section class="section storefront-faq">
+                <section class="section storefront-faq" data-storefront-section="faq">
                     <div class="wrap">
                         <h2>{{ theme.faq_title|default('Частые вопросы') }}</h2>
                         <div class="storefront-faq-list">

@@ -1,0 +1,48 @@
+.appearance-live-preview {
+    box-shadow: none;
+}
+.appearance-live-preview .appearance-preview-toolbar {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.appearance-live-preview .appearance-preview-toolbar > div:first-child {
+    min-width: 130px;
+}
+.appearance-live-preview [data-preview-status] {
+    min-height: 20px;
+    max-width: 260px;
+    font-size: 12px;
+}
+.appearance-live-preview [data-preview-status].is-error { color: #a72a2a; }
+.appearance-live-preview .preview-device-switch { flex-wrap: wrap; }
+.appearance-live-preview .preview-device-switch button img { display: block; width: 16px; height: 16px; }
+.appearance-live-preview .preview-block-library { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.appearance-live-preview .appearance-preview-stage {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    height: max(480px, calc(100dvh - 230px));
+    max-height: none;
+    overflow: hidden;
+    padding: 8px;
+    background: #e4e8eb;
+}
+.appearance-canvas-viewport { position: relative; flex: 0 0 auto; }
+.appearance-canvas-viewport iframe {
+    position: absolute;
+    inset: 0 auto auto 0;
+    border: 0;
+    background: #fff;
+    transform-origin: top left;
+    pointer-events: none;
+}
+.appearance-canvas-viewport iframe.is-ready { pointer-events: auto; }
+@media (min-width: 1001px) {
+    .appearance-controls { max-height: calc(100dvh - 108px); overflow-y: auto; align-content: start; padding-right: 6px; }
+    .appearance-sidebar-head { top: 0; }
+}
+@media (max-width: 1000px) {
+    .appearance-live-preview { position: static; }
+    .appearance-live-preview .appearance-preview-stage { height: 640px; }
+}

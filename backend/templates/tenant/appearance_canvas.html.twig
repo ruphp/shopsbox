@@ -1,0 +1,13 @@
+{% extends 'storefront/home.html.twig' %}
+
+{% block external_head %}
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta name="referrer" content="no-referrer">
+{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block cookie_notice %}{% endblock %}
+{% block structured_data %}{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="/assets/appearance-canvas.css?v=20261202">
+{% endblock %}

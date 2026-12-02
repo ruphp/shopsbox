@@ -1,17 +1,14 @@
 {% extends 'tenant/_owner_layout.html.twig' %}
 
-{% macro preview_tools(section, label, locked = false) %}
-    <div class="preview-block-tools" aria-label="Управление блоком {{ label }}">
-        {% if not locked %}<span class="preview-block-drag" draggable="true" title="Перетащить блок" aria-label="Перетащить блок">↕</span>{% endif %}
-        {% if not locked %}<button type="button" data-preview-up title="Переместить выше" aria-label="Переместить {{ label }} выше">↑</button>{% endif %}
-        {% if not locked %}<button type="button" data-preview-down title="Переместить ниже" aria-label="Переместить {{ label }} ниже">↓</button>{% endif %}
-        <button type="button" data-preview-edit title="Редактировать" aria-label="Редактировать {{ label }}">✎</button>
-        {% if not locked %}<button type="button" data-preview-hide title="Скрыть блок" aria-label="Скрыть {{ label }}">×</button>{% endif %}
-    </div>
-{% endmacro %}
-
 {% block title %}Оформление витрины | ShopsBox{% endblock %}
 {% block meta_description %}Настройка внешнего вида витрины магазина ShopsBox.{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block cookie_notice %}{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
+{% endblock %}
 
 {% block owner_content %}
     {% set theme = appearanceTheme|default(settings.themeSettings) %}
@@ -430,6 +427,16 @@
                         </div>
                     </fieldset>
 
+                    <fieldset class="appearance-group" data-config-section="contacts" data-editor-panel="layout">
+                        <legend>Контакты магазина</legend>
+                        <dl>
+                            <dt>Телефон</dt><dd>{{ settings.contactPhone ?: 'Не указан' }}</dd>
+                            <dt>Email</dt><dd>{{ settings.contactEmail ?: 'Не указан' }}</dd>
+                            <dt>Адрес</dt><dd>{{ [settings.contactCity, settings.contactAddress]|filter(value => value)|join(', ') ?: 'Не указан' }}</dd>
+                        </dl>
+                        <a href="{{ path('owner_store_settings') }}" target="_blank" rel="noopener">Изменить контакты</a>
+                    </fieldset>
+
                     <fieldset class="appearance-group" data-config-section="faq" data-editor-panel="layout">
                         <legend>Частые вопросы</legend>
                         <p class="field-hint">Ответы выводятся раскрывающимся списком и получают SEO-разметку FAQPage.</p>
@@ -503,104 +510,23 @@
                     </div>
                 </div>
 
-                <aside class="appearance-preview-wrap" aria-label="Предварительный просмотр">
+                <aside class="appearance-preview-wrap appearance-live-preview" aria-label="Предварительный просмотр">
                     <div class="appearance-preview-toolbar">
-                        <div><strong>Макет главной</strong><span>Перетаскивайте блоки мышкой</span></div>
+                        <div><strong>Предпросмотр</strong><span data-preview-status role="status" aria-live="polite">Загрузка...</span></div>
                         <div class="preview-device-switch" aria-label="Ширина предпросмотра">
-                            <button type="button" class="is-active" data-preview-device="desktop" aria-pressed="true" title="Компьютер">100%</button>
-                            <button type="button" data-preview-device="tablet" aria-pressed="false" title="Планшет">768</button>
-                            <button type="button" data-preview-device="mobile" aria-pressed="false" title="Телефон">390</button>
+                            <button type="button" class="is-active" data-preview-device="desktop" aria-pressed="true" title="Компьютер, 1280 пикселей">1280</button>
+                            <button type="button" data-preview-device="tablet" aria-pressed="false" title="Планшет, 768 пикселей">768</button>
+                            <button type="button" data-preview-device="mobile" aria-pressed="false" title="Телефон, 390 пикселей">390</button>
+                            <button type="button" data-preview-refresh title="Обновить предпросмотр" aria-label="Обновить предпросмотр"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button>
                         </div>
                     </div>
-                    <div class="appearance-preview-stage" data-preview-stage data-preview-device="desktop">
                     <div class="preview-block-library">
                         <button type="button" data-block-library-open>Добавить блок</button>
-                        <span data-preview-library-summary>Соберите главную страницу из готовых блоков</span>
                     </div>
-                    <div class="appearance-preview template-{{ template }} font-{{ fontFamily }} width-{{ contentWidth }} background-{{ pageBackground }} corners-{{ cornerStyle }} spacing-{{ sectionSpacing }} cards-{{ cardStyle }}" style="--preview-accent: {{ primaryColor }}" data-appearance-preview>
-                        <header>
-                            <div class="preview-brand">
-                                <img data-preview-logo src="{{ theme.logo_image_url|default('') }}" alt="" {{ logoImageId == '' ? 'hidden' : '' }}>
-                                <strong data-preview-store-name {{ logoImageId != '' and not showStoreNameWithLogo ? 'hidden' : '' }}>{{ settings.name }}</strong>
-                            </div>
-                            <span>Товары&nbsp;&nbsp; Корзина</span>
-                        </header>
-                        <div class="preview-section preview-hero align-{{ heroAlignment }} vertical-{{ heroVerticalAlignment }} content-{{ heroContentWidth }} height-{{ heroHeight }} tone-{{ heroTextTone }} buttons-{{ heroButtonStyle }} order-{{ heroContentOrder }} {{ heroImageId != '' ? 'has-image' : '' }}" data-preview-section="hero" style="--preview-overlay: {{ heroOverlay / 100 }}; --preview-image-position: {{ heroImagePosition }}{% if heroImageId != '' %}; --preview-image: url('{{ firstHeroSlide.image_url|default('') }}'){% endif %}">
-                            {{ _self.preview_tools('hero', sectionLabels.hero, true) }}
-                            <div class="preview-hero-content" data-preview-hero-content>
-                                <small class="preview-eyebrow" data-preview-eyebrow {{ firstHeroSlide.eyebrow|default('') == '' ? 'hidden' : '' }}>{{ firstHeroSlide.eyebrow|default('') }}</small>
-                                <h2 data-preview-title>{{ firstHeroSlide.title|default(settings.name) }}</h2>
-                                <p data-preview-text>{{ firstHeroSlide.text|default('') ?: 'Описание вашего магазина и его главного предложения.' }}</p>
-                                <div class="preview-hero-actions"><span class="preview-button" data-preview-button>{{ firstHeroSlide.button_label|default('Смотреть товары') }}</span><span class="preview-button is-secondary" data-preview-secondary-button {{ firstHeroSlide.secondary_label|default('') == '' ? 'hidden' : '' }}>{{ firstHeroSlide.secondary_label|default('') }}</span></div>
-                            </div>
-                            <div class="preview-slide-switcher" data-preview-slide-switcher hidden><button type="button" data-preview-slide-prev aria-label="Предыдущий слайд">‹</button><div data-preview-slide-nav></div><button type="button" data-preview-slide-next aria-label="Следующий слайд">›</button></div>
+                    <div class="appearance-preview-stage" data-preview-stage data-preview-device="desktop">
+                        <div class="appearance-canvas-viewport" data-canvas-viewport>
+                            <iframe data-appearance-frame src="{{ path('owner_store_appearance_canvas') }}" title="Витрина магазина" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
                         </div>
-                        {% for productBlock in productBlocks %}
-                            {% set productSection = 'product:' ~ productBlock.id %}
-                            <div class="preview-section preview-products" data-preview-section="{{ productSection }}" data-preview-product-block="{{ productBlock.id }}">
-                                {{ _self.preview_tools(productSection, productBlock.title) }}
-                                <h3 data-preview-product-title>{{ productBlock.title }}</h3>
-                                <div class="{{ productBlock.layout|default('carousel') == 'carousel' ? 'is-carousel' : '' }}" data-preview-product-grid style="--preview-columns: {{ productBlock.columns|default(4) }}">{% for item in 1..(productBlock.columns|default(4)) %}<i></i>{% endfor %}</div>
-                            </div>
-                        {% endfor %}
-                        <template data-product-preview-template>
-                            <div class="preview-section preview-products" data-preview-section="product:__ID__" data-preview-product-block="__ID__">
-                                {{ _self.preview_tools('product:__ID__', 'Новая подборка') }}
-                                <h3 data-preview-product-title>Новая подборка</h3>
-                                <div class="is-carousel" data-preview-product-grid style="--preview-columns: 4"><i></i><i></i><i></i><i></i></div>
-                            </div>
-                        </template>
-                        <div class="preview-section preview-categories" data-preview-section="categories">
-                            {{ _self.preview_tools('categories', sectionLabels.categories) }}
-                            <h3>Категории</h3>
-                            <div>{% for category in categories|slice(0, 4) %}<span>{{ category.name }}</span>{% endfor %}</div>
-                        </div>
-                        <div class="preview-section preview-benefits" data-preview-section="benefits">
-                            {{ _self.preview_tools('benefits', sectionLabels.benefits) }}
-                            <h3 data-preview-benefits-title>{{ theme.benefits_title|default('Почему выбирают нас') }}</h3>
-                            <div data-preview-benefits-list>
-                                {% for benefit in benefits|filter(item => item.title|default('') or item.text|default('')) %}{% set previewBenefitIcon = benefit.icon|default('') in benefitIconKeys ? benefit.icon : benefitIconKeys[loop.index0 % (benefitIconKeys|length)] %}{% set previewBenefitUrl = benefit.image_url|default('/assets/system-media/benefits/' ~ previewBenefitIcon ~ '.svg') %}{% set previewBenefitSystem = benefit.media_source|default('system-benefit:' ~ previewBenefitIcon) starts with 'system-benefit:' %}<span><i class="preview-benefit-media {{ previewBenefitSystem ? 'is-system' : '' }}" style="--media-url:url('{{ previewBenefitUrl }}');--media-color:{{ benefit.color|default(primaryColor) }}"><img src="{{ previewBenefitUrl }}" alt=""></i><strong>{{ benefit.title }}</strong><small>{{ benefit.text }}</small></span>{% endfor %}
-                            </div>
-                        </div>
-                        <div class="preview-section preview-content" data-preview-section="content">
-                            {{ _self.preview_tools('content', sectionLabels.content) }}
-                            <div class="preview-content-layout image-{{ theme.content_image_position|default('left') }}" data-preview-content-layout>
-                                <span class="preview-content-image" data-preview-content-image{% if theme.content_image_url|default('') %} style="background-image:url('{{ theme.content_image_url }}')"{% endif %}></span>
-                                <div><h3 data-preview-content-title>{{ theme.content_title|default('О магазине') }}</h3><p data-preview-content-text>{{ theme.content_text|default('') ?: 'Кратко расскажите о магазине.' }}</p></div>
-                            </div>
-                        </div>
-                        <div class="preview-section preview-reviews" data-preview-section="reviews">
-                            {{ _self.preview_tools('reviews', sectionLabels.reviews) }}
-                            <h3 data-preview-reviews-title>{{ theme.reviews_title|default('Отзывы покупателей') }}</h3>
-                            <div class="preview-review-list" data-preview-reviews-list>
-                                {% for review in reviews|filter(item => item.author|default('') or item.text|default('')) %}
-                                    {% set previewAvatar = review.avatar|default('') in reviewAvatarKeys ? review.avatar : systemReviewAvatars[loop.index0 % (systemReviewAvatars|length)].key %}
-                                    <article><blockquote>{{ review.text }}</blockquote><div class="preview-review-author"><img class="shape-{{ review.avatar_shape|default('circle') }}" src="{{ review.avatar_url|default('/assets/system-media/people/' ~ previewAvatar ~ '.jpg') }}" alt=""><strong>{{ review.author }}</strong></div></article>
-                                {% else %}
-                                    <article><blockquote>Здесь появится отзыв покупателя.</blockquote><div class="preview-review-author"><img class="shape-circle" src="/assets/system-media/people/person-1.jpg" alt=""><strong>Имя покупателя</strong></div></article>
-                                {% endfor %}
-                            </div>
-                        </div>
-                        <div class="preview-section preview-contacts" data-preview-section="contacts">
-                            {{ _self.preview_tools('contacts', sectionLabels.contacts) }}
-                            <h3>Контакты магазина</h3>
-                            <div class="store-contact-list">
-                                {% if settings.contactPhone %}<span>{{ settings.contactPhone }}</span>{% endif %}
-                                {% if settings.contactEmail %}<span>{{ settings.contactEmail }}</span>{% endif %}
-                                {% if settings.contactCity or settings.contactAddress %}
-                                    <p>{{ [settings.contactCity, settings.contactAddress]|filter(value => value)|join(', ') }}</p>
-                                {% endif %}
-                                {% if not settings.contactPhone and not settings.contactEmail and not settings.contactCity and not settings.contactAddress %}
-                                    <p>Контакты пока не указаны.</p>
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="preview-section preview-faq" data-preview-section="faq">
-                            {{ _self.preview_tools('faq', sectionLabels.faq) }}
-                            <h3 data-preview-faq-title>{{ theme.faq_title|default('Частые вопросы') }}</h3>
-                            <div data-preview-faq-list>{% for faq in faqs|filter(item => item.question|default('')) %}<span>{{ faq.question }}</span>{% endfor %}</div>
-                        </div>
-                    </div>
                     </div>
                 </aside>
 
@@ -676,5 +602,6 @@
         </div>
     </section>
 
-    <script src="/assets/store-appearance.js?v=20261022-global-style" defer></script>
+    <script src="/assets/store-appearance.js?v=20261202-live-preview" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261202" defer></script>
 {% endblock %}
