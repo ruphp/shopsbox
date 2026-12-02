@@ -1,55 +1,131 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Тарифы ShopsBox для создания интернет-магазина{% endblock %}
-{% block og_title %}Тарифы ShopsBox для создания интернет-магазина{% endblock %}
-{% block meta_description %}Прайс ShopsBox: пробный период на 10 дней, запуск продаж на домене клиента, расширенные лимиты и подключение оплаты.{% endblock %}
-{% block og_description %}Выберите тариф ShopsBox для создания интернет-магазина, запуска продаж на домене клиента и подключения оплаты.{% endblock %}
+{% block title %}Тарифы конструктора интернет-магазинов | ShopsBox{% endblock %}
+{% block og_title %}{{ block('title') }}{% endblock %}
+{% block meta_description %}Сравните тарифы ShopsBox для создания интернет-магазина без кода. Посмотрите цены, возможности конструктора и условия подключения.{% endblock %}
+{% block og_description %}{{ block('meta_description') }}{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ path('site_pricing') }}{% endblock %}
+
+{% block stylesheets %}
+    <style>
+        .pricing-overview {
+            padding: clamp(36px, 6vw, 72px) 0;
+            background: #edf7fa;
+            color: #123044;
+        }
+
+        .pricing-overview h1 {
+            font-size: clamp(32px, 4.8vw, 56px);
+            letter-spacing: -.035em;
+        }
+
+        .pricing-overview .pricing-intro {
+            max-width: 58ch;
+            margin: 0;
+            font-size: 1.125rem;
+            color: #345568;
+        }
+
+        .pricing-overview .pricing-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .pricing-overview .pricing-card {
+            padding: clamp(18px, 2.4vw, 28px);
+            border-color: #c9dce5;
+            border-radius: 16px;
+            background: #fff;
+        }
+
+        .pricing-overview .pricing-card__subtitle {
+            margin: 8px 0 14px;
+            color: #345568;
+            font-weight: 400;
+        }
+
+        .pricing-overview .pricing-actions .button {
+            flex: 1 0 100%;
+        }
+
+        .pricing-overview .pricing-trial-note {
+            margin: 0;
+            color: #345568;
+            font-size: .9375rem;
+        }
+
+        .pricing-overview .pricing-help {
+            margin: 28px 0 0;
+            color: #345568;
+        }
+
+        @media (max-width: 850px) {
+            .pricing-overview .pricing-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    </style>
+{% endblock %}
 
 {% block body %}
     {% include 'site/_header.html.twig' %}
 
     <main class="main">
-        <section class="section pricing-page">
+        <section class="section pricing-overview">
             <div class="wrap">
-                <p class="eyebrow">Тарифы ShopsBox</p>
-                <h1>Тарифы для создания интернет-магазина</h1>
-                <p class="muted">После подтверждения телефона получите 10 дней пробного периода. Платный тариф подключается через техническую поддержку ShopsBox.</p>
+                <h1>Тарифы ShopsBox</h1>
+                <p class="pricing-intro">Соберите интернет-магазин в визуальном конструкторе. Выберите тариф под размер каталога и количество заказов.</p>
 
                 <div class="pricing-grid">
                     {% for plan in plans %}
+                        {% set isTrial = plan.slug == 'free' %}
                         <article class="pricing-card">
                             <div>
-                                <p class="pricing-card__subtitle">{{ plan.subtitle }}</p>
-                                <h2>{{ plan.title }}</h2>
+                                <h2>{{ isTrial ? 'Пробный доступ' : plan.title }}</h2>
+                                <p class="pricing-card__subtitle">
+                                    {% if isTrial %}
+                                        Для первого магазина
+                                    {% elseif plan.slug == 'start' %}
+                                        Для запуска продаж
+                                    {% else %}
+                                        Для растущего магазина
+                                    {% endif %}
+                                </p>
                                 <p class="pricing-price"><strong>{{ plan.price }}</strong> <span>{{ plan.period }}</span></p>
-                                <p class="muted">{{ plan.description }}</p>
                             </div>
 
                             <ul class="pricing-list">
-                                {% for feature in plan.features %}
-                                    <li>{{ feature }}</li>
-                                {% endfor %}
+                                {% if isTrial %}
+                                    <li>Визуальный конструктор витрины</li>
+                                    <li>Каталог, категории и варианты товаров</li>
+                                    <li>Проверка оформления заказа</li>
+                                {% elseif plan.slug == 'start' %}
+                                    <li>Увеличенные лимиты товаров, файлов и заказов</li>
+                                    <li>Настройки онлайн-оплаты</li>
+                                    <li>Подключение своего домена через поддержку</li>
+                                {% else %}
+                                    {% for feature in plan.features %}
+                                        <li>{{ feature|capitalize }}</li>
+                                    {% endfor %}
+                                {% endif %}
                             </ul>
 
+                            {% if isTrial %}
+                                <p class="pricing-trial-note">Доступ начинается после подтверждения телефона и создания магазина. Карта для регистрации не нужна.</p>
+                            {% endif %}
+
                             <div class="pricing-actions">
-                                <a class="button" href="{{ path('site_pricing_plan', {plan: plan.slug}) }}">Подробнее</a>
-                                {% if plan.checkout %}
-                                    <a class="button button-secondary" href="{{ path('site_pricing_checkout', {plan: plan.slug}) }}">Обсудить подключение</a>
+                                {% if isTrial %}
+                                    <a class="button" href="{{ path('owner_register_form') }}">Создать магазин</a>
                                 {% else %}
-                                    <a class="button button-secondary" href="{{ path('owner_register_form') }}">Начать пробный период</a>
+                                    <a class="button" href="{{ path('site_pricing_checkout', {plan: plan.slug}) }}">Обсудить подключение</a>
                                 {% endif %}
+                                <a class="button button-secondary" href="{{ path('site_pricing_plan', {plan: plan.slug}) }}">{{ isTrial ? 'Условия пробного доступа' : 'Условия тарифа «' ~ plan.title ~ '»' }}</a>
                             </div>
                         </article>
                     {% endfor %}
                 </div>
 
-                <div class="pricing-summary">
-                    <h2>Что оплачивается</h2>
-                    <p>Платные тарифы покрывают ресурсы сервиса: хранение файлов, обработку запросов, работу базы данных, техническую поддержку, подключение домена клиента, настройку HTTPS и подключение оплаты.</p>
-                    <p>Мы не продаем домены и не являемся регистратором. Домен остается у клиента: обычно достаточно настроить A-запись на выделенный IP ShopsBox или поддомен по нашей инструкции.</p>
-                    <p>Условия оплаты и возврата указаны на странице <a href="{{ path('site_static', {page: 'payments'}) }}">платежей и возвратов</a>. Для подключения тарифа напишите в виджет технической поддержки.</p>
-                </div>
+                <p class="pricing-help">Платные тарифы подключает поддержка ShopsBox. <a href="{{ path('site_static', {page: 'payments'}) }}">Условия оплаты и возврата</a></p>
             </div>
         </section>
     </main>

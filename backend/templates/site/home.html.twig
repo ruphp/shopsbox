@@ -6,7 +6,7 @@
 {% block og_description %}Соберите витрину из готовых блоков, добавьте товары и настройте магазин под себя. Посмотрите пример магазина на ShopsBox.{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ '/' }}{% endblock %}
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261202">
+    <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261202-2">
 {% endblock %}
 
 {% block body %}
@@ -23,7 +23,6 @@
                         <a class="button" href="{{ path('owner_register_form') }}">Создать магазин</a>
                         <a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: 'demo-store'}) }}">Посмотреть демомагазин</a>
                     </div>
-                    <p class="shop-launch__price-note">Демомагазин доступен без регистрации.</p>
                 </div>
                 <figure class="shop-preview" aria-label="Пример визуального конструктора ShopsBox">
                     <div class="shop-preview__browser">

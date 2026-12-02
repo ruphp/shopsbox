@@ -31,12 +31,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin: 26px 0 14px;
-}
-
-.shop-launch__copy .shop-launch__price-note {
-    color: #305669;
-    font-size: 14px;
+    margin-top: 26px;
 }
 
 .shop-launch__copy .shop-launch__eyebrow {
