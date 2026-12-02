@@ -10,9 +10,9 @@ final readonly class ServiceTariffs
     public function all(): array
     {
         return [
-            'free' => ['title' => 'Пробный', 'price' => '0 ₽', 'period' => 'на 10 дней'],
+            'free' => ['title' => 'Free', 'price' => '0 ₽', 'period' => 'без ограничения срока'],
             'start' => ['title' => 'Старт', 'price' => '390 ₽', 'period' => 'в месяц'],
-            'business' => ['title' => 'Бизнес', 'price' => '990 ₽', 'period' => 'в месяц'],
+            'business' => ['title' => 'Бизнес', 'price' => 'от 990 ₽', 'period' => 'в месяц'],
         ];
     }
 }

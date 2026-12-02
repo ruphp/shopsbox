@@ -19,7 +19,7 @@
                 <div class="checkout-layout">
                     <article class="pricing-card pricing-card--wide">
                         <p class="pricing-card__subtitle">{{ plan.subtitle }}</p>
-                        <p class="pricing-price"><strong>{{ plan.price }}</strong> <span>{{ plan.period }}</span></p>
+                        <p class="pricing-price"><strong>{% if plan.slug == 'business' %}от {% endif %}{{ plan.price }}</strong> <span>{{ plan.period }}</span></p>
 
                         <h2>Что входит</h2>
                         <ul class="pricing-list">
@@ -38,11 +38,12 @@
 
                     <aside class="checkout-panel">
                         <h2>Оформление</h2>
-                        <p>Тариф оформляется для владельца магазина ShopsBox через техническую поддержку.</p>
                         {% if plan.checkout %}
+                            <p>Итоговые возможности, ограничения, цена, период и порядок активации согласовываются с поддержкой до оплаты.</p>
                             <a class="button" href="{{ path('site_pricing_checkout', {plan: plan.slug}) }}">Обсудить подключение</a>
                         {% else %}
-                            <a class="button" href="{{ path('owner_register_form') }}">Начать пробный период</a>
+                            <p>Бесплатный магазин создается после подтверждения телефона и регистрации. Обязательного перехода на платный тариф нет.</p>
+                            <a class="button" href="{{ path('owner_register_form') }}">Создать бесплатный магазин</a>
                         {% endif %}
                         <p class="muted">Условия подключения и оплаты можно уточнить в виджете технической поддержки.</p>
                     </aside>

@@ -90,7 +90,7 @@
                                         Для магазина с высокой нагрузкой
                                     {% endif %}
                                 </p>
-                                <p class="pricing-price"><strong>{% if plan.slug == 'business' %}от {% endif %}{{ plan.price }}</strong> <span>{{ isBase ? 'на старте' : plan.period }}</span></p>
+                                <p class="pricing-price"><strong>{% if plan.slug == 'business' %}от {% endif %}{{ plan.price }}</strong> <span>{{ plan.period }}</span></p>
                             </div>
 
                             <ul class="pricing-list">
@@ -120,7 +120,7 @@
                                 {% else %}
                                     <a class="button" href="{{ path('site_pricing_checkout', {plan: plan.slug}) }}">Обсудить подключение</a>
                                 {% endif %}
-                                <a class="button button-secondary" href="{{ path('site_pricing_plan', {plan: plan.slug}) }}">{{ isBase ? 'Условия бесплатного старта' : 'Условия тарифа «' ~ plan.title ~ '»' }}</a>
+                                <a class="button button-secondary" href="{{ path('site_pricing_plan', {plan: plan.slug}) }}">{{ isBase ? 'Условия бесплатного тарифа' : 'Условия тарифа «' ~ plan.title ~ '»' }}</a>
                             </div>
                         </article>
                     {% endfor %}
