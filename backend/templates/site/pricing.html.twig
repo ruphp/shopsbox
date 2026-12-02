@@ -90,7 +90,7 @@
                                         Для магазина с высокой нагрузкой
                                     {% endif %}
                                 </p>
-                                <p class="pricing-price"><strong>{{ plan.price }}</strong> <span>{{ isBase ? 'на старте' : plan.period }}</span></p>
+                                <p class="pricing-price"><strong>{% if plan.slug == 'business' %}от {% endif %}{{ plan.price }}</strong> <span>{{ isBase ? 'на старте' : plan.period }}</span></p>
                             </div>
 
                             <ul class="pricing-list">
@@ -98,7 +98,7 @@
                                     <li>Визуальный конструктор витрины</li>
                                     <li>Каталог, категории и варианты товаров</li>
                                     <li>Приём заказов и управление ими</li>
-                                    <li>Настройки оплаты и готовый модуль доставки ApiShip</li>
+                                    <li>Настройки оплаты и готовый модуль доставки</li>
                                 {% elseif plan.slug == 'start' %}
                                     <li>Больше места для товаров, фото и файлов</li>
                                     <li>Больше ресурсов для работы магазина</li>
@@ -111,7 +111,7 @@
                             </ul>
 
                             {% if isBase %}
-                                <p class="pricing-trial-note">Для регистрации карта не нужна. Модуль онлайн-оплаты тоже будет доступен в базовом магазине.</p>
+                                <p class="pricing-trial-note">Модуль онлайн-оплаты тоже будет доступен в базовом магазине.</p>
                             {% endif %}
 
                             <div class="pricing-actions">
