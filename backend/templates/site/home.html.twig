@@ -6,21 +6,56 @@
 {% block og_description %}Соберите витрину из готовых блоков, добавьте товары и настройте магазин под себя. Посмотрите пример магазина на ShopsBox.{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ '/' }}{% endblock %}
 {% block stylesheets %}
-    <style>.site-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }</style>
+    <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261202">
 {% endblock %}
 
 {% block body %}
     {% include 'site/_header.html.twig' %}
 
     <main class="main">
-        <section class="site-hero">
-            <div class="site-hero-content">
-                <h1>Создайте <span class="nowrap">интернет-магазин</span> без кода</h1>
-                <p>Добавьте товары, соберите витрину из готовых блоков и опубликуйте магазин. Каталог, варианты товаров и заказы уже в одном кабинете.</p>
-                <div class="site-hero-actions">
-                    <a class="button" href="{{ path('owner_register_form') }}">Создать магазин</a>
-                    <a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: 'demo-store'}) }}">Посмотреть демомагазин</a>
+        <section class="shop-launch">
+            <div class="wrap shop-launch__layout">
+                <div class="shop-launch__copy">
+                    <p class="shop-launch__eyebrow">Визуальный конструктор интернет-магазинов</p>
+                    <h1>Создайте интернет-магазин без кода</h1>
+                    <p>Добавьте товары, соберите витрину из готовых блоков и опубликуйте магазин. Перетаскивайте секции и меняйте внешний вид без кода. Витрина адаптируется под телефон и компьютер.</p>
+                    <div class="shop-launch__actions">
+                        <a class="button" href="{{ path('owner_register_form') }}">Создать магазин</a>
+                        <a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: 'demo-store'}) }}">Посмотреть демомагазин</a>
+                    </div>
+                    <p class="shop-launch__price-note">Демомагазин доступен без регистрации.</p>
                 </div>
+                <figure class="shop-preview" aria-label="Пример визуального конструктора ShopsBox">
+                    <div class="shop-preview__browser">
+                        <span class="shop-preview__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span>Визуальный конструктор ShopsBox</span>
+                    </div>
+                    <div class="shop-preview__body">
+                        <p class="shop-preview__caption">Соберите витрину из готовых блоков</p>
+                        <div class="shop-preview__editor">
+                            <div class="shop-preview__blocks">
+                                <strong>Блоки</strong>
+                                <span>Первый экран</span>
+                                <span class="shop-preview__block--selected">Товары</span>
+                                <span>Категории</span>
+                            </div>
+                            <div class="shop-preview__products">
+                                <div class="shop-preview__product">
+                                    <img src="/assets/demo/hoodie-1.jpg" alt="" width="240" height="160">
+                                    <strong>Базовое худи</strong><span>4 990 ₽</span>
+                                </div>
+                                <div class="shop-preview__product">
+                                    <img src="/assets/demo/mug-1.jpg" alt="" width="240" height="160">
+                                    <strong>Кружка для дома</strong><span>790 ₽</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="shop-preview__settings">
+                            <strong>Вы настраиваете товар</strong>
+                            <div><span>Размеры</span><span>Цвета</span><span>Характеристики</span></div>
+                        </div>
+                    </div>
+                </figure>
             </div>
         </section>
 
