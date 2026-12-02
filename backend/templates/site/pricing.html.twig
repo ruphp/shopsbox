@@ -2,7 +2,7 @@
 
 {% block title %}Тарифы конструктора интернет-магазинов | ShopsBox{% endblock %}
 {% block og_title %}{{ block('title') }}{% endblock %}
-{% block meta_description %}Сравните тарифы ShopsBox для создания интернет-магазина без кода. Посмотрите цены, возможности конструктора и условия подключения.{% endblock %}
+{% block meta_description %}Создайте интернет-магазин на ShopsBox бесплатно без ограничения по сроку. Сравните тарифы для своего домена и дополнительной нагрузки.{% endblock %}
 {% block og_description %}{{ block('meta_description') }}{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ path('site_pricing') }}{% endblock %}
 
@@ -47,7 +47,7 @@
             flex: 1 0 100%;
         }
 
-        .pricing-overview .pricing-trial-note {
+        .pricing-overview .pricing-plan-note {
             margin: 0;
             color: #345568;
             font-size: .9375rem;
@@ -73,59 +73,41 @@
         <section class="section pricing-overview">
             <div class="wrap">
                 <h1>Тарифы ShopsBox</h1>
-                <p class="pricing-intro">Соберите интернет-магазин в визуальном конструкторе. Выберите тариф под размер каталога и количество заказов.</p>
+                <p class="pricing-intro">Создайте магазин и принимайте заказы бесплатно. Платный тариф нужен, когда магазину понадобится свой домен, больше места для каталога или больше ресурсов.</p>
 
                 <div class="pricing-grid">
                     {% for plan in plans %}
-                        {% set isTrial = plan.slug == 'free' %}
+                        {% set isFree = plan.slug == 'free' %}
                         <article class="pricing-card">
                             <div>
-                                <h2>{{ isTrial ? 'Пробный доступ' : plan.title }}</h2>
-                                <p class="pricing-card__subtitle">
-                                    {% if isTrial %}
-                                        Для первого магазина
-                                    {% elseif plan.slug == 'start' %}
-                                        Для запуска продаж
-                                    {% else %}
-                                        Для растущего магазина
-                                    {% endif %}
-                                </p>
-                                <p class="pricing-price"><strong>{{ plan.price }}</strong> <span>{{ plan.period }}</span></p>
+                                <h2>{{ plan.title }}</h2>
+                                <p class="pricing-card__subtitle">{{ plan.subtitle }}</p>
+                                <p class="pricing-price"><strong>{{ plan.price }}</strong>{% if plan.period %} <span>{{ plan.period }}</span>{% endif %}</p>
                             </div>
 
                             <ul class="pricing-list">
-                                {% if isTrial %}
-                                    <li>Визуальный конструктор витрины</li>
-                                    <li>Каталог, категории и варианты товаров</li>
-                                    <li>Проверка оформления заказа</li>
-                                {% elseif plan.slug == 'start' %}
-                                    <li>Увеличенные лимиты товаров, файлов и заказов</li>
-                                    <li>Настройки онлайн-оплаты</li>
-                                    <li>Подключение своего домена через поддержку</li>
-                                {% else %}
-                                    {% for feature in plan.features %}
-                                        <li>{{ feature|capitalize }}</li>
-                                    {% endfor %}
-                                {% endif %}
+                                {% for feature in plan.features %}
+                                    <li>{{ feature }}</li>
+                                {% endfor %}
                             </ul>
 
-                            {% if isTrial %}
-                                <p class="pricing-trial-note">Доступ начинается после подтверждения телефона и создания магазина. Карта для регистрации не нужна.</p>
+                            {% if isFree %}
+                                <p class="pricing-plan-note">Магазин на поддомене ShopsBox. Модуль онлайн-оплаты появится в бесплатном тарифе.</p>
                             {% endif %}
 
                             <div class="pricing-actions">
-                                {% if isTrial %}
-                                    <a class="button" href="{{ path('owner_register_form') }}">Создать магазин</a>
+                                {% if isFree %}
+                                    <a class="button" href="{{ path('owner_register_form') }}">Создать бесплатно</a>
                                 {% else %}
                                     <a class="button" href="{{ path('site_pricing_checkout', {plan: plan.slug}) }}">Обсудить подключение</a>
                                 {% endif %}
-                                <a class="button button-secondary" href="{{ path('site_pricing_plan', {plan: plan.slug}) }}">{{ isTrial ? 'Условия пробного доступа' : 'Условия тарифа «' ~ plan.title ~ '»' }}</a>
+                                <a class="button button-secondary" href="{{ path('site_pricing_plan', {plan: plan.slug}) }}">Условия тарифа «{{ plan.title }}»</a>
                             </div>
                         </article>
                     {% endfor %}
                 </div>
 
-                <p class="pricing-help">Платные тарифы подключает поддержка ShopsBox. <a href="{{ path('site_static', {page: 'payments'}) }}">Условия оплаты и возврата</a></p>
+                <p class="pricing-help">Когда магазин вырастет, поддержка подберёт ресурсы по фактической нагрузке и объёму файлов. <a href="{{ path('site_static', {page: 'payments'}) }}">Условия оплаты и возврата</a></p>
             </div>
         </section>
     </main>

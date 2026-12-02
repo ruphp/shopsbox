@@ -70,7 +70,6 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
         $tenant = new Tenant($tenantId, $storeName, 'active', $email);
         $store = new Store($storeId, $tenant, $storeName, $storeSlug, $storeDomain, 'draft', 'RUB', $timezone);
         $store->updateSettings($storeName, null, $email, $phone, 'RUB', $timezone);
-        $store->startTrial(10);
 
         $user = new User($userId, $tenant, $email, $ownerName, 'active', false);
         $user->setPasswordHash($this->passwordHasher->hashPassword($user, $password));

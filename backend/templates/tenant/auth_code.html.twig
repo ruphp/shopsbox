@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Вход в ShopsBox по коду{% endblock %}
+{% block title %}{{ phoneRequired|default(false) ? 'Создать интернет-магазин бесплатно | ShopsBox' : 'Вход в ShopsBox по коду' }}{% endblock %}
 {% block meta_description %}Вход владельца магазина ShopsBox по одноразовому коду.{% endblock %}
 
 {% block body %}
@@ -11,8 +11,8 @@
             <div class="wrap">
                 {% set phoneRequiredMode = phoneRequired is defined and phoneRequired %}
                 <p class="eyebrow">{{ phoneRequiredMode ? 'Регистрация' : 'Вход в кабинет' }}</p>
-                <h1>{{ phoneRequiredMode ? 'Подтвердить телефон' : 'Войти по одноразовому коду' }}</h1>
-                <p class="muted">{{ phoneRequiredMode ? 'Введите номер телефона. После подтверждения вы продолжите регистрацию в личном кабинете и обязательно укажете email.' : 'Введите email, указанный при регистрации. SMS при обычном входе не требуется.' }}</p>
+                <h1>{{ phoneRequiredMode ? 'Создайте интернет-магазин бесплатно' : 'Войти по одноразовому коду' }}</h1>
+                <p class="muted">{{ phoneRequiredMode ? 'Подтвердите номер по SMS. На следующем шаге укажите email для входа и название магазина.' : 'Введите email, указанный при регистрации. SMS при обычном входе не требуется.' }}</p>
 
                 {% for message in app.flashes('auth_code') %}
                     <p class="legal-note">{{ message }}</p>
