@@ -1,0 +1,37 @@
+.layout-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--layout-gap, 24px); }
+.layout-row + .layout-row { margin-top: 24px; }
+.layout-column { grid-column: span var(--layout-span, 12); min-width: 0; container: layout-column / inline-size; display: flex; flex-direction: column; gap: 16px; }
+.layout-column.align-center { justify-content: center; }
+.layout-column.align-bottom { justify-content: flex-end; }
+.layout-element { min-width: 0; position: relative; overflow-wrap: anywhere; }
+.layout-element.text-center { text-align: center; }
+.layout-element.text-right { text-align: right; }
+.layout-heading { margin: 0 !important; line-height: 1.2; }
+.layout-heading.size-small { font-size: 20px; }
+.layout-heading.size-normal { font-size: 26px; }
+.layout-heading.size-large { font-size: 34px; }
+.layout-text { white-space: normal; }
+.layout-text.size-small { font-size: 14px; }
+.layout-text.size-normal { font-size: 16px; }
+.layout-text.size-large { font-size: 20px; }
+.layout-image { display: block; width: 100%; height: auto; max-width: 100%; }
+.layout-image.ratio-square { aspect-ratio: 1; }
+.layout-image.ratio-landscape { aspect-ratio: 4 / 3; }
+.layout-image.ratio-portrait { aspect-ratio: 3 / 4; }
+.layout-image:not(.ratio-auto) { height: auto; }
+.layout-image.fit-cover { object-fit: cover; }
+.layout-image.fit-contain { object-fit: contain; }
+.layout-products { --layout-product-columns: 1; text-align: left; }
+.layout-products.columns-2 { --layout-product-columns: 2; }
+.layout-products.columns-3 { --layout-product-columns: 3; }
+.layout-products .layout-product-grid { grid-template-columns: repeat(var(--layout-product-columns), minmax(0, 1fr)); }
+.layout-products .is-carousel .layout-product-grid .product-card { flex: 0 0 calc((100% - (var(--layout-product-columns) - 1) * 18px) / var(--layout-product-columns)); }
+.layout-element .button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+@container layout-column (max-width: 420px) {
+    .layout-products { --layout-product-columns: 1 !important; }
+}
+@media (max-width: 680px) {
+    .layout-row { grid-template-columns: minmax(0, 1fr); }
+    .layout-column { grid-column: 1; }
+    .layout-heading.size-large { font-size: 28px; }
+}

@@ -16,6 +16,36 @@ use PHPUnit\Framework\TestCase;
 
 final class UpdateStoreAppearanceUseCaseTest extends TestCase
 {
+    public function testLayoutPreviewUsesOwnMediaAndNeverWrites(): void
+    {
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $flusher = $this->createMock(EntityFlusher::class);
+        $flusher->expects(self::never())->method('flush');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $document = ['version' => 1, 'sections' => [['id' => 'section-one', 'rows' => [['id' => 'row-one', 'columns' => [['id' => 'column-one', 'span' => 12, 'elements' => [['id' => 'element-one', 'type' => 'heading', 'text' => 'Unsaved layout']]]]]]]]];
+        $preview = (new UpdateStoreAppearanceUseCase($repository, $flusher, $media))->preview(new UpdateStoreAppearanceInput(
+            'owner@example.test', 'classic', '#0077b6', 'Hero', '', ['hero', 'layout:section-one'], layoutDocument: $document,
+        ));
+        self::assertContains('layout:section-one', $preview->theme['sections']);
+        self::assertSame('Unsaved layout', $preview->theme['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][0]['text']);
+    }
+
+    public function testStaleClientCannotSilentlyDiscardExistingLayout(): void
+    {
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings(['layout_document' => ['version' => 1, 'sections' => [['id' => 'existing']]]]));
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $flusher = $this->createMock(EntityFlusher::class);
+        $flusher->expects(self::never())->method('flush');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $this->expectException(InvalidTenantInput::class);
+        (new UpdateStoreAppearanceUseCase($repository, $flusher, $media))->preview(new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Hero', '', ['hero']));
+    }
+
     public function testPreviewUsesPublicationValidationWithoutWritingAnything(): void
     {
         $published = ['hero_title' => 'Published', 'appearance_draft' => ['hero_title' => 'Saved draft']];

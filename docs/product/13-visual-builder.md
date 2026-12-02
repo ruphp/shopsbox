@@ -18,9 +18,9 @@
 
 ## Next stages
 
-- [ ] A versioned section/row/column/element document model, compatible with
+- [x] A versioned section/row/column/element document model, compatible with
   current themes. Semantic DOM and mobile reading order are part of that model.
-- [ ] Insert/move/duplicate elements within columns and between sections.
+- [x] Insert/move/duplicate elements within columns and between sections.
 - [ ] Per-element content/style/responsive controls with inherited defaults.
 - [ ] Undo/redo, autosaved drafts, revision history and concurrent-edit protection.
 - [ ] Editable header/footer, catalog, product and additional-page templates.
@@ -28,8 +28,8 @@
 
 ## Current boundary
 
-This is not yet a free-layout page builder. It is the accurate canvas and editing
-foundation for that work. Existing theme JSON, public storefront rendering and
+This is the first section/column editing stage, not a completed free-layout
+builder. Existing theme JSON, public storefront rendering and
 explicit publication are retained. No cart mutations, analytics, third-party
 scripts or cookie banner run inside the private canvas or its editor page.
 
@@ -42,3 +42,36 @@ consistency, including existing settings/publication paths using that repository
 
 Icons for editor tools are exported from bundled Lucide with its ISC license;
 storefront benefit icons and merchant images are unchanged.
+
+## Section/column stage
+
+- [x] Opt-in `layout_document` version 1. Existing stores are not converted.
+- [x] Section background/padding; rows with 1-4 columns and equal/2:1 presets.
+- [x] Plain heading (H2-H4), text, own media image/alt, button and existing
+  product collection elements; inherited theme colors and explicit overrides.
+- [x] Add/copy/remove/reorder, cross-column mouse drag in sidebar/canvas and
+  a keyboard-accessible destination select. Changing column count keeps items.
+- [x] Mobile columns stack in DOM reading order. Narrow product columns use
+  one card. No arbitrary HTML, CSS or JavaScript input.
+- [x] Layout images remain protected in both saved draft and published theme.
+- [x] Stale clients cannot silently discard a stored nonempty layout.
+- [ ] Independent per-breakpoint controls and custom column widths.
+- [ ] Undo/redo, history, concurrent edit protection and template editing.
+
+Limits: 128 KiB JSON, 8 sections, 6 rows/section, 4 columns/row, 12 elements/column
+and 100 total elements. Row spans sum to 12. Unique node IDs, enumerated sizes,
+HEX colors, owner media and HTTP(S)/relative links are validated server-side.
+Unknown document versions fail closed. Preview uses the same normalizer as save.
+
+Drag uses locally served SortableJS 1.15.7 (MIT license shipped with asset):
+[release](https://github.com/SortableJS/Sortable/releases/tag/1.15.7),
+[options](https://github.com/SortableJS/Sortable#options). No CDN dependency.
+The canonical document is held by the editor, not inferred from styled HTML.
+Pending preview renders are paused during drag. Explicit draft/publish remains.
+
+Verification: `tests/Browser/layout-builder.cjs` on an isolated synthetic database,
+PHPUnit normalizer/use-case tests, existing appearance/cart/merchant regression,
+and read-only production verifier. Runtime SHA is recorded in
+`backend/var/deployed-release.json`. Deployment rejects a changed production base
+or changed file bytes, backs up source/database and checks protected platform
+homepage, assets, legal configuration and Sales code remain unchanged.

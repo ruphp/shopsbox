@@ -1,0 +1,27 @@
+[data-layout-editors]:empty { display: none; }
+.layout-field { display: grid; gap: 6px; min-width: 0; }
+.layout-field input, .layout-field textarea, .layout-field select { min-width: 0; width: 100%; }
+.layout-tools { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
+.layout-tool { flex: 0 0 30px; width: 30px; height: 30px; padding: 5px; }
+.layout-tool img { display: block; width: 18px; height: 18px; }
+.layout-command { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 10px; border: 1px solid #c2d2df; border-radius: 4px; background: #fff; color: #06466d; font: inherit; font-size: 13px; cursor: pointer; }
+.layout-command img { flex: 0 0 18px; }
+.layout-row-editor, .layout-column-editor { margin-top: 12px; padding-top: 10px; border-top: 1px solid #cdd9e4; min-width: 0; }
+.layout-row-editor > summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.layout-row-body { display: grid; gap: 10px; padding-top: 10px; }
+.layout-column-editor { display: grid; gap: 10px; }
+.layout-column-editor h4 { margin: 0; font-size: 14px; }
+.layout-element-list { min-height: 32px; border-bottom: 1px dashed #cad8e2; }
+.layout-item { border-top: 1px solid #d9e2e9; min-width: 0; }
+.layout-item > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; font-size: 13px; }
+.layout-item > summary > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.layout-element-handle { display: flex; cursor: grab; touch-action: none; }
+.layout-item-body { display: grid; gap: 12px; padding: 8px 0 16px; }
+.layout-check { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; }
+.layout-check input { width: 16px; height: 16px; margin: 0; }
+.layout-color { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.layout-color input[type=color] { width: 40px; min-width: 40px; height: 32px; padding: 2px; }
+.layout-element-library { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.layout-element-library .layout-command { min-height: 72px; flex-direction: column; }
+.sortable-ghost { opacity: .35; }
+@media (max-width: 480px) { .layout-element-library { grid-template-columns: repeat(2,minmax(0,1fr)); } }

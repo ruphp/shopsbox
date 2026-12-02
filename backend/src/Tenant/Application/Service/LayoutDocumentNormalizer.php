@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tenant\Application\Service;
+
+use App\FileStorage\Application\Dto\StoreMediaFileView;
+use App\Tenant\Application\Exception\InvalidTenantInput;
+
+final class LayoutDocumentNormalizer
+{
+    /** @param array<string, StoreMediaFileView> $images @param list<string> $productBlockIds */
+    public function normalize(array $document, array $images, array $productBlockIds): array
+    {
+        if (($document['version'] ?? null) !== 1) $this->invalid('Версия макета не поддерживается. Обновите редактор.');
+        try {
+            if (strlen(json_encode($document, JSON_THROW_ON_ERROR)) > 131072) $this->invalid('Макет слишком большой.');
+        } catch (\JsonException) { $this->invalid('Некорректный документ макета.'); }
+        $seen = [];
+        $elementCount = 0;
+        $sections = [];
+        foreach ($this->items($document['sections'] ?? [], 8) as $section) {
+            $sectionId = $this->id($section, $seen);
+            $rows = [];
+            foreach ($this->items($section['rows'] ?? [], 6, 1) as $row) {
+                $rowId = $this->id($row, $seen);
+                $columns = [];
+                $width = 0;
+                foreach ($this->items($row['columns'] ?? [], 4, 1) as $column) {
+                    $columnId = $this->id($column, $seen);
+                    $span = $column['span'] ?? 12;
+                    if (!is_int($span) || $span < 1 || $span > 12) $this->invalid('Некорректная ширина колонки.');
+                    $width += $span;
+                    $elements = [];
+                    foreach ($this->items($column['elements'] ?? [], 12) as $element) {
+                        if (++$elementCount > 100) $this->invalid('В макете может быть не больше 100 элементов.');
+                        $elementId = $this->id($element, $seen);
+                        $type = $this->choice($element['type'] ?? null, ['heading', 'text', 'image', 'button', 'products']);
+                        $value = ['id' => $elementId, 'type' => $type, 'align' => $this->choice($element['align'] ?? 'left', ['left', 'center', 'right'])];
+                        if ($type === 'heading' || $type === 'text') {
+                            $value['text'] = $this->text($element['text'] ?? '', $type === 'heading' ? 160 : 4000);
+                            $value['color'] = $this->color($element['color'] ?? '');
+                            $value['size'] = $this->choice($element['size'] ?? 'normal', ['small', 'normal', 'large']);
+                            if ($type === 'heading') {
+                                $level = $element['level'] ?? 2;
+                                if (!is_int($level) || !in_array($level, [2, 3, 4], true)) $this->invalid('В секции доступны заголовки H2, H3 и H4.');
+                                $value['level'] = $level;
+                            }
+                        } elseif ($type === 'image') {
+                            $imageId = $this->text($element['image_id'] ?? '', 80);
+                            if ($imageId !== '' && !isset($images[$imageId])) $this->invalid('Выберите изображение из медиатеки своего магазина.');
+                            $value['image_id'] = $imageId;
+                            $value['image_url'] = $imageId === '' ? '' : $images[$imageId]->publicUrl;
+                            $value['alt'] = $this->text($element['alt'] ?? '', 180);
+                            $value['ratio'] = $this->choice($element['ratio'] ?? 'auto', ['auto', 'square', 'landscape', 'portrait']);
+                            $value['fit'] = $this->choice($element['fit'] ?? 'cover', ['cover', 'contain']);
+                        } elseif ($type === 'button') {
+                            $value['label'] = $this->text($element['label'] ?? '', 60);
+                            $value['url'] = $this->url($element['url'] ?? '');
+                            $value['style'] = $this->choice($element['style'] ?? 'primary', ['primary', 'secondary', 'link']);
+                            $value['new_tab'] = ($element['new_tab'] ?? false) === true;
+                        } else {
+                            $blockId = $this->text($element['block_id'] ?? '', 40);
+                            if (!in_array($blockId, $productBlockIds, true)) $this->invalid('Выберите существующую товарную подборку для элемента.');
+                            $value['block_id'] = $blockId;
+                            $value['columns'] = $this->integer($element['columns'] ?? 1, [1, 2, 3]);
+                            $value['layout'] = $this->choice($element['layout'] ?? 'grid', ['grid', 'carousel']);
+                        }
+                        $elements[] = $value;
+                    }
+                    $columns[] = ['id' => $columnId, 'span' => $span, 'align' => $this->choice($column['align'] ?? 'top', ['top', 'center', 'bottom']), 'elements' => $elements];
+                }
+                if ($width !== 12) $this->invalid('Ширина колонок в строке должна составлять 12 долей.');
+                $rows[] = ['id' => $rowId, 'gap' => $this->integer($row['gap'] ?? 24, [8, 16, 24, 32]), 'columns' => $columns];
+            }
+            $sections[] = [
+                'id' => $sectionId, 'label' => $this->text($section['label'] ?? 'Секция', 80),
+                'background' => $this->color($section['background'] ?? ''),
+                'padding' => isset($section['padding']) ? $this->integer($section['padding'], [0, 16, 32, 48, 64]) : null, 'rows' => $rows,
+            ];
+        }
+
+        return ['version' => 1, 'sections' => $sections];
+    }
+
+    private function items(mixed $value, int $maximum, int $minimum = 0): array
+    {
+        if (!is_array($value) || !array_is_list($value) || count($value) > $maximum || count($value) < $minimum) $this->invalid('Недопустимое число секций, строк, колонок или элементов.');
+        foreach ($value as $item) if (!is_array($item)) $this->invalid('Некорректная структура макета.');
+        return $value;
+    }
+
+    private function id(array $node, array &$seen): string
+    {
+        $id = $node['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[a-z][a-z0-9-]{2,47}$/D', $id) || isset($seen[$id])) $this->invalid('Идентификаторы элементов макета должны быть уникальными.');
+        $seen[$id] = true;
+        return $id;
+    }
+
+    private function text(mixed $value, int $maximum): string
+    {
+        if (!is_string($value) || mb_strlen($value) > $maximum) $this->invalid('Текст элемента слишком длинный или имеет неверный формат.');
+        return trim($value);
+    }
+
+    private function color(mixed $value): string
+    {
+        if (!is_string($value) || ($value !== '' && !preg_match('/^#[0-9a-f]{6}$/iD', $value))) $this->invalid('Цвет должен быть в формате HEX.');
+        return strtolower($value);
+    }
+
+    private function integer(mixed $value, array $allowed): int
+    {
+        if (!is_int($value) || !in_array($value, $allowed, true)) $this->invalid('Некорректный размер элемента макета.');
+        return $value;
+    }
+
+    private function choice(mixed $value, array $allowed): string
+    {
+        if (!is_string($value) || !in_array($value, $allowed, true)) $this->invalid('Недопустимая настройка элемента макета.');
+        return $value;
+    }
+
+    private function url(mixed $value): string
+    {
+        $url = $this->text($value, 500);
+        if ($url === '') return '';
+        if (preg_match('/[\x00-\x20\x7f\\\\]/', $url) || str_starts_with($url, '//')) $this->invalid('Недопустимая ссылка кнопки.');
+        if (str_starts_with($url, '/') || preg_match('/^#[a-zA-Z0-9_-]+$/D', $url)) return $url;
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+        if (!in_array($scheme, ['https', 'http'], true) || !filter_var($url, FILTER_VALIDATE_URL)) $this->invalid('Используйте относительную ссылку или адрес HTTP/HTTPS.');
+        return $url;
+    }
+
+    private function invalid(string $message): never
+    {
+        throw InvalidTenantInput::forField('layout_document', $message);
+    }
+}

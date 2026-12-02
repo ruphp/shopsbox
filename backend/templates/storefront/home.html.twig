@@ -84,35 +84,15 @@
                     <div class="wrap">
                         <h2>{{ product_block.title }}</h2>
 
-                        {% if product_block.products is empty %}
-                            <p class="muted">Пока нет опубликованных товаров.</p>
-                        {% else %}
-                            <div class="storefront-product-block {{ product_block.layout == 'carousel' ? 'is-carousel' : '' }}"{% if product_block.layout == 'carousel' %} data-product-carousel data-autoplay="{{ product_block.autoplay ? '1' : '0' }}" data-interval="{{ product_block.interval * 1000 }}"{% endif %}>
-                                {% if product_block.layout == 'carousel' %}<button type="button" class="product-carousel-arrow is-prev" data-carousel-prev aria-label="Показать предыдущие товары">‹</button>{% endif %}
-                                <div class="product-grid storefront-product-grid columns-{{ product_block.columns }}"{% if product_block.layout == 'carousel' %} data-carousel-track tabindex="0"{% endif %}>
-                                {% for product in product_block.products %}
-                                    <article class="product-card">
-                                        <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">
-                                            {% if product.imageUrl %}
-                                                <img src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">
-                                            {% else %}
-                                                <span>{{ product.name }}</span>
-                                            {% endif %}
-                                        </a>
-                                        <div class="product-card-body">
-                                            <h3><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">{{ product.name }}</a></h3>
-                                            {% if product_block.showDescription %}<p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
-                                            <p class="product-price product-price-small">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
-                                        </div>
-                                    </article>
-                                {% endfor %}
-                                </div>
-                                {% if product_block.layout == 'carousel' %}<button type="button" class="product-carousel-arrow is-next" data-carousel-next aria-label="Показать следующие товары">›</button>{% endif %}
-                            </div>
-                        {% endif %}
+                        {% include 'storefront/_product_cards.html.twig' %}
                     </div>
                 </section>
                 {% endif %}
+            {% elseif section starts with 'layout:' %}
+                {% set layoutId = section|slice(7) %}
+                {% for layoutSection in theme.layout_document.sections|default([]) %}
+                    {% if layoutSection.id == layoutId %}{% include 'storefront/_layout_section.html.twig' %}{% endif %}
+                {% endfor %}
             {% elseif section == 'categories' %}
                 <section class="section storefront-categories" data-storefront-section="categories">
                     <div class="wrap">

@@ -5,12 +5,21 @@ declare(strict_types=1);
 namespace App\Tenant\Presentation\Http\Form;
 
 use App\Tenant\Application\Dto\UpdateStoreAppearanceInput;
+use App\Tenant\Application\Exception\InvalidTenantInput;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class UpdateStoreAppearanceForm
 {
     public function fromRequest(Request $request, string $ownerEmail): UpdateStoreAppearanceInput
     {
+        $layout = null;
+        if ($request->request->has('layout_document')) {
+            $json = $request->request->getString('layout_document');
+            if (strlen($json) > 131072) throw InvalidTenantInput::forField('layout_document', 'Макет слишком большой.');
+            try { $layout = json_decode($json, true, 16, JSON_THROW_ON_ERROR); }
+            catch (\JsonException) { throw InvalidTenantInput::forField('layout_document', 'Некорректный документ макета.'); }
+            if (!is_array($layout)) throw InvalidTenantInput::forField('layout_document', 'Некорректный документ макета.');
+        }
         $enabled = array_values(array_map('strval', $request->request->all('enabled_sections')));
         $positions = $request->request->all('section_positions');
         usort($enabled, static function (string $left, string $right) use ($positions): int {
@@ -80,6 +89,7 @@ final readonly class UpdateStoreAppearanceForm
             (string) $request->request->get('corner_style', 'soft'),
             (string) $request->request->get('section_spacing', 'standard'),
             (string) $request->request->get('card_style', 'outlined'),
+            $layout,
         );
     }
 

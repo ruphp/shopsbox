@@ -65,6 +65,7 @@ final readonly class UpdateStoreAppearanceInput
         public string $cornerStyle = 'soft',
         public string $sectionSpacing = 'standard',
         public string $cardStyle = 'outlined',
+        public ?array $layoutDocument = null,
     ) {
     }
 }

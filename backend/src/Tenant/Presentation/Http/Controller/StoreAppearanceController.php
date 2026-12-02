@@ -101,7 +101,7 @@ final readonly class StoreAppearanceController
         } catch (StoreSettingsAccessDenied) {
             return $this->canvasError('Оформление магазина недоступно.', Response::HTTP_FORBIDDEN);
         } catch (InvalidTenantInput $exception) {
-            return $this->canvasError('Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
+            return $this->canvasError($exception->field === 'layout_document' ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
         }
         $response->headers->set('Cache-Control', 'no-store, private, max-age=0');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
@@ -185,9 +185,9 @@ final readonly class StoreAppearanceController
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
 
-        $input = $this->form->fromRequest($request, $ownerEmail);
-
         try {
+            $this->showStoreSettings->execute($ownerEmail);
+            $input = $this->form->fromRequest($request, $ownerEmail);
             $this->updateAppearance->execute($input);
         } catch (InvalidTenantInput $exception) {
             $settings = $this->showStoreSettings->execute($ownerEmail);

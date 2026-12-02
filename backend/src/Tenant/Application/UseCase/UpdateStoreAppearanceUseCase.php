@@ -10,6 +10,7 @@ use App\Tenant\Application\Contracts\EntityFlusher;
 use App\Tenant\Application\Contracts\StoreRepository;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\Dto\AppearancePreviewView;
+use App\Tenant\Application\Service\LayoutDocumentNormalizer;
 use App\Tenant\Application\Dto\UpdateStoreAppearanceInput;
 use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
@@ -142,6 +143,14 @@ final readonly class UpdateStoreAppearanceUseCase
             ]];
         }
         $productBlocks = $this->normalizeProductBlocks($productBlockInputs);
+        $currentAppearance = is_array($current->themeSettings['appearance_draft'] ?? null) ? $current->themeSettings['appearance_draft'] : $current->themeSettings;
+        $existingLayout = $currentAppearance['layout_document'] ?? ['version' => 1, 'sections' => []];
+        if (!is_array($existingLayout)) throw InvalidTenantInput::forField('layout_document', 'Некорректный сохраненный макет.');
+        if ($input->layoutDocument === null && !empty($existingLayout['sections'])) {
+            throw InvalidTenantInput::forField('layout_document', 'Обновите редактор перед изменением витрины со свободными секциями.');
+        }
+        $layout = (new LayoutDocumentNormalizer())->normalize($input->layoutDocument ?? $existingLayout, $images, array_column($productBlocks, 'id'));
+        $layoutIds = array_column($layout['sections'], 'id');
         $firstProductBlock = $productBlocks[0];
         $featuredTitle = $firstProductBlock['title'];
         $featuredColumns = $firstProductBlock['columns'];
@@ -262,7 +271,8 @@ final readonly class UpdateStoreAppearanceUseCase
         $sections = array_values(array_unique(array_filter(
             $sections,
             static fn (string $section): bool => in_array($section, self::SECTIONS, true)
-                || (str_starts_with($section, 'product:') && in_array(substr($section, 8), $productBlockIds, true)),
+                || (str_starts_with($section, 'product:') && in_array(substr($section, 8), $productBlockIds, true))
+                || (str_starts_with($section, 'layout:') && in_array(substr($section, 7), $layoutIds, true)),
         )));
         if ($sections === []) {
             throw InvalidTenantInput::forField('sections', 'Choose at least one storefront section.');
@@ -363,6 +373,10 @@ final readonly class UpdateStoreAppearanceUseCase
             'hero_image_id' => $heroImage?->id,
             'hero_image_url' => $heroImage?->publicUrl,
         ];
+
+        if ($input->layoutDocument !== null || array_key_exists('layout_document', $currentAppearance)) {
+            $themeSettings['layout_document'] = $layout;
+        }
 
         return new AppearancePreviewView($current, $themeSettings);
     }

@@ -123,6 +123,17 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
             }
         }
         if (($theme['content_image_id'] ?? null) === $fileId) { $usage[] = $prefix.'Текстовый блок'; }
+        foreach ((array) ($theme['layout_document']['sections'] ?? []) as $section) {
+            foreach ((array) ($section['rows'] ?? []) as $row) {
+                foreach ((array) ($row['columns'] ?? []) as $column) {
+                    foreach ((array) ($column['elements'] ?? []) as $element) {
+                        if (is_array($element) && ($element['type'] ?? '') === 'image' && ($element['image_id'] ?? '') === $fileId) {
+                            $usage[] = $prefix.'Свободная секция: '.(string) ($section['label'] ?? 'Секция');
+                        }
+                    }
+                }
+            }
+        }
         foreach ((array) ($theme['benefits'] ?? []) as $index => $benefit) {
             if (is_array($benefit) && ($benefit['image_id'] ?? null) === $fileId) {
                 $usage[] = $prefix.'Преимущество '.($index + 1);

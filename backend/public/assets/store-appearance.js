@@ -237,6 +237,10 @@
     };
 
     const initializedPanels = new Set();
+    editor.addEventListener('appearance:register-panel', (event) => {
+        const panel = event.detail?.panel;
+        if (panel && editor.contains(panel)) initializeCollapsiblePanel(panel, false);
+    });
     editor.querySelectorAll('.appearance-group').forEach((panel) => {
         const panelName = panel.dataset.editorPanel || 'layout';
         initializeCollapsiblePanel(panel, !initializedPanels.has(panelName));

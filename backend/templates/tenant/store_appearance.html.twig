@@ -8,6 +8,7 @@
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
+    <link rel="stylesheet" href="/assets/layout-editor.css?v=20261203">
 {% endblock %}
 
 {% block owner_content %}
@@ -68,6 +69,7 @@
         }] %}
     {% endif %}
     {% set firstProductBlock = productBlocks|first %}
+    {% set layoutDocument = theme.layout_document|default({version: 1, sections: []}) %}
     {% set normalizedSections = [] %}
     {% for section in sections %}
         {% set normalizedSections = normalizedSections|merge([section == 'featured' ? 'product:' ~ firstProductBlock.id : section]) %}
@@ -83,6 +85,9 @@
     {% set sectionLabels = {'hero': 'Главный блок', 'categories': 'Категории', 'benefits': 'Преимущества', 'content': 'Текст и изображение', 'reviews': 'Отзывы', 'faq': 'Частые вопросы', 'contacts': 'Контакты'} %}
     {% for productBlock in productBlocks %}
         {% set sectionLabels = sectionLabels|merge({('product:' ~ productBlock.id): productBlock.title}) %}
+    {% endfor %}
+    {% for layoutSection in layoutDocument.sections|default([]) %}
+        {% set sectionLabels = sectionLabels|merge({('layout:' ~ layoutSection.id): layoutSection.label ?: 'Секция'}) %}
     {% endfor %}
     {% set sectionPositions = {} %}
     {% for enabledSection in sections %}
@@ -111,6 +116,7 @@
 
             <form class="appearance-layout" method="post" action="{{ path('owner_store_appearance_update') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('store_appearance') }}">
+                <textarea name="layout_document" data-layout-document hidden>{{ layoutDocument|json_encode }}</textarea>
 
                 <div class="appearance-controls">
                     <div class="appearance-sidebar-head">
@@ -319,6 +325,8 @@
                     <template data-product-block-template>
                         {% include 'tenant/_appearance_product_block.html.twig' with {block: {id: '__ID__', title: 'Новая подборка', source: 'latest', layout: 'carousel', columns: 4, limit: 6, show_description: true, autoplay: true, interval: 5}, categories: categories, products: products} only %}
                     </template>
+
+                    {% include 'tenant/_layout_editor.html.twig' %}
 
                     <fieldset class="appearance-group" data-config-section="benefits" data-editor-panel="layout">
                         <legend>Преимущества</legend>
@@ -550,6 +558,7 @@
                                 'contacts': 'Контактные данные магазина'
                             } %}
                             <button type="button" data-product-block-add><strong>Товарная подборка</strong><span>Новая сетка или карусель товаров</span></button>
+                            <button type="button" data-layout-add><img src="/assets/editor-icons/columns-2.svg" width="24" height="24" alt=""><strong>Секция с колонками</strong></button>
                             {% for section in ['categories', 'benefits', 'content', 'reviews', 'faq', 'contacts'] %}
                                 <button type="button" data-preview-add="{{ section }}"><strong>{{ sectionLabels[section] }}</strong><span>{{ blockDescriptions[section] }}</span></button>
                             {% endfor %}
@@ -602,6 +611,8 @@
         </div>
     </section>
 
-    <script src="/assets/store-appearance.js?v=20261202-live-preview" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261202" defer></script>
+    <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
+    <script src="/assets/store-appearance.js?v=20261203-layouts" defer></script>
+    <script src="/assets/layout-editor.js?v=20261203" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261203-layouts" defer></script>
 {% endblock %}

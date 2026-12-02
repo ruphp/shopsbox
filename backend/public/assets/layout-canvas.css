@@ -1,0 +1,14 @@
+.layout-element:hover, .layout-element.is-layout-selected { outline: 1px solid #0088c9; outline-offset: 3px; }
+.layout-element-tools { position: absolute; z-index: 34; top: -28px; right: 0; display: flex; gap: 2px; padding: 2px; border: 1px solid #9bc7dc; border-radius: 3px; background: #fff; opacity: 0; pointer-events: none; }
+.layout-element:hover > .layout-element-tools, .layout-element-tools:focus-within { opacity: 1; pointer-events: auto; }
+.layout-section:has(.layout-element:hover, .layout-element-tools:focus-within) > .builder-section-tools { opacity: 0; pointer-events: none; }
+.layout-element-tools button, .layout-element-tools span { display: grid; place-items: center; width: 25px; height: 25px; border: 0; padding: 4px; background: #fff; cursor: pointer; }
+.layout-element-tools img { width: 17px; height: 17px; pointer-events: none; }
+.layout-element-tools .layout-canvas-handle { cursor: grab; touch-action: none; }
+.layout-column { min-height: 52px; position: relative; }
+.layout-column-add, .layout-empty-edit { font: inherit; font-size: 12px; padding: 6px 10px; border: 1px dashed #9fc4d8; color: #07547d; background: #f5fbff; border-radius: 3px; cursor: pointer; }
+.layout-column-add { align-self: flex-start; opacity: 0; }
+.layout-column:hover > .layout-column-add, .layout-column:focus-within > .layout-column-add, .layout-column:not(:has([data-layout-element])) > .layout-column-add { opacity: 1; }
+.layout-element[data-layout-empty="1"] { min-height: 64px; display: grid; place-items: center; border: 1px dashed #c0d5e1; }
+.layout-section .layout-column:empty { min-height: 80px; }
+.layout-section .sortable-ghost { opacity: .3; }

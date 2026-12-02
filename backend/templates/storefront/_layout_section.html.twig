@@ -1,0 +1,34 @@
+<section class="section layout-section" data-storefront-section="layout:{{ layoutSection.id }}" data-layout-section="{{ layoutSection.id }}" style="{% if layoutSection.padding is not null %}padding-block:{{ layoutSection.padding }}px;{% endif %}{% if layoutSection.background %}background-color:{{ layoutSection.background }};{% endif %}">
+    <div class="wrap">
+        {% for row in layoutSection.rows %}
+            <div class="layout-row" data-layout-row="{{ row.id }}" style="--layout-gap:{{ row.gap }}px">
+                {% for column in row.columns %}
+                    <div class="layout-column align-{{ column.align }}" data-layout-column="{{ column.id }}" style="--layout-span:{{ column.span }}">
+                        {% for element in column.elements %}
+                            {% set emptyElement = (element.type == 'image' and not element.image_url) or (element.type in ['heading','text'] and not element.text) or (element.type == 'button' and not element.label) %}
+                            <div class="layout-element layout-element-{{ element.type }} text-{{ element.align }}" data-layout-element="{{ element.id }}" data-layout-type="{{ element.type }}" data-layout-empty="{{ emptyElement ? '1' : '0' }}">
+                                {% if element.type == 'heading' and element.text %}
+                                    <h{{ element.level }} class="layout-heading size-{{ element.size }}"{% if element.color %} style="color:{{ element.color }}"{% endif %}>{{ element.text }}</h{{ element.level }}>
+                                {% elseif element.type == 'text' and element.text %}
+                                    <div class="layout-text size-{{ element.size }}"{% if element.color %} style="color:{{ element.color }}"{% endif %}>{{ element.text|nl2br }}</div>
+                                {% elseif element.type == 'image' and element.image_url %}
+                                    <img class="layout-image ratio-{{ element.ratio }} fit-{{ element.fit }}" src="{{ element.image_url }}" alt="{{ element.alt }}" loading="lazy" decoding="async">
+                                {% elseif element.type == 'button' and element.label %}
+                                    <a class="{{ element.style == 'link' ? 'layout-link' : ('button' ~ (element.style == 'secondary' ? ' button-secondary' : '')) }}" href="{{ element.url ?: path(storefront_products_route, {storeSlug: storefront_route_slug}) }}"{% if element.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ element.label }}</a>
+                                {% elseif element.type == 'products' %}
+                                    {% set product_block = view.productBlocksById[element.block_id]|default(null) %}
+                                    {% if product_block %}
+                                        <div class="layout-products columns-{{ element.columns }}">
+                                            <h3>{{ product_block.title }}</h3>
+                                            {% include 'storefront/_product_cards.html.twig' with {displayLayout: element.layout, displayColumns: element.columns, layoutProduct: true} %}
+                                        </div>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+</section>

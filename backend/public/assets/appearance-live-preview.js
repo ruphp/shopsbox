@@ -19,6 +19,7 @@
     let revision = 0;
     let scrollY = 0;
     let submitting = false;
+    let dragging = false;
     const setStatus = (text, error = false) => {
         status.textContent = text;
         status.classList.toggle('is-error', error);
@@ -95,6 +96,7 @@
         if (document.documentElement.dataset.builderReady !== '1') {
             document.documentElement.dataset.builderReady = '1';
             document.addEventListener('click', event => {
+                if (event.target.closest('[data-layout-element]')) return;
                 const action = event.target.closest('[data-builder-action]')?.dataset.builderAction;
                 const name = event.target.closest('[data-storefront-section]')?.dataset.storefrontSection;
                 if (event.target.closest('a') || action) event.preventDefault();
@@ -110,6 +112,7 @@
             document.addEventListener('submit', event => event.preventDefault(), true);
             let dragging;
             document.addEventListener('dragstart', event => {
+                if (event.target.closest('[data-layout-element]')) return;
                 if (!event.target.closest('[data-builder-action="drag"]')) { event.preventDefault(); return; }
                 dragging = event.target.closest('[data-storefront-section]');
                 dragging.classList.add('is-builder-dragging');
@@ -137,6 +140,7 @@
         frame.contentWindow.scrollTo(0, scrollY);
         syncSlide();
         fit();
+        editor.dispatchEvent(new CustomEvent('appearance:canvas-ready', { detail: { frame } }));
     };
     const refresh = async () => {
         const version = revision;
@@ -164,6 +168,7 @@
         clearTimeout(timer);
         revision++;
         pending?.abort();
+        if (dragging) return;
         const current = snapshot();
         editor.querySelector('.appearance-actions-top strong').textContent = current === initial ? 'Оформление магазина' : 'Изменения не сохранены';
         if (!force && current === rendered) { syncSlide(); setStatus(current === initial ? 'Готово' : 'Не сохранено'); return; }
@@ -171,6 +176,9 @@
         timer = setTimeout(refresh, force ? 0 : 500);
     };
     editor.addEventListener('appearance:change', () => schedule());
+    editor.addEventListener('appearance:drag-start', () => { dragging = true; revision++; clearTimeout(timer); pending?.abort(); });
+    editor.addEventListener('appearance:drag-end', () => { dragging = false; schedule(true); });
+    editor.addEventListener('appearance:select-section', event => { if (controlFor(event.detail?.name)) select(event.detail.name); });
     form.addEventListener('input', () => schedule());
     form.addEventListener('change', () => schedule());
     editor.querySelector('[data-preview-refresh]').addEventListener('click', () => schedule(true));
