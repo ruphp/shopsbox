@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\System\Presentation\Http\Controller;
 
 use App\System\Application\Service\ServiceTariffs;
+use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
+use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\System\Infrastructure\ServiceInformationAccess;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,6 +21,7 @@ final readonly class ServiceInformationController
         private ServiceInformationAccess $access,
         private ServiceTariffs $tariffs,
         private array $serviceInformation,
+        private ShowStoreSettingsUseCase $storeSettings,
     ) {
     }
 
@@ -33,11 +36,15 @@ final readonly class ServiceInformationController
         } elseif (!$this->access->allows($email)) {
             $response = new Response('Раздел доступен только владельцам магазинов.', Response::HTTP_FORBIDDEN);
         } else {
-            $response = new Response($this->twig->render('service/' . $page . '.html.twig', [
-                'service' => $this->serviceInformation,
-                'tariffs' => $this->tariffs->all(),
-                'page' => $page,
-            ]));
+            try {
+                $settings = $this->storeSettings->execute($email);
+                $response = new Response($this->twig->render('service/' . $page . '.html.twig', [
+                    'service' => $this->serviceInformation,
+                    'tariffs' => $this->tariffs->all(),
+                    'page' => $page,
+                    'settings' => $settings,
+                ]));
+            } catch (StoreSettingsAccessDenied) { $response = new Response('Раздел доступен только владельцам магазинов.', 403); }
         }
 
         $response->headers->set('Cache-Control', 'private, no-store, max-age=0');

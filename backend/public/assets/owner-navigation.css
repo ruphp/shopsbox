@@ -6,7 +6,7 @@
 .owner-sidebar-brand span { color: var(--muted); font-size: 12px; }
 .owner-navigation { overflow-y: auto; overscroll-behavior: contain; padding: 14px 12px; }
 .owner-nav-group { margin-top: 20px; }
-.owner-nav-group h2 { margin: 0 0 6px; padding: 0 12px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.owner-nav-group h2 { margin: 0 -12px 6px; padding: 7px 24px; border-block: 1px solid #dfe6eb; background: #edf1f4; color: #334b5b; font-size: 12px; font-weight: 700; }
 .owner-nav-link { display: block; min-height: 38px; padding: 8px 12px; border-radius: 4px; color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
 .owner-nav-link:hover { background: #f1f5f7; text-decoration: none; }
 .owner-nav-link[aria-current=page] { background: #e5f2fa; color: #005b88; font-weight: 700; box-shadow: inset 3px 0 #0077b6; }
@@ -29,6 +29,7 @@
     .owner-sidebar { position: static; width: 100%; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
     .owner-sidebar-heading { display: none; }
     .owner-navigation { padding: 12px 16px; }
+    .owner-nav-group h2 { margin-inline: -16px; padding-inline: 28px; }
     .owner-shell.is-enhanced .owner-topbar [data-owner-menu-toggle] { display: inline-flex; }
     .owner-shell.is-enhanced .owner-sidebar { position: fixed; width: min(288px, calc(100% - 48px)); height: 100dvh; display: none; z-index: 50; border-right: 1px solid var(--line); border-bottom: 0; }
     .owner-shell.is-enhanced .owner-sidebar-heading { display: flex; padding: 16px; }

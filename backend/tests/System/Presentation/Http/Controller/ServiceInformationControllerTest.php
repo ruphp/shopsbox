@@ -7,6 +7,9 @@ namespace App\Tests\System\Presentation\Http\Controller;
 use App\System\Application\Service\ServiceTariffs;
 use App\System\Infrastructure\ServiceInformationAccess;
 use App\System\Presentation\Http\Controller\ServiceInformationController;
+use App\Tenant\Application\Contracts\StoreRepository;
+use App\Tenant\Application\Dto\StoreSettingsView;
+use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -58,7 +61,7 @@ final class ServiceInformationControllerTest extends TestCase
         $twig = $this->createMock(Environment::class);
         $twig->expects(self::once())->method('render')->with('service/' . $page . '.html.twig', self::callback(
             static fn (array $context): bool => $context['service']['provider_name'] === 'Private Provider'
-                && $context['tariffs']['start']['price'] === '390 ₽',
+                && $context['tariffs']['start']['price'] === '390 ₽' && $context['settings']->storeId === 'store-id',
         ))->willReturn('Authorized service page');
 
         $response = $this->controller($connection, $twig)->show($this->request('owner@example.test'), $page);
@@ -78,9 +81,11 @@ final class ServiceInformationControllerTest extends TestCase
 
     private function controller(Connection $connection, Environment $twig): ServiceInformationController
     {
+        $stores = $this->createStub(StoreRepository::class);
+        $stores->method('findSettingsByOwnerEmail')->willReturn(new StoreSettingsView('tenant-id', 'store-id', 'Store', 'store', '', 'active', 'RUB', 'Asia/Yekaterinburg', null, null, null));
         return new ServiceInformationController($twig, new ServiceInformationAccess($connection), new ServiceTariffs(), [
             'provider_name' => 'Private Provider',
-        ]);
+        ], new ShowStoreSettingsUseCase($stores));
     }
 
     private function request(string $email): Request

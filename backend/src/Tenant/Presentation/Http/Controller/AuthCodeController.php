@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tenant\Presentation\Http\Controller;
 
 use App\Tenant\Application\Exception\InvalidAuthCodeInput;
+use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
+use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\Tenant\Application\UseCase\RequestAuthCodeUseCase;
 use App\Tenant\Application\UseCase\VerifyAuthCodeUseCase;
 use App\Tenant\Application\UseCase\ConfirmUserPhoneUseCase;
@@ -31,6 +33,7 @@ final readonly class AuthCodeController
         private VerifyAuthCodeForm $verifyAuthCodeForm,
         private CsrfTokenManagerInterface $csrfTokenManager,
         private ConfirmUserPhoneUseCase $confirmUserPhone,
+        private ShowStoreSettingsUseCase $storeSettings,
     ) {
     }
 
@@ -41,10 +44,10 @@ final readonly class AuthCodeController
             return new RedirectResponse('/auth/login');
         }
 
-        return new Response($this->twig->render('tenant/auth_code.html.twig', [
+        return $this->codePage($request, [
             'phoneRequired' => $request->query->getBoolean('phone_required'),
             'channel' => $request->query->getBoolean('phone_required') ? 'phone' : 'email',
-        ]));
+        ]);
     }
 
     #[Route('/request', name: 'auth_code_request', methods: ['POST'])]
@@ -60,7 +63,7 @@ final readonly class AuthCodeController
         try {
             $result = $this->requestAuthCode->execute($input);
         } catch (InvalidAuthCodeInput $exception) {
-            return new Response($this->twig->render('tenant/auth_code.html.twig', [
+            return $this->codePage($request, [
                 'error' => $exception->getMessage(),
                 'email' => $input->email,
                 'phone' => $input->phone,
@@ -68,9 +71,9 @@ final readonly class AuthCodeController
                 'phoneRequired' => $phoneRequired,
                 'requested' => $exception->activeCodeExpiresAt !== null,
                 'expiresAt' => $exception->activeCodeExpiresAt,
-            ]), Response::HTTP_UNPROCESSABLE_ENTITY);
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (Throwable) {
-            return new Response($this->twig->render('tenant/auth_code.html.twig', [
+            return $this->codePage($request, [
                 'error' => $phoneRequired
                     ? 'Не удалось передать SMS на отправку. Попробуйте немного позже.'
                     : 'Не удалось отправить код. Попробуйте немного позже.',
@@ -78,10 +81,10 @@ final readonly class AuthCodeController
                 'phone' => $input->phone,
                 'channel' => $input->channel,
                 'phoneRequired' => $phoneRequired,
-            ]), Response::HTTP_BAD_GATEWAY);
+            ], Response::HTTP_BAD_GATEWAY);
         }
 
-        return new Response($this->twig->render('tenant/auth_code.html.twig', [
+        return $this->codePage($request, [
             'email' => $result->email,
             'phone' => $result->phone,
             'channel' => $result->channel,
@@ -89,7 +92,7 @@ final readonly class AuthCodeController
             'requested' => true,
             'expiresAt' => $result->expiresAt,
             'phoneRequired' => $phoneRequired,
-        ]));
+        ]);
     }
 
     #[Route('/verify', name: 'auth_code_verify', methods: ['POST'])]
@@ -104,14 +107,14 @@ final readonly class AuthCodeController
         try {
             $result = $this->verifyAuthCode->execute($this->verifyAuthCodeForm->fromRequest($request));
         } catch (InvalidAuthCodeInput $exception) {
-            return new Response($this->twig->render('tenant/auth_code.html.twig', [
+            return $this->codePage($request, [
                 'error' => $exception->getMessage(),
                 'email' => (string) $request->request->get('email', ''),
                 'phone' => (string) $request->request->get('phone', ''),
                 'channel' => $phoneRequired ? 'phone' : 'email',
                 'requested' => true,
                 'phoneRequired' => $phoneRequired,
-            ]), Response::HTTP_UNPROCESSABLE_ENTITY);
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($result->phone !== '') {
@@ -131,6 +134,16 @@ final readonly class AuthCodeController
         $request->getSession()->set('shopsbox_auth_channel', $result->channel);
 
         return new RedirectResponse('/owner/registration');
+    }
+
+    private function codePage(Request $request, array $data, int $status = 200): Response
+    {
+        $email = $request->getSession()->get('shopsbox_auth_email');
+        if (($data['phoneRequired'] ?? false) && is_string($email) && $email !== '') {
+            try { $data['settings'] = $this->storeSettings->execute($email); $data['ownerNavigationSection'] = 'owner_store_publication'; }
+            catch (StoreSettingsAccessDenied) {}
+        }
+        return new Response($this->twig->render('tenant/auth_code.html.twig', $data), $status, ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow']);
     }
 
     private function requireValidToken(Request $request, string $id): void

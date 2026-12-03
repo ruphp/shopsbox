@@ -2,6 +2,9 @@
     padding: 36px 0;
     overflow-wrap: anywhere;
 }
+.service-navigation { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+.service-navigation a { padding: 10px 14px; border-bottom: 2px solid transparent; font-size: 14px; }
+.service-navigation a[aria-current=page] { color: #006b9f; border-bottom-color: #0077b6; font-weight: 700; }
 
 .service-information .wrap {
     max-width: 900px;

@@ -1,31 +1,21 @@
-{% extends 'base.html.twig' %}
+{% extends 'tenant/_owner_layout.html.twig' %}
 
 {% block meta_robots %}noindex, nofollow, noarchive{% endblock %}
 {% block meta_description %}Услуга платформы ShopsBox, тарифы, условия и сведения об исполнителе.{% endblock %}
 {% block external_head %}{% endblock %}
 {% block external_scripts %}{% endblock %}
-{% block stylesheets %}<link rel="stylesheet" href="/assets/service-information.css?v=20261128-r1">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/service-information.css?v=20261203-cabinet">{% endblock %}
 
-{% block body %}
-    <header class="header responsive-header" data-responsive-header>
-        <div class="wrap nav responsive-header-row">
-            <a class="brand" href="{{ path('owner_dashboard') }}">Кабинет ShopsBox</a>
-            <button class="responsive-menu-toggle" type="button" aria-expanded="false" aria-controls="service-menu" aria-label="Открыть меню" data-responsive-menu-toggle><span></span><span></span><span></span></button>
-            <nav class="links responsive-menu" id="service-menu" aria-label="Документы об услуге" data-responsive-menu>
+{% block owner_content %}
+    <section class="service-information">
+        <div class="wrap">
+            <nav class="service-navigation" aria-label="Документы об услуге">
                 <a href="{{ path('owner_service') }}"{% if page == 'overview' %} aria-current="page"{% endif %}>Услуга и тарифы</a>
                 <a href="{{ path('owner_service_terms') }}"{% if page == 'terms' %} aria-current="page"{% endif %}>Условия</a>
                 <a href="{{ path('owner_service_details') }}"{% if page == 'details' %} aria-current="page"{% endif %}>Исполнитель</a>
-                <form class="nav-form" method="post" action="{{ path('auth_logout') }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('logout') }}">
-                    <button type="submit">Выйти</button>
-                </form>
             </nav>
-        </div>
-    </header>
-    <main class="main service-information">
-        <div class="wrap">
             <p class="eyebrow">Услуги платформы</p>
             {% block service_content %}{% endblock %}
         </div>
-    </main>
+    </section>
 {% endblock %}

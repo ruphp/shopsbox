@@ -1,18 +1,18 @@
-{% extends 'base.html.twig' %}
+{% extends settings is defined ? 'tenant/_owner_layout.html.twig' : 'base.html.twig' %}
 
 {% block title %}Вход в ShopsBox по коду{% endblock %}
 {% block meta_description %}Вход владельца магазина ShopsBox по одноразовому коду.{% endblock %}
 
 {% block body %}
-    {% include 'site/_header.html.twig' %}
-
-    <main class="main">
+    {% if settings is defined %}{{ parent() }}{% else %}{% include 'site/_header.html.twig' %}<main class="main">{{ block('owner_content') }}</main>{% include 'site/_footer.html.twig' %}{% endif %}
+{% endblock %}
+{% block owner_content %}
         <section class="section">
             <div class="wrap">
                 {% set phoneRequiredMode = phoneRequired is defined and phoneRequired %}
-                <p class="eyebrow">{{ phoneRequiredMode ? 'Регистрация' : 'Вход в кабинет' }}</p>
+                <p class="eyebrow">{{ settings is defined ? 'Подтверждение номера' : (phoneRequiredMode ? 'Регистрация' : 'Вход в кабинет') }}</p>
                 <h1>{{ phoneRequiredMode ? 'Подтвердить телефон' : 'Войти по одноразовому коду' }}</h1>
-                <p class="muted">{{ phoneRequiredMode ? 'Введите номер телефона. После подтверждения вы продолжите регистрацию в личном кабинете и обязательно укажете email.' : 'Введите email, указанный при регистрации. SMS при обычном входе не требуется.' }}</p>
+                <p class="muted">{{ settings is defined ? 'Подтвердите номер телефона, чтобы отправить магазин на публикацию.' : (phoneRequiredMode ? 'Введите номер телефона. После подтверждения вы продолжите регистрацию в личном кабинете и обязательно укажете email.' : 'Введите email, указанный при регистрации. SMS при обычном входе не требуется.') }}</p>
 
                 {% for message in app.flashes('auth_code') %}
                     <p class="legal-note">{{ message }}</p>
@@ -73,7 +73,4 @@
                 {% endif %}
             </div>
         </section>
-    </main>
-
-    {% include 'site/_footer.html.twig' %}
 {% endblock %}

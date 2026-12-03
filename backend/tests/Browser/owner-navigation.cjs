@@ -20,13 +20,19 @@ async function run() {
         assert.equal(links.length, 10); assert.equal(new Set(links.map(link => link.href)).size, 10);
         for (const link of links) {
             const response = await p.goto(origin + link.href); assert.equal(response.status(), 200, link.href);
-            if (link.href === '/owner/store/publication' && new URL(p.url()).pathname === '/auth/code') { assert.equal(new URL(p.url()).searchParams.get('phone_required'), '1'); continue; }
-            if (link.href === '/service') continue;
+            if (link.href === '/owner/store/publication' && new URL(p.url()).pathname === '/auth/code') { assert.equal(new URL(p.url()).searchParams.get('phone_required'), '1'); assert.equal(await nav.locator('[aria-current=page]').textContent(), 'Публикация'); continue; }
             if (link.href.includes('/appearance')) { assert.equal(await sidebar.isVisible(), false); assert.equal(await p.locator('[data-owner-topbar]').isVisible(), false); continue; }
             assert.equal(await nav.locator('[aria-current=page]').count(), 1, link.href + ' current route at ' + p.url()); assert.equal(await nav.locator('[aria-current=page]').textContent(), link.label);
             assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), link.href + ' overflow');
         }
         await p.goto(origin + '/owner/products/new'); assert.equal(await nav.locator('[aria-current=page]').textContent(), 'Товары');
+        await p.goto(origin + '/owner');
+        const bands = await nav.locator('h2').evaluateAll(nodes => nodes.map(node => { const rect = node.getBoundingClientRect(), sidebar = node.closest('[data-owner-sidebar]').getBoundingClientRect(); return { left: rect.left - sidebar.left, right: sidebar.right - rect.right, color: getComputedStyle(node).backgroundColor }; }));
+        assert.ok(bands.every(band => Math.abs(band.left) < 2 && Math.abs(band.right) < 2 && band.color !== 'rgba(0, 0, 0, 0)'));
+        for (const url of ['/service', '/service/terms', '/service/details', '/auth/code?phone_required=1']) { await p.goto(origin + url); assert.equal(await sidebar.isVisible(), true); }
+        const phoneToken = await p.locator('[action="/auth/code/request"] [name=_token]').inputValue();
+        const invalidPhone = await context.request.post(origin + '/auth/code/request', { form: { _token: phoneToken, phone_required: '1', channel: 'phone', recipient: 'bad-number' } }); assert.equal(invalidPhone.status(), 422); assert.ok((await invalidPhone.text()).includes('data-owner-sidebar'));
+        const guest = await browser.newContext(); await guest.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort()); const guestPhone = await guest.newPage(); await guestPhone.goto(origin + '/auth/code?phone_required=1'); assert.equal(await guestPhone.locator('[data-owner-sidebar]').count(), 0); assert.equal((await guest.request.get(origin + '/service', { maxRedirects: 0 })).status(), 302); await guest.close();
         await p.goto(origin + '/owner');
         const storefront = sidebar.locator('.owner-storefront-link'); assert.equal(await storefront.getAttribute('href'), '/s/' + fixture.a.slug); assert.equal(await storefront.getAttribute('target'), '_blank');
         const output = path.resolve(__dirname, '../../var/owner-navigation-qa'); fs.mkdirSync(output, { recursive: true });

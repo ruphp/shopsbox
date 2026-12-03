@@ -27,7 +27,7 @@
                 <h2 id="owner-group-{{ loop.index }}">{{ group.title }}</h2>
                 {% for link in group.links %}
                     {% set url = path(link.route) %}
-                    <a class="owner-nav-link" href="{{ url }}"{% if app.request.pathInfo == url or app.request.pathInfo starts with (url ~ '/') %} aria-current="page"{% endif %}>{{ link.label }}</a>
+                    <a class="owner-nav-link" href="{{ url }}"{% if ownerNavigationSection|default('') == link.route or app.request.pathInfo == url or app.request.pathInfo starts with (url ~ '/') %} aria-current="page"{% endif %}>{{ link.label }}</a>
                 {% endfor %}
             </section>
         {% endfor %}
