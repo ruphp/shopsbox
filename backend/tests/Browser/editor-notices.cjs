@@ -27,6 +27,11 @@ async function run() {
             await p.setViewportSize({ width, height: 1000 });
             const boxes = await p.locator('[data-editor-notice]').evaluateAll(nodes => nodes.map(node => { const box = node.getBoundingClientRect(); return { x: box.x, right: box.right, top: box.top, bottom: box.bottom, fits: node.scrollWidth <= node.clientWidth }; }));
             assert.ok(boxes.every(box => box.x >= 0 && box.right <= width && box.fits)); assert.ok(boxes[0].bottom <= boxes[1].top);
+            const centers = await p.locator('[data-editor-notice]').evaluateAll(nodes => nodes.map(node => {
+                const message = node.getBoundingClientRect(), button = node.querySelector('[data-editor-notice-close]').getBoundingClientRect(), image = node.querySelector('[data-editor-notice-close] img').getBoundingClientRect();
+                return { x: Math.abs(button.x + button.width / 2 - image.x - image.width / 2), y: Math.abs(button.y + button.height / 2 - image.y - image.height / 2), noticeY: Math.abs(message.y + message.height / 2 - button.y - button.height / 2), imageWidth: image.width, imageHeight: image.height };
+            }));
+            assert.ok(centers.every(value => value.x < 0.5 && value.y < 0.5 && value.noticeY < 0.5 && value.imageWidth === 18 && value.imageHeight === 18), 'close icons and buttons stay centered');
             await p.screenshot({ path: path.join(output, 'notices-' + width + '.png') });
         }
         await p.locator('[data-editor-notice=published] [data-editor-notice-close]').focus(); await p.keyboard.press('Enter');
