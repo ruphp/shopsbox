@@ -1,5 +1,5 @@
 (() => {
-    const editor = document.querySelector('[data-appearance-editor]');
+    const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
     const field = editor?.querySelector('[data-layout-document]');
     if (!field) return;
     const root = editor.querySelector('[data-layout-editors]');
@@ -26,6 +26,7 @@
     let frameSortables = [];
     let activeFrame = null;
     const boundDocuments = new WeakSet();
+    editor.addEventListener('appearance:dispose', () => { sortables.forEach(item => item.destroy()); frameSortables.forEach(item => item.destroy()); });
     const id = prefix => `${prefix}-${crypto.randomUUID().slice(0, 12)}`;
     const columns = () => state.sections.flatMap(section => section.rows.flatMap(row => row.columns));
     const columnById = key => columns().find(column => column.id === key);
@@ -324,6 +325,7 @@
         dialog.close();
         commit(() => column.elements.push(element), true, element.id);
     };
+    dialog.querySelector('[data-layout-element-library]').replaceChildren();
     Object.keys(labels).forEach(type => {
         const choice = button(icons[type], labels[type], () => addElement(type), labels[type]);
         choice.dataset.layoutAddType = type;
@@ -393,4 +395,8 @@
     syncControls(); renderSidebar();
     field.value = JSON.stringify(state);
     notify();
+    };
+    window.ShopsBoxEditor = window.ShopsBoxEditor || {};
+    window.ShopsBoxEditor.layout = initialize;
+    initialize();
 })();

@@ -91,6 +91,7 @@ final readonly class UpdateStoreAppearanceForm
             (string) $request->request->get('card_style', 'outlined'),
             $layout,
             $request->request->has('design_tokens_present') ? $request->request->all('design_tokens') : null,
+            $request->request->getString('appearance_version') ?: null,
         );
     }
 

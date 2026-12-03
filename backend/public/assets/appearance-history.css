@@ -1,0 +1,14 @@
+.appearance-history-tools { display: flex; gap: 6px; align-items: center; margin-block: 8px 0; }
+.appearance-history-tools .icon-button { flex: 0 0 34px; width: 34px; height: 34px; padding: 7px; }
+.appearance-history-tools img { width: 18px; height: 18px; }
+.appearance-history-tools label { display: flex; gap: 6px; align-items: center; margin-left: auto; font-size: 12px; }
+.appearance-draft-status { font-size: 12px; color: #53677c; margin: 8px 0 14px; overflow-wrap: anywhere; }
+.appearance-draft-status.is-error { color: #a62030; }
+.appearance-revisions-dialog { width: min(600px, calc(100% - 32px)); max-height: 80vh; padding: 20px; border: 1px solid #d4deea; border-radius: 8px; overflow: auto; }
+.appearance-revisions-dialog::backdrop { background: #10263d88; }
+.appearance-revisions-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.appearance-revisions-dialog h2 { margin: 0; font-size: 20px; }
+.appearance-revisions-dialog [data-revisions-list] { display: grid; gap: 0; }
+.appearance-revision-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 14px; border-top: 1px solid #d4deea; }
+.appearance-revision-row span { display: grid; gap: 4px; }
+.appearance-revision-row small { color: #53677c; }

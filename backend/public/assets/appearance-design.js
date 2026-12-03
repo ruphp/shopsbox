@@ -1,11 +1,12 @@
 (() => {
-    const editor = document.querySelector('[data-appearance-editor]');
+    const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
     const navigation = editor?.querySelector('[data-design-navigation]');
     if (!navigation) return;
     const panels = [...editor.querySelectorAll('fieldset[data-editor-panel=style]')];
     const menu = navigation.querySelector('[data-design-menu]');
     const back = navigation.querySelector('[data-design-back]');
     let selected = null;
+    menu.replaceChildren();
     const display = () => {
         const active = editor.querySelector('[data-editor-tab=style]').classList.contains('is-active');
         navigation.hidden = !active;
@@ -36,4 +37,8 @@
         editor.dispatchEvent(new Event('appearance:change'));
     }));
     display();
+    };
+    window.ShopsBoxEditor = window.ShopsBoxEditor || {};
+    window.ShopsBoxEditor.design = initialize;
+    initialize();
 })();

@@ -1,5 +1,5 @@
 (() => {
-    const editor = document.querySelector('[data-appearance-editor]');
+    const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
     const frame = editor?.querySelector('[data-appearance-frame]');
     if (!editor || !frame) return;
     const previewChanged = () => editor.dispatchEvent(new Event('appearance:change'));
@@ -533,4 +533,8 @@
     updateRichPreviews();
     updateSections();
     switchEditorPanel('layout');
+    };
+    window.ShopsBoxEditor = window.ShopsBoxEditor || {};
+    window.ShopsBoxEditor.controls = initialize;
+    initialize();
 })();

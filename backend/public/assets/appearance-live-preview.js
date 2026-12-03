@@ -1,5 +1,5 @@
 (() => {
-    const editor = document.querySelector('[data-appearance-editor]');
+    const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
     const frame = editor?.querySelector('[data-appearance-frame]');
     if (!frame) return;
     const form = editor.querySelector('form.appearance-layout');
@@ -10,14 +10,15 @@
     const controls = () => [...sectionOptions.querySelectorAll('[data-section-control]')];
     const controlFor = name => controls().find(control => control.dataset.sectionControl === name);
     const enabled = control => control.querySelector('input[type=checkbox]').checked;
-    const snapshot = () => new URLSearchParams(new FormData(form)).toString();
-    const initial = snapshot();
+    const snapshot = () => { const data = new FormData(form); data.delete('_token'); data.delete('appearance_version'); return new URLSearchParams(data).toString(); };
+    let initial = editor.dataset.appearanceSaved || snapshot();
+    editor.dataset.appearanceSaved = initial;
     let rendered = '';
     let selected = '';
     let timer;
     let pending;
     let revision = 0;
-    let scrollY = 0;
+    let scrollY = Number(editor.dataset.canvasScroll || 0);
     let submitting = false;
     let dragging = false;
     const setStatus = (text, error = false) => {
@@ -176,6 +177,8 @@
         timer = setTimeout(refresh, force ? 0 : 500);
     };
     editor.addEventListener('appearance:change', () => schedule());
+    editor.addEventListener('appearance:saved', event => { initial = event.detail.key; editor.dataset.appearanceSaved = initial; schedule(); });
+    editor.addEventListener('appearance:submit-failed', () => { submitting = false; });
     editor.addEventListener('appearance:drag-start', () => { dragging = true; revision++; clearTimeout(timer); pending?.abort(); });
     editor.addEventListener('appearance:drag-end', () => { dragging = false; schedule(true); });
     editor.addEventListener('appearance:select-section', event => { if (controlFor(event.detail?.name)) select(event.detail.name); });
@@ -183,15 +186,22 @@
     form.addEventListener('change', () => schedule());
     editor.querySelector('[data-preview-refresh]').addEventListener('click', () => schedule(true));
     editor.querySelectorAll('button[data-preview-device]').forEach(button => button.addEventListener('click', fit));
-    new ResizeObserver(fit).observe(stage);
+    const observer = new ResizeObserver(fit);
+    observer.observe(stage);
     frame.addEventListener('load', prepareFrame);
     if (frame.contentDocument?.readyState === 'complete') prepareFrame();
     if (window.matchMedia('(max-width: 850px)').matches) editor.querySelector('[data-preview-device="mobile"]').click();
     schedule(true);
     form.addEventListener('submit', () => { submitting = true; pending?.abort(); clearTimeout(timer); });
-    window.addEventListener('beforeunload', event => {
+    const beforeUnload = event => {
         if (submitting || snapshot() === initial) return;
         event.preventDefault();
         event.returnValue = '';
-    });
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    editor.addEventListener('appearance:dispose', () => { pending?.abort(); clearTimeout(timer); observer.disconnect(); window.removeEventListener('beforeunload', beforeUnload); });
+    };
+    window.ShopsBoxEditor = window.ShopsBoxEditor || {};
+    window.ShopsBoxEditor.preview = initialize;
+    initialize();
 })();

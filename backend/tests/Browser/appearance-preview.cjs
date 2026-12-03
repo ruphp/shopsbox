@@ -14,6 +14,7 @@ const canvasPath = '/owner/store/appearance/canvas';
 const publicPath = '/s/' + fixture.a.slug;
 async function context(browser) {
     const c = await browser.newContext();
+    await c.addInitScript(ids => ids.forEach(id => localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off')), [fixture.a.store, fixture.b.store]);
     await c.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     return c;
 }

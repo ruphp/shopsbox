@@ -17,6 +17,7 @@ async function run() {
     const errors = [];
     try {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
+        await context.addInitScript(id => localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'), fixture.a.store);
         await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
         const p = await context.newPage();
         p.on('pageerror', error => errors.push(error.message));

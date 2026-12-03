@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
     <link rel="stylesheet" href="/assets/layout-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/appearance-design.css?v=20261203">
+    <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
 {% endblock %}
 
 {% block owner_content %}
@@ -95,7 +96,7 @@
         {% set sectionPositions = sectionPositions|merge({(enabledSection): loop.index}) %}
     {% endfor %}
 
-    <section class="section appearance-page" data-appearance-editor data-store-settings-url="{{ path('owner_store_settings') }}">
+    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}">
         <div class="wrap">
             <header class="appearance-heading">
                 <div>
@@ -110,6 +111,7 @@
             </header>
 
             {% if error is defined %}<p class="appearance-message is-error" role="alert">{{ error }}</p>{% endif %}
+            {% if openedRevision|default(false) %}<p class="appearance-message">Открыта сохранённая версия. Витрина не изменится до публикации.</p>{% endif %}
             {% if draftSaved|default(false) %}<p class="appearance-message is-success">Черновик сохранён. Покупатели пока видят прежнее оформление.</p>{% endif %}
             {% if published|default(false) %}<p class="appearance-message is-success">Оформление опубликовано и уже применяется на витрине.</p>{% endif %}
             {% if previewMissing|default(false) %}<p class="appearance-message is-error">Сначала сохраните оформление как черновик.</p>{% endif %}
@@ -117,6 +119,7 @@
 
             <form class="appearance-layout" method="post" action="{{ path('owner_store_appearance_update') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('store_appearance') }}">
+                <input type="hidden" name="appearance_version" value="{{ appearanceVersion }}">
                 <textarea name="layout_document" data-layout-document hidden>{{ layoutDocument|json_encode }}</textarea>
 
                 <div class="appearance-controls">
@@ -135,6 +138,13 @@
                             <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать изменения</button>
                         </div>
                     </div>
+                    <div class="appearance-history-tools">
+                        <button type="button" class="icon-button" data-history-undo disabled title="Отменить изменение" aria-label="Отменить изменение"><img src="/assets/editor-icons/undo-2.svg" alt=""></button>
+                        <button type="button" class="icon-button" data-history-redo disabled title="Повторить изменение" aria-label="Повторить изменение"><img src="/assets/editor-icons/redo-2.svg" alt=""></button>
+                        <button type="button" class="icon-button" data-history-open title="История версий" aria-label="История версий"><img src="/assets/editor-icons/history.svg" alt=""></button>
+                        <label><input type="checkbox" data-draft-autosave> Автосохранение</label>
+                    </div>
+                    <p class="appearance-draft-status" data-draft-status role="status" aria-live="polite">Черновик не изменён</p>
                     <button class="appearance-library-open" type="button" data-block-library-open data-editor-panel="layout">Добавить блок</button>
 
                     {% include 'tenant/_appearance_design.html.twig' %}
@@ -540,6 +550,10 @@
                     </div>
                 </aside>
 
+                <dialog class="appearance-revisions-dialog" data-revisions-dialog aria-labelledby="appearance-revisions-title">
+                    <header><h2 id="appearance-revisions-title">История версий</h2><button type="button" class="icon-button" data-history-close aria-label="Закрыть историю"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
+                    <div data-revisions-list></div>
+                </dialog>
                 <dialog class="appearance-block-dialog" data-block-library-dialog aria-labelledby="block-library-title">
                     <div class="appearance-block-dialog-head">
                         <div><p class="eyebrow">Библиотека</p><h2 id="block-library-title">Добавить блок</h2></div>
@@ -614,8 +628,9 @@
     </section>
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
-    <script src="/assets/store-appearance.js?v=20261203-layouts" defer></script>
-    <script src="/assets/layout-editor.js?v=20261203" defer></script>
-    <script src="/assets/appearance-design.js?v=20261203" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261203-layouts" defer></script>
+    <script src="/assets/store-appearance.js?v=20261203-history" defer></script>
+    <script src="/assets/layout-editor.js?v=20261203-history" defer></script>
+    <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261203-history" defer></script>
+    <script src="/assets/appearance-history.js?v=20261203" defer></script>
 {% endblock %}

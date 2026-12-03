@@ -67,6 +67,7 @@ final readonly class UpdateStoreAppearanceInput
         public string $cardStyle = 'outlined',
         public ?array $layoutDocument = null,
         public ?array $designTokens = null,
+        public ?string $appearanceVersion = null,
     ) {
     }
 }

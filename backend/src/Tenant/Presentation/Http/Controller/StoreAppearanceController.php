@@ -15,6 +15,9 @@ use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\Tenant\Application\UseCase\UpdateStoreAppearanceUseCase;
 use App\Tenant\Application\Dto\StoreSettingsView;
+use App\Tenant\Application\Contracts\AppearanceRevisionRepository;
+use App\Tenant\Application\Service\AppearanceVersion;
+use App\Tenant\Application\Exception\AppearanceConflict;
 use App\Tenant\Presentation\Http\Form\UpdateStoreAppearanceForm;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,6 +43,7 @@ final readonly class StoreAppearanceController
         private ListProductsUseCase $listProducts,
         private ShowStorefrontHomeUseCase $showStorefrontHome,
         private SystemMediaCatalog $systemMediaCatalog,
+        private AppearanceRevisionRepository $revisions,
     ) {
     }
 
@@ -57,9 +61,17 @@ final readonly class StoreAppearanceController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
+        $theme = $this->appearanceTheme($settings->themeSettings);
+        $openedRevision = $request->query->getString('revision');
+        if ($openedRevision !== '') {
+            $theme = $this->revisions->find($settings->storeId, $settings->tenantId, $openedRevision);
+            if ($theme === null) return $this->privateEditorResponse(new Response('Версия не найдена.', Response::HTTP_NOT_FOUND));
+        }
         $response = new Response($this->twig->render('tenant/store_appearance.html.twig', [
             'settings' => $settings,
-            'appearanceTheme' => $this->appearanceTheme($settings->themeSettings),
+            'appearanceTheme' => $theme,
+            'appearanceVersion' => AppearanceVersion::token($settings->themeSettings),
+            'openedRevision' => $openedRevision !== '',
             'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
             'draftSaved' => $request->query->getBoolean('draft_saved'),
             'published' => $request->query->getBoolean('published'),
@@ -119,6 +131,32 @@ final readonly class StoreAppearanceController
             'Cache-Control' => 'no-store, private',
             'X-Robots-Tag' => 'noindex, nofollow, noarchive',
         ]);
+    }
+
+    #[Route('/history', name: 'owner_store_appearance_history', methods: ['GET'])]
+    public function history(Request $request): Response
+    {
+        $email = $this->ownerEmail($request);
+        if ($email === null) return $this->canvasError('Войдите снова.', Response::HTTP_UNAUTHORIZED);
+        try {
+            $settings = $this->showStoreSettings->execute($email);
+            return $this->privateEditorResponse(new JsonResponse(['items' => $this->revisions->list($settings->storeId, $settings->tenantId)]));
+        } catch (StoreSettingsAccessDenied) { return $this->canvasError('Нет доступа.', Response::HTTP_FORBIDDEN); }
+    }
+
+    #[Route('/draft', name: 'owner_store_appearance_autosave', methods: ['POST'])]
+    public function autosave(Request $request): Response
+    {
+        $email = $this->ownerEmail($request);
+        if ($email === null) return $this->canvasError('Сессия завершена. Войдите снова.', Response::HTTP_UNAUTHORIZED);
+        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('store_appearance', $request->request->getString('_token')))) return $this->canvasError('Обновите страницу перед продолжением.', Response::HTTP_FORBIDDEN);
+        $request->request->set('appearance_action', 'draft');
+        try {
+            $settings = $this->updateAppearance->execute($this->form->fromRequest($request, $email));
+            return $this->privateEditorResponse(new JsonResponse(['version' => AppearanceVersion::token($settings->themeSettings), 'result' => 'draft']));
+        } catch (AppearanceConflict $error) { return $this->canvasError($error->getMessage(), Response::HTTP_CONFLICT); }
+        catch (InvalidTenantInput $error) { return $this->canvasError($error->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, $error->field); }
+        catch (StoreSettingsAccessDenied) { return $this->canvasError('Нет доступа.', Response::HTTP_FORBIDDEN); }
     }
 
     /** @param array<string, mixed> $theme */
@@ -189,12 +227,17 @@ final readonly class StoreAppearanceController
         try {
             $this->showStoreSettings->execute($ownerEmail);
             $input = $this->form->fromRequest($request, $ownerEmail);
-            $this->updateAppearance->execute($input);
+            $saved = $this->updateAppearance->execute($input);
+            if (str_contains($request->headers->get('Accept', ''), 'application/json')) return $this->privateEditorResponse(new JsonResponse(['version' => AppearanceVersion::token($saved->themeSettings), 'result' => $input->action]));
+        } catch (AppearanceConflict $exception) {
+            return $this->canvasError($exception->getMessage(), Response::HTTP_CONFLICT);
         } catch (InvalidTenantInput $exception) {
+            if (str_contains($request->headers->get('Accept', ''), 'application/json')) return $this->canvasError($exception->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
             $settings = $this->showStoreSettings->execute($ownerEmail);
             return $this->privateEditorResponse(new Response($this->twig->render('tenant/store_appearance.html.twig', [
                 'settings' => $settings,
                 'appearanceTheme' => $this->appearanceTheme($settings->themeSettings),
+                'appearanceVersion' => AppearanceVersion::token($settings->themeSettings),
                 'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
                 'error' => $exception->getMessage(),
                 'mediaImages' => $this->listMediaLibrary->execute($ownerEmail, 'image')->files,

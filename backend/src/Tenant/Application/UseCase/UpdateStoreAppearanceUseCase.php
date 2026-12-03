@@ -33,6 +33,7 @@ final readonly class UpdateStoreAppearanceUseCase
         private StoreRepository $storeRepository,
         private EntityFlusher $entityFlusher,
         private StoreMediaLibraryRepository $mediaLibraryRepository,
+        private ?\App\Tenant\Application\Contracts\AppearanceRevisionRepository $revisions = null,
     ) {
     }
 
@@ -395,6 +396,12 @@ final readonly class UpdateStoreAppearanceUseCase
         $current = $preview->settings;
         $themeSettings = $preview->theme;
         $email = strtolower(trim($input->ownerEmail));
+
+        if ($this->revisions !== null) {
+            if ($input->appearanceVersion === null) throw InvalidTenantInput::forField('appearance_version', 'Обновите редактор перед сохранением оформления.');
+            $this->revisions->save($current->storeId, $current->tenantId, $input->appearanceVersion, $themeSettings, $input->action);
+            return $this->storeRepository->findSettingsByOwnerEmail($email) ?? throw new StoreSettingsAccessDenied('Store settings are not available.');
+        }
 
         if ($input->action === 'draft') {
             $publishedTheme = $current->themeSettings;

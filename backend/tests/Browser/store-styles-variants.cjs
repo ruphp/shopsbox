@@ -4,7 +4,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
 const origin = process.env.SHOPSBOX_QA_ORIGIN || 'http://127.0.0.1:18096';
-const compose = ['compose', '-p', 'shopsbox-styles-verify', '-f', 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/styles-preview.compose.yaml'];
+const compose = ['compose', '-p', process.env.SHOPSBOX_QA_PROJECT || 'shopsbox-styles-verify', '-f', process.env.SHOPSBOX_QA_COMPOSE || 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/styles-preview.compose.yaml'];
 const fixture = JSON.parse(execFileSync('docker', [...compose, 'exec', '-T', 'backend', 'php', 'tests/Support/variant-gallery-fixture.php'], { encoding: 'utf8' }));
 const sql = q => execFileSync('docker', [...compose, 'exec', '-T', 'postgres', 'psql', '-XAtq', '-v', 'ON_ERROR_STOP=1', '-U', 'shopsbox', '-d', 'shopsbox_workflow', '-c', q], { encoding: 'utf8' }).trim();
 const stored = () => sql("SELECT theme_settings::text FROM stores WHERE id='" + fixture.a.store + "'");
@@ -14,6 +14,7 @@ async function run() {
     const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
     try {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+        await context.addInitScript(id => localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'), fixture.a.store);
         await context.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
         const p = await context.newPage(); const errors = []; p.on('pageerror', e => errors.push(e.message));
         await p.goto(origin + '/auth/login');

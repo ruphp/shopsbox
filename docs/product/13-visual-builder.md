@@ -22,7 +22,7 @@
   current themes. Semantic DOM and mobile reading order are part of that model.
 - [x] Insert/move/duplicate elements within columns and between sections.
 - [ ] Per-element content/style/responsive controls with inherited defaults.
-- [ ] Undo/redo, autosaved drafts, revision history and concurrent-edit protection.
+- [x] Undo/redo, autosaved drafts, revision history and concurrent-edit protection.
 - [ ] Editable header/footer, catalog, product and additional-page templates.
 - [ ] SEO/accessibility/responsive validation for new document structures.
 
@@ -99,3 +99,30 @@ by the same store. Public resolution repeats that store/deletion scope. Uploads
 reuse media file size/type/quota validation. Draft style changes do not publish
 until explicit publication. Arbitrary CSS and externally supplied media URLs
 are not accepted as design/variant settings.
+
+## Editing safety
+
+- In-tab undo/redo covers content, styles, collection/slides and section/element
+  topology. Consecutive typing is grouped; edits after undo discard the redo
+  branch. History stays in memory (50 states / 16 MiB), not local storage.
+- Form snapshots and module lifecycle are separated from commerce queries.
+  This can be reused for future CRM editing surfaces; CRM data, permissions,
+  tables and workflows are not implemented by this editor work.
+- Valid edits autosave as a private draft after 3 idle seconds. A per-store
+  browser toggle can disable autosave. Only that preference is stored locally.
+- Publication remains explicit. Invalid input and network failures keep local
+  edits; preview is still read-only and preserves the last good rendering.
+- Last 30 server revisions are tenant/store scoped, with baseline/draft/publish
+  labels and timestamps displayed in the store timezone. Opening a revision
+  loads it into the editor without changing the current storefront or draft.
+- A canonical theme fingerprint and transactional store row lock reject stale
+  saves/publications with HTTP 409. Changes are not auto-merged or forced over
+  another tab. Existing contact/billing/catalog fields are never rewritten by
+  appearance-only saves. Identical saves do not create duplicate revisions.
+- Old revision media may have been removed after becoming unused; restoration
+  still passes the same current media ownership and field validation.
+
+Next: editable header/footer and catalog/product/page templates, then independent
+responsive controls and broader element presets. The database/history adapter
+remains store-specific while in-memory editing history contains no product or
+payment logic.

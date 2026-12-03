@@ -16,6 +16,38 @@ use PHPUnit\Framework\TestCase;
 
 final class UpdateStoreAppearanceUseCaseTest extends TestCase
 {
+    public function testVersionedSaveWritesOnlyAppearanceThroughRevisionRepository(): void
+    {
+        $settings = $this->settings();
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($settings);
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $flusher = $this->createMock(EntityFlusher::class);
+        $flusher->expects(self::never())->method('flush');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $versions = $this->createMock(\App\Tenant\Application\Contracts\AppearanceRevisionRepository::class);
+        $versions->expects(self::once())->method('save')->with($settings->storeId, $settings->tenantId, 'expected-version', self::callback(static fn (array $theme): bool => $theme['hero_title'] === 'Versioned' && !isset($theme['appearance_draft'])), 'draft');
+        $result = (new UpdateStoreAppearanceUseCase($repository, $flusher, $media, $versions))->execute(new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Versioned', '', ['hero'], action: 'draft', appearanceVersion: 'expected-version'));
+        self::assertSame($settings, $result);
+    }
+
+    public function testVersionIsRequiredForProductionWriterButNotReadOnlyPreview(): void
+    {
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $versions = $this->createMock(\App\Tenant\Application\Contracts\AppearanceRevisionRepository::class);
+        $versions->expects(self::never())->method('save');
+        $useCase = new UpdateStoreAppearanceUseCase($repository, $this->createStub(EntityFlusher::class), $media, $versions);
+        $input = new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Preview', '', ['hero']);
+        self::assertSame('Preview', $useCase->preview($input)->theme['hero_title']);
+        $this->expectException(InvalidTenantInput::class);
+        $useCase->execute($input);
+    }
+
     public function testLayoutPreviewUsesOwnMediaAndNeverWrites(): void
     {
         $repository = $this->createMock(StoreRepository::class);
