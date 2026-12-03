@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261203">
-    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203-session">
+    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203-notices">
     <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261203-library">
 {% endblock %}
 
@@ -115,12 +115,19 @@
                 </div>
             </header>
 
-            {% if error is defined %}<p class="appearance-message is-error" role="alert">{{ error }}</p>{% endif %}
-            {% if openedRevision|default(false) %}<p class="appearance-message">Открыта сохранённая версия. Витрина не изменится до публикации.</p>{% endif %}
-            {% if draftSaved|default(false) %}<p class="appearance-message is-success">Черновик сохранён. Покупатели пока видят прежнее оформление.</p>{% endif %}
-            {% if published|default(false) %}<p class="appearance-message is-success">Оформление опубликовано и уже применяется на витрине.</p>{% endif %}
-            {% if previewMissing|default(false) %}<p class="appearance-message is-error">Сначала сохраните оформление как черновик.</p>{% endif %}
-            {% if hasAppearanceDraft|default(false) and not draftSaved|default(false) %}<p class="appearance-message">Открыт сохранённый черновик. Изменения попадут на витрину только после публикации.</p>{% endif %}
+            {% set editorNotices = [
+                {id: 'error', show: error is defined, text: error|default(''), kind: 'is-error'},
+                {id: 'revision', show: openedRevision|default(false), text: 'Открыта сохранённая версия. Витрина не изменится до публикации.', kind: ''},
+                {id: 'saved', show: draftSaved|default(false), text: 'Черновик сохранён. Покупатели пока видят прежнее оформление.', kind: 'is-success'},
+                {id: 'published', show: published|default(false), text: 'Оформление опубликовано и уже применяется на витрине.', kind: 'is-success'},
+                {id: 'missing', show: previewMissing|default(false), text: 'Сначала сохраните оформление как черновик.', kind: 'is-error'},
+                {id: 'draft', show: hasAppearanceDraft|default(false) and not draftSaved|default(false), text: 'Открыт сохранённый черновик. Изменения попадут на витрину только после публикации.', kind: ''}
+            ] %}
+            <div class="appearance-notices">
+                {% for notice in editorNotices %}{% if notice.show %}
+                    <div class="appearance-message {{ notice.kind }}" data-editor-notice="{{ notice.id }}" role="{{ notice.kind == 'is-error' ? 'alert' : 'status' }}"><span>{{ notice.text }}</span><button type="button" class="icon-button" data-editor-notice-close title="Скрыть уведомление" aria-label="Скрыть уведомление"><img src="/assets/editor-icons/x.svg" alt=""></button></div>
+                {% endif %}{% endfor %}
+            </div>
 
             <form class="appearance-layout" method="post" action="{{ path('owner_store_appearance_update') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('store_appearance') }}">
@@ -714,7 +721,7 @@
     </section>
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
-    <script src="/assets/store-appearance.js?v=20261203-responsive" defer></script>
+    <script src="/assets/store-appearance.js?v=20261203-notices" defer></script>
     <script src="/assets/layout-editor.js?v=20261203-responsive" defer></script>
     <script src="/assets/editor-object-fields.js?v=20261203" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>

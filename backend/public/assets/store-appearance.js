@@ -1,7 +1,17 @@
 (() => {
+    const dismissedNotices = new Set();
     const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
     const frame = editor?.querySelector('[data-appearance-frame]');
     if (!editor || !frame) return;
+    const noticeKey = notice => editor.dataset.storeId + ':' + notice.dataset.editorNotice;
+    editor.querySelectorAll('[data-editor-notice]').forEach(notice => { if (dismissedNotices.has(noticeKey(notice))) notice.remove(); });
+    editor.addEventListener('click', event => {
+        const close = event.target.closest('[data-editor-notice-close]');
+        if (!close) return;
+        const notice = close.closest('[data-editor-notice]');
+        dismissedNotices.add(noticeKey(notice)); notice.remove();
+        const heading = editor.querySelector('[data-navigation-title]'); heading?.setAttribute('tabindex', '-1'); heading?.focus({ preventScroll: true });
+    });
     const previewChanged = () => editor.dispatchEvent(new Event('appearance:change'));
 
     const slides = editor.querySelector('[data-hero-slides]');
