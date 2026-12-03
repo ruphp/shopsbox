@@ -92,6 +92,7 @@ final readonly class UpdateStoreAppearanceForm
             $layout,
             $request->request->has('design_tokens_present') ? $request->request->all('design_tokens') : null,
             $request->request->getString('appearance_version') ?: null,
+            $request->request->has('chrome_present') ? $request->request->all('chrome') : null,
         );
     }
 

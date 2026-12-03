@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Tenant\Application\Service;
+
+use App\Tenant\Application\Exception\InvalidTenantInput;
+use App\Tenant\Application\Service\StoreChromeNormalizer;
+use PHPUnit\Framework\TestCase;
+
+final class StoreChromeNormalizerTest extends TestCase
+{
+    public function testDefaultsAndExplicitEmptyMenu(): void
+    {
+        $service = new StoreChromeNormalizer();
+        self::assertSame(['header' => StoreChromeNormalizer::HEADER, 'footer' => StoreChromeNormalizer::FOOTER], $service->normalize([], [], []));
+        self::assertSame([], $service->normalize(['header' => ['links_present' => '1']], [], [])['header']['links']);
+    }
+    public function testValidOwnReferencesAndStyleValues(): void
+    {
+        $actual = (new StoreChromeNormalizer())->normalize(['header' => ['sticky' => '0', 'logo_height' => '64', 'background' => '#ABCDEF', 'links' => [['label' => ' Category ', 'type' => 'category', 'target' => 'own-category'], ['label' => 'Page', 'type' => 'page', 'target' => 'own-page'], ['label' => 'External', 'type' => 'url', 'target' => 'https://example.test/', 'new_tab' => '1']]], 'footer' => ['show_contacts' => '1', 'text' => '<script>text only</script>']], ['own-category'], ['own-page']);
+        self::assertFalse($actual['header']['sticky']);
+        self::assertSame('#abcdef', $actual['header']['background']);
+        self::assertSame(64, $actual['header']['logo_height']);
+        self::assertTrue($actual['header']['links'][2]['new_tab']);
+        self::assertTrue($actual['footer']['show_contacts']);
+        self::assertSame('<script>text only</script>', $actual['footer']['text']);
+    }
+    public function testInvalidValuesAndForeignReferencesFailClosed(): void
+    {
+        $cases = [['header' => 'bad'], ['header' => ['layout' => 'custom']], ['header' => ['logo_height' => 100]], ['header' => ['logo_height' => '64px']], ['footer' => ['logo_height' => 96]], ['footer' => ['background' => 'red;display:none']], ['header' => ['sticky' => 'bad']], ['header' => ['tagline' => str_repeat('x', 141)]], ['header' => ['links' => array_fill(0, 9, ['label' => 'A', 'type' => 'home'])]]];
+        foreach (['javascript:alert(1)', '//evil.test', '/\\evil.test', "https://example.test/\nwrong", 'data:text/html,yes', ''] as $url) $cases[] = ['header' => ['links' => [['label' => 'URL', 'type' => 'url', 'target' => $url]]]];
+        foreach (['category', 'page', 'invalid'] as $type) $cases[] = ['header' => ['links' => [['label' => 'Foreign', 'type' => $type, 'target' => 'foreign']]]];
+        foreach ($cases as $case) {
+            try { (new StoreChromeNormalizer())->normalize($case, [], []); self::fail('Invalid chrome accepted'); }
+            catch (InvalidTenantInput $error) { self::assertSame('chrome', $error->field); }
+        }
+    }
+}

@@ -4,7 +4,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
 const origin = process.env.SHOPSBOX_QA_ORIGIN || 'http://127.0.0.1:18098';
-const compose = ['compose', '-p', 'shopsbox-history-verify', '-f', 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/history-preview.compose.yaml'];
+const compose = ['compose', '-p', process.env.SHOPSBOX_QA_PROJECT || 'shopsbox-history-verify', '-f', process.env.SHOPSBOX_QA_COMPOSE || 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/history-preview.compose.yaml'];
 const fixture = JSON.parse(execFileSync('docker', [...compose, 'exec', '-T', 'backend', 'php', 'tests/Support/appearance-preview-fixture.php'], { encoding: 'utf8' }));
 const sql = q => execFileSync('docker', [...compose, 'exec', '-T', 'postgres', 'psql', '-XAtq', '-v', 'ON_ERROR_STOP=1', '-U', 'shopsbox', '-d', 'shopsbox_workflow', '-c', q], { encoding: 'utf8' }).trim();
 const stored = actor => JSON.parse(sql("SELECT theme_settings::text FROM stores WHERE id='" + actor.store + "'"));

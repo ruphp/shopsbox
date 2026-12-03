@@ -1,0 +1,71 @@
+(() => {
+    const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
+        if (!editor) return;
+        const changed = () => editor.dispatchEvent(new Event('appearance:change'));
+        editor.querySelectorAll('[data-chrome-inherit]').forEach(toggle => toggle.addEventListener('change', () => { toggle.closest('.chrome-color').querySelector('input[type=color]').disabled = toggle.checked; changed(); }));
+        editor.querySelectorAll('[data-chrome-links]').forEach(root => {
+            const part = root.dataset.chromeLinks;
+            const list = root.querySelector('[data-chrome-link-list]');
+            const choices = { category: JSON.parse(root.dataset.categories), page: JSON.parse(root.dataset.pages) };
+            const rows = () => [...list.querySelectorAll('[data-chrome-link]')];
+            const number = () => {
+                rows().forEach((row, i) => {
+                    row.querySelectorAll('[data-link-field]').forEach(field => { field.name = `chrome[${part}][links][${i}][${field.dataset.linkField}]`; });
+                    row.querySelector('[data-link-up]').disabled = i === 0;
+                    row.querySelector('[data-link-down]').disabled = i === rows().length - 1;
+                });
+                root.querySelector('[data-link-add]').disabled = rows().length >= 8;
+            };
+            const target = row => {
+                const type = row.querySelector('[data-link-field=type]').value;
+                const wrap = row.querySelector('[data-link-target-wrap]');
+                const previous = wrap.querySelector('[data-link-field=target]');
+                const value = previous.value;
+                const field = document.createElement(choices[type] ? 'select' : 'input');
+                field.dataset.linkField = 'target';
+                if (choices[type]) {
+                    const available = [{ value: '', label: 'Выберите' }, ...choices[type]];
+                    if (value && !available.some(choice => choice.value === value)) available.push({ value, label: 'Недоступная страница: ' + value });
+                    available.forEach(choice => { const option = document.createElement('option'); option.value = choice.value; option.textContent = choice.label; field.append(option); });
+                } else { field.type = 'text'; field.maxLength = 500; }
+                field.value = value; field.disabled = ['home', 'catalog'].includes(type); field.required = !field.disabled;
+                wrap.hidden = field.disabled; previous.replaceWith(field); number();
+            };
+            const bind = row => row.querySelector('[data-link-field=type]').addEventListener('change', () => { row.querySelector('[data-link-field=target]').value = ''; target(row); changed(); });
+            rows().forEach(row => { target(row); bind(row); });
+            list.addEventListener('click', event => {
+                const row = event.target.closest('[data-chrome-link]'); if (!row) return;
+                if (event.target.closest('[data-link-remove]')) row.remove();
+                else if (event.target.closest('[data-link-up]') && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+                else if (event.target.closest('[data-link-down]') && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+                else return;
+                number(); changed();
+            });
+            root.querySelector('[data-link-add]').addEventListener('click', () => {
+                if (rows().length >= 8) return;
+                const row = document.createElement('div'); row.className = 'chrome-link-row'; row.dataset.chromeLink = '';
+                const tools = document.createElement('div'); tools.className = 'chrome-link-tools';
+                for (const [action, icon, text] of [['up', 'arrow-up', 'Переместить ссылку выше'], ['down', 'arrow-down', 'Переместить ссылку ниже'], ['remove', 'trash-2', 'Удалить ссылку']]) {
+                    const button = document.createElement('button'); button.type = 'button'; button.className = 'icon-button'; button.dataset['link' + action[0].toUpperCase() + action.slice(1)] = ''; button.title = text; button.setAttribute('aria-label', text);
+                    const img = document.createElement('img'); img.src = '/assets/editor-icons/' + icon + '.svg'; img.alt = ''; button.append(img); tools.append(button);
+                }
+                row.append(tools);
+                for (const [key, label] of [['label', 'Название ссылки'], ['type', 'Назначение'], ['target', 'Адрес или страница']]) {
+                    const wrap = document.createElement('label'); wrap.className = 'appearance-field'; const title = document.createElement('span'); title.textContent = label;
+                    const field = document.createElement(key === 'type' ? 'select' : 'input'); field.dataset.linkField = key;
+                    if (key === 'type') for (const [value, text] of Object.entries({ home: 'Главная', catalog: 'Каталог', category: 'Категория', page: 'Страница магазина', url: 'Свой адрес' })) { const option = document.createElement('option'); option.value = value; option.textContent = text; field.append(option); }
+                    else { field.type = 'text'; field.maxLength = key === 'label' ? 60 : 500; }
+                    field.value = key === 'label' ? 'Новая ссылка' : (key === 'type' ? 'catalog' : ''); field.required = key === 'label';
+                    if (key === 'target') wrap.dataset.linkTargetWrap = '';
+                    wrap.append(title, field); row.append(wrap);
+                }
+                const label = document.createElement('label'); label.className = 'active-check'; const check = document.createElement('input'); check.type = 'checkbox'; check.value = '1'; check.dataset.linkField = 'new_tab'; label.append(check, document.createTextNode(' В новой вкладке')); row.append(label);
+                list.append(row); target(row); bind(row); number(); changed();
+            });
+            number();
+        });
+    };
+    window.ShopsBoxEditor = window.ShopsBoxEditor || {};
+    window.ShopsBoxEditor.chrome = initialize;
+    initialize();
+})();

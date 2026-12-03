@@ -73,7 +73,7 @@
             const toolbar = document.createElement('div');
             toolbar.className = 'builder-section-tools';
             toolbar.setAttribute('aria-label', 'Управление блоком');
-            const actions = name === 'hero' ? ['edit'] : ['drag', 'up', 'down', 'edit', 'hide'];
+            const actions = ['hero', 'header', 'footer'].includes(name) ? ['edit'] : ['drag', 'up', 'down', 'edit', 'hide'];
             const icons = { drag: 'grip-vertical', up: 'arrow-up', down: 'arrow-down', edit: 'pencil', hide: 'eye-off' };
             const labels = { drag: 'Перетащить блок', up: 'Переместить выше', down: 'Переместить ниже', edit: 'Редактировать блок', hide: 'Скрыть блок' };
             actions.forEach(action => {
@@ -123,7 +123,7 @@
                 if (!dragging) return;
                 event.preventDefault();
                 const target = event.target.closest('[data-storefront-section]');
-                if (!target || target === dragging || target.dataset.storefrontSection === 'hero') return;
+                if (!target || target === dragging || ['hero', 'header', 'footer'].includes(target.dataset.storefrontSection)) return;
                 const bounds = target.getBoundingClientRect();
                 target.parentElement.insertBefore(dragging, event.clientY < bounds.top + bounds.height / 2 ? target : target.nextElementSibling);
             });
@@ -181,7 +181,7 @@
     editor.addEventListener('appearance:submit-failed', () => { submitting = false; });
     editor.addEventListener('appearance:drag-start', () => { dragging = true; revision++; clearTimeout(timer); pending?.abort(); });
     editor.addEventListener('appearance:drag-end', () => { dragging = false; schedule(true); });
-    editor.addEventListener('appearance:select-section', event => { if (controlFor(event.detail?.name)) select(event.detail.name); });
+    editor.addEventListener('appearance:select-section', event => { if (controlFor(event.detail?.name) || ['header', 'footer'].includes(event.detail?.name)) select(event.detail.name); });
     form.addEventListener('input', () => schedule());
     form.addEventListener('change', () => schedule());
     editor.querySelector('[data-preview-refresh]').addEventListener('click', () => schedule(true));

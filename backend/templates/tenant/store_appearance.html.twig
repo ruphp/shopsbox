@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/assets/layout-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/appearance-design.css?v=20261203">
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
+    <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
 {% endblock %}
 
 {% block owner_content %}
@@ -272,8 +273,9 @@
                         </div>
                     </fieldset>
 
-                    <fieldset class="appearance-group" data-editor-panel="style">
-                        <legend>Логотип</legend>
+                    <fieldset class="appearance-group" data-config-section="header" data-editor-panel="layout">
+                        <legend>Шапка</legend>
+                        {% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'header'} %}
                         {% if mediaImages is empty %}
                             <p class="muted">В медиатеке пока нет изображений.</p>
                             <a href="{{ path('owner_products') }}">Загрузить изображения к товарам</a>
@@ -286,7 +288,7 @@
                                         <input type="radio" name="logo_image_id" value="" data-image-url="" {{ logoImageId == '' ? 'checked' : '' }}>
                                         <span>Без логотипа</span>
                                     </label>
-                                    {% for image in mediaImages|slice(0, 12) %}
+                                    {% for image in mediaImages %}
                                         <label class="media-option" title="{{ image.usage }}">
                                             <input type="radio" name="logo_image_id" value="{{ image.id }}" data-image-url="{{ image.publicUrl }}" {{ logoImageId == image.id ? 'checked' : '' }}>
                                             <span><img src="{{ image.publicUrl }}" alt="" loading="lazy"></span>
@@ -455,6 +457,10 @@
                             <dt>Адрес</dt><dd>{{ [settings.contactCity, settings.contactAddress]|filter(value => value)|join(', ') ?: 'Не указан' }}</dd>
                         </dl>
                         <a href="{{ path('owner_store_settings') }}" target="_blank" rel="noopener">Изменить контакты</a>
+                    </fieldset>
+                    <fieldset class="appearance-group" data-config-section="footer" data-editor-panel="layout">
+                        <legend>Подвал</legend>
+                        {% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'footer'} %}
                     </fieldset>
 
                     <fieldset class="appearance-group" data-config-section="faq" data-editor-panel="layout">
@@ -631,6 +637,7 @@
     <script src="/assets/store-appearance.js?v=20261203-history" defer></script>
     <script src="/assets/layout-editor.js?v=20261203-history" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261203-history" defer></script>
-    <script src="/assets/appearance-history.js?v=20261203" defer></script>
+    <script src="/assets/header-footer-editor.js?v=20261203" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261203-chrome" defer></script>
+    <script src="/assets/appearance-history.js?v=20261203-chrome" defer></script>
 {% endblock %}

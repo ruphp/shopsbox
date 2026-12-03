@@ -1,0 +1,18 @@
+{% set config = part == 'header' ? constant('App\\Tenant\\Application\\Service\\StoreChromeNormalizer::HEADER')|merge(theme.chrome.header|default({})) : constant('App\\Tenant\\Application\\Service\\StoreChromeNormalizer::FOOTER')|merge(theme.chrome.footer|default({})) %}
+<input type="hidden" name="chrome_present" value="1">
+<label class="appearance-field"><span>Расположение</span><select name="chrome[{{ part }}][layout]">{% for value, label in (part == 'header' ? {'inline':'Логотип и меню в строку','stacked':'Логотип сверху, меню ниже'} : {'simple':'Компактный подвал','columns':'Подвал с колонками'}) %}<option value="{{ value }}" {{ config.layout == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+{% if part == 'header' %}
+    <label class="appearance-field"><span>Текст рядом с логотипом</span><input type="text" name="chrome[header][brand_text]" maxlength="80" value="{{ config.brand_text }}" placeholder="{{ settings.name }}"></label>
+    <label class="appearance-field"><span>Подпись</span><input type="text" name="chrome[header][tagline]" maxlength="140" value="{{ config.tagline }}"></label>
+{% else %}
+    <label class="appearance-field"><span>Текст подвала</span><textarea name="chrome[footer][text]" maxlength="1000" rows="4">{{ config.text }}</textarea></label>
+    <label class="appearance-field"><span>Подпись внизу</span><input type="text" name="chrome[footer][copyright]" maxlength="180" value="{{ config.copyright }}"></label>
+{% endif %}
+<label class="appearance-field"><span>Высота логотипа, px</span><input type="number" name="chrome[{{ part }}][logo_height]" min="24" max="{{ part == 'header' ? 96 : 64 }}" value="{{ config.logo_height }}"></label>
+{% set toggles = part == 'header' ? {'sticky':'Закреплять шапку','show_phone':'Телефон в меню','show_email':'Email в меню','show_cart':'Ссылка на корзину'} : {'show_brand':'Название магазина','show_logo':'Логотип','show_domain':'Адрес магазина','show_contacts':'Контакты магазина'} %}
+{% for key, label in toggles %}<label class="active-check"><input type="hidden" name="chrome[{{ part }}][{{ key }}]" value="0"><input type="checkbox" name="chrome[{{ part }}][{{ key }}]" value="1" {{ config[key] ? 'checked' : '' }}> {{ label }}</label>{% endfor %}
+{% for key, label in {'background':'Фон','text_color':'Цвет текста'} %}
+    <div class="chrome-color"><label class="active-check"><input type="checkbox" data-chrome-inherit {{ not config[key] ? 'checked' : '' }}> {{ label }} по теме</label><input aria-label="{{ label }}" type="color" name="chrome[{{ part }}][{{ key }}]" value="{{ config[key] ?: (key == 'background' ? '#ffffff' : '#10263d') }}" {{ not config[key] ? 'disabled' : '' }}></div>
+{% endfor %}
+<h3 class="chrome-editor-title">Меню</h3>
+{% include 'tenant/_appearance_chrome_links.html.twig' with {links: config.links} %}

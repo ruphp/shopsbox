@@ -34,6 +34,8 @@ final readonly class UpdateStoreAppearanceUseCase
         private EntityFlusher $entityFlusher,
         private StoreMediaLibraryRepository $mediaLibraryRepository,
         private ?\App\Tenant\Application\Contracts\AppearanceRevisionRepository $revisions = null,
+        private ?\App\Catalog\Application\Contracts\CategoryRepository $categories = null,
+        private ?\App\Tenant\Application\Contracts\MerchantPagesRepository $merchantPages = null,
     ) {
     }
 
@@ -381,6 +383,13 @@ final readonly class UpdateStoreAppearanceUseCase
             $themeSettings['layout_document'] = $layout;
         }
         if ($input->designTokens !== null || array_key_exists('design_tokens', $currentAppearance)) $themeSettings['design_tokens'] = $designTokens;
+        if ($input->chrome !== null || array_key_exists('chrome', $currentAppearance)) {
+            $themeSettings['chrome'] = (new \App\Tenant\Application\Service\StoreChromeNormalizer())->normalize(
+                $input->chrome ?? $currentAppearance['chrome'],
+                array_map(static fn ($category): string => $category->slug, $this->categories?->listByStore($current->storeId) ?? []),
+                array_column(array_filter($this->merchantPages?->listForOwner($email, $current->storeId) ?? [], static fn (array $page): bool => $page['published_title'] !== null), 'slug'),
+            );
+        }
 
         return new AppearancePreviewView($current, $themeSettings);
     }

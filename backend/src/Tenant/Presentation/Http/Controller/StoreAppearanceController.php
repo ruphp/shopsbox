@@ -44,6 +44,7 @@ final readonly class StoreAppearanceController
         private ShowStorefrontHomeUseCase $showStorefrontHome,
         private SystemMediaCatalog $systemMediaCatalog,
         private AppearanceRevisionRepository $revisions,
+        private \App\Tenant\Application\Contracts\MerchantPagesRepository $merchantPages,
     ) {
     }
 
@@ -79,6 +80,7 @@ final readonly class StoreAppearanceController
             'mediaImages' => $this->listMediaLibrary->execute($ownerEmail, 'image')->files,
             'categories' => $this->categoryRepository->listByStore($settings->storeId),
             'products' => $this->listProducts->execute($settings->storeId),
+            'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
             'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
             'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
             'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
@@ -114,7 +116,7 @@ final readonly class StoreAppearanceController
         } catch (StoreSettingsAccessDenied) {
             return $this->canvasError('Оформление магазина недоступно.', Response::HTTP_FORBIDDEN);
         } catch (InvalidTenantInput $exception) {
-            return $this->canvasError(in_array($exception->field, ['layout_document', 'design_tokens'], true) ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
+            return $this->canvasError(in_array($exception->field, ['layout_document', 'design_tokens', 'chrome'], true) ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
         }
         $response->headers->set('Cache-Control', 'no-store, private, max-age=0');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
@@ -243,6 +245,7 @@ final readonly class StoreAppearanceController
                 'mediaImages' => $this->listMediaLibrary->execute($ownerEmail, 'image')->files,
                 'categories' => $this->categoryRepository->listByStore($settings->storeId),
                 'products' => $this->listProducts->execute($settings->storeId),
+                'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
                 'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
                 'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
                 'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
@@ -265,6 +268,11 @@ final readonly class StoreAppearanceController
         $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; frame-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
 
         return $response;
+    }
+
+    private function navigationPages(string $email, string $storeId): array
+    {
+        return array_values(array_map(static fn (array $page): array => ['slug' => $page['slug'], 'title' => $page['published_title']], array_filter($this->merchantPages->listForOwner($email, $storeId), static fn (array $page): bool => $page['published_title'] !== null)));
     }
 
     private function ownerEmail(Request $request): ?string

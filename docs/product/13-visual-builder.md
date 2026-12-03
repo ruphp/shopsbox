@@ -23,7 +23,8 @@
 - [x] Insert/move/duplicate elements within columns and between sections.
 - [ ] Per-element content/style/responsive controls with inherited defaults.
 - [x] Undo/redo, autosaved drafts, revision history and concurrent-edit protection.
-- [ ] Editable header/footer, catalog, product and additional-page templates.
+- [x] Editable header/footer with store-scoped ordered navigation.
+- [ ] Editable catalog, product and additional-page templates.
 - [ ] SEO/accessibility/responsive validation for new document structures.
 
 ## Current boundary
@@ -61,7 +62,8 @@ storefront benefit icons and merchant images are unchanged.
 - [x] Optional inherited design tokens: section/mobile spacing, gaps, card
   padding, separate card/image/button/input radii, typography, colors,
   button padding, field height, card border/shadow and header/footer padding.
-- [ ] Undo/redo, history, concurrent edit protection and template editing.
+- [x] Undo/redo, history and concurrent edit protection.
+- [ ] Catalog/product/page template editing.
 
 Limits: 128 KiB JSON, 8 sections, 6 rows/section, 4 columns/row, 12 elements/column
 and 100 total elements. Row spans sum to 12. Unique node IDs, enumerated sizes,
@@ -122,7 +124,28 @@ are not accepted as design/variant settings.
 - Old revision media may have been removed after becoming unused; restoration
   still passes the same current media ownership and field validation.
 
-Next: editable header/footer and catalog/product/page templates, then independent
+Next: catalog/product/page templates, then independent
 responsive controls and broader element presets. The database/history adapter
 remains store-specific while in-memory editing history contains no product or
 payment logic.
+
+## Store Header And Footer
+
+- [x] Actual preview selection opens header/footer settings, without letting
+  these shared regions be accidentally reordered or hidden as content sections.
+- [x] Header logo/text/tagline, logo height, inline/stacked layout, sticky toggle,
+  optional cart/contacts and inherited or explicit background/text colors.
+- [x] Footer simple/column layout, brand/logo, text, copyright, actual contacts,
+  domain and ordered menu. Published merchant/legal links remain available.
+- [x] Up to eight links per menu: home, catalog, own category, published own page
+  or validated HTTP(S)/root-relative/anchor URL, with optional new tab.
+- [x] Width-aware right offcanvas with backdrop, close button, Escape and focus
+  handling; no empty guest menu toggle. Narrow layouts preserve reading order.
+- [x] Navigation resolves for both path-based stores and store-host routes;
+  removed/unpublished category/page targets are omitted on public rendering.
+- [x] Header/footer menu edits participate in undo, draft autosave and explicit
+  publication. Existing themes without chrome settings keep their content.
+
+No arbitrary header widgets, injected HTML/CSS/scripts, new contact database or
+SEO/platform-home changes are included in this stage. Full catalog/product/page
+template composition and independent breakpoint controls remain later work.

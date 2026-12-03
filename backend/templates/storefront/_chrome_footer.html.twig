@@ -1,0 +1,29 @@
+{% set footer = storefront_theme.chrome.footer|default(null) %}
+<footer class="footer storefront-footer {{ footer ? 'chrome-configured chrome-footer-' ~ footer.layout : '' }}" data-storefront-section="footer"{% if footer %} style="--chrome-footer-logo-height:{{ footer.logo_height }}px;{% if footer.background %}--chrome-bg:{{ footer.background }};{% endif %}{% if footer.text_color %}--chrome-text:{{ footer.text_color }};{% endif %}"{% endif %}>
+    {% if footer %}
+        <div class="wrap chrome-footer-grid">
+            {% if footer.show_logo or footer.show_brand or footer.show_domain or footer.text %}
+                <div class="chrome-footer-brand">
+                    {% if footer.show_logo and storefront_logo %}<img class="chrome-footer-logo" src="{{ storefront_logo }}" alt="{{ store.name }}" loading="lazy">{% endif %}
+                    {% if footer.show_brand %}<strong>{{ store.name }}</strong>{% endif %}
+                    {% if footer.text %}<p>{{ footer.text|nl2br }}</p>{% endif %}
+                    {% if footer.show_domain %}<span>{{ store.domain }}</span>{% endif %}
+                </div>
+            {% endif %}
+            {% set footerLinks = store_navigation_links(store.id, storefront_route_slug, route_prefix, footer.links) %}
+            {% if footerLinks is not empty %}<nav class="chrome-footer-menu" aria-label="Меню подвала">{% for link in footerLinks %}<a href="{{ link.href }}"{% if link.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ link.label }}</a>{% endfor %}</nav>{% endif %}
+            {% if footer.show_contacts %}
+                <address class="chrome-footer-contacts">
+                    {% if store.contactPhone %}<a href="tel:{{ store.contactPhone }}">{{ store.contactPhone }}</a>{% endif %}
+                    {% if store.contactEmail %}<a href="mailto:{{ store.contactEmail }}">{{ store.contactEmail }}</a>{% endif %}
+                    {% if store.contactCity or store.contactAddress %}<span>{{ [store.contactCity, store.contactAddress]|filter(value => value)|join(', ') }}</span>{% endif %}
+                </address>
+            {% endif %}
+        </div>
+        {% if footer.copyright %}<p class="wrap chrome-copyright">{{ footer.copyright }}</p>{% endif %}
+    {% else %}
+        <div class="wrap nav"><span>{{ store.name }}</span><span>{{ store.domain }}</span></div>
+    {% endif %}
+    {% set merchant_links = merchant_page_links(store.id, store.slug, route_prefix != '') %}
+    {% if merchant_links is not empty %}<nav class="wrap merchant-footer-links" aria-label="Информация о магазине">{% for link in merchant_links %}<a href="{{ link.path }}">{{ link.title }}</a>{% endfor %}</nav>{% endif %}
+</footer>

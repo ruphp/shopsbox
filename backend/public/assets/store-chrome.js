@@ -1,0 +1,46 @@
+(() => {
+    document.querySelectorAll('[data-storefront-chrome]').forEach(header => {
+        const row = header.querySelector('.storefront-header-row');
+        const menu = header.querySelector('[data-responsive-menu]');
+        const toggle = header.querySelector('[data-responsive-menu-toggle]');
+        const brand = header.querySelector('.brand');
+        if (!menu || !toggle) return;
+        let queued = false;
+        const close = () => { header.classList.remove('is-menu-open'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Открыть меню'); document.documentElement.classList.remove('has-store-menu-open'); };
+        const fit = () => {
+            queued = false;
+            const measure = menu.cloneNode(true); measure.removeAttribute('id'); measure.classList.add('chrome-measure-menu'); measure.inert = true; measure.setAttribute('aria-hidden', 'true');
+            row.append(measure);
+            const needed = measure.getBoundingClientRect().width;
+            measure.remove();
+            const available = row.clientWidth - (header.classList.contains('chrome-stacked') ? 0 : Math.min(brand.getBoundingClientRect().width, 500) + 24);
+            const hasLinks = !!menu.querySelector('a');
+            header.classList.toggle('has-no-store-menu', !hasLinks);
+            const collapsed = hasLinks && (window.matchMedia('(max-width: 900px)').matches || needed > available || header.classList.contains('is-menu-open'));
+            header.classList.toggle('is-collapsed-menu', collapsed);
+            if (!collapsed) close();
+        };
+        const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(fit); } };
+        new ResizeObserver(schedule).observe(row);
+        brand.querySelectorAll('img').forEach(img => img.addEventListener('load', schedule));
+        window.addEventListener('resize', schedule);
+        document.fonts?.ready.then(schedule);
+        header.querySelector('[data-chrome-backdrop]').addEventListener('click', close);
+        header.querySelector('.chrome-menu-close').addEventListener('click', close);
+        let wasOpen = false;
+        new MutationObserver(() => {
+            const open = header.classList.contains('is-menu-open') && header.classList.contains('is-collapsed-menu');
+            document.documentElement.classList.toggle('has-store-menu-open', open);
+            if (open && !wasOpen) header.querySelector('.chrome-menu-close').focus();
+            if (!open && wasOpen && menu.contains(document.activeElement)) (header.classList.contains('is-collapsed-menu') ? toggle : menu.querySelector('a'))?.focus();
+            wasOpen = open;
+        }).observe(header, { attributes: true, attributeFilter: ['class'] });
+        menu.addEventListener('keydown', event => {
+            if (event.key !== 'Tab' || !header.classList.contains('is-collapsed-menu')) return;
+            const items = [...menu.querySelectorAll('a[href],button:not(:disabled)')].filter(item => item.getClientRects().length);
+            if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1)?.focus(); }
+            if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0]?.focus(); }
+        });
+        fit();
+    });
+})();

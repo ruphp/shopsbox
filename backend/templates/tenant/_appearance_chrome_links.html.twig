@@ -1,0 +1,15 @@
+<div class="chrome-link-editor" data-chrome-links="{{ part }}" data-categories="{{ categories|map(category => {value: category.slug, label: category.name})|json_encode }}" data-pages="{{ navigationPages|map(page => {value: page.slug, label: page.title})|json_encode }}">
+    <input type="hidden" name="chrome[{{ part }}][links_present]" value="1">
+    <div data-chrome-link-list>
+        {% for link in links %}
+            <div class="chrome-link-row" data-chrome-link>
+                <div class="chrome-link-tools"><button type="button" class="icon-button" data-link-up title="Переместить ссылку выше" aria-label="Переместить ссылку выше"><img src="/assets/editor-icons/arrow-up.svg" alt=""></button><button type="button" class="icon-button" data-link-down title="Переместить ссылку ниже" aria-label="Переместить ссылку ниже"><img src="/assets/editor-icons/arrow-down.svg" alt=""></button><button type="button" class="icon-button" data-link-remove title="Удалить ссылку" aria-label="Удалить ссылку"><img src="/assets/editor-icons/trash-2.svg" alt=""></button></div>
+                <label class="appearance-field"><span>Название ссылки</span><input type="text" name="chrome[{{ part }}][links][{{ loop.index0 }}][label]" data-link-field="label" value="{{ link.label }}" maxlength="60" required></label>
+                <label class="appearance-field"><span>Назначение</span><select name="chrome[{{ part }}][links][{{ loop.index0 }}][type]" data-link-field="type">{% for value, label in {'home':'Главная','catalog':'Каталог','category':'Категория','page':'Страница магазина','url':'Свой адрес'} %}<option value="{{ value }}" {{ link.type == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+                <label class="appearance-field" data-link-target-wrap><span>Адрес или страница</span><input type="text" data-link-field="target" name="chrome[{{ part }}][links][{{ loop.index0 }}][target]" value="{{ link.target }}" maxlength="500"></label>
+                <label class="active-check"><input type="checkbox" name="chrome[{{ part }}][links][{{ loop.index0 }}][new_tab]" data-link-field="new_tab" value="1" {{ link.new_tab ? 'checked' : '' }}> В новой вкладке</label>
+            </div>
+        {% endfor %}
+    </div>
+    <button type="button" class="chrome-add-link" data-link-add><img src="/assets/editor-icons/plus.svg" alt=""> Добавить ссылку</button>
+</div>
