@@ -1,0 +1,29 @@
+<input type="hidden" name="design_tokens_present" value="1">
+<div class="design-navigation" data-design-navigation data-editor-panel="style" hidden>
+    <h2>Стиль</h2>
+    <nav data-design-menu aria-label="Группы стилей"></nav>
+    <button class="design-back" type="button" data-design-back hidden><span aria-hidden="true">←</span> Назад</button>
+</div>
+{% set design = theme.design_tokens|default({}) %}
+{% for group, fields in designGroups %}
+    <fieldset class="appearance-group design-group" data-editor-panel="style">
+        <legend>{{ group }}</legend>
+        {% for key, field in fields %}
+            {% set enabled = design[key] is defined %}
+            <div class="design-field" data-design-field="{{ key }}">
+                <label class="design-inherit"><input type="checkbox" data-design-inherit {{ not enabled ? 'checked' : '' }}> По теме</label>
+                <label class="appearance-field"><span>{{ field[0] }}</span>
+                    {% if field[1] == 'color' %}
+                        <input type="color" name="design_tokens[{{ key }}]" value="{{ design[key]|default(field[2]) }}" data-design-value {{ not enabled ? 'disabled' : '' }}>
+                    {% elseif field[1] == 'select' %}
+                        <select name="design_tokens[{{ key }}]" data-design-value {{ not enabled ? 'disabled' : '' }}>
+                            {% for value, label in field[2] %}<option value="{{ value }}" {{ design[key]|default('none') == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}
+                        </select>
+                    {% else %}
+                        <input type="number" name="design_tokens[{{ key }}]" min="{{ field[1] }}" max="{{ field[2] }}" step="1" value="{{ design[key] is defined ? design[key] : field[3] }}" data-design-value {{ not enabled ? 'disabled' : '' }}>
+                    {% endif %}
+                </label>
+            </div>
+        {% endfor %}
+    </fieldset>
+{% endfor %}

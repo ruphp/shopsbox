@@ -9,6 +9,7 @@
     {{ parent() }}
     <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
     <link rel="stylesheet" href="/assets/layout-editor.css?v=20261203">
+    <link rel="stylesheet" href="/assets/appearance-design.css?v=20261203">
 {% endblock %}
 
 {% block owner_content %}
@@ -136,6 +137,7 @@
                     </div>
                     <button class="appearance-library-open" type="button" data-block-library-open data-editor-panel="layout">Добавить блок</button>
 
+                    {% include 'tenant/_appearance_design.html.twig' %}
                     <fieldset class="appearance-group" data-editor-panel="style">
                         <legend>Шаблон</legend>
                         <div class="template-options">
@@ -614,5 +616,6 @@
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
     <script src="/assets/store-appearance.js?v=20261203-layouts" defer></script>
     <script src="/assets/layout-editor.js?v=20261203" defer></script>
+    <script src="/assets/appearance-design.js?v=20261203" defer></script>
     <script src="/assets/appearance-live-preview.js?v=20261203-layouts" defer></script>
 {% endblock %}

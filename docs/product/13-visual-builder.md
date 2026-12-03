@@ -56,6 +56,11 @@ storefront benefit icons and merchant images are unchanged.
 - [x] Layout images remain protected in both saved draft and published theme.
 - [x] Stale clients cannot silently discard a stored nonempty layout.
 - [ ] Independent per-breakpoint controls and custom column widths.
+- [x] Common style drill-down menu inspired by the supplied YOOtheme reference:
+  one settings group at a time, Back navigation and wide actual canvas.
+- [x] Optional inherited design tokens: section/mobile spacing, gaps, card
+  padding, separate card/image/button/input radii, typography, colors,
+  button padding, field height, card border/shadow and header/footer padding.
 - [ ] Undo/redo, history, concurrent edit protection and template editing.
 
 Limits: 128 KiB JSON, 8 sections, 6 rows/section, 4 columns/row, 12 elements/column
@@ -75,3 +80,22 @@ and read-only production verifier. Runtime SHA is recorded in
 `backend/var/deployed-release.json`. Deployment rejects a changed production base
 or changed file bytes, backs up source/database and checks protected platform
 homepage, assets, legal configuration and Sales code remain unchanged.
+
+## Variant galleries
+
+- [x] Clickable option/variant buttons select the same variant used by cart.
+- [x] Variant photos chosen from own media, or uploaded directly to that variant.
+- [x] Shared / append / replace gallery modes, plus independent inclusion in
+  the initial general gallery. Empty variant photo lists fall back to general.
+- [x] Main image, thumbnails, zoom, lightbox, alt and displayed price stay in
+  sync with selection. Cart/checkout server pricing is unchanged.
+- [x] Used variant media cannot be deleted, including inactive variants.
+- [x] Existing variants migrate with empty settings, without changed prices,
+  availability, option values or general product photos. Stale variant forms
+  without gallery fields retain saved gallery settings.
+
+Up to 12 image IDs per variant; all IDs must resolve to live image media owned
+by the same store. Public resolution repeats that store/deletion scope. Uploads
+reuse media file size/type/quota validation. Draft style changes do not publish
+until explicit publication. Arbitrary CSS and externally supplied media URLs
+are not accepted as design/variant settings.

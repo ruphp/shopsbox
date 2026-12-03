@@ -248,6 +248,7 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
                     fn (ProductOptionValue $value): StorefrontProductOptionValueView => new StorefrontProductOptionValueView($value->code(), $value->value()),
                     $values,
                 ),
+                $group->code(),
             );
         }, $groups);
     }
@@ -273,7 +274,21 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             $variant->sku(),
             $variant->priceAdjustment(),
             $this->variantOptionValues($variant),
+            $this->variantImageUrls($variant),
+            $variant->gallerySettings()['mode'] ?? 'replace',
+            (bool) ($variant->gallerySettings()['include_in_general'] ?? false),
+            array_map(static fn (ProductVariantOptionValue $link): string => $link->optionValue()->code(), $this->entityManager->getRepository(ProductVariantOptionValue::class)->findBy(['variant' => $variant])),
         ), $variants);
+    }
+
+    private function variantImageUrls(ProductVariant $variant): array
+    {
+        $ids = $variant->gallerySettings()['media_ids'] ?? [];
+        if ($ids === []) return [];
+        $files = $this->entityManager->getRepository(\App\FileStorage\Infrastructure\Persistence\Doctrine\Entity\MediaFile::class)->findBy(['id' => $ids, 'store' => $variant->product()->store(), 'deletedAt' => null]);
+        $urls = [];
+        foreach ($files as $file) if (str_starts_with($file->mimeType(), 'image/')) $urls[$file->id()] = $file->publicUrl();
+        return array_values(array_filter(array_map(static fn (string $id): ?string => $urls[$id] ?? null, $ids)));
     }
 
     /**

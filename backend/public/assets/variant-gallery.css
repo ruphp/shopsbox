@@ -1,0 +1,14 @@
+.variant-list button.variant-row { width: 100%; color: inherit; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.variant-list button.variant-row:hover { border-color: var(--storefront-accent); }
+.variant-list button.variant-row[aria-pressed=true] { border-color: var(--storefront-accent); box-shadow: 0 0 0 1px var(--storefront-accent); }
+.variant-list button.variant-row:focus-visible { outline: 2px solid var(--storefront-accent); outline-offset: 3px; }
+.variant-row > *, .product-detail-body { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 979px) { .product-detail { grid-template-columns: minmax(0, 1fr); } }
+.product-gallery [hidden] { display: none !important; }
+.option-values button { padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--storefront-radius, 8px); background: #fff; color: inherit; font: inherit; cursor: pointer; }
+.option-values button[aria-pressed=true] { border-color: var(--storefront-accent); box-shadow: 0 0 0 1px var(--storefront-accent); }
+.option-values button:disabled { opacity: .45; cursor: not-allowed; }
+.variant-gallery-settings { margin-block: 16px; }
+.variant-gallery-settings summary { cursor: pointer; padding-block: 8px; }
+.variant-photo-upload { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; padding: 0 14px 16px; }
+.variant-photo-upload input[type=file] { max-width: 100%; }

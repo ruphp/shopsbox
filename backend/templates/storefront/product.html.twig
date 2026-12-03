@@ -10,6 +10,7 @@
 {% block og_image %}{{ product.imageUrl ? (product.imageUrl starts with 'http' ? product.imageUrl : site_public_base_url ~ product.imageUrl) : parent() }}{% endblock %}
 {% block meta_robots %}{{ store.slug == 'demo-store' ? 'noindex, follow' : 'index, follow' }}{% endblock %}
 {% block canonical_url %}{{ (app.request.attributes.has('storefront_host_slug') ? app.request.schemeAndHttpHost : site_public_base_url) ~ app.request.pathInfo }}{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/variant-gallery.css?v=20261203">{% endblock %}
 
 {% block storefront_content %}
     <section class="section product-page">
@@ -17,36 +18,35 @@
             <p><a href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Назад к товарам</a></p>
 
             <div class="product-detail">
+                {% set generalImages = product.imageUrls ?: (product.imageUrl ? [product.imageUrl] : []) %}
+                {% set galleryVariants = {} %}
+                {% for variant in product.variants %}
+                    {% set galleryVariants = galleryVariants|merge({(variant.id): {images: variant.imageUrls, mode: variant.galleryMode, name: variant.name, adjustment: variant.priceAdjustment, options: variant.optionValueCodes}}) %}
+                    {% if variant.includeInGeneral %}{% for url in variant.imageUrls %}{% if url not in generalImages %}{% set generalImages = generalImages|merge([url]) %}{% endif %}{% endfor %}{% endif %}
+                {% endfor %}
+                {% set firstImage = generalImages|first|default('') %}
                 <div class="product-gallery" data-product-gallery>
                     <div class="product-detail-media">
-                        {% if product.imageUrl %}
-                            <img src="{{ product.imageUrl }}" alt="{{ product.name }}" data-gallery-main>
+                            <img{% if firstImage %} src="{{ firstImage }}"{% endif %} alt="{{ product.name }}" data-gallery-main {{ not firstImage ? 'hidden' : '' }}>
                             <span class="product-gallery-lens" data-gallery-lens aria-hidden="true"></span>
-                            <button class="product-gallery-expand" type="button" data-gallery-expand aria-label="Открыть изображение на весь экран" title="Открыть на весь экран">
+                            <button class="product-gallery-expand" type="button" data-gallery-expand aria-label="Открыть изображение на весь экран" title="Открыть на весь экран" {{ not firstImage ? 'hidden' : '' }}>
                                 <span class="zoom-icon" aria-hidden="true"></span>
                             </button>
-                        {% else %}
-                            <span>{{ product.name }}</span>
-                        {% endif %}
+                            <span data-gallery-placeholder {{ firstImage ? 'hidden' : '' }}>{{ product.name }}</span>
                     </div>
-                    {% if product.imageUrl %}
-                        <div class="product-gallery-zoom" data-gallery-zoom aria-hidden="true"></div>
-                    {% endif %}
-                    {% if product.imageUrls|length > 1 %}
-                        <div class="product-gallery-thumbnails" aria-label="Фотографии товара">
-                            {% for imageUrl in product.imageUrls %}
+                        <div class="product-gallery-zoom" data-gallery-zoom aria-hidden="true" {{ not firstImage ? 'hidden' : '' }}></div>
+                        <div class="product-gallery-thumbnails" aria-label="Фотографии товара" {{ generalImages|length < 2 ? 'hidden' : '' }}>
+                            {% for imageUrl in generalImages %}
                                 <button class="product-gallery-thumbnail{{ loop.first ? ' is-active' : '' }}" type="button" data-gallery-image="{{ imageUrl }}" aria-label="Показать фотографию {{ loop.index }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}">
                                     <img src="{{ imageUrl }}" alt="">
                                 </button>
                             {% endfor %}
                         </div>
-                    {% endif %}
-                    {% if product.imageUrl %}
                         <dialog class="product-lightbox" data-product-lightbox aria-label="Увеличенное изображение товара">
                             <button class="product-lightbox-close" type="button" data-lightbox-close aria-label="Закрыть увеличенное изображение" title="Закрыть">×</button>
-                            <img src="{{ product.imageUrl }}" alt="{{ product.name }}" data-lightbox-image>
+                            <img{% if firstImage %} src="{{ firstImage }}"{% endif %} alt="{{ product.name }}" data-lightbox-image>
                         </dialog>
-                    {% endif %}
+                    <script type="application/json" data-gallery-config>{{ {images: generalImages, variants: galleryVariants, name: product.name, price: product.price, currency: store.currency}|json_encode(15)|raw }}</script>
                 </div>
 
                 <div class="product-detail-body">
@@ -56,7 +56,7 @@
                     <h1>{{ product.name }}</h1>
                     <p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>
 
-                    <p class="product-price">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
+                    <p class="product-price" data-variant-price aria-live="polite">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
 
                     <form class="add-to-cart" method="post" action="{{ path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('cart_add') }}">
@@ -89,7 +89,7 @@
                                     <strong>{{ group.name }}</strong>
                                     <div class="option-values">
                                         {% for value in group.values %}
-                                            <span>{{ value.value }}</span>
+                                            <button type="button" data-variant-option="{{ value.code }}" data-variant-group="{{ group.code }}" aria-pressed="false">{{ value.value }}</button>
                                         {% endfor %}
                                     </div>
                                 </div>
@@ -102,7 +102,7 @@
                             <h2>Вариации</h2>
                             <div class="variant-list">
                                 {% for variant in product.variants %}
-                                    <article class="variant-row">
+                                    <button class="variant-row" type="button" data-variant-choice="{{ variant.id }}" aria-pressed="false">
                                         <div>
                                             <strong>{{ variant.name }}</strong>
                                             <span>{{ variant.optionValues|join(' / ') }}</span>
@@ -111,7 +111,7 @@
                                         {% if variant.priceAdjustment %}
                                             <small>Доплата: {{ variant.priceAdjustment|number_format(2, ',', ' ') }} {{ currency_symbol }}</small>
                                         {% endif %}
-                                    </article>
+                                    </button>
                                 {% endfor %}
                             </div>
                         </div>
@@ -218,4 +218,5 @@
             });
         });
     </script>
+    <script src="/assets/variant-gallery.js?v=20261203" defer></script>
 {% endblock %}

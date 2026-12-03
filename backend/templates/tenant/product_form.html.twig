@@ -10,6 +10,7 @@
 {% block title %}{{ editing ? 'Редактирование товара' : 'Новый товар' }} | ShopsBox{% endblock %}
 
 {% block stylesheets %}
+    <link rel="stylesheet" href="/assets/variant-gallery.css?v=20261203">
     <style>
         .owner-form-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 32px; align-items: start; }
         .owner-form-layout h1 { margin-top: 0; }
@@ -269,10 +270,16 @@
                                             {% endfor %}
                                         </div>
                                         <label class="active-check"><input type="checkbox" name="active" value="1" {{ variant.active ? 'checked' : '' }}> Доступен покупателям</label>
+                                        {% include 'tenant/_variant_gallery_fields.html.twig' %}
                                         <div class="structure-actions">
                                             <button class="button" type="submit">Сохранить вариант</button>
                                             <button class="button button-danger" type="submit" name="_delete" value="1">Удалить</button>
                                         </div>
+                                    </form>
+                                    <form class="variant-photo-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_product_variant_image_upload', {productId: product.id, variantId: variant.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
+                                        <label class="form-field">Загрузить фото для {{ variant.name }}<input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" required></label>
+                                        <button class="button button-secondary" type="submit">Загрузить фото комплектации</button>
                                     </form>
                                 {% else %}
                                     <p class="muted">Вариантов пока нет. Товар продаётся по базовой цене.</p>
@@ -296,6 +303,7 @@
                                     {% endfor %}
                                 </div>
                                 <label class="active-check"><input type="checkbox" name="active" value="1" checked> Доступен покупателям</label>
+                                {% include 'tenant/_variant_gallery_fields.html.twig' with {variant: {}} %}
                                 <div class="structure-actions"><button class="button" type="submit">Создать вариант</button></div>
                             </form>
                         </section>

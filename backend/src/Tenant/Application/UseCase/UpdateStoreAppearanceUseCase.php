@@ -11,6 +11,7 @@ use App\Tenant\Application\Contracts\StoreRepository;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\Dto\AppearancePreviewView;
 use App\Tenant\Application\Service\LayoutDocumentNormalizer;
+use App\Tenant\Application\Service\StoreDesignTokens;
 use App\Tenant\Application\Dto\UpdateStoreAppearanceInput;
 use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
@@ -144,6 +145,7 @@ final readonly class UpdateStoreAppearanceUseCase
         }
         $productBlocks = $this->normalizeProductBlocks($productBlockInputs);
         $currentAppearance = is_array($current->themeSettings['appearance_draft'] ?? null) ? $current->themeSettings['appearance_draft'] : $current->themeSettings;
+        $designTokens = (new StoreDesignTokens())->normalize($input->designTokens ?? (array) ($currentAppearance['design_tokens'] ?? []));
         $existingLayout = $currentAppearance['layout_document'] ?? ['version' => 1, 'sections' => []];
         if (!is_array($existingLayout)) throw InvalidTenantInput::forField('layout_document', 'Некорректный сохраненный макет.');
         if ($input->layoutDocument === null && !empty($existingLayout['sections'])) {
@@ -377,6 +379,7 @@ final readonly class UpdateStoreAppearanceUseCase
         if ($input->layoutDocument !== null || array_key_exists('layout_document', $currentAppearance)) {
             $themeSettings['layout_document'] = $layout;
         }
+        if ($input->designTokens !== null || array_key_exists('design_tokens', $currentAppearance)) $themeSettings['design_tokens'] = $designTokens;
 
         return new AppearancePreviewView($current, $themeSettings);
     }

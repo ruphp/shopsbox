@@ -23,6 +23,8 @@ use App\Catalog\Application\UseCase\CreateProductUseCase;
 use App\Catalog\Application\UseCase\ListProductsUseCase;
 use App\Catalog\Application\UseCase\UpdateProductUseCase;
 use App\Catalog\Application\UseCase\UploadProductImageUseCase;
+use App\Catalog\Application\Service\VariantGalleryNormalizer;
+use App\FileStorage\Application\UseCase\UploadStoreMediaFileUseCase;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
@@ -48,6 +50,7 @@ final readonly class OwnerProductController
         private UpdateProductUseCase $updateProduct,
         private ChangeProductStatusUseCase $changeProductStatus,
         private UploadProductImageUseCase $uploadProductImage,
+        private UploadStoreMediaFileUseCase $uploadStoreMediaFile,
         private CategoryRepository $categoryRepository,
         private ProductImageRepository $productImageRepository,
         private ProductStructureRepository $productStructureRepository,
@@ -379,6 +382,12 @@ final readonly class OwnerProductController
         $valueIds = array_values(array_filter($request->request->all('option_values'), 'is_string'));
 
         try {
+            $gallery = $request->request->has('gallery_present') ? (new VariantGalleryNormalizer())->normalize(
+                $request->request->getString('gallery_mode', 'replace'),
+                $request->request->getBoolean('gallery_in_general'),
+                $request->request->all('gallery_media_ids'),
+                $this->mediaLibraryRepository->listByStore($settings->storeId, 'image'),
+            ) : null;
             if ($variantId === null) {
                 $this->productStructureRepository->createVariant(
                     $settings->tenantId,
@@ -389,6 +398,7 @@ final readonly class OwnerProductController
                     $normalizedAdjustment,
                     $request->request->getBoolean('active'),
                     $valueIds,
+                    $gallery,
                 );
                 $changed = true;
             } else {
@@ -401,12 +411,38 @@ final readonly class OwnerProductController
                     $normalizedAdjustment,
                     $request->request->getBoolean('active'),
                     $valueIds,
+                    $gallery,
                 );
             }
         } catch (InvalidArgumentException $exception) {
             return $this->renderForm($settings, $product, $exception->getMessage());
         }
 
+        return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants');
+    }
+
+    #[Route('/{productId}/variants/{variantId}/image', name: 'owner_product_variant_image_upload', methods: ['POST'])]
+    public function uploadVariantImage(Request $request, string $productId, string $variantId): Response
+    {
+        $context = $this->structureContext($request, $productId);
+        if ($context instanceof Response) return $context;
+        [$settings, $product] = $context;
+        if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) return new Response('Форма устарела.', Response::HTTP_FORBIDDEN);
+        $variant = null;
+        foreach ($this->productStructureRepository->view($settings->storeId, $productId)->variants as $item) if ($item['id'] === $variantId) $variant = $item;
+        if ($variant === null) return new Response('Вариант не найден.', Response::HTTP_NOT_FOUND);
+        $gallery = $variant['gallerySettings'];
+        $ids = $gallery['media_ids'] ?? [];
+        if (count($ids) >= 12) return $this->renderForm($settings, $product, 'У комплектации может быть не больше 12 фотографий.');
+        $file = $request->files->get('image');
+        if (!$file instanceof UploadedFile || !$file->isValid()) return $this->renderForm($settings, $product, 'Выберите фотографию комплектации.');
+        try {
+            $contents = file_get_contents($file->getPathname());
+            $saved = $this->uploadStoreMediaFile->execute((string) $request->getSession()->get('shopsbox_auth_email'), $file->getClientOriginalName(), (string) $file->getMimeType(), $file->getSize(), is_string($contents) ? $contents : '');
+            $ids[] = $saved->id;
+            $gallery = (new VariantGalleryNormalizer())->normalize($gallery['mode'] ?? 'replace', (bool) ($gallery['include_in_general'] ?? false), $ids, $this->mediaLibraryRepository->listByStore($settings->storeId, 'image'));
+            $changed = $this->productStructureRepository->updateVariantGallery($settings->storeId, $productId, $variantId, $gallery);
+        } catch (InvalidArgumentException $exception) { return $this->renderForm($settings, $product, $exception->getMessage()); }
         return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants');
     }
 

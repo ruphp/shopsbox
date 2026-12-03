@@ -29,10 +29,12 @@ interface ProductStructureRepository
     public function deleteOptionValue(string $storeId, string $productId, string $valueId): bool;
 
     /** @param list<string> $optionValueIds */
-    public function createVariant(string $tenantId, string $storeId, string $productId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds): void;
+    public function createVariant(string $tenantId, string $storeId, string $productId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null): void;
 
     /** @param list<string> $optionValueIds */
-    public function updateVariant(string $storeId, string $productId, string $variantId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds): bool;
+    public function updateVariant(string $storeId, string $productId, string $variantId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null): bool;
+
+    public function updateVariantGallery(string $storeId, string $productId, string $variantId, array $settings): bool;
 
     public function deleteVariant(string $storeId, string $productId, string $variantId): bool;
 }

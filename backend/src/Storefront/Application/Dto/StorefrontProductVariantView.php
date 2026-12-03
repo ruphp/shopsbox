@@ -15,6 +15,10 @@ final readonly class StorefrontProductVariantView
         public string $sku,
         public ?string $priceAdjustment,
         public array $optionValues,
+        public array $imageUrls = [],
+        public string $galleryMode = 'replace',
+        public bool $includeInGeneral = false,
+        public array $optionValueCodes = [],
     ) {
     }
 }

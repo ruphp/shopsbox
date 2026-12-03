@@ -90,6 +90,7 @@ final readonly class UpdateStoreAppearanceForm
             (string) $request->request->get('section_spacing', 'standard'),
             (string) $request->request->get('card_style', 'outlined'),
             $layout,
+            $request->request->has('design_tokens_present') ? $request->request->all('design_tokens') : null,
         );
     }
 

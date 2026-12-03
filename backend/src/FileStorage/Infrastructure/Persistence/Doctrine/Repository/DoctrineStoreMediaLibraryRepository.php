@@ -92,6 +92,11 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
             ->where('IDENTITY(image.mediaFile) = :fileId')->andWhere('image.deletedAt IS NULL')
             ->setParameter('fileId', $file->id())->getQuery()->getSingleColumnResult();
         $usage = array_map(static fn (string $name): string => 'Товар: '.$name, $names);
+        $variantNames = $this->entityManager->getConnection()->fetchFirstColumn(
+            'SELECT v.name FROM product_variants v JOIN products p ON p.id=v.product_id AND p.store_id=v.store_id AND p.tenant_id=v.tenant_id WHERE p.store_id=:store AND v.gallery_settings @> CAST(:gallery AS jsonb)',
+            ['store' => $file->store()->id(), 'gallery' => json_encode(['media_ids' => [$file->id()]], JSON_THROW_ON_ERROR)],
+        );
+        foreach ($variantNames as $name) $usage[] = 'Комплектация: '.$name;
         $theme = $file->store()->themeSettings();
         $usage = [...$usage, ...$this->themeUsageLabels($file->id(), $theme)];
         $draft = $theme['appearance_draft'] ?? null;

@@ -51,6 +51,9 @@ class ProductVariant
     #[ORM\Column]
     private DateTimeImmutable $updatedAt;
 
+    #[ORM\Column(type: 'json', options: ['jsonb' => true])]
+    private array $gallerySettings = [];
+
     public function __construct(
         string $id,
         Tenant $tenant,
@@ -103,6 +106,14 @@ class ProductVariant
     public function active(): bool
     {
         return $this->active;
+    }
+
+    public function gallerySettings(): array { return $this->gallerySettings; }
+
+    public function updateGallery(array $settings): void
+    {
+        $this->gallerySettings = $settings;
+        $this->updatedAt = new DateTimeImmutable();
     }
 
     public function update(string $name, string $sku, ?string $priceAdjustment, bool $active): void

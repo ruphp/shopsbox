@@ -12,6 +12,7 @@ final readonly class StorefrontProductOptionGroupView
     public function __construct(
         public string $name,
         public array $values,
+        public string $code = '',
     ) {
     }
 }

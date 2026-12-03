@@ -1,0 +1,21 @@
+{% set gallery = variant.gallerySettings|default({}) %}
+<details class="variant-gallery-settings">
+    <summary>Фотографии комплектации ({{ gallery.media_ids|default([])|length }})</summary>
+    <input type="hidden" name="gallery_present" value="1">
+    <label class="form-field">При выборе комплектации
+        <select name="gallery_mode">
+            {% for value, label in {'replace': 'Только фотографии комплектации', 'append': 'Общие фото + фотографии комплектации', 'shared': 'Оставить общую галерею'} %}
+                <option value="{{ value }}" {{ gallery.mode|default('replace') == value ? 'selected' : '' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label class="active-check"><input type="checkbox" name="gallery_in_general" value="1" {{ gallery.include_in_general|default(false) ? 'checked' : '' }}> Показывать эти фото в общей галерее до выбора комплектации</label>
+    <div class="media-picker" aria-label="Фотографии комплектации">
+        {% set galleryFiles = [] %}
+        {% for id in gallery.media_ids|default([]) %}{% for file in mediaFiles %}{% if file.id == id %}{% set galleryFiles = galleryFiles|merge([file]) %}{% endif %}{% endfor %}{% endfor %}
+        {% for file in mediaFiles %}{% if file.id not in gallery.media_ids|default([]) %}{% set galleryFiles = galleryFiles|merge([file]) %}{% endif %}{% endfor %}
+        {% for file in galleryFiles %}
+            <label><input type="checkbox" name="gallery_media_ids[]" value="{{ file.id }}" {{ file.id in gallery.media_ids|default([]) ? 'checked' : '' }}><img src="{{ file.publicUrl }}" alt="" loading="lazy"><span>{{ file.originalName ?: file.key }}</span></label>
+        {% endfor %}
+    </div>
+</details>

@@ -67,6 +67,7 @@ final readonly class StoreAppearanceController
             'mediaImages' => $this->listMediaLibrary->execute($ownerEmail, 'image')->files,
             'categories' => $this->categoryRepository->listByStore($settings->storeId),
             'products' => $this->listProducts->execute($settings->storeId),
+            'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
             'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
             'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
         ]));
@@ -101,7 +102,7 @@ final readonly class StoreAppearanceController
         } catch (StoreSettingsAccessDenied) {
             return $this->canvasError('Оформление магазина недоступно.', Response::HTTP_FORBIDDEN);
         } catch (InvalidTenantInput $exception) {
-            return $this->canvasError($exception->field === 'layout_document' ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
+            return $this->canvasError(in_array($exception->field, ['layout_document', 'design_tokens'], true) ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
         }
         $response->headers->set('Cache-Control', 'no-store, private, max-age=0');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
@@ -199,6 +200,7 @@ final readonly class StoreAppearanceController
                 'mediaImages' => $this->listMediaLibrary->execute($ownerEmail, 'image')->files,
                 'categories' => $this->categoryRepository->listByStore($settings->storeId),
                 'products' => $this->listProducts->execute($settings->storeId),
+                'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
                 'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
                 'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
             ]), Response::HTTP_UNPROCESSABLE_ENTITY));
