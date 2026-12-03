@@ -1,0 +1,20 @@
+<div class="media-folder-toolbar">
+    <nav class="media-folder-links" aria-label="Папки медиатеки">
+        <a href="{{ path('owner_media_library', {type: currentType}) }}"{% if folderFilter == '' %} aria-current="page"{% endif %}>Все</a>
+        <a href="{{ path('owner_media_library', {type: currentType, folder: 'none'}) }}"{% if folderFilter == 'none' %} aria-current="page"{% endif %}>Без папки</a>
+        {% for folder in folders %}<a href="{{ path('owner_media_library', {type: currentType, folder: folder.id}) }}"{% if folderFilter == folder.id %} aria-current="page"{% endif %}><span>{{ folder.name }}</span><small>{{ folder.file_count }}</small></a>{% endfor %}
+    </nav>
+    <details class="media-folder-editor" data-folder-create>
+        <summary><img src="/assets/editor-icons/plus.svg" alt="">Новая папка</summary>
+        <form method="post" action="{{ path('owner_media_folder_create') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('owner_media') }}"><input type="hidden" name="type" value="{{ currentType }}">
+            <label>Имя папки<input name="name" maxlength="48" required placeholder="catalog" autocomplete="off" spellcheck="false" autocapitalize="none"></label><button class="button" type="submit">Создать</button>
+        </form>
+    </details>
+    {% if currentFolder %}
+        <details class="media-folder-editor" data-folder-manage><summary><img src="/assets/editor-icons/settings-2.svg" alt="">Настройки папки</summary>
+            <form method="post" action="{{ path('owner_media_folder_manage', {id: currentFolder.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('owner_media') }}"><input type="hidden" name="type" value="{{ currentType }}"><input type="hidden" name="revision" value="{{ currentFolder.revision }}"><input type="hidden" name="action" value="rename"><label>Имя папки<input name="name" value="{{ currentFolder.name }}" maxlength="48" required autocomplete="off" spellcheck="false" autocapitalize="none"></label><button class="button button-secondary" type="submit">Переименовать</button></form>
+            <form method="post" action="{{ path('owner_media_folder_manage', {id: currentFolder.id}) }}" onsubmit="return confirm('Удалить папку? Все файлы останутся в медиатеке без папки.')"><input type="hidden" name="_token" value="{{ csrf_token('owner_media') }}"><input type="hidden" name="type" value="{{ currentType }}"><input type="hidden" name="revision" value="{{ currentFolder.revision }}"><input type="hidden" name="action" value="delete"><button class="button button-danger" type="submit">Удалить папку</button></form>
+        </details>
+    {% endif %}
+</div>

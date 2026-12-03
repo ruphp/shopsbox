@@ -405,8 +405,14 @@ navigation-aware adaptation of older browser suites remain separate gates.
   details, delivery, platform service/payment). All existing routes, role/phone
   guards, storefront target and CSRF-protected logout remain unchanged.
 - The active section follows both list and nested edit URLs. The fullscreen
-  visual editor remains independent, without a second sidebar. Closed platform
-  service documents keep their existing separate document navigation.
+  visual editor remains independent, without a second sidebar. Group headings
+  have full-width background bands, not link styling. Private platform service
+  pages retain the same owner shell with a local document subnavigation.
+- Phone confirmation entered by an authenticated active owner retains the owner
+  shell and publication selection on both initial/error responses. Guest phone
+  registration retains its public layout. CSRF, phone checks, SMS providers and
+  verification redirects are unchanged. Public pricing and private service
+  documents remain separate templates/content; no tariff/financial change is made.
 - At widths below 1000px the sidebar becomes a button-operated drawer, with
   backdrop, Escape, focus containment/return and background scroll/inert locking.
   Resizing restores ordinary desktop navigation. Without JavaScript the mobile
@@ -414,6 +420,34 @@ navigation-aware adaptation of older browser suites remain separate gates.
 - Browser checks cover every destination/guard, nested product editing,
   320-1440px layouts, keyboard/backdrop/resize, small-height scrolling and logout.
   This stage is local/release-branch only; production is unchanged.
+
+## Flat Owner Media Folders
+
+- Owners create/rename/delete their own folders independently for images, video
+  and documents. There is one level, no nested folders. Names normalize to
+  lowercase Latin letters/digits/hyphens, start with a letter, end with a letter
+  or digit and have at most 48 characters. Dots, spaces and path separators are
+  rejected. A locked cap permits 50 folders per store/media type.
+- Folders are logical classification, not filesystem paths. Moving a file only
+  changes its folder ID; storage keys, public URLs, data, quota and product/theme
+  references remain unchanged. Deleting a folder sends its files to No Folder,
+  including soft-deleted references, and does not delete media. Used-file deletion
+  protection remains unchanged. The long usage paragraph becomes a collapsed,
+  counted list with a bounded scrollable expansion.
+- Migration `Version20261203050000` adds the folder table and nullable file
+  reference. Existing media starts unfiled. A store-scoped composite foreign key
+  prevents cross-store attachment; server checks enforce media type, active-owner
+  scope, CSRF, unique names and revision guards. Ready system assets are excluded.
+- Native URL filters and HTML forms support All/No Folder/specific folder,
+  upload to the current image folder and per-file movement without JavaScript.
+  The constructor picker lists the same image folders, filters own files and
+  uploads into the selected folder without saving/publishing the layout.
+- Verification covers folder names, per-type uniqueness/cap, stale/foreign/type
+  rejection, create/upload/move/rename/delete-to-root, unchanged URLs and usage
+  guards, no-write browsing, no-JS/mobile forms and constructor folder uploads.
+  The full unit suite passes 373 tests / 1164 assertions, with separate repository
+  and actual-browser checks. Existing upload MIME/size/quota rules are unchanged.
+  This migration and release remain local only; production is unchanged.
 
 ## Responsive Row Grids
 

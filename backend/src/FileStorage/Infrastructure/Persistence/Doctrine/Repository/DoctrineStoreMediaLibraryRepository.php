@@ -80,7 +80,7 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
             $file->id(), $file->key(), $file->publicUrl(), $file->mimeType(),
             str_starts_with($file->mimeType(), 'image/') ? 'image' : (str_starts_with($file->mimeType(), 'video/') ? 'video' : 'document'),
             $file->size(), $usage === [] ? 'Не используется' : implode(', ', $usage), $file->createdAt()->format('Y-m-d H:i'),
-            $file->originalName(), count($usage),
+            $file->originalName(), count($usage), $usage, $file->folderId(),
         );
     }
 

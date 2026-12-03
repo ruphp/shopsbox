@@ -25,6 +25,8 @@ async function run() {
         assert.equal((await context.request.get(endpoint)).status(), 409); assert.equal((await context.request.post(endpoint, { headers, form: { _token: 'bad' } })).status(), 403);
         let response = await context.request.get(endpoint + '?store_id=' + fixture.b.store, { headers }); assert.equal(response.status(), 200); assert.match(response.headers()['cache-control'], /no-store/);
         let items = (await response.json()).items; assert.ok(items.some(item => item.id === fixture.a.pageImage)); assert.ok(!items.some(item => item.id === fixture.b.pageImage));
+        const createdFolder = await context.request.post(origin + '/owner/media/folders', { form: { _token: token, type: 'image', name: 'picker-photos' }, maxRedirects: 0 }); assert.equal(createdFolder.status(), 303);
+        const folderId = new URL(createdFolder.headers().location, origin).searchParams.get('folder');
         const invalid = await context.request.post(endpoint, { headers, multipart: { _token: token, file: { name: 'wrong.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') } } }); assert.equal(invalid.status(), 422);
         const big = await context.request.post(endpoint, { headers, multipart: { _token: token, file: { name: 'large.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(5242881, 65) } } }); assert.equal(big.status(), 422);
         const before = theme(), menu = p.locator('[data-navigation-screen]'); await menu.getByRole('button', { name: 'Страницы', exact: true }).click(); await menu.getByRole('button', { name: 'Главная', exact: true }).click();
@@ -38,8 +40,10 @@ async function run() {
         await choose(); await modal.locator('[data-layout-media-error]').waitFor(); assert.equal((await current()).image_id, fixture.a.pageImage); await context.unroute('**/owner/media/picker'); await modal.getByRole('button', { name: 'Повторить загрузку', exact: true }).click(); await modal.locator('[data-layout-media-id]').first().waitFor();
         await modal.locator('[data-layout-media-file]').setInputFiles({ name: 'wrong.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') }); await p.waitForFunction(() => document.querySelector('[data-layout-media-error]').textContent.includes('Поддерживаются')); assert.equal((await current()).image_id, fixture.a.pageImage);
         const photo = fs.readFileSync(path.resolve(__dirname, '../../public/assets/demo/hoodie-1.jpg'));
+        await modal.locator('[data-layout-media-folder]').selectOption(folderId);
         await modal.locator('[data-layout-media-file]').setInputFiles({ name: 'Фото <demo>.jpg', mimeType: 'image/jpeg', buffer: photo }); await modal.waitFor({ state: 'hidden' }); await ready(p);
         const uploaded = await current(); assert.notEqual(uploaded.image_id, fixture.a.pageImage); assert.match(uploaded.image_url, /\/files\/stores\//); assert.equal(theme(), before, 'upload/select do not save theme');
+        assert.equal(sql("SELECT folder_id FROM media_files WHERE id='" + uploaded.image_id + "'"), folderId);
         assert.ok(await p.frameLocator('[data-appearance-frame]').locator('.layout-image').evaluate(image => image.complete && image.naturalWidth > 0));
         await p.locator('[data-history-undo]').click(); await ready(p); assert.equal((await current()).image_id, fixture.a.pageImage); await p.locator('[data-history-redo]').click(); await ready(p); assert.equal((await current()).image_id, uploaded.image_id);
         await choose(); await modal.locator('[data-layout-media-id="' + uploaded.image_id + '"]').waitFor(); assert.equal(await modal.locator('[data-layout-media-id="' + uploaded.image_id + '"]').getAttribute('aria-pressed'), 'true');

@@ -71,6 +71,7 @@ services:
   App\Sales\Application\Contracts\EntityFlusher: '@App\Sales\Infrastructure\Adapters\DoctrineEntityFlusher'
   App\Sales\Application\Contracts\UuidGenerator: '@App\Sales\Infrastructure\Adapters\SymfonyUuidGenerator'
   App\FileStorage\Application\Contracts\FileStorage: '@App\FileStorage\Infrastructure\Storage\FlysystemFileStorage'
+  App\FileStorage\Application\Contracts\MediaFolderRepository: '@App\FileStorage\Infrastructure\Persistence\Doctrine\Repository\DoctrineMediaFolderRepository'
   App\FileStorage\Application\Contracts\FileUrlBuilder: '@App\FileStorage\Infrastructure\Url\ConfiguredFileUrlBuilder'
   App\Moderation\Application\Contracts\ModerationQueueRepository: '@App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModerationQueueRepository'
   App\Moderation\Application\Contracts\ModerationNotificationRepository: '@App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModerationNotificationRepository'

@@ -6,6 +6,7 @@ namespace App\FileStorage\Application\Dto;
 
 final readonly class StoreMediaFileView
 {
+    /** @param list<string> $usageLabels */
     public function __construct(
         public string $id,
         public string $key,
@@ -17,6 +18,8 @@ final readonly class StoreMediaFileView
         public string $createdAt,
         public string $originalName = '',
         public int $usageCount = 0,
+        public array $usageLabels = [],
+        public ?string $folderId = null,
     ) {
     }
 }

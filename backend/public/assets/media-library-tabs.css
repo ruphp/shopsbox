@@ -6,3 +6,25 @@
 .system-media-selected > header { margin-bottom: 16px; }
 .system-media-selected h2 { font-size: 20px; }
 .system-media-selected .system-media-card strong { overflow-wrap: anywhere; }
+.media-file-usage summary { display: flex; align-items: center; gap: 6px; min-height: 28px; color: #006b9f; cursor: pointer; list-style: none; }
+.media-file-usage summary::-webkit-details-marker { display: none; }
+.media-file-usage summary span { font-weight: 700; }
+.media-file-usage summary img { display: block; width: 16px; height: 16px; margin-left: auto; }
+.media-file-usage[open] summary img { transform: rotate(90deg); }
+.media-file-usage ul { max-height: 200px; overflow-y: auto; overflow-wrap: anywhere; margin: 8px 0 0; padding-left: 18px; }
+.media-file-usage li + li { margin-top: 4px; }
+.media-folder-toolbar { display: grid; gap: 12px; padding-bottom: 20px; }
+.media-folder-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.media-folder-links a { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 10px; border: 1px solid #d9e0e8; border-radius: 4px; background: #fff; font-size: 13px; overflow-wrap: anywhere; }
+.media-folder-links a[aria-current=page] { color: #006b9f; border-color: #0077b6; background: #e9f5fb; }
+.media-folder-links small { color: var(--muted); }
+.media-folder-editor summary { display: inline-flex; align-items: center; gap: 6px; color: #006b9f; cursor: pointer; font-size: 13px; }
+.media-folder-editor summary img { width: 16px; height: 16px; }
+.media-folder-editor form { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+.media-folder-editor label, .media-folder-move label { display: grid; gap: 4px; min-width: 0; font-size: 13px; }
+.media-folder-editor input[name=name] { width: min(280px, 100%); max-width: 100%; }
+.media-folder-editor input[name=name], .media-folder-move select { min-height: 36px; padding: 6px 8px; border: 1px solid #c9d7e3; border-radius: 4px; background: #fff; color: var(--ink); font: inherit; }
+.media-folder-move { display: grid; grid-template-columns: minmax(0, 1fr) 32px; align-items: end; gap: 8px; margin: 0; }
+.media-folder-move select { width: 100%; min-width: 0; }
+.media-folder-move .icon-button { display: flex; align-items: center; justify-content: center; padding: 0; height: 36px; }
+.media-folder-move img { width: 18px; height: 18px; }

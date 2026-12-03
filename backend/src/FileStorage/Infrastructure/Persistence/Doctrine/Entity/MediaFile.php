@@ -42,6 +42,9 @@ class MediaFile
     #[ORM\Column(nullable: true)]
     private ?DateTimeImmutable $deletedAt = null;
 
+    #[ORM\Column(name: 'folder_id', type: 'guid', nullable: true)]
+    private ?string $folderId = null;
+
     public function __construct(string $id, Store $store, string $key, string $publicUrl, string $originalName, string $mimeType, int $size)
     {
         $this->id = $id;
@@ -63,5 +66,6 @@ class MediaFile
     public function size(): int { return $this->size; }
     public function createdAt(): DateTimeImmutable { return $this->createdAt; }
     public function deletedAt(): ?DateTimeImmutable { return $this->deletedAt; }
+    public function folderId(): ?string { return $this->folderId; }
     public function delete(): void { $this->deletedAt = new DateTimeImmutable(); }
 }

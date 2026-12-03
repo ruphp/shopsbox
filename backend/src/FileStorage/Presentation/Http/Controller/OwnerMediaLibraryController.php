@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\FileStorage\Presentation\Http\Controller;
 
 use App\FileStorage\Application\SystemMediaCatalog;
+use App\FileStorage\Application\Contracts\MediaFolderRepository;
 use App\FileStorage\Application\UseCase\ListStoreMediaLibraryUseCase;
 use App\FileStorage\Application\UseCase\UploadStoreMediaFileUseCase;
 use App\FileStorage\Application\UseCase\DeleteStoreMediaFileUseCase;
@@ -33,6 +34,7 @@ final readonly class OwnerMediaLibraryController
         private DeleteStoreMediaFileUseCase $deleteMediaFile,
         private CsrfTokenManagerInterface $csrfTokenManager,
         private SystemMediaCatalog $systemMediaCatalog,
+        private MediaFolderRepository $folders,
     ) {
     }
 
@@ -50,11 +52,17 @@ final readonly class OwnerMediaLibraryController
                 if (!$file instanceof UploadedFile || !$file->isValid()) throw new InvalidArgumentException('Выберите изображение размером до 5 МБ.');
                 if ($file->getSize() <= 0 || $file->getSize() > 5_242_880) throw new InvalidArgumentException('Размер изображения должен быть от 1 байта до 5 МБ.');
                 $contents = file_get_contents($file->getPathname());
+                $folderId = $request->request->getString('folder_id');
+                if ($folderId !== '' && ($this->folders->find($settings->storeId, $settings->tenantId, $folderId)['media_type'] ?? '') !== 'image') throw new InvalidArgumentException('Папка изображений недоступна.');
                 $item = $this->uploadMediaFile->execute($email, $file->getClientOriginalName(), (string) $file->getMimeType(), $file->getSize(), is_string($contents) ? $contents : '');
-                return $this->pickerResponse(['item' => $this->pickerItem($item)], 201);
+                if ($folderId !== '') {
+                    try { $this->folders->move($settings->storeId, $settings->tenantId, $item->id, $folderId, 'image'); }
+                    catch (InvalidArgumentException) { $folderId = ''; }
+                }
+                return $this->pickerResponse(['item' => $this->pickerItem($item) + ['folder_id' => $folderId ?: null]], 201);
             }
             $library = $this->listMediaLibrary->execute($email, 'image');
-            return $this->pickerResponse(['items' => array_map($this->pickerItem(...), $library->files)]);
+            return $this->pickerResponse(['items' => array_map(fn (StoreMediaFileView $file): array => $this->pickerItem($file) + ['folder_id' => $file->folderId], $library->files), 'folders' => $this->folders->listing($settings->storeId, $settings->tenantId, 'image')]);
         } catch (StoreSettingsAccessDenied) { return $this->pickerResponse(['error' => 'Медиатека магазина недоступна.'], 403); }
         catch (InvalidArgumentException $error) { return $this->pickerResponse(['error' => $error->getMessage()], 422); }
         catch (\RuntimeException) { return $this->pickerResponse(['error' => 'Хранилище недоступно. Проверьте медиатеку перед повторной загрузкой.'], 503); }
@@ -81,10 +89,18 @@ final readonly class OwnerMediaLibraryController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile || !$file->isValid()) { return new RedirectResponse('/owner/media?error=file'); }
         try {
+            $settings = $this->showStoreSettings->execute($email);
+            $folderId = $request->request->getString('folder_id');
+            if ($folderId !== '' && ($this->folders->find($settings->storeId, $settings->tenantId, $folderId)['media_type'] ?? '') !== 'image') throw new InvalidArgumentException('Папка недоступна.');
             $contents = file_get_contents($file->getPathname());
-            $this->uploadMediaFile->execute($email, $file->getClientOriginalName(), (string) $file->getMimeType(), $file->getSize(), is_string($contents) ? $contents : '');
+            $uploaded = $this->uploadMediaFile->execute($email, $file->getClientOriginalName(), (string) $file->getMimeType(), $file->getSize(), is_string($contents) ? $contents : '');
+            if ($folderId !== '') {
+                try { $this->folders->move($settings->storeId, $settings->tenantId, $uploaded->id, $folderId, 'image'); }
+                catch (InvalidArgumentException) { $folderId = ''; }
+            }
         } catch (InvalidArgumentException) { return new RedirectResponse('/owner/media?error=file'); }
-        return new RedirectResponse('/owner/media?notice=uploaded');
+        catch (StoreSettingsAccessDenied) { return new Response('Медиатека магазина недоступна.', 403); }
+        return new RedirectResponse('/owner/media?'.http_build_query(['notice' => 'uploaded', 'type' => $folderId !== '' ? 'image' : '', 'folder' => $folderId]));
     }
 
     #[Route('/{fileId}/delete', name: 'owner_media_delete', methods: ['POST'])]
@@ -109,6 +125,17 @@ final readonly class OwnerMediaLibraryController
         try {
             $settings = $this->showStoreSettings->execute($ownerEmail);
             $library = $this->listMediaLibrary->execute($ownerEmail, $request->query->getString('type'));
+            $type = $request->query->getString('type'); $folders = []; $currentFolder = null; $folder = '';
+            if (in_array($type, ['image', 'document', 'video'], true)) {
+                $folders = $this->folders->listing($settings->storeId, $settings->tenantId, $type); $folder = $request->query->getString('folder');
+                if ($folder !== '' && $folder !== 'none') {
+                    $currentFolder = $this->folders->find($settings->storeId, $settings->tenantId, $folder);
+                    if (!$currentFolder || $currentFolder['media_type'] !== $type) return new Response('Папка не найдена.', 404);
+                }
+            }
+            $visibleFiles = $folder === '' ? $library->files : array_values(array_filter($library->files, static fn (StoreMediaFileView $file): bool => $folder === 'none' ? $file->folderId === null : $file->folderId === $folder));
+            $foldersByType = [];
+            foreach (['image', 'video', 'document'] as $kind) $foldersByType[$kind] = $kind === $type ? $folders : $this->folders->listing($settings->storeId, $settings->tenantId, $kind);
         } catch (StoreSettingsAccessDenied $exception) {
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
@@ -118,6 +145,8 @@ final readonly class OwnerMediaLibraryController
             'library' => $library,
             'currentType' => $request->query->getString('type'),
             'systemMediaGroups' => $this->systemMediaCatalog->groups(),
+            'folders' => $folders, 'currentFolder' => $currentFolder, 'folderFilter' => $folder, 'visibleFiles' => $visibleFiles,
+            'foldersByType' => $foldersByType, 'visibleTotalSize' => array_sum(array_map(static fn (StoreMediaFileView $file): int => $file->size, $visibleFiles)),
         ]));
     }
 

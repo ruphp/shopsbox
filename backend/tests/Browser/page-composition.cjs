@@ -59,7 +59,7 @@ async function run() {
         await save('save'); assert.equal(stored().published_title, null); assert.equal(stored().draft_body, 'ORIGINAL-PAGE-TEXT');
         assert.deepEqual(theme(fixture.a.store), originalTheme); assert.deepEqual(theme(fixture.b.store), foreignTheme);
         const media = await context.newPage(); await media.goto(origin + '/owner/media');
-        assert.match(await media.locator('body').innerText(), /Страница: История магазина/);
+        assert.match(await media.locator('body').textContent(), /Страница: История магазина/);
         const mediaToken = await media.locator('form[action="/owner/media/upload"] [name=_token]').inputValue();
         const remove = await context.request.post(origin + '/owner/media/' + fixture.a.pageImage + '/delete', { form: { _token: mediaToken }, maxRedirects: 0 }); assert.match(remove.headers().location, /error=used/);
         await save('publish');

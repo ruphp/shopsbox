@@ -2,7 +2,7 @@
 
 {% block title %}Медиатека магазина | ShopsBox{% endblock %}
 {% block meta_description %}Медиатека магазина ShopsBox.{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261203">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261203-folders">{% endblock %}
 
 {% block owner_content %}
     {% set systemKind = currentType == 'icons' ? 'icon' : (currentType == 'avatars' ? 'avatar' : '') %}
@@ -21,9 +21,12 @@
 
             {% if app.request.query.get('notice') %}<p class="owner-notice">{{ app.request.query.get('notice') == 'deleted' ? 'Файл удалён.' : 'Файл добавлен в медиатеку.' }}</p>{% endif %}
             {% if app.request.query.get('error') %}<p class="owner-error">{{ app.request.query.get('error') == 'used' ? 'Файл используется. Сначала отвяжите его от товаров и оформления.' : 'Не удалось обработать файл. Проверьте формат, размер и повторите.' }}</p>{% endif %}
+            {% for message in app.flashes('media_folder_error') %}<p class="owner-error" role="alert">{{ message }}</p>{% endfor %}
+            {% for message in app.flashes('media_folder_success') %}<p class="owner-notice" role="status">{{ message }}</p>{% endfor %}
 
             {% if not systemGroup %}<form class="media-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_media_upload') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('owner_media') }}">
+                <input type="hidden" name="folder_id" value="{{ currentType == 'image' and currentFolder ? currentFolder.id : '' }}">
                 <div class="form-field">
                     <label for="media-file">Загрузить изображение</label>
                     <input id="media-file" type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
@@ -33,8 +36,8 @@
             </form>{% endif %}
 
             <dl class="media-library-stats">
-                <div><dt>{{ systemGroup ? 'Готовых файлов' : 'Файлов' }}</dt><dd>{{ systemGroup ? systemGroup.items|length : library.files|length }}</dd></div>
-                <div><dt>{{ systemGroup ? 'Место в тарифе' : 'Размер выборки' }}</dt><dd>{{ ((systemGroup ? 0 : library.totalSize) / 1024 / 1024)|number_format(2, '.', ' ') }} МБ</dd></div>
+                <div><dt>{{ systemGroup ? 'Готовых файлов' : 'Файлов' }}</dt><dd>{{ systemGroup ? systemGroup.items|length : visibleFiles|length }}</dd></div>
+                <div><dt>{{ systemGroup ? 'Место в тарифе' : 'Размер выборки' }}</dt><dd>{{ ((systemGroup ? 0 : visibleTotalSize) / 1024 / 1024)|number_format(2, '.', ' ') }} МБ</dd></div>
                 <div>
                     <dt>Хранилище</dt>
                     <dd>{{ (library.limit.usedSize / 1024 / 1024)|number_format(2, '.', ' ') }} из {{ (library.limit.maxSize / 1024 / 1024)|number_format(0, '.', ' ') }} МБ</dd>
@@ -53,6 +56,7 @@
                     <a class="{{ currentType == type ? 'is-active' : '' }}" href="{{ path('owner_media_library', type ? {type: type} : {}) }}"{% if currentType == type %} aria-current="page"{% endif %}>{{ label }}</a>
                 {% endfor %}
             </nav>
+            {% if currentType in ['image','video','document'] %}{% include 'tenant/_media_folders.html.twig' %}{% endif %}
 
             {% if systemGroup %}
                 <section class="system-media-library system-media-selected" aria-labelledby="system-media-title">
@@ -63,15 +67,15 @@
                         {% endfor %}
                     </div>
                 </section>
-            {% elseif library.files is empty %}
+            {% elseif visibleFiles is empty %}
                 <p class="legal-note">Файлы пока не найдены.</p>
             {% else %}
                 <div class="media-library-grid">
-                    {% for file in library.files %}
-                        <article class="media-file-card">
+                    {% for file in visibleFiles %}
+                        <article class="media-file-card" data-media-file="{{ file.id }}">
                             <a class="media-file-preview" href="{{ file.publicUrl }}" target="_blank" rel="noopener" aria-label="Открыть {{ file.key }}">
                                 {% if file.mediaType == 'image' %}
-                                    <img src="{{ file.publicUrl }}" alt="{{ file.usage }}" loading="lazy">
+                                    <img src="{{ file.publicUrl }}" alt="{{ file.originalName ?: 'Изображение' }}" loading="lazy">
                                 {% else %}
                                     <span>{{ file.mediaType == 'video' ? 'Видео' : 'Документ' }}</span>
                                 {% endif %}
@@ -82,7 +86,8 @@
                                     <span>{{ file.mediaType == 'image' ? 'Изображение' : (file.mediaType == 'video' ? 'Видео' : 'Документ') }}</span>
                                 </div>
                                 <p class="media-file-name" title="{{ file.key }}">{{ file.key }}</p>
-                                <p class="media-file-usage {{ file.usageCount ? '' : 'is-unused' }}">{{ file.usage }}</p>
+                                {% if file.usageCount %}<details class="media-file-usage" data-media-usage><summary>Где используется <span>{{ file.usageCount }}</span><img src="/assets/editor-icons/chevron-right.svg" alt=""></summary><ul>{% for label in file.usageLabels %}<li>{{ label }}</li>{% else %}<li>{{ file.usage }}</li>{% endfor %}</ul></details>{% else %}<p class="media-file-usage is-unused">Не используется</p>{% endif %}
+                                {% if foldersByType[file.mediaType]|default([]) is not empty or file.folderId %}<form class="media-folder-move" method="post" action="{{ path('owner_media_folder_move', {fileId: file.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('owner_media') }}"><input type="hidden" name="type" value="{{ file.mediaType }}"><input type="hidden" name="return_folder" value="{{ folderFilter }}"><label>Папка<select name="folder_id"><option value="">Без папки</option>{% for folder in foldersByType[file.mediaType] %}<option value="{{ folder.id }}"{{ file.folderId == folder.id ? ' selected' : '' }}>{{ folder.name }}</option>{% endfor %}</select></label><button class="icon-button" type="submit" title="Переместить файл" aria-label="Переместить файл"><img src="/assets/editor-icons/arrow-right.svg" alt=""></button></form>{% endif %}
                                 <div class="media-file-meta">
                                     <span>{{ (file.size / 1024)|number_format(1, '.', ' ') }} КБ</span>
                                     <time>{{ file.createdAt|date('d.m.Y') }}</time>

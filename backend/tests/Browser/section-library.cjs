@@ -42,7 +42,7 @@ async function run() {
         const back = () => p.locator('[data-navigation-back]').click();
         const discard = async () => { await back(); await back(); await p.locator('[data-editor-exit-confirm]').click(); await p.waitForFunction(() => ['Страницы', 'Шаблоны'].includes(document.querySelector('[data-navigation-title]').textContent)); await ready(p); };
         await discard(); assert.deepEqual(theme(), before);
-        const media = await context.newPage(); await media.goto(origin + '/owner/media'); assert.match(await media.locator('body').innerText(), /Библиотека секций: Секция с фото/);
+        const media = await context.newPage(); await media.goto(origin + '/owner/media'); assert.match(await media.locator('body').textContent(), /Библиотека секций: Секция с фото/);
         const mediaToken = await media.locator('form[action="/owner/media/upload"] [name=_token]').inputValue();
         assert.match((await context.request.post(origin + '/owner/media/' + fixture.a.pageImage + '/delete', { form: { _token: mediaToken }, maxRedirects: 0 })).headers().location, /error=used/);
         await back(); await menu.getByRole('button', { name: 'Шаблоны', exact: true }).click(); await menu.getByRole('button', { name: 'Каталог', exact: true }).click(); await ready(p);
