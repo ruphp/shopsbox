@@ -168,7 +168,7 @@
                 });
                 list.append(wrapper);
             });
-            screen.append(list, item('Добавить блок', () => editor.querySelector('[data-block-library-open]').click(), 'plus'));
+            screen.append(list, item('Добавить блок', () => editor.querySelector('[data-block-library-open]').click(), 'plus'), item('Мои секции', () => api.sectionLibrary.open(editor), 'layers'));
             sortables.push(new Sortable(list, { draggable: '.navigation-tree-section:not([data-navigation-section=hero])', handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {
                 const options = editor.querySelector('.section-options');
                 [...list.querySelectorAll('[data-navigation-section]')].forEach(section => { const control = [...options.children].find(control => control.dataset.sectionControl === section.dataset.navigationSection); if (control) options.append(control); });

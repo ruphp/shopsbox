@@ -279,6 +279,7 @@
             }), button('trash-2', 'Удалить секцию', () => {
                 if (window.confirm('Удалить секцию со всеми строками и элементами?')) commit(() => state.sections.splice(state.sections.indexOf(section), 1));
             }));
+            tools.append(button('layers', 'Сохранить секцию в библиотеку', () => window.ShopsBoxEditor.sectionLibrary.save(structuredClone(section))));
             panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
             tools.children[0].disabled = state.sections.filter(item => (item.surface || 'home') === (section.surface || 'home')).length >= 8;
             if (!pageMode) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар']], value => {
@@ -432,6 +433,28 @@
         if (pageMode && event.detail.sections) { const byId = new Map(state.sections.map(section => [section.id, section])); commit(() => { state.sections = event.detail.sections.map(id => byId.get(id)).filter(Boolean); }); return; }
         const map = elementMap();
         commit(() => event.detail.columns.forEach(value => { const column = columnById(value.id); if (column) column.elements = value.elements.map(id => map.get(id)).filter(Boolean); }));
+    });
+    editor.querySelector('[data-layout-library-open]')?.addEventListener('click', () => window.ShopsBoxEditor.sectionLibrary.open(editor));
+    editor.addEventListener('appearance:insert-layout-section', event => {
+        let success = false, message = '';
+        try {
+            const copy = clone(event.detail.section);
+            const knownImages = new Map(images().map(image => [image.id, image.url])), knownBlocks = new Set(blocks().map(block => block.id));
+            copy.rows.forEach(row => row.columns.forEach(column => column.elements.forEach(element => {
+                if (element.type === 'image' && element.image_id) {
+                    if (!knownImages.has(element.image_id)) throw new Error('Обновите редактор, чтобы загрузить изображения этой секции из медиатеки.');
+                    element.image_url = knownImages.get(element.image_id);
+                }
+                if (element.type === 'products' && !knownBlocks.has(element.block_id)) throw new Error('Товарная подборка секции недоступна на этой странице. Сначала опубликуйте её в оформлении магазина.');
+            })));
+            delete copy.surface; delete copy.placement; delete copy.visibility; delete copy.enabled;
+            const surface = pageMode ? 'page' : editor.querySelector('[data-preview-surface]')?.value || 'home';
+            if (surface !== 'home') Object.assign(copy, { surface, placement: 'after', visibility: 'first' });
+            if (pageMode) copy.enabled = true;
+            success = commit(() => state.sections.push(copy));
+            if (success) selectNode(copy.id); else message = 'Достигнут лимит макета. Освободите место для секции.';
+        } catch (error) { message = error.message; }
+        editor.dispatchEvent(new CustomEvent('appearance:section-inserted', { detail: { success, message } }));
     });
     syncControls(); renderSidebar();
     field.value = JSON.stringify(state);

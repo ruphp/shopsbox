@@ -87,6 +87,7 @@
             if (!['tree', 'content'].includes(selection) && !locate(selection)) selection = 'tree';
             copy.hidden = selection !== 'content'; tree.hidden = selection !== 'tree';
             root.querySelector('[data-layout-add]').hidden = selection !== 'tree';
+            root.querySelector('[data-layout-library-open]').hidden = selection !== 'tree';
             path.className = 'page-composition-path';
             if (selection !== 'tree') path.append(button('Структура страницы', () => show('tree'), 'layers'));
             if (selection === 'content') path.append(el('strong', '', 'Основной текст'));

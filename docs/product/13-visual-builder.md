@@ -219,8 +219,8 @@ and product composition work is local only until this interface is verified.
   required commerce components, component pagination and failure recovery.
 - [ ] Review the local interface before a scoped Git production release.
 - [x] Compose additional pages with the shared section/row/column elements.
-- [ ] Continue with reusable presets, responsive element controls and further
-  native elements after the navigation foundation.
+- [x] Store-private reusable section library, independent copies across surfaces.
+- [ ] Continue with responsive element controls and further native elements.
 
 Do not duplicate Joomla internals or import the supplied YOOtheme package into
 the application. The archive and official documentation are interaction and
@@ -331,3 +331,30 @@ navigation-aware adaptation of older browser suites remain separate gates.
   only preview, stale and malformed/foreign-media rejection, media protection,
   drag and undo/redo, subdomains, no-JS output and 320-1440px layouts. This remains
   local/release-branch work; no production migration or publication was run.
+
+## Reusable Section Library
+
+- Owners can snapshot a composed section into their store's private library,
+  search/rename/delete saved entries and insert independent copies on home,
+  catalog, product and informational pages. Inserts renew every node ID, adopt
+  the destination surface and pass the destination's existing limits. This is
+  copy semantics, not linked/global content: changing or deleting a library
+  entry never rewrites existing page copies.
+- Library saves do not save or publish the source theme/page. Discarding that
+  editor session does not delete an explicitly saved library entry. Inserts
+  remain unsaved page/theme edits, with the usual undo/draft/publication rules.
+- Migration `Version20261203040000` adds a separate store/tenant-scoped table.
+  The owner API is private/no-store/noindex, with CSRF for mutations, revision
+  guards for rename/delete and an advisory-locked cap of 50 entries per store.
+- Snapshots reuse the layout normalizer, including own-media resolution, HTML
+  limits and published/saved-draft product collection references. Contextual
+  placement/visibility flags are stripped. Destination imports reject unavailable
+  image/collection references rather than silently altering the section.
+- Library media references protect shared files from deletion. Deleting an
+  entry releases only that reference; copied drafts/publications still protect
+  their own media. No JSON export, cross-store sharing or automatic linked
+  updates are included in this stage.
+- Unit/repository/browser checks cover neutral snapshots, independent IDs and
+  edits, library-only media usage, role/store/CSRF isolation, stale mutations,
+  the 50-entry cap, source discard, surviving published copies and mobile dialogs.
+  This stage is local/release-branch only; production is unchanged.

@@ -120,7 +120,7 @@ final class LayoutDocumentNormalizer
 
     private function text(mixed $value, int $maximum): string
     {
-        if (!is_string($value) || mb_strlen($value) > $maximum) $this->invalid('Текст элемента слишком длинный или имеет неверный формат.');
+        if (!is_string($value) || mb_strlen($value) > $maximum || str_contains($value, "\0")) $this->invalid('Текст элемента слишком длинный или имеет неверный формат.');
         return trim($value);
     }
 

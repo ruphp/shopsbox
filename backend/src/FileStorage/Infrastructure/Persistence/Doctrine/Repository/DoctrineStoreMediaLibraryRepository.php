@@ -102,6 +102,8 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
             ['store' => $file->store()->id(), 'image' => json_encode(['sections' => [['rows' => [['columns' => [['elements' => [['type' => 'image', 'image_id' => $file->id()]]]]]]]]], JSON_THROW_ON_ERROR)],
         );
         foreach ($pageNames as $name) $usage[] = 'Страница: '.$name;
+        $libraryNames = $this->entityManager->getConnection()->fetchFirstColumn('SELECT name FROM store_section_library WHERE store_id=:store AND section @> CAST(:image AS jsonb)', ['store' => $file->store()->id(), 'image' => json_encode(['rows' => [['columns' => [['elements' => [['type' => 'image', 'image_id' => $file->id()]]]]]]], JSON_THROW_ON_ERROR)]);
+        foreach ($libraryNames as $name) $usage[] = 'Библиотека секций: '.$name;
         $theme = $file->store()->themeSettings();
         $usage = [...$usage, ...$this->themeUsageLabels($file->id(), $theme)];
         $draft = $theme['appearance_draft'] ?? null;

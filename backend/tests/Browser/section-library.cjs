@@ -1,0 +1,84 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
+const origin = 'http://127.0.0.1:18102';
+const compose = ['compose', '-p', 'shopsbox-catalog-verify', '-f', 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/catalog-preview.compose.yaml'];
+const fixture = JSON.parse(execFileSync('docker', [...compose, 'exec', '-T', 'backend', 'php', 'tests/Support/page-layout-fixture.php'], { encoding: 'utf8' }));
+const sql = query => execFileSync('docker', [...compose, 'exec', '-T', 'postgres', 'psql', '-XAtq', '-U', 'shopsbox', '-d', 'shopsbox_workflow', '-c', query], { encoding: 'utf8' }).trim();
+const theme = () => JSON.parse(sql("SELECT theme_settings::text FROM stores WHERE id='" + fixture.a.store + "'"));
+const ready = async p => { await p.waitForFunction(() => ['Готово', 'Не сохранено'].includes(document.querySelector('[data-preview-status]')?.textContent)); await p.locator('[data-appearance-frame].is-ready').waitFor(); };
+async function login(browser, account) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    await context.addInitScript(id => { try { localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'); } catch {} }, account.store);
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const p = await context.newPage(); await p.goto(origin + '/auth/login'); if (await p.locator('[data-cookie-accept]').isVisible()) await p.locator('[data-cookie-accept]').click();
+    await p.locator('[name=email]').fill(account.email); await p.locator('[name=password]').fill('Workflow-local-2026!'); await p.getByRole('button', { name: 'Войти', exact: true }).click(); await p.waitForURL(origin + '/owner');
+    await p.goto(origin + '/owner/store/appearance'); await ready(p); return { context, p };
+}
+async function run() {
+    const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+    try {
+        const { context, p } = await login(browser, fixture.a), errors = []; p.on('pageerror', error => { errors.push(error.message); console.log('JS', error.message); }); p.on('dialog', dialog => dialog.accept());
+        const before = theme(), base = origin + '/owner/store/section-library';
+        const token = await p.locator('[data-appearance-editor]').getAttribute('data-section-library-token');
+        const post = (url, form) => context.request.post(url, { form: { _token: token, ...form } });
+        const guest = await browser.newContext(); assert.equal((await guest.request.get(base)).status(), 401); await guest.close();
+        assert.equal((await post(base, { _token: 'bad', name: 'Test', section: '{}' })).status(), 403);
+        const menu = p.locator('[data-navigation-screen]');
+        await menu.getByRole('button', { name: 'Страницы', exact: true }).click(); await menu.getByRole('button', { name: 'Главная', exact: true }).click();
+        await menu.getByRole('button', { name: 'Добавить блок', exact: true }).click(); await p.locator('[data-layout-add]').click(); await ready(p);
+        await p.locator('[data-layout-field=section-label]:visible').fill('Our reusable section'); await p.locator('[data-navigation-back]').click();
+        await menu.getByRole('button', { name: 'Добавить элемент в колонку 1', exact: true }).click(); await p.locator('[data-layout-add-type=heading]').click(); await p.locator('[data-layout-field=text]:visible').fill('SHARED-HEADING'); await ready(p); await p.locator('[data-navigation-back]').click();
+        await menu.getByRole('button', { name: 'Добавить элемент в колонку 2', exact: true }).click(); await p.locator('[data-layout-add-type=image]').click(); await p.locator('[data-layout-field=image_id]:visible').selectOption(fixture.a.pageImage); await ready(p); await p.locator('[data-navigation-back]').click();
+        await menu.getByRole('button', { name: 'Our reusable section', exact: true }).click(); await p.getByRole('tab', { name: 'Дополнительно', exact: true }).click();
+        await p.getByRole('button', { name: 'Сохранить секцию в библиотеку', exact: true }).click();
+        const naming = p.locator('[data-section-name-dialog]'); await naming.locator('[data-section-library-name]').fill('Секция с фото');
+        await p.locator('[data-section-name-form]').evaluate(form => form.requestSubmit()); await naming.waitFor({ state: 'hidden' });
+        assert.deepEqual(theme(), before, 'saving library does not save or publish the appearance');
+        let item = (await (await context.request.get(base)).json()).items[0]; assert.equal(item.name, 'Секция с фото');
+        const saved = await (await context.request.get(base + '/' + item.id)).json(); assert.equal(saved.section.surface, undefined);
+        const back = () => p.locator('[data-navigation-back]').click();
+        const discard = async () => { await back(); await back(); await p.locator('[data-editor-exit-confirm]').click(); await p.waitForFunction(() => ['Страницы', 'Шаблоны'].includes(document.querySelector('[data-navigation-title]').textContent)); await ready(p); };
+        await discard(); assert.deepEqual(theme(), before);
+        const media = await context.newPage(); await media.goto(origin + '/owner/media'); assert.match(await media.locator('body').innerText(), /Библиотека секций: Секция с фото/);
+        const mediaToken = await media.locator('form[action="/owner/media/upload"] [name=_token]').inputValue();
+        assert.match((await context.request.post(origin + '/owner/media/' + fixture.a.pageImage + '/delete', { form: { _token: mediaToken }, maxRedirects: 0 })).headers().location, /error=used/);
+        await back(); await menu.getByRole('button', { name: 'Шаблоны', exact: true }).click(); await menu.getByRole('button', { name: 'Каталог', exact: true }).click(); await ready(p);
+        const library = p.locator('[data-section-library-dialog]');
+        const insert = async opener => { await opener.click(); await library.locator('[data-saved-section]').waitFor(); await library.getByRole('button', { name: 'Вставить', exact: true }).click(); await library.waitFor({ state: 'hidden' }); await ready(p); };
+        await insert(menu.getByRole('button', { name: 'Мои секции', exact: true })); await back();
+        await insert(menu.getByRole('button', { name: 'Мои секции', exact: true }));
+        const doc = JSON.parse(await p.locator('[data-layout-document]').inputValue());
+        assert.equal(doc.sections.length, 2); assert.ok(doc.sections.every(section => section.surface === 'catalog' && section.placement === 'after'));
+        const ids = section => [section.id, ...section.rows.flatMap(row => [row.id, ...row.columns.flatMap(column => [column.id, ...column.elements.map(node => node.id)])])];
+        const all = doc.sections.flatMap(ids); assert.equal(new Set(all).size, all.length); assert.ok(!all.includes(saved.section.id));
+        await back(); await menu.locator('[data-navigation-element]').filter({ hasText: 'Заголовок' }).first().click(); await p.locator('[data-layout-field=text]:visible').fill('CHANGED-COPY'); await ready(p);
+        assert.equal((await (await context.request.get(base + '/' + item.id)).json()).section.rows[0].columns[0].elements[0].text, 'SHARED-HEADING');
+        await discard(); await back();
+        const pageToken = await p.locator('[data-appearance-editor]').getAttribute('data-page-editor-token');
+        assert.equal((await context.request.post(origin + '/owner/store/page-editor/story', { form: { _token: pageToken, title: 'Library page', body: 'Page text', action: 'save' } })).status(), 200);
+        await menu.getByRole('button', { name: 'Страницы', exact: true }).click(); await menu.locator('[data-merchant-page-slug=story]').click(); await p.locator('[data-page-content-edit]').waitFor(); await ready(p);
+        const pageRoot = p.locator('[data-page-layout-editor]'); await insert(pageRoot.getByRole('button', { name: 'Мои секции', exact: true }));
+        const pageDocument = JSON.parse(await pageRoot.locator('[data-layout-document]').inputValue()); assert.equal(pageDocument.sections[0].surface, 'page'); assert.notEqual(pageDocument.sections[0].id, doc.sections[0].id);
+        await p.locator('[data-page-actions] [value=publish]').click(); await p.waitForFunction(() => document.querySelector('[data-page-status]').textContent === 'Страница опубликована'); await ready(p);
+        await p.locator('[data-page-composition-path]').getByRole('button', { name: 'Структура страницы', exact: true }).click(); await pageRoot.getByRole('button', { name: 'Мои секции', exact: true }).click(); await library.locator('[data-saved-section]').waitFor();
+        const output = path.resolve(__dirname, '../../var/section-library-qa'); fs.mkdirSync(output, { recursive: true });
+        for (const width of [1440, 390, 320]) { await p.setViewportSize({ width, height: 1000 }); assert.ok(await library.evaluate(node => node.scrollWidth <= node.clientWidth)); await p.screenshot({ path: path.join(output, 'library-' + width + '.png') }); }
+        await library.locator('[data-section-library-search]').fill('nothing here'); assert.equal(await library.locator('[data-saved-section]').count(), 0); await library.locator('[data-section-library-search]').fill('');
+        const stale = item.revision;
+        await library.getByRole('button', { name: 'Переименовать: Секция с фото', exact: true }).click(); await naming.locator('[data-section-library-name]').fill('Переименованная секция'); await p.locator('[data-section-name-form]').evaluate(form => form.requestSubmit()); await library.locator('[data-saved-section]').waitFor();
+        assert.equal((await post(base + '/' + item.id, { action: 'delete', revision: stale })).status(), 409);
+        const other = await login(browser, fixture.b); assert.equal((await other.context.request.get(base + '/' + item.id)).status(), 404); assert.equal((await (await other.context.request.get(base + '?store_id=' + fixture.a.store)).json()).items.length, 0);
+        const otherToken = await other.p.locator('[data-appearance-editor]').getAttribute('data-section-library-token');
+        assert.equal((await other.context.request.post(base + '/' + item.id, { form: { _token: otherToken, action: 'delete', revision: item.revision } })).status(), 409);
+        sql("UPDATE users SET status='blocked' WHERE id='" + fixture.b.actor + "'"); assert.equal((await other.context.request.get(base)).status(), 403); sql("UPDATE users SET status='active' WHERE id='" + fixture.b.actor + "'");
+        await library.getByRole('button', { name: 'Удалить: Переименованная секция', exact: true }).click(); await p.locator('[data-section-delete-confirm]').click(); await p.waitForFunction(() => document.querySelector('[data-section-library-list]')?.textContent.includes('Сохранённых секций пока нет.'));
+        const publicPage = await context.newPage(); await publicPage.goto(origin + '/s/' + fixture.a.slug + '/pages/story'); assert.equal(await publicPage.locator('.layout-heading').innerText(), 'SHARED-HEADING'); assert.ok(await publicPage.locator('.layout-image').evaluate(image => image.complete && image.naturalWidth > 0));
+        assert.deepEqual(theme(), before); assert.deepEqual(errors, []);
+        console.log('PASS reusable section UI save/search/rename/delete, independent fresh-ID copies in catalog and pages, unchanged source, published copies survive library deletion, media protection and mobile dialogs');
+        console.log('PASS owner/CSRF/store isolation, stale rename/delete protection, draft discard preserves library, and library writes do not save or publish theme/page');
+    } finally { await browser.close(); }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

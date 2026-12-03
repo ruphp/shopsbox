@@ -44,3 +44,9 @@
 .merchant-builder-dialog dd { margin: 4px 0 16px; overflow-wrap: anywhere; }
 .merchant-builder-dialog dt { font-weight: 600; }
 .merchant-builder-dialog [role=alert] { color: #a32222; }
+.section-library-dialog { width: min(600px, calc(100vw - 32px)); }
+.section-library-row { padding: 14px 0; border-bottom: 1px solid #d4deea; }
+.section-library-row h3 { margin: 0 0 10px; font-size: 15px; overflow-wrap: anywhere; }
+.section-library-row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.section-library-row-actions .icon-button { width: 32px; height: 32px; padding: 7px; }
+.section-library-row-actions .icon-button img { width: 18px; height: 18px; }

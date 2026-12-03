@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261203">
     <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203-session">
-    <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261203-composed">
+    <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261203-library">
 {% endblock %}
 
 {% block owner_content %}
@@ -101,7 +101,7 @@
         {% set sectionPositions = sectionPositions|merge({(enabledSection): loop.index}) %}
     {% endfor %}
 
-    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}" data-merchant-pages-url="{{ path('owner_merchant_pages') }}" data-page-editor-url="{{ path('owner_page_editor_list') }}" data-page-editor-token="{{ csrf_token('merchant_pages') }}">
+    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}" data-merchant-pages-url="{{ path('owner_merchant_pages') }}" data-page-editor-url="{{ path('owner_page_editor_list') }}" data-page-editor-token="{{ csrf_token('merchant_pages') }}" data-section-library-url="{{ path('owner_section_library') }}" data-section-library-token="{{ csrf_token('section_library') }}">
         <div class="wrap">
             <header class="appearance-heading">
                 <div>
@@ -159,6 +159,7 @@
                     <p class="appearance-draft-status" data-draft-status role="status" aria-live="polite">Черновик не изменён</p>
                     <div class="merchant-builder-actions" data-page-actions hidden><button type="submit" class="button button-secondary" form="merchant-page-form" name="action" value="save" aria-label="Сохранить страницу">Сохранить</button><button type="submit" class="button" form="merchant-page-form" name="action" value="publish" aria-label="Опубликовать страницу">Опубликовать</button></div>
                     <p class="appearance-draft-status" data-page-status role="status" aria-live="polite" hidden></p>
+                    <p class="appearance-draft-status" data-section-library-notice role="status" hidden></p>
                     </header>
                     <div class="navigation-screen" data-navigation-screen></div>
                     <nav class="navigation-node-tabs" data-navigation-node-tabs role="tablist" aria-label="Настройки объекта" hidden><button type="button" role="tab" data-navigation-tab="content">Содержимое</button><button type="button" role="tab" data-navigation-tab="settings">Настройки</button><button type="button" role="tab" data-navigation-tab="advanced">Дополнительно</button></nav>
@@ -685,9 +686,11 @@
                     <nav class="navigation-node-tabs" role="tablist" aria-label="Настройки объекта страницы" data-page-node-tabs hidden><button type="button" role="tab" data-navigation-tab="content">Содержимое</button><button type="button" role="tab" data-navigation-tab="settings">Настройки</button><button type="button" role="tab" data-navigation-tab="advanced">Дополнительно</button></nav>
                     <div data-layout-editors></div>
                     <button type="button" class="navigation-item" data-layout-add><span>Добавить секцию</span><img src="/assets/editor-icons/plus.svg" alt=""></button>
+                    <button type="button" class="navigation-item" data-layout-library-open><span>Мои секции</span><img src="/assets/editor-icons/layers.svg" alt=""></button>
                     <dialog class="appearance-block-dialog layout-element-dialog" data-layout-element-dialog aria-labelledby="page-layout-element-title"><div class="appearance-block-dialog-head"><h2 id="page-layout-element-title">Добавить элемент</h2><button type="button" class="icon-button" data-layout-dialog-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></div><div class="layout-element-library" data-layout-element-library></div></dialog>
                 </div>
             </template>
+            {% include 'tenant/_section_library.html.twig' %}
             <dialog class="merchant-builder-dialog" data-page-create-dialog aria-labelledby="merchant-page-create-title">
                 <header><h2 id="merchant-page-create-title">Новая страница</h2><button type="button" class="icon-button" data-page-create-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
                 <label class="appearance-field"><span>Название</span><input name="title" form="merchant-page-create" maxlength="180" required data-page-create-title></label>
@@ -712,13 +715,14 @@
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
     <script src="/assets/store-appearance.js?v=20261203-collections" defer></script>
-    <script src="/assets/layout-editor.js?v=20261203-composed" defer></script>
+    <script src="/assets/layout-editor.js?v=20261203-library" defer></script>
     <script src="/assets/editor-object-fields.js?v=20261203" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203-pages" defer></script>
     <script src="/assets/appearance-live-preview.js?v=20261203-pages" defer></script>
-    <script src="/assets/page-layout-editor.js?v=20261203-composed" defer></script>
+    <script src="/assets/page-layout-editor.js?v=20261203-library" defer></script>
+    <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261203-composed" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261203-composed" defer></script>
-    <script src="/assets/appearance-history.js?v=20261203-pages" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261203-library" defer></script>
+    <script src="/assets/appearance-history.js?v=20261203-library" defer></script>
 {% endblock %}

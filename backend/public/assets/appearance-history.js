@@ -114,7 +114,7 @@
         if (canvas) replacement.querySelector('[data-appearance-frame]').srcdoc = canvas;
         editor.dispatchEvent(new Event('appearance:dispose'));
         editor.replaceWith(replacement); editor = replacement;
-        api.controls(editor); api.layout(editor); api.design(editor); api.chrome(editor); api.preview(editor); api.pages(editor);
+        api.controls(editor); api.layout(editor); api.design(editor); api.chrome(editor); api.preview(editor); api.pages(editor); api.library(editor);
         bind();
         editor.querySelector(`[data-preview-device="${ui.device}"]`)?.click();
         editor.querySelector(`[data-editor-tab="${ui.tab}"]`)?.click();

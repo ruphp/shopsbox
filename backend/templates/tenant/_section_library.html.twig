@@ -1,0 +1,18 @@
+<form id="section-library-name" data-section-name-form></form>
+<dialog class="merchant-builder-dialog section-library-dialog" data-section-library-dialog aria-labelledby="section-library-title">
+    <header><h2 id="section-library-title">Мои секции</h2><button type="button" class="icon-button" data-section-library-close aria-label="Закрыть библиотеку"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
+    <label class="appearance-field"><span>Поиск</span><input type="search" data-section-library-search></label>
+    <p data-section-library-error role="alert" hidden></p>
+    <div data-section-library-list></div>
+</dialog>
+<dialog class="merchant-builder-dialog" data-section-name-dialog aria-labelledby="section-library-name-title">
+    <header><h2 id="section-library-name-title">Сохранить секцию</h2><button type="button" class="icon-button" data-section-name-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
+    <label class="appearance-field"><span>Название</span><input name="name" form="section-library-name" maxlength="80" required data-section-library-name></label>
+    <p data-section-name-error role="alert" hidden></p>
+    <footer><button type="submit" form="section-library-name" class="button">Сохранить</button></footer>
+</dialog>
+<dialog class="merchant-builder-dialog" data-section-delete-dialog aria-labelledby="section-library-delete-title">
+    <h2 id="section-library-delete-title">Удалить секцию из библиотеки?</h2><p>Вставленные на страницы копии останутся.</p>
+    <p data-section-delete-error role="alert" hidden></p>
+    <footer><button type="button" class="button button-secondary" data-section-delete-cancel>Отмена</button><button type="button" class="button" data-section-delete-confirm>Удалить</button></footer>
+</dialog>
