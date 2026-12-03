@@ -1,0 +1,8 @@
+.media-library-filters { flex-wrap: wrap; width: 100%; gap: 0; overflow: visible; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.media-library-filters a { padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; }
+.media-library-filters a + a { border-left: 0; }
+.media-library-filters a.is-active { color: #006b9f; background: transparent; border-bottom-color: #0077b6; font-weight: 700; }
+.system-media-selected { margin-top: 0; padding-top: 0; border-top: 0; }
+.system-media-selected > header { margin-bottom: 16px; }
+.system-media-selected h2 { font-size: 20px; }
+.system-media-selected .system-media-card strong { overflow-wrap: anywhere; }

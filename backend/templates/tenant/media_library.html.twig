@@ -2,8 +2,12 @@
 
 {% block title %}Медиатека магазина | ShopsBox{% endblock %}
 {% block meta_description %}Медиатека магазина ShopsBox.{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261203">{% endblock %}
 
 {% block owner_content %}
+    {% set systemKind = currentType == 'icons' ? 'icon' : (currentType == 'avatars' ? 'avatar' : '') %}
+    {% set systemGroup = null %}
+    {% for group in systemMediaGroups %}{% if group.kind == systemKind %}{% set systemGroup = group %}{% endif %}{% endfor %}
     <section class="section media-library-page">
         <div class="wrap">
             <header class="media-library-heading">
@@ -18,7 +22,7 @@
             {% if app.request.query.get('notice') %}<p class="owner-notice">{{ app.request.query.get('notice') == 'deleted' ? 'Файл удалён.' : 'Файл добавлен в медиатеку.' }}</p>{% endif %}
             {% if app.request.query.get('error') %}<p class="owner-error">{{ app.request.query.get('error') == 'used' ? 'Файл используется. Сначала отвяжите его от товаров и оформления.' : 'Не удалось обработать файл. Проверьте формат, размер и повторите.' }}</p>{% endif %}
 
-            <form class="media-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_media_upload') }}">
+            {% if not systemGroup %}<form class="media-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_media_upload') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('owner_media') }}">
                 <div class="form-field">
                     <label for="media-file">Загрузить изображение</label>
@@ -26,11 +30,11 @@
                     <span class="field-hint">JPG, PNG, WebP или GIF, до 5 МБ. После загрузки файл можно выбирать для разных товаров.</span>
                 </div>
                 <button class="button" type="submit">Загрузить</button>
-            </form>
+            </form>{% endif %}
 
             <dl class="media-library-stats">
-                <div><dt>Файлов</dt><dd>{{ library.files|length }}</dd></div>
-                <div><dt>Размер выборки</dt><dd>{{ (library.totalSize / 1024 / 1024)|number_format(2, '.', ' ') }} МБ</dd></div>
+                <div><dt>{{ systemGroup ? 'Готовых файлов' : 'Файлов' }}</dt><dd>{{ systemGroup ? systemGroup.items|length : library.files|length }}</dd></div>
+                <div><dt>{{ systemGroup ? 'Место в тарифе' : 'Размер выборки' }}</dt><dd>{{ ((systemGroup ? 0 : library.totalSize) / 1024 / 1024)|number_format(2, '.', ' ') }} МБ</dd></div>
                 <div>
                     <dt>Хранилище</dt>
                     <dd>{{ (library.limit.usedSize / 1024 / 1024)|number_format(2, '.', ' ') }} из {{ (library.limit.maxSize / 1024 / 1024)|number_format(0, '.', ' ') }} МБ</dd>
@@ -45,13 +49,21 @@
             {% endif %}
 
             <nav class="media-library-filters" aria-label="Фильтр медиатеки">
-                <a class="{{ currentType == '' ? 'is-active' : '' }}" href="{{ path('owner_media_library') }}">Все</a>
-                <a class="{{ currentType == 'image' ? 'is-active' : '' }}" href="{{ path('owner_media_library', {type: 'image'}) }}">Изображения</a>
-                <a class="{{ currentType == 'document' ? 'is-active' : '' }}" href="{{ path('owner_media_library', {type: 'document'}) }}">Документы</a>
-                <a class="{{ currentType == 'video' ? 'is-active' : '' }}" href="{{ path('owner_media_library', {type: 'video'}) }}">Видео</a>
+                {% for type, label in {'': 'Все', image: 'Изображения', document: 'Документы', video: 'Видео', icons: 'Готовые иконки', avatars: 'Готовые аватары'} %}
+                    <a class="{{ currentType == type ? 'is-active' : '' }}" href="{{ path('owner_media_library', type ? {type: type} : {}) }}"{% if currentType == type %} aria-current="page"{% endif %}>{{ label }}</a>
+                {% endfor %}
             </nav>
 
-            {% if library.files is empty %}
+            {% if systemGroup %}
+                <section class="system-media-library system-media-selected" aria-labelledby="system-media-title">
+                    <header><h2 id="system-media-title">{{ systemGroup.title }}</h2></header>
+                    <div class="system-media-grid">
+                        {% for item in systemGroup.items %}
+                            <article class="system-media-card is-{{ systemGroup.kind }}"><a href="{{ item.url }}" target="_blank" rel="noopener" aria-label="Открыть {{ item.label }}"><img src="{{ item.url }}" alt="" loading="lazy"></a><strong>{{ item.label }}</strong></article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% elseif library.files is empty %}
                 <p class="legal-note">Файлы пока не найдены.</p>
             {% else %}
                 <div class="media-library-grid">
@@ -91,33 +103,10 @@
                 </div>
             {% endif %}
 
-            <section class="system-media-library" aria-labelledby="system-media-title">
-                <header>
-                    <div>
-                        <p class="eyebrow">Системная библиотека</p>
-                        <h2 id="system-media-title">Шаблонные изображения и SVG</h2>
-                    </div>
-                    <p>Не занимают место в тарифе и не удаляются из магазина.</p>
-                </header>
-                {% for group in systemMediaGroups %}
-                    <section class="system-media-group">
-                        <div><h3>{{ group.title }}</h3><p>{{ group.description }}</p></div>
-                        <div class="system-media-grid">
-                            {% for item in group.items %}
-                                <article class="system-media-card is-{{ group.kind }}">
-                                    <a href="{{ item.url }}" target="_blank" rel="noopener"><img src="{{ item.url }}" alt=""></a>
-                                    <strong>{{ item.label }}</strong>
-                                </article>
-                            {% endfor %}
-                        </div>
-                    </section>
-                {% endfor %}
-            </section>
-
-            <aside class="media-library-note">
+            {% if not systemGroup %}<aside class="media-library-note">
                 <strong>Правила удаления</strong>
                 <p>Файл, который используется товаром, логотипом или баннером, удалить нельзя. Неиспользуемые файлы можно удалить из медиатеки.</p>
-            </aside>
+            </aside>{% endif %}
         </div>
     </section>
 {% endblock %}

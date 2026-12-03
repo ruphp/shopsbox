@@ -15,6 +15,8 @@
             try { if (response.headers.get('content-type')?.includes('application/json')) result = await response.json(); }
             catch { throw new Error('Сервер вернул некорректный ответ. Обновите медиатеку.'); }
             if (!response.ok || response.redirected || !result) throw new Error(result?.error || 'Не удалось открыть медиатеку. Проверьте вход в кабинет.');
+            const valid = item => item && ['id', 'url', 'label'].every(key => typeof item[key] === 'string');
+            if (data ? !valid(result.item) : !Array.isArray(result.items) || !result.items.every(valid)) throw new Error('Сервер вернул некорректный список изображений. Обновите медиатеку.');
             return result;
         };
         const finish = item => { ++requestId; listRequest?.abort(); modal.close(); const resolve = pending; pending = null; resolve?.(item); };

@@ -223,6 +223,7 @@ and product composition work is local only until this interface is verified.
 - [x] Compose additional pages with the shared section/row/column elements.
 - [x] Store-private reusable section library, independent copies across surfaces.
 - [x] Own-image picker with search, previews and direct upload for native elements.
+- [x] Separate ready icon/avatar tabs in the ordinary media library.
 - [x] Inherited responsive element alignment, text size and vertical spacing.
 - [x] Responsive row wrapping/gaps with original column proportions or equal tracks.
 - [ ] Continue with custom column widths and further native elements.
@@ -363,6 +364,17 @@ navigation-aware adaptation of older browser suites remain separate gates.
   edits, library-only media usage, role/store/CSRF isolation, stale mutations,
   the 50-entry cap, source discard, surviving published copies and mobile dialogs.
   This stage is local/release-branch only; production is unchanged.
+
+## Ready Media Tabs
+
+- The ordinary media library separates own uploads from Ready Icons and Ready
+  Avatars. Both tabs use the existing shared SystemMediaCatalog (ten assets per
+  group), without copying protected files into stores or charging their quota.
+- Native URL filters, active state and wrapping labels work without JavaScript.
+  The former duplicate system gallery below uploaded files is removed. Upload
+  and deletion controls stay with own files; the prepared collections are read-only.
+- Browser verification covers both sets, actual image loading, unchanged store
+  records/storage and 320-1440px layouts. Production is unchanged.
 
 ## Native Element Media Picker
 
