@@ -4,6 +4,7 @@ umask 077
 stage=${1:?Stage required}
 commit=${2:?Commit required}
 base=0230fa535bc3fc72523bd61f38985fb60b438ce5
+implementation=f467776afdb427d2db8de2560fe0de30d3864756
 [[ "$commit" =~ ^[a-f0-9]{40}$ ]]
 test "$stage" = "/root/shopsbox-chrome-${commit:0:12}"
 root=/srv/apps/shopsbox
@@ -18,7 +19,8 @@ test "$(g rev-parse refs/heads/production)" = "$base"
 test ! -e "$backup"
 g fetch --no-tags "$stage/release.bundle" refs/heads/firstAfterRuphp/header-footer-20261203:refs/heads/staged-header-footer
 test "$(g rev-parse refs/heads/staged-header-footer)" = "$commit"
-test "$(g rev-list --parents -1 "$commit")" = "$commit $base"
+test "$(g rev-list --parents -1 "$commit")" = "$commit $implementation"
+test "$(g rev-list --parents -1 "$implementation")" = "$implementation $base"
 g show "$commit:ops/releases/header-footer-files.txt" > "$stage/allowed.txt"
 g diff --name-only "$base" "$commit" > "$stage/changed.txt"
 touch "$stage/runtime.txt" "$stage/existing.txt" "$stage/new.txt"
@@ -68,8 +70,8 @@ while IFS= read -r file; do
     install -m 644 "$stage/source/$file" "$tmp"
     mv -fT "$tmp" "$root/$file"
 done < "$stage/runtime.txt"
-console lint:twig templates/tenant templates/storefront templates/base.html.twig
 console cache:clear
+console lint:twig templates/tenant templates/storefront templates/base.html.twig
 console lint:container
 install -D -m 644 "$stage/source/ops/releases/verify-header-footer.php" "$app/var/releases/chrome-${commit:0:12}/verify.php"
 docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php "var/releases/chrome-${commit:0:12}/verify.php"
