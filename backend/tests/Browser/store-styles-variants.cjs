@@ -38,6 +38,8 @@ async function run() {
         await settled(p);
         await p.waitForFunction(() => { const el = document.querySelector('[data-appearance-frame]')?.contentDocument?.querySelector('.storefront-featured'); return el && getComputedStyle(el).paddingTop === '64px'; });
         assert.equal(await frame.locator('.storefront-featured').evaluate(e => getComputedStyle(e).paddingTop), '64px');
+        const padding = p.locator('[data-design-field=card_padding]'); await padding.locator('[data-design-inherit]').uncheck(); await padding.locator('[data-design-value]').fill('32'); await settled(p);
+        await p.waitForFunction(() => { const el = document.querySelector('[data-appearance-frame]')?.contentDocument?.querySelector('.product-card-body'); return el && getComputedStyle(el).paddingTop === '32px'; });
         const payload = await form(p.locator('form.appearance-layout'));
         assert.equal((await context.request.post(origin + '/owner/store/appearance/canvas', { form: { ...payload, 'design_tokens[card_radius]': '999' } })).status(), 422);
         await p.locator('[data-design-back]').click();

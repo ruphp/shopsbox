@@ -15,9 +15,9 @@
 .storefront-shell.design-grid_gap .storefront-product-grid.columns-5 { --design-cols: 5; }
 .storefront-shell.design-grid_gap .is-carousel .storefront-product-grid .product-card { flex-basis: calc((100% - (var(--design-cols, 3) - 1) * var(--design-grid-gap)) / var(--design-cols, 3)); }
 .storefront-shell.design-grid_gap .layout-products .layout-product-grid { --design-cols: var(--layout-product-columns, 1); }
-.storefront-shell.design-card_padding :is(.product-body, .storefront-benefit-grid article, .storefront-review-grid article, .storefront-faq-list details) { padding: var(--design-card-padding); }
+.storefront-shell.design-card_padding :is(.product-card-body, .storefront-benefit-grid article, .storefront-review-grid article, .storefront-faq-list details) { padding: var(--design-card-padding); }
 .storefront-shell.design-card_radius :is(.product-card, .variant-row, .storefront-category-grid a, .storefront-benefit-grid article, .storefront-review-grid article, .storefront-faq-list details, .checkout-panel) { border-radius: var(--design-card-radius); }
-.storefront-shell.design-image_radius :is(.layout-image, .storefront-content-layout > img, .product-detail-media, .product-gallery-thumbnail, .cart-image) { border-radius: var(--design-image-radius); overflow: hidden; }
+.storefront-shell.design-image_radius :is(.layout-image, .storefront-content-layout > img, .product-media, .product-detail-media, .product-gallery-thumbnail, .cart-image) { border-radius: var(--design-image-radius); overflow: hidden; }
 .storefront-shell.design-button_radius :is(.button, .option-values button) { border-radius: var(--design-button-radius); }
 .storefront-shell.design-input_radius :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: var(--design-input-radius); }
 .storefront-shell.design-button_x .button { padding-inline: var(--design-button-x); }
