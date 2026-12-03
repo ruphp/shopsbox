@@ -10,7 +10,7 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 final class LayoutDocumentNormalizer
 {
     /** @param array<string, StoreMediaFileView> $images @param list<string> $productBlockIds */
-    public function normalize(array $document, array $images, array $productBlockIds): array
+    public function normalize(array $document, array $images, array $productBlockIds, bool $page = false): array
     {
         if (($document['version'] ?? null) !== 1) $this->invalid('Версия макета не поддерживается. Обновите редактор.');
         try {
@@ -20,8 +20,8 @@ final class LayoutDocumentNormalizer
         $elementCount = 0;
         $sections = [];
         $surfaceCounts = [];
-        foreach ($this->items($document['sections'] ?? [], 24) as $section) {
-            $surface = $this->choice($section['surface'] ?? 'home', ['home', 'catalog', 'product']);
+        foreach ($this->items($document['sections'] ?? [], $page ? 8 : 24) as $section) {
+            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', 'catalog', 'product']);
             $surfaceCounts[$surface] = ($surfaceCounts[$surface] ?? 0) + 1;
             if ($surfaceCounts[$surface] > 8) $this->invalid('На каждой странице может быть не больше 8 дополнительных секций.');
             $sectionId = $this->id($section, $seen);
@@ -93,6 +93,10 @@ final class LayoutDocumentNormalizer
                 $sections[array_key_last($sections)]['surface'] = $surface;
                 $sections[array_key_last($sections)]['placement'] = $this->choice($section['placement'] ?? 'after', ['before', 'after']);
                 $sections[array_key_last($sections)]['visibility'] = $this->choice($section['visibility'] ?? 'first', ['first', 'all']);
+            }
+            if ($page) {
+                if (array_key_exists('enabled', $section) && !is_bool($section['enabled'])) $this->invalid('Некорректная видимость секции.');
+                $sections[array_key_last($sections)]['enabled'] = $section['enabled'] ?? true;
             }
         }
 

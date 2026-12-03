@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 final readonly class ManageMerchantPagesUseCase
 {
-    public function __construct(private MerchantPagesRepository $pages)
+    public function __construct(private MerchantPagesRepository $pages, private \App\Tenant\Application\Service\MerchantPageLayout $layouts)
     {
     }
 
@@ -41,15 +41,27 @@ final readonly class ManageMerchantPagesUseCase
         if (!in_array($action, ['save', 'publish', 'unpublish', 'delete'], true)) {
             throw new InvalidArgumentException('Неизвестное действие страницы.');
         }
-        $draft = new MerchantPageDraft(strtolower(trim((string) ($input['slug'] ?? ''))), trim((string) ($input['title'] ?? '')), trim((string) ($input['body'] ?? '')));
+        $draft = $this->draft($email, $storeId, $input);
         if ($action === 'publish') {
             $draft->requirePublishable();
         }
         $this->pages->write($email, $storeId, $draft, (string) ($input['revision'] ?? ''), $action);
     }
 
+    public function draft(string $email, string $storeId, array $input): MerchantPageDraft
+    {
+        $layout = null;
+        if (array_key_exists('layout', $input)) {
+            if (!is_array($input['layout'])) throw new InvalidArgumentException('Некорректный макет страницы.');
+            $layout = $this->layouts->normalize($email, $storeId, $input['layout']);
+        } elseif (trim((string) ($input['body'] ?? '')) === '') {
+            $layout = $this->pages->findForOwner($email, $storeId, strtolower(trim((string) ($input['slug'] ?? ''))))['draft_layout'] ?? null;
+        }
+        return new MerchantPageDraft(strtolower(trim((string) ($input['slug'] ?? ''))), trim((string) ($input['title'] ?? '')), trim((string) ($input['body'] ?? '')), $layout);
+    }
+
     private function emptyPage(string $slug, string $title): array
     {
-        return ['slug' => $slug, 'draft_title' => $title, 'draft_body' => '', 'published_title' => null, 'published_body' => null, 'published_at' => null, 'revision' => '', 'updated_at' => null];
+        return ['slug' => $slug, 'draft_title' => $title, 'draft_body' => '', 'draft_layout' => \App\Tenant\Application\Service\MerchantPageLayout::EMPTY, 'published_layout' => null, 'published_title' => null, 'published_body' => null, 'published_at' => null, 'revision' => '', 'updated_at' => null];
     }
 }

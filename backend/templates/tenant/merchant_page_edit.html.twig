@@ -11,6 +11,7 @@
     {% if error %}<p class="merchant-notice merchant-error" role="alert">{{ error }}</p>{% endif %}
     <p class="muted">{{ hint }}</p>
     <div class="merchant-page-tools">
+        <a class="button button-secondary" href="{{ path('owner_store_appearance', {page: page.slug}) }}">Открыть в конструкторе</a>
         <span>{{ page.published_title is null ? 'Не опубликовано' : ((page.draft_title != page.published_title or page.draft_body != page.published_body) ? 'Публичная версия и черновик различаются' : 'Опубликовано') }}</span>
         {% if page.revision %}<a href="{{ path('owner_merchant_page_preview', {documentSlug: page.slug}) }}" target="_blank" rel="noopener">Предпросмотр черновика</a>{% endif %}
         {% if page.published_title is not null %}<a href="{{ publicPath }}" target="_blank" rel="noopener">На витрине</a>{% endif %}

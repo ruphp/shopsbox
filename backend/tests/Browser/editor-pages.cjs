@@ -39,7 +39,8 @@ async function run() {
         const readonly = await context.request.post(base + '/contacts/canvas', { form: { _token: token, title: 'Unsaved preview', body: 'PREVIEW-ONLY' } });
         assert.equal(readonly.status(), 200); assert.match(await readonly.text(), /PREVIEW-ONLY/); assert.deepEqual(rows(), originalRows); assert.deepEqual(theme(), originalTheme);
         const menu = p.locator('[data-navigation-screen]'), frame = p.frameLocator('[data-appearance-frame]');
-        const open = async slug => { await menu.locator('[data-merchant-page-slug="' + slug + '"]').click(); await p.locator('[data-page-title]:enabled').waitFor(); await ready(p); };
+        const copy = async () => { if (!await p.locator('[data-page-body]').isVisible()) await p.locator('[data-page-content-edit]').click(); };
+        const open = async slug => { await menu.locator('[data-merchant-page-slug="' + slug + '"]').click(); await p.waitForFunction(() => !document.querySelector('[data-page-title]').disabled); await ready(p); await copy(); };
         const back = () => p.locator('[data-navigation-back]').click();
         const save = async action => { await p.locator('[data-page-actions] [value="' + action + '"]').click(); await p.waitForFunction(text => document.querySelector('[data-page-status]').textContent === text, action === 'save' ? 'Черновик страницы сохранён' : 'Страница опубликована'); await ready(p); };
         await menu.getByRole('button', { name: 'Страницы', exact: true }).click();
@@ -65,7 +66,7 @@ async function run() {
         assert.equal(await p.locator('[data-chrome-links=header]').evaluate(node => JSON.parse(node.dataset.pages).find(page => page.value === 'contacts').label), 'Продавец и контакты', 'draft title does not replace public menu title');
         await menu.getByRole('button', { name: 'Новая страница', exact: true }).click();
         await p.locator('[data-page-create-title]').fill('О магазине'); await p.locator('[data-page-create-slug]').fill('about');
-        await p.getByRole('button', { name: 'Создать страницу', exact: true }).click(); await p.locator('[data-page-title]:enabled').waitFor(); await ready(p);
+        await p.getByRole('button', { name: 'Создать страницу', exact: true }).click(); await p.waitForFunction(() => !document.querySelector('[data-page-title]').disabled); await ready(p); await copy();
         assert.equal(await p.locator('[data-page-title]').inputValue(), 'О магазине');
         await p.locator('[data-page-body]').fill('CUSTOM-PAGE-BODY'); await save('publish');
         assert.equal((await guest.request.get(origin + '/s/' + fixture.a.slug + '/pages/about')).status(), 200);
@@ -76,7 +77,7 @@ async function run() {
         assert.equal(await p.locator('[data-page-body]').inputValue(), 'LOCAL-DRAFT-KEPT');
         assert.equal(rows().find(row => row.slug === 'about').draft_body, 'OTHER-WINDOW');
         await p.locator('[data-page-reload]').click(); await p.locator('[data-page-confirm-accept]').click();
-        await p.waitForFunction(() => document.querySelector('[data-page-body]').value === 'OTHER-WINDOW'); await ready(p);
+        await p.waitForFunction(() => document.querySelector('[data-page-body]').value === 'OTHER-WINDOW'); await ready(p); await copy();
         await p.locator('[data-page-body]').fill('KEEP-WHEN-UNPUBLISHING');
         await p.locator('[data-page-properties-open]').click(); await p.locator('[data-page-unpublish]').click(); await p.locator('[data-page-confirm-accept]').click();
         await p.waitForFunction(() => document.querySelector('[data-page-status]').textContent.includes('снята с публикации'));

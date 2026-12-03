@@ -126,4 +126,25 @@ final class LayoutDocumentNormalizerTest extends TestCase
         $this->expectException(InvalidTenantInput::class);
         (new LayoutDocumentNormalizer())->normalize(['version' => 1, 'sections' => $sections], [], []);
     }
+
+    public function testPageLayoutsAreIndependentAndKeepPlacementAndVisibility(): void
+    {
+        $document = $this->document([['id' => 'element-text', 'type' => 'text', 'text' => 'Page text']]);
+        $document['sections'][0] += ['placement' => 'before', 'enabled' => false];
+        $normalizer = new LayoutDocumentNormalizer();
+        $result = $normalizer->normalize($document, [], [], true);
+        self::assertSame('page', $result['sections'][0]['surface']);
+        self::assertSame('before', $result['sections'][0]['placement']);
+        self::assertFalse($result['sections'][0]['enabled']);
+        self::assertSame($result, $normalizer->normalize($result, [], [], true));
+        $this->expectException(InvalidTenantInput::class);
+        $normalizer->normalize($result, [], []);
+    }
+
+    public function testPageCannotPointItsSectionsAtAnotherSurface(): void
+    {
+        $document = $this->document(); $document['sections'][0]['surface'] = 'catalog';
+        $this->expectException(InvalidTenantInput::class);
+        (new LayoutDocumentNormalizer())->normalize($document, [], [], true);
+    }
 }

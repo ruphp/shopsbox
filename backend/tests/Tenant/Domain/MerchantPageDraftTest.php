@@ -59,4 +59,26 @@ final class MerchantPageDraftTest extends TestCase
         yield ['Title', str_repeat('x', 60001)];
         yield ['Title', "Text\0hidden"];
     }
+
+    public function testCustomPageCanPublishVisibleLayoutWithoutTheOldTextBody(): void
+    {
+        $layout = $this->layout(true);
+        $draft = new MerchantPageDraft('about', 'About', '', $layout);
+        $draft->requirePublishable();
+        self::assertSame($layout, $draft->layout);
+        $this->expectException(InvalidArgumentException::class);
+        (new MerchantPageDraft('offer', 'Offer', '', $layout))->requirePublishable();
+    }
+
+    public function testHiddenLayoutDoesNotMakeAnEmptyPagePublishable(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new MerchantPageDraft('about', 'About', '', $this->layout(false)))->requirePublishable();
+    }
+
+    private function layout(bool $enabled): array
+    {
+        $column = ['elements' => [['type' => 'heading', 'text' => 'Visible heading']]];
+        return ['version' => 1, 'sections' => [['enabled' => $enabled, 'rows' => [['columns' => [$column]]]]]];
+    }
 }

@@ -218,8 +218,9 @@ and product composition work is local only until this interface is verified.
 - [x] Verify desktop/mobile, keyboard navigation, pointer editing, old themes,
   required commerce components, component pagination and failure recovery.
 - [ ] Review the local interface before a scoped Git production release.
-- [ ] Continue with composed additional pages, reusable presets, responsive
-  element controls and further native elements after the navigation foundation.
+- [x] Compose additional pages with the shared section/row/column elements.
+- [ ] Continue with reusable presets, responsive element controls and further
+  native elements after the navigation foundation.
 
 Do not duplicate Joomla internals or import the supplied YOOtheme package into
 the application. The archive and official documentation are interaction and
@@ -296,7 +297,37 @@ navigation-aware adaptation of older browser suites remain separate gates.
 - Conflicting page edits stay local and can explicitly reload the saved
   revision after confirmation. Unpublishing preserves unsaved local text.
   Page and properties views are checked at 320/390/768/1440px.
-- This stage integrates the existing text-page editor, not free-layout page
-  composition. Section/row/column composition for these pages and per-page SEO
-  fields remain future work; no schema migration or production content rewrite
-  is included.
+- The initial page integration retained the text editor. Composed layouts are
+  now implemented below; independent per-page SEO fields remain future work.
+
+## Composed Informational Pages
+
+- Each informational page has its own draft/published layout, independent of
+  the store theme and other pages. Migration `Version20261203030000` adds JSONB
+  columns only; existing titles, text, URLs and publication state are untouched.
+- The main title/text component remains present. Up to eight optional sections
+  sit before/after it, each using the same row/column renderer, validated native
+  elements and HTML sandbox as home/catalog/product. A page has at most 100
+  elements and 128 KiB of layout JSON. Enabled flags and ordering are page-local.
+- The existing layout editor core is mounted with a page adapter, not copied.
+  A shared object-fields helper serves content/settings/advanced tabs. The page
+  tree supports ancestor navigation, pointer column/section ordering, hiding,
+  copying and bounded in-memory layout undo/redo. Body text retains native undo.
+- The ordinary page list and the legacy text editor link directly to the
+  requested page in the visual editor; the legacy text route remains available.
+- Save/publication snapshots the entire page atomically under its existing
+  revision lock. Preview validates the same document and performs no writes.
+  Old text-only clients preserve a stored layout when omitting the new field.
+  Unpublish/delete ignore unsaved layout payloads and retain revision protection.
+- Published pages use only the published layout. Visible custom layout content
+  can replace the old plain-text body; the five seller-information documents
+  still require their body text before publication. The main H1 cannot vanish.
+- Media is resolved from the current store; submitted image URLs are ignored.
+  Draft and published page references protect files in the shared media library.
+  Product elements use the store's published collections and scoped products;
+  text-only pages do not load the product catalog. HTML stays scriptless in an
+  opaque-origin iframe with navigation/forms blocked.
+- Local verification covers draft/public isolation, legacy preservation, read-
+  only preview, stale and malformed/foreign-media rejection, media protection,
+  drag and undo/redo, subdomains, no-JS output and 320-1440px layouts. This remains
+  local/release-branch work; no production migration or publication was run.

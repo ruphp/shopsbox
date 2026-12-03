@@ -1,16 +1,18 @@
 (() => {
-    const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
+    const initialize = (editor = document.querySelector('[data-appearance-editor]'), configuration = {}) => {
     const field = editor?.querySelector('[data-layout-document]');
     if (!field) return;
     const root = editor.querySelector('[data-layout-editors]');
     const options = editor.querySelector('.section-options');
     const dialog = editor.querySelector('[data-layout-element-dialog]');
+    const pageMode = configuration.page === true;
     const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', html: 'HTML', divider: 'Разделитель' };
     const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', html: 'code', divider: 'minus' };
     const presets = { one: [12], two: [6, 6], wideLeft: [8, 4], wideRight: [4, 8], three: [4, 4, 4], four: [3, 3, 3, 3] };
     let state;
     try { state = JSON.parse(field.value); } catch { state = null; }
     const error = text => {
+        if (configuration.onError) { configuration.onError(text); return; }
         const status = editor.querySelector('[data-preview-status]');
         status.textContent = text;
         status.classList.add('is-error');
@@ -24,9 +26,10 @@
     let targetColumn = '';
     let sortables = [];
     let frameSortables = [];
+    const events = new AbortController();
     let activeFrame = null;
     const boundDocuments = new WeakSet();
-    editor.addEventListener('appearance:dispose', () => { sortables.forEach(item => item.destroy()); frameSortables.forEach(item => item.destroy()); });
+    editor.addEventListener('appearance:dispose', () => { sortables.forEach(item => item.destroy()); frameSortables.forEach(item => item.destroy()); events.abort(); });
     const id = prefix => `${prefix}-${crypto.randomUUID().slice(0, 12)}`;
     const columns = () => state.sections.flatMap(section => section.rows.flatMap(row => row.columns));
     const columnById = key => columns().find(column => column.id === key);
@@ -45,10 +48,11 @@
         return null;
     };
     const elementMap = () => new Map(columns().flatMap(column => column.elements.map(element => [element.id, element])));
-    const blocks = () => [...editor.querySelectorAll('[data-product-block]')].map(block => ({ id: block.dataset.productBlockId, title: block.querySelector('[data-product-title]').value || 'Товары' }));
-    const images = () => [...editor.querySelector('[data-slide-field=image_id]').options].filter(option => option.value).map(option => ({ id: option.value, label: option.textContent, url: option.dataset.imageUrl }));
+    const blocks = () => configuration.blocks || [...editor.querySelectorAll('[data-product-block]')].map(block => ({ id: block.dataset.productBlockId, title: block.querySelector('[data-product-title]').value || 'Товары' }));
+    const images = () => configuration.images || [...editor.querySelector('[data-slide-field=image_id]').options].filter(option => option.value).map(option => ({ id: option.value, label: option.textContent, url: option.dataset.imageUrl }));
     const el = (tag, attributes = {}, text = '') => {
         const node = document.createElement(tag);
+        if (pageMode && ['input', 'select', 'textarea'].includes(tag)) node.setAttribute('form', configuration.form);
         Object.entries(attributes).forEach(([key, value]) => {
             if (value !== false && value !== null) node.setAttribute(key, value === true ? '' : String(value));
         });
@@ -63,7 +67,7 @@
         node.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); callback(); });
         return node;
     };
-    const notify = () => editor.dispatchEvent(new Event('appearance:sections-changed'));
+    const notify = () => { editor.dispatchEvent(new Event('appearance:sections-changed')); configuration.onChange?.(state); };
     const newColumn = span => ({ id: id('column'), span, align: 'top', elements: [] });
     const newRow = () => ({ id: id('row'), gap: 24, columns: [newColumn(6), newColumn(6)] });
     const clone = node => {
@@ -90,7 +94,9 @@
                 handle.append(icon('grip-vertical'));
                 const label = el('label');
                 label.append(el('input', { type: 'checkbox', name: 'enabled_sections[]', value: key, checked: true }), el('span', { 'data-section-label': '' }));
+                if (pageMode) label.querySelector('input').setAttribute('form', configuration.form);
                 const position = el('select', { class: 'section-position', name: `section_positions[${key}]`, 'aria-label': 'Порядок секции' });
+                if (pageMode) position.setAttribute('form', configuration.form);
                 const up = el('button', { type: 'button', class: 'icon-button', 'data-section-up': '', title: 'Переместить выше', 'aria-label': 'Переместить выше' });
                 const down = el('button', { type: 'button', class: 'icon-button', 'data-section-down': '', title: 'Переместить ниже', 'aria-label': 'Переместить ниже' });
                 up.append(icon('arrow-up')); down.append(icon('arrow-down'));
@@ -99,6 +105,7 @@
             }
             control.querySelector('[data-section-label]').textContent = section.label || 'Секция';
             control.dataset.templateSurface = section.surface || 'home';
+            if (pageMode) control.querySelector('input[type=checkbox]').checked = section.enabled !== false;
             const legend = [...root.querySelectorAll('[data-layout-section-editor]')].find(panel => panel.dataset.layoutSectionEditor === section.id)?.querySelector('[data-layout-label]');
             if (legend) legend.textContent = section.label || 'Секция';
         });
@@ -107,7 +114,7 @@
         const before = structuredClone(state);
         try {
             mutation();
-            if (['home', 'catalog', 'product'].some(surface => state.sections.filter(section => (section.surface || 'home') === surface).length > 8) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || elementMap().size > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
+            if ((pageMode && state.sections.length > 8) || ['home', 'catalog', 'product'].some(surface => state.sections.filter(section => (section.surface || 'home') === surface).length > 8) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || elementMap().size > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
             if (new TextEncoder().encode(JSON.stringify(state)).length > 131072) throw new Error('Макет слишком большой. Уменьшите объем текста.');
         } catch (exception) { state = before; renderSidebar(); error(exception.message); return false; }
         field.value = JSON.stringify(state);
@@ -163,6 +170,7 @@
         const location = locate(nodeId);
         if (!location) return;
         selected = nodeId;
+        configuration.onSelect?.(nodeId);
         editor.dispatchEvent(new CustomEvent('appearance:select-section', { detail: { name: `layout:${location.section.id}`, node: nodeId } }));
         const target = [...root.querySelectorAll('[data-layout-node]')].find(item => item.dataset.layoutNode === nodeId);
         if (target) {
@@ -273,13 +281,13 @@
             }));
             panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
             tools.children[0].disabled = state.sections.filter(item => (item.surface || 'home') === (section.surface || 'home')).length >= 8;
-            panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар']], value => {
+            if (!pageMode) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар']], value => {
                 if (commit(() => { section.surface = value; section.placement ||= 'after'; section.visibility ||= 'first'; })) {
                     const surface = editor.querySelector('[data-preview-surface]'); surface.value = value; surface.dispatchEvent(new Event('change'));
                 }
             }, 'surface'));
             if (section.surface && section.surface !== 'home') {
-                panel.append(choiceField('Положение относительно компонента', section.placement || 'after', [['before', 'Над компонентом'], ['after', 'Под компонентом']], value => commit(() => { section.placement = value; }, false), 'placement'));
+                panel.append(choiceField(pageMode ? 'Положение секции' : 'Положение относительно компонента', section.placement || 'after', [['before', pageMode ? 'Над основным текстом' : 'Над компонентом'], ['after', pageMode ? 'Под основным текстом' : 'Под компонентом']], value => commit(() => { section.placement = value; }, false), 'placement'));
                 if (section.surface === 'catalog') panel.append(choiceField('Показывать', section.visibility || 'first', [['first', 'Только на первой странице'], ['all', 'На всех страницах']], value => commit(() => { section.visibility = value; }, false), 'visibility'));
             }
             panel.append(colorField('Фон', section.background, '#ffffff', value => { section.background = value; }));
@@ -359,11 +367,11 @@
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     editor.querySelector('[data-layout-add]').addEventListener('click', () => {
         const section = { id: id('section'), label: 'Свободная секция', background: '', padding: null, rows: [newRow()] };
-        const surface = editor.querySelector('[data-preview-surface]')?.value || 'home';
+        const surface = pageMode ? 'page' : editor.querySelector('[data-preview-surface]')?.value || 'home';
         if (surface !== 'home') Object.assign(section, { surface, placement: 'after', visibility: 'first' });
-        editor.querySelector('[data-block-library-dialog]').close();
+        editor.querySelector('[data-block-library-dialog]')?.close();
         commit(() => state.sections.push(section));
-        editor.dispatchEvent(new CustomEvent('appearance:select-section', { detail: { name: `layout:${section.id}` } }));
+        if (pageMode) selectNode(section.id); else editor.dispatchEvent(new CustomEvent('appearance:select-section', { detail: { name: `layout:${section.id}` } }));
     });
     editor.addEventListener('appearance:canvas-ready', event => {
         frameSortables.forEach(sortable => sortable.destroy()); frameSortables = [];
@@ -405,7 +413,7 @@
                 if (action === 'copy') duplicateElement(key);
                 else if (action === 'delete') removeElement(key);
                 else if (action === 'edit' || (!action && !event.target.closest('button, summary, details'))) selectNode(key);
-            }, true);
+            }, { capture: true, signal: events.signal });
         }
     });
     editor.addEventListener('appearance:sections-changed', () => {
@@ -421,12 +429,18 @@
     editor.addEventListener('appearance:focus-layout-node', event => selectNode(event.detail.key));
     editor.addEventListener('appearance:add-layout-element', event => openPicker(event.detail.column));
     editor.addEventListener('appearance:layout-order', event => {
+        if (pageMode && event.detail.sections) { const byId = new Map(state.sections.map(section => [section.id, section])); commit(() => { state.sections = event.detail.sections.map(id => byId.get(id)).filter(Boolean); }); return; }
         const map = elementMap();
         commit(() => event.detail.columns.forEach(value => { const column = columnById(value.id); if (column) column.elements = value.elements.map(id => map.get(id)).filter(Boolean); }));
     });
     syncControls(); renderSidebar();
     field.value = JSON.stringify(state);
     notify();
+    if (pageMode) editor.addEventListener('change', event => {
+        const control = event.target.closest('[data-section-control]');
+        if (control && event.target.type === 'checkbox') commit(() => { const section = state.sections.find(section => 'layout:' + section.id === control.dataset.sectionControl); if (section) section.enabled = event.target.checked; }, false);
+    });
+    return { focus: selectNode, state: () => structuredClone(state), dispose: () => editor.dispatchEvent(new Event('appearance:dispose')) };
     };
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};
     window.ShopsBoxEditor.layout = initialize;

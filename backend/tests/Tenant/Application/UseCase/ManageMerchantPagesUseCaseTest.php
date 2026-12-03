@@ -16,7 +16,7 @@ final class ManageMerchantPagesUseCaseTest extends TestCase
     {
         $repository = $this->createStub(MerchantPagesRepository::class);
         $repository->method('listForOwner')->willReturn([]);
-        $view = (new ManageMerchantPagesUseCase($repository))->listing('owner', 'store');
+        $view = $this->service($repository)->listing('owner', 'store');
         self::assertCount(5, $view['required']);
         self::assertSame(0, $view['publishedCount']);
         self::assertSame([], $view['custom']);
@@ -27,7 +27,7 @@ final class ManageMerchantPagesUseCaseTest extends TestCase
     {
         $repository = $this->createStub(MerchantPagesRepository::class);
         $repository->method('listForOwner')->willReturn([['slug' => 'contacts', 'published_title' => 'Contacts'], ['slug' => 'warranty', 'published_title' => null]]);
-        $view = (new ManageMerchantPagesUseCase($repository))->listing('owner', 'store');
+        $view = $this->service($repository)->listing('owner', 'store');
         self::assertSame(1, $view['publishedCount']);
         self::assertCount(1, $view['custom']);
     }
@@ -36,7 +36,7 @@ final class ManageMerchantPagesUseCaseTest extends TestCase
     {
         $repository = $this->createMock(MerchantPagesRepository::class);
         $repository->expects(self::once())->method('write')->with('owner', 'store', self::callback(static fn (MerchantPageDraft $draft): bool => $draft->slug === 'contacts' && $draft->title === 'Contacts' && $draft->body === 'Own text'), 'revision', 'save');
-        (new ManageMerchantPagesUseCase($repository))->save('owner', 'store', ['slug' => 'CONTACTS', 'title' => ' Contacts ', 'body' => ' Own text ', 'revision' => 'revision']);
+        $this->service($repository)->save('owner', 'store', ['slug' => 'CONTACTS', 'title' => ' Contacts ', 'body' => ' Own text ', 'revision' => 'revision']);
     }
 
     public function testEmptyPublicationNeverWrites(): void
@@ -44,15 +44,20 @@ final class ManageMerchantPagesUseCaseTest extends TestCase
         $repository = $this->createMock(MerchantPagesRepository::class);
         $repository->expects(self::never())->method('write');
         $this->expectException(InvalidArgumentException::class);
-        (new ManageMerchantPagesUseCase($repository))->save('owner', 'store', ['slug' => 'contacts', 'title' => 'Contacts', 'body' => '', 'action' => 'publish']);
+        $this->service($repository)->save('owner', 'store', ['slug' => 'contacts', 'title' => 'Contacts', 'body' => '', 'action' => 'publish']);
     }
 
     public function testUnknownCustomPageDoesNotCreateRecordsOnGet(): void
     {
         $repository = $this->createStub(MerchantPagesRepository::class);
         $repository->method('findForOwner')->willReturn(null);
-        $useCase = new ManageMerchantPagesUseCase($repository);
+        $useCase = $this->service($repository);
         self::assertNull($useCase->edit('owner', 'store', 'unknown'));
         self::assertSame('contacts', $useCase->edit('owner', 'store', 'contacts')['slug']);
+    }
+
+    private function service(MerchantPagesRepository $repository): ManageMerchantPagesUseCase
+    {
+        return new ManageMerchantPagesUseCase($repository, new \App\Tenant\Application\Service\MerchantPageLayout($this->createStub(\App\FileStorage\Application\Contracts\StoreMediaLibraryRepository::class), $this->createStub(\App\Tenant\Application\Contracts\StoreRepository::class)));
     }
 }

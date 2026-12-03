@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261203">
     <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203-session">
-    <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261203">
+    <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261203-composed">
 {% endblock %}
 
 {% block owner_content %}
@@ -163,8 +163,13 @@
                     <div class="navigation-screen" data-navigation-screen></div>
                     <nav class="navigation-node-tabs" data-navigation-node-tabs role="tablist" aria-label="Настройки объекта" hidden><button type="button" role="tab" data-navigation-tab="content">Содержимое</button><button type="button" role="tab" data-navigation-tab="settings">Настройки</button><button type="button" role="tab" data-navigation-tab="advanced">Дополнительно</button></nav>
                     <div class="merchant-builder-panel" data-page-panel hidden>
+                        <div data-page-composition-path></div>
+                        <div data-page-composition-tree></div>
+                        <div data-page-copy-fields>
                         <label class="appearance-field"><span>Название страницы</span><input type="text" name="title" form="merchant-page-form" maxlength="180" required data-page-title></label>
                         <label class="appearance-field"><span>Текст страницы</span><textarea name="body" form="merchant-page-form" rows="16" maxlength="60000" data-page-body></textarea></label>
+                        </div>
+                        <div data-page-layout-host></div>
                         <button type="button" class="navigation-item" data-page-properties-open><span>Сведения и публикация</span><img src="/assets/editor-icons/settings-2.svg" alt=""></button>
                         <button type="button" class="button button-secondary" data-page-reload hidden>Загрузить сохранённую версию</button>
                     </div>
@@ -673,6 +678,16 @@
             <form id="merchant-page-form" data-merchant-page-form></form>
             <form id="merchant-page-create" data-merchant-page-create-form></form>
             <form id="merchant-page-properties" data-merchant-page-properties-form></form>
+            <template data-page-layout-template>
+                <div data-page-layout-editor>
+                    <textarea name="layout_document" form="merchant-page-form" data-layout-document hidden></textarea>
+                    <div class="section-options" hidden></div>
+                    <nav class="navigation-node-tabs" role="tablist" aria-label="Настройки объекта страницы" data-page-node-tabs hidden><button type="button" role="tab" data-navigation-tab="content">Содержимое</button><button type="button" role="tab" data-navigation-tab="settings">Настройки</button><button type="button" role="tab" data-navigation-tab="advanced">Дополнительно</button></nav>
+                    <div data-layout-editors></div>
+                    <button type="button" class="navigation-item" data-layout-add><span>Добавить секцию</span><img src="/assets/editor-icons/plus.svg" alt=""></button>
+                    <dialog class="appearance-block-dialog layout-element-dialog" data-layout-element-dialog aria-labelledby="page-layout-element-title"><div class="appearance-block-dialog-head"><h2 id="page-layout-element-title">Добавить элемент</h2><button type="button" class="icon-button" data-layout-dialog-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></div><div class="layout-element-library" data-layout-element-library></div></dialog>
+                </div>
+            </template>
             <dialog class="merchant-builder-dialog" data-page-create-dialog aria-labelledby="merchant-page-create-title">
                 <header><h2 id="merchant-page-create-title">Новая страница</h2><button type="button" class="icon-button" data-page-create-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
                 <label class="appearance-field"><span>Название</span><input name="title" form="merchant-page-create" maxlength="180" required data-page-create-title></label>
@@ -697,11 +712,13 @@
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
     <script src="/assets/store-appearance.js?v=20261203-collections" defer></script>
-    <script src="/assets/layout-editor.js?v=20261203-templates" defer></script>
+    <script src="/assets/layout-editor.js?v=20261203-composed" defer></script>
+    <script src="/assets/editor-object-fields.js?v=20261203" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203-pages" defer></script>
     <script src="/assets/appearance-live-preview.js?v=20261203-pages" defer></script>
-    <script src="/assets/merchant-page-editor.js?v=20261203" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261203-pages" defer></script>
+    <script src="/assets/page-layout-editor.js?v=20261203-composed" defer></script>
+    <script src="/assets/merchant-page-editor.js?v=20261203-composed" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261203-composed" defer></script>
     <script src="/assets/appearance-history.js?v=20261203-pages" defer></script>
 {% endblock %}

@@ -22,7 +22,7 @@ use Twig\Environment;
 #[Route('/owner/store/page-editor')]
 final readonly class MerchantPageEditorController
 {
-    public function __construct(private ShowStoreSettingsUseCase $stores, private ManageMerchantPagesUseCase $pages, private CsrfTokenManagerInterface $tokens, private Environment $twig) {}
+    public function __construct(private ShowStoreSettingsUseCase $stores, private ManageMerchantPagesUseCase $pages, private CsrfTokenManagerInterface $tokens, private Environment $twig, private \App\Storefront\Application\Service\MerchantPageProductBlocks $products) {}
 
     #[Route('', name: 'owner_page_editor_list', methods: ['GET'])]
     public function listing(Request $request): Response
@@ -41,11 +41,15 @@ final readonly class MerchantPageEditorController
             if ($request->isMethod('POST')) {
                 if (!$this->validToken($request)) return $this->error('Обновите страницу перед продолжением.', 403);
                 $action = $request->request->getString('action', 'save');
-                $this->pages->save($email, $store->storeId, [
+                $input = [
                     'slug' => $documentSlug, 'title' => $request->request->getString('title', $page['draft_title'] ?? ''),
                     'body' => $request->request->getString('body', $page['draft_body'] ?? ''),
                     'revision' => $request->request->getString('revision'), 'action' => $action,
-                ]);
+                ];
+                if (in_array($action, ['unpublish', 'delete'], true) && $page !== null) {
+                    $input['title'] = $page['draft_title']; $input['body'] = $page['draft_body'];
+                } elseif ($request->request->has('layout_document')) $input['layout'] = \App\Tenant\Application\Service\MerchantPageLayout::decode($request->request->getString('layout_document'));
+                $this->pages->save($email, $store->storeId, $input);
                 if ($action === 'delete') return new JsonResponse(['deleted' => true, 'slug' => $documentSlug]);
                 $page = $this->pages->edit($email, $store->storeId, $documentSlug);
             }
@@ -59,15 +63,18 @@ final readonly class MerchantPageEditorController
         return $this->forOwner($request, function (string $email, StoreSettingsView $settings) use ($request, $documentSlug): Response {
             if (!$this->validToken($request)) return $this->error('Обновите страницу перед продолжением.', 403);
             if ($this->pages->edit($email, $settings->storeId, $documentSlug) === null) return $this->error('Страница не найдена.', 404);
-            $draft = new MerchantPageDraft($documentSlug, $request->request->getString('title'), $request->request->getString('body'));
+            $input = ['slug' => $documentSlug, 'title' => $request->request->getString('title'), 'body' => $request->request->getString('body')];
+            $input['layout'] = $request->request->has('layout_document') ? \App\Tenant\Application\Service\MerchantPageLayout::decode($request->request->getString('layout_document')) : ($this->pages->edit($email, $settings->storeId, $documentSlug)['draft_layout'] ?? \App\Tenant\Application\Service\MerchantPageLayout::EMPTY);
+            $draft = $this->pages->draft($email, $settings->storeId, $input);
             $theme = $settings->themeSettings['appearance_draft'] ?? $settings->themeSettings;
             $store = new StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->domain, $theme, $settings->defaultCurrency, $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress);
             $response = new Response($this->twig->render('tenant/merchant_page_canvas.html.twig', [
-                'store' => $store, 'page' => ['title' => $draft->title, 'body' => $draft->body],
+                'store' => $store, 'page' => ['title' => $draft->title, 'body' => $draft->body, 'layout' => $draft->layout],
+                'layoutProductBlocks' => $this->products->forStore(new StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->domain, $settings->themeSettings, $settings->defaultCurrency), $draft->layout),
                 'canonicalPath' => MerchantPageDraft::publicPath($documentSlug, $settings->slug, false),
                 'appearancePreview' => true, 'appearanceCanvas' => true,
             ]));
-            $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
+            $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
             return $response;
         });
     }
@@ -75,7 +82,7 @@ final readonly class MerchantPageEditorController
     private function pageView(array $page, StoreSettingsView $store, bool $body = true): array
     {
         $published = $page['published_title'] !== null;
-        $changed = $published && ($page['draft_title'] !== $page['published_title'] || $page['draft_body'] !== $page['published_body']);
+        $changed = $published && ($page['draft_title'] !== $page['published_title'] || $page['draft_body'] !== $page['published_body'] || ($page['draft_layout'] ?? \App\Tenant\Application\Service\MerchantPageLayout::EMPTY) !== ($page['published_layout'] ?? \App\Tenant\Application\Service\MerchantPageLayout::EMPTY));
         $view = [
             'slug' => $page['slug'], 'title' => $page['draft_title'], 'revision' => $page['revision'],
             'published' => $published, 'changed' => $changed,
@@ -85,7 +92,11 @@ final readonly class MerchantPageEditorController
             'publicPath' => MerchantPageDraft::publicPath($page['slug'], $store->slug, false),
             'hostPath' => MerchantPageDraft::publicPath($page['slug'], $store->slug, true),
         ];
-        if ($body) $view += ['body' => $page['draft_body'], 'hint' => MerchantPageDraft::hint($page['slug'])];
+        if ($body) {
+            $blocks = $store->themeSettings['product_blocks'] ?? [];
+            if ($blocks === []) $blocks = [['id' => 'featured', 'title' => $store->themeSettings['featured_title'] ?? 'Популярное']];
+            $view += ['body' => $page['draft_body'], 'layout' => $page['draft_layout'] ?? \App\Tenant\Application\Service\MerchantPageLayout::EMPTY, 'hint' => MerchantPageDraft::hint($page['slug']), 'productBlocks' => array_map(static fn (array $block): array => ['id' => $block['id'], 'title' => $block['title']], $blocks)];
+        }
         return $view;
     }
 

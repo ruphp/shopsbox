@@ -16,9 +16,11 @@
         const lifecycle = new AbortController();
         const listen = (node, name, callback) => node.addEventListener(name, callback, { signal: lifecycle.signal });
         let activeSlug = null, page = null, baseline = '', propertyPage = null, busy = false, skipUnload = false;
+        let composition = null;
         let openSequence = 0, listingSequence = 0, canvasSequence = 0, canvasRequest = null, canvasTimer = null;
         let confirmResolve = null;
-        const key = () => JSON.stringify([title.value, body.value]);
+        const layout = () => composition?.document() || page?.layout || { version: 1, sections: [] };
+        const key = () => JSON.stringify([title.value, body.value, layout()]);
         const dirty = () => page !== null && key() !== baseline;
         const status = (text, error = false) => { pageStatus.textContent = text; pageStatus.classList.toggle('is-error', error); };
         const element = (tag, className = '', text = '') => { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; };
@@ -36,6 +38,7 @@
         const announce = data => editor.dispatchEvent(new CustomEvent('appearance:merchant-page-updated', { detail: data }));
         const setBusy = value => {
             busy = value;
+            panel.inert = value;
             editor.querySelectorAll('[data-page-actions] button,[data-page-properties-dialog] button,[data-page-create-dialog] button').forEach(node => { node.disabled = value; });
             title.readOnly = value; body.readOnly = value;
             properties.querySelector('input').readOnly = value;
@@ -58,7 +61,7 @@
             const slug = activeSlug, sequence = ++canvasSequence;
             canvasRequest?.abort(); canvasRequest = new AbortController();
             if (!page || !slug) return;
-            const data = new FormData(); data.set('_token', token); data.set('title', title.value); data.set('body', body.value);
+            const data = new FormData(); data.set('_token', token); data.set('title', title.value); data.set('body', body.value); data.set('layout_document', JSON.stringify(layout()));
             previewStatus.textContent = 'Обновление...'; previewStatus.classList.remove('is-error');
             try {
                 const response = await fetch(endpoint(slug) + '/canvas', { method: 'POST', body: data, credentials: 'same-origin', signal: canvasRequest.signal });
@@ -70,8 +73,12 @@
             } catch (error) { if (error.name !== 'AbortError' && sequence === canvasSequence) { previewStatus.textContent = error.message; previewStatus.classList.add('is-error'); } }
         };
         const scheduleCanvas = () => { clearTimeout(canvasTimer); canvasSequence++; canvasRequest?.abort(); previewStatus.textContent = 'Обновление...'; previewStatus.classList.remove('is-error'); canvasTimer = setTimeout(updateCanvas, 400); };
+        const mountComposition = data => {
+            const selection = composition?.selection() || 'tree'; composition?.dispose();
+            composition = api.pageLayout(editor, data, () => { skipUnload = false; status(dirty() ? 'Есть несохранённые изменения страницы' : page?.status || ''); scheduleCanvas(); }, error => status(error, true), selection);
+        };
         const setPage = data => {
-            page = data; title.value = data.title; body.value = data.body; baseline = key(); skipUnload = false;
+            page = data; title.value = data.title; body.value = data.body; mountComposition(data); baseline = key(); skipUnload = false;
             title.disabled = false; body.disabled = false; setBusy(false);
             editor.querySelector('[data-page-reload]').hidden = true; status(data.status);
             announce(data); scheduleCanvas();
@@ -79,6 +86,7 @@
         const open = async slug => {
             if (activeSlug === slug) return;
             const sequence = ++openSequence; activeSlug = slug; page = null;
+            composition?.dispose(); composition = null;
             editor.dataset.merchantPageActive = '1'; panel.hidden = false;
             editor.querySelector('[data-page-actions]').hidden = false; pageStatus.hidden = false;
             editor.dispatchEvent(new CustomEvent('appearance:merchant-page-active', { detail: true }));
@@ -92,24 +100,26 @@
             listingSequence++;
             if (!activeSlug) return;
             activeSlug = null; page = null; openSequence++; canvasSequence++; canvasRequest?.abort(); clearTimeout(canvasTimer);
+            composition?.dispose(); composition = null;
             editor.dataset.merchantPageActive = '0'; panel.hidden = true; pageStatus.hidden = true; editor.querySelector('[data-page-actions]').hidden = true;
             editor.dispatchEvent(new CustomEvent('appearance:merchant-page-active', { detail: false }));
         };
-        const write = async (source, action, newTitle = source.title, newBody = source.body) => {
+        const write = async (source, action, newTitle = source.title, newBody = source.body, document = source.layout) => {
             const data = new FormData(); data.set('_token', token); data.set('revision', source.revision); data.set('title', newTitle); data.set('body', newBody); data.set('action', action);
+            if (document) data.set('layout_document', JSON.stringify(document));
             return request(endpoint(source.slug), { method: 'POST', body: data });
         };
         const save = async action => {
             if (!page || busy) return;
             setBusy(true); status(action === 'publish' ? 'Публикация страницы...' : 'Сохранение страницы...');
-            try { const data = await write(page, action, title.value, body.value); setPage(data); status(action === 'publish' ? (data.storePublished ? 'Страница опубликована' : 'Страница появится после публикации магазина') : 'Черновик страницы сохранён'); }
+            try { const data = await write(page, action, title.value, body.value, layout()); setPage(data); status(action === 'publish' ? (data.storePublished ? 'Страница опубликована' : 'Страница появится после публикации магазина') : 'Черновик страницы сохранён'); }
             catch (error) { status(error.message, true); editor.querySelector('[data-page-reload]').hidden = !error.conflict; }
             finally { setBusy(false); }
         };
         const showProperties = async slug => {
             if (busy || properties.open) return;
             try {
-                propertyPage = activeSlug === slug && page ? { ...page, title: title.value, body: body.value } : await request(endpoint(slug));
+                propertyPage = activeSlug === slug && page ? { ...page, title: title.value, body: body.value, layout: layout() } : await request(endpoint(slug));
                 properties.querySelector('[data-page-properties-title]').value = propertyPage.title;
                 properties.querySelector('[data-page-public-path]').textContent = propertyPage.publicPath;
                 properties.querySelector('[data-page-publication-status]').textContent = propertyPage.status;
@@ -173,11 +183,11 @@
             if (!await confirm(action === 'delete' ? 'Удалить черновик?' : 'Снять страницу с публикации?', action === 'delete' ? 'Удалённую страницу нельзя будет восстановить.' : 'Покупатели перестанут видеть эту страницу. Черновик останется.', action === 'delete' ? 'Удалить черновик' : 'Снять с публикации')) { properties.showModal(); return; }
             setBusy(true);
             try {
-                const localDraft = activeSlug === propertyPage.slug && dirty() ? [title.value, body.value] : null;
+                const localDraft = activeSlug === propertyPage.slug && dirty() ? [title.value, body.value, layout()] : null;
                 const data = await write(propertyPage, action);
                 if (activeSlug === propertyPage.slug && action !== 'delete') {
                     setPage(data);
-                    if (localDraft) { [title.value, body.value] = localDraft; status('Страница снята с публикации. Есть несохранённые изменения страницы.'); scheduleCanvas(); }
+                    if (localDraft) { [title.value, body.value] = localDraft; mountComposition({ ...data, layout: localDraft[2] }); status('Страница снята с публикации. Есть несохранённые изменения страницы.'); scheduleCanvas(); }
                 }
                 announce(data);
                 if (action === 'delete' && activeSlug === propertyPage.slug) editor.dispatchEvent(new Event('appearance:merchant-page-deleted'));
@@ -195,12 +205,13 @@
         listen(frame, 'load', () => {
             if (!activeSlug || !frame.contentDocument?.querySelector('.merchant-document')) return;
             frame.classList.add('is-ready');
+            composition?.frameReady(frame);
             frame.contentDocument.addEventListener('click', event => { if (event.target.closest('a,button')) event.preventDefault(); }, true);
             frame.contentDocument.addEventListener('submit', event => event.preventDefault(), true);
         });
         const beforeUnload = event => { if (!activeSlug || !dirty() || skipUnload) return; event.preventDefault(); event.returnValue = ''; };
         window.addEventListener('beforeunload', beforeUnload);
-        listen(editor, 'appearance:dispose', () => { lifecycle.abort(); canvasRequest?.abort(); clearTimeout(canvasTimer); window.removeEventListener('beforeunload', beforeUnload); });
+        listen(editor, 'appearance:dispose', () => { lifecycle.abort(); composition?.dispose(); canvasRequest?.abort(); clearTimeout(canvasTimer); window.removeEventListener('beforeunload', beforeUnload); });
         api.merchantPages = { open, deactivate, renderList, leave, active: () => activeSlug !== null };
     };
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};

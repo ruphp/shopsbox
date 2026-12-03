@@ -10,7 +10,13 @@
         const surface = editor.querySelector('[data-preview-surface]');
         const product = editor.querySelector('[data-preview-product]');
         const resumeKey = 'shopsbox-editor-navigation:' + editor.dataset.storeId;
+        const explicitRestore = !!restored;
         if (!restored) try { const saved = JSON.parse(sessionStorage.getItem(resumeKey)); sessionStorage.removeItem(resumeKey); if (Array.isArray(saved?.stack) && saved.stack.length > 0 && saved.stack.length <= 16 && saved.stack[0].kind === 'home' && saved.stack.every(state => state && ['home', 'layout', 'style', 'pages', 'templates', 'menus', 'settings', 'tree', 'panel', 'node', 'merchant-page'].includes(state.kind))) { restored = saved.stack; if ([...product.options].some(option => option.value === saved.product)) product.value = saved.product; } } catch {}
+        const requestedPage = new URL(location.href).searchParams.get('page');
+        if (!explicitRestore && requestedPage && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(requestedPage) && requestedPage.length <= 64) {
+            restored = [{ kind: 'home', title: 'ShopsBox' }, { kind: 'pages', title: 'Страницы' }, { kind: 'merchant-page', slug: requestedPage, title: 'Страница' }];
+            const url = new URL(location.href); url.searchParams.delete('page'); window.history.replaceState(null, '', url);
+        }
         const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', html: 'HTML', divider: 'Разделитель' };
         let stack = restored?.length ? restored : [{ kind: 'home', title: 'ShopsBox' }];
         let currentTab = 'content';
@@ -95,22 +101,9 @@
             return null;
         };
         const addHover = (node, selector) => { node.addEventListener('mouseenter', () => highlight(selector)); node.addEventListener('mouseleave', () => highlight('')); };
-        const contentKeys = new Set(['text', 'label', 'url', 'html', 'image_id', 'alt', 'block_id', 'section-label']);
-        const advancedKeys = new Set(['destination', 'surface', 'placement', 'visibility']);
         const applyTab = () => {
             if (!activeBody) return;
-            const groups = new Map();
-            [...activeBody.children].forEach(child => {
-                if (child.matches('legend,summary')) { child.classList.add('navigation-field-hidden'); return; }
-                if (child.matches('.layout-row-editor,.layout-column-editor,.layout-element-list,h4')) { child.classList.add('navigation-field-hidden'); return; }
-                const key = child.querySelector('[data-layout-field]')?.dataset.layoutField;
-                const group = child.classList.contains('layout-tools') || advancedKeys.has(key) ? 'advanced' : contentKeys.has(key) || child.classList.contains('layout-command') ? 'content' : 'settings';
-                groups.set(child, group);
-            });
-            const available = new Set(groups.values());
-            if (!available.has(currentTab)) currentTab = available.values().next().value || 'settings';
-            groups.forEach((group, child) => child.classList.toggle('navigation-field-hidden', group !== currentTab));
-            tabs.querySelectorAll('[data-navigation-tab]').forEach(button => { const active = button.dataset.navigationTab === currentTab; button.hidden = !available.has(button.dataset.navigationTab); button.setAttribute('aria-selected', String(active)); button.classList.toggle('is-active', active); });
+            currentTab = api.objectFields(activeBody, tabs, currentTab);
         };
         const reveal = (panel, target = null) => {
             panel.classList.add('navigation-panel-active'); panel.hidden = false; panel.classList.remove('is-collapsed');

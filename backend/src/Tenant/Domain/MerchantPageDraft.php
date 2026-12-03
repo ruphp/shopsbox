@@ -16,7 +16,7 @@ final readonly class MerchantPageDraft
         'privacy' => 'Обработка персональных данных',
     ];
 
-    public function __construct(public string $slug, public string $title, public string $body)
+    public function __construct(public string $slug, public string $title, public string $body, public ?array $layout = null)
     {
         if (!preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/D', $slug) || strlen($slug) > 64) {
             throw new InvalidArgumentException('Адрес: латинские буквы, цифры и одиночные дефисы, до 64 символов; начните с буквы.');
@@ -31,9 +31,21 @@ final readonly class MerchantPageDraft
 
     public function requirePublishable(): void
     {
-        if (trim($this->body) === '') {
+        if (trim($this->body) === '' && (isset(self::REQUIRED[$this->slug]) || !$this->hasLayoutContent())) {
             throw new InvalidArgumentException('Перед публикацией заполните текст страницы.');
         }
+    }
+
+    private function hasLayoutContent(): bool
+    {
+        foreach ($this->layout['sections'] ?? [] as $section) {
+            if (!($section['enabled'] ?? true)) continue;
+            foreach ($section['rows'] as $row) foreach ($row['columns'] as $column) foreach ($column['elements'] as $element) {
+                $key = match ($element['type']) { 'heading', 'text' => 'text', 'image' => 'image_id', 'button' => 'label', 'html' => 'html', 'products' => 'block_id', default => null };
+                if ($key !== null && trim((string) ($element[$key] ?? '')) !== '') return true;
+            }
+        }
+        return false;
     }
 
     public static function hint(string $slug): string

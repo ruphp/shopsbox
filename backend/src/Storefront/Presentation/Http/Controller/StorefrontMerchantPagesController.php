@@ -16,7 +16,7 @@ use Twig\Environment;
 
 final readonly class StorefrontMerchantPagesController
 {
-    public function __construct(private StorefrontStoreRepository $stores, private MerchantPagesRepository $pages, private Environment $twig)
+    public function __construct(private StorefrontStoreRepository $stores, private MerchantPagesRepository $pages, private Environment $twig, private \App\Storefront\Application\Service\MerchantPageProductBlocks $products)
     {
     }
 
@@ -40,6 +40,6 @@ final readonly class StorefrontMerchantPagesController
         $canonicalPath = MerchantPageDraft::publicPath($documentSlug, $store->slug, $hostRoute);
         if ($canonicalPath !== $request->getPathInfo()) return new RedirectResponse($canonicalPath, 301);
 
-        return new Response($this->twig->render('storefront/merchant_page.html.twig', ['store' => $store, 'page' => $page, 'canonicalPath' => $canonicalPath]), 200, ['X-Robots-Tag' => 'noindex, follow', 'Cache-Control' => 'private, no-cache']);
+        return new Response($this->twig->render('storefront/merchant_page.html.twig', ['store' => $store, 'page' => $page, 'canonicalPath' => $canonicalPath, 'layoutProductBlocks' => $this->products->forStore($store, $page['layout'] ?? null)]), 200, ['X-Robots-Tag' => 'noindex, follow', 'Cache-Control' => 'private, no-cache']);
     }
 }
