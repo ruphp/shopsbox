@@ -79,5 +79,39 @@ body:has([data-navigation-ready]) { overflow: hidden; }
 .is-sidebar-hidden .appearance-controls, .is-sidebar-hidden .navigation-devices, .is-sidebar-hidden .navigation-resizer { display: none; }
 .is-sidebar-hidden .navigation-reopen { display: grid; }
 .is-panel-resizing iframe { pointer-events: none !important; }
+.navigation-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 12px; font-size: 11px; line-height: 1.4; }
+.navigation-breadcrumbs[hidden] { display: none; }
+.navigation-breadcrumbs button { border: 0; border-radius: 0; padding: 2px 0; min-height: 24px; background: transparent; color: #0077b6; font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.navigation-breadcrumbs button:hover { text-decoration: underline; }
+.navigation-breadcrumbs span { overflow-wrap: anywhere; }
+.navigation-path-separator { color: #718096; }
+.appearance-exit-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 24px; border: 1px solid #ccd8e4; border-radius: 8px; color: #10263d; background: #fff; }
+.appearance-exit-dialog::backdrop { background: #10263d66; }
+.appearance-exit-dialog h2 { font-size: 20px; margin: 0 0 12px; }
+.appearance-exit-dialog p { font-size: 14px; line-height: 1.5; }
+.appearance-exit-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.appearance-exit-actions button { min-height: 38px; padding: 8px 12px; font-size: 13px; white-space: normal; }
+[data-editor-exit-error] { color: #a32222; }
+.appearance-controls .review-editor-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.appearance-controls .review-editor-meta > label { display: grid; gap: 5px; min-width: 0; align-self: stretch; align-content: end; }
+.appearance-controls .review-editor-meta > label > span { font-size: 13px; line-height: 1.4; }
+.appearance-controls .review-editor-meta select { min-width: 0; width: 100%; padding: 8px 4px; font-size: 12px; }
+.appearance-controls .review-editor-meta .media-choice-control { min-width: 0; }
+.appearance-controls .review-editor-meta [data-media-picker-open] { width: 100%; min-width: 0; padding: 8px 5px; font-size: 12px; white-space: normal; }
+.collection-layout-controls { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #d4deea; }
+.collection-layout-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; }
+.collection-layout-mode label { position: relative; cursor: pointer; }
+.collection-layout-mode input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.collection-layout-mode span { display: block; padding: 8px; text-align: center; border: 1px solid #c9d7e3; font-size: 13px; background: #fff; }
+.collection-layout-mode input:checked + span { background: #0077b6; border-color: #0077b6; color: #fff; }
+.collection-layout-mode input:focus-visible + span { outline: 2px solid #10263d; outline-offset: 2px; }
+.collection-layout-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.collection-layout-fields .appearance-field { margin: 0; min-width: 0; }
+.collection-layout-fields span, .collection-slider-settings label { font-size: 13px; }
+.collection-layout-fields select { min-width: 0; width: 100%; font-size: 13px; padding: 8px; }
+.collection-slider-settings { display: grid; gap: 10px; margin-top: 12px; }
+.collection-slider-settings[hidden] { display: none; }
+.collection-slider-settings > label:not(.appearance-field) { display: flex; gap: 6px; align-items: center; }
+.collection-slider-settings input[type=checkbox] { width: 15px; height: 15px; margin: 0; }
 .appearance-page > .wrap > .appearance-message { position: fixed; z-index: 60; top: 12px; right: 12px; max-width: min(500px, calc(100vw - 40px)); padding: 12px; margin: 0; box-shadow: 0 3px 12px #10263d20; }
 @media (max-width: 699px) { .appearance-layout { display: block; } .appearance-controls { position: absolute; inset: 0; z-index: 20; width: 100%; } .navigation-devices { width: 100%; z-index: 22; } .navigation-resizer { display: none; } }

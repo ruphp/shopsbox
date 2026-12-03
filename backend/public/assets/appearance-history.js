@@ -3,7 +3,8 @@
     if (!editor) return;
     const api = window.ShopsBoxEditor;
     const formOf = () => editor.querySelector('form.appearance-layout');
-    const keyOf = form => { const data = new FormData(form); data.delete('_token'); data.delete('appearance_version'); return new URLSearchParams(data).toString(); };
+    const keyOf = form => { const data = new FormData(form); data.delete('_token'); data.delete('appearance_version'); data.delete('editing_token'); return new URLSearchParams(data).toString(); };
+    const manualBaselineKey = keyOf(formOf());
     const preference = 'shopsbox-appearance-autosave:' + editor.dataset.storeId;
     let autosave = true;
     try { autosave = localStorage.getItem(preference) !== 'off'; } catch {}
@@ -19,6 +20,9 @@
     let saving = null;
     let conflict = false;
     let submitting = false;
+    let exitPending = false;
+    let exitTarget = null;
+    let hasAutosaved = false;
     const keyboardDocuments = new WeakSet();
     const status = (text, error = false) => {
         const node = editor.querySelector('[data-draft-status]');
@@ -48,7 +52,7 @@
     };
     const scheduleSave = () => {
         clearTimeout(timer);
-        if (!autosave || conflict || restoring || dragging || submitting) return;
+        if (!autosave || conflict || restoring || dragging || submitting || exitPending) return;
         if (keyOf(formOf()) === editor.dataset.appearanceSaved) return;
         timer = setTimeout(saveDraft, 3000);
     };
@@ -144,7 +148,7 @@
         return result;
     };
     async function saveDraft() {
-        if (saving || submitting || conflict || !autosave) return;
+        if (saving || submitting || conflict || !autosave || exitPending) return;
         const form = formOf();
         if (!form.checkValidity()) { status('Черновик не сохранён: проверьте поля.', true); return; }
         const key = keyOf(form);
@@ -152,6 +156,7 @@
         const data = new FormData(form); data.set('appearance_action', 'draft');
         status('Сохранение черновика...');
         saving = post(form.action + '/draft', data).then(result => {
+            hasAutosaved = true;
             formOf().elements.appearance_version.value = result.version;
             editor.dispatchEvent(new CustomEvent('appearance:saved', { detail: { key } }));
             status(key === keyOf(formOf()) ? 'Черновик сохранён' : 'Есть новые изменения');
@@ -183,6 +188,48 @@
                 row.append(label, link); list.append(row);
             }
         } catch (error) { list.textContent = error.message; }
+    };
+    const cancelExit = () => {
+        if (submitting) return;
+        editor.querySelector('[data-editor-exit-dialog]').close();
+        exitPending = false; exitTarget = null; scheduleSave();
+    };
+    const finishExit = async () => {
+        if (submitting || !exitTarget) return;
+        submitting = true; clearTimeout(timer);
+        const dialog = editor.querySelector('[data-editor-exit-dialog]');
+        const errorNode = dialog.querySelector('[data-editor-exit-error]');
+        const controls = [...dialog.querySelectorAll('button')];
+        controls.forEach(button => { button.disabled = true; }); errorNode.hidden = true;
+        try {
+            if (saving) await saving;
+            const form = formOf();
+            const data = new FormData();
+            data.set('_token', form.elements._token.value);
+            data.set('editing_token', form.elements.editing_token.value);
+            await post(form.action + '/discard', data);
+            editor.dispatchEvent(new Event('appearance:exit-approved'));
+            if (exitTarget.stack) api.navigationRemember?.(exitTarget.stack);
+            window.location.assign(exitTarget.url || form.action);
+        } catch (error) {
+            submitting = false; errorNode.hidden = false;
+            if (!dialog.open) dialog.showModal();
+            errorNode.textContent = error.conflict ? 'Оформление изменилось в другой вкладке. Выход с отменой остановлен, чтобы не затереть её изменения. Ваши правки остаются здесь.' : error.message;
+            controls.forEach(button => { button.disabled = false; });
+        }
+    };
+    api.hasUncommittedAppearance = () => keyOf(formOf()) !== manualBaselineKey || !!saving || hasAutosaved || conflict;
+    api.requestEditorExit = (stack, url = null) => {
+        if (submitting || exitPending) return;
+        exitPending = true; clearTimeout(timer); exitTarget = { stack, url };
+        if (!api.hasUncommittedAppearance()) {
+            editor.dispatchEvent(new Event('appearance:exit-approved'));
+            if (stack) api.navigationRemember?.(stack);
+            window.location.assign(url || formOf().action); return;
+        }
+        const dialog = editor.querySelector('[data-editor-exit-dialog]');
+        dialog.querySelector('[data-editor-exit-error]').hidden = true;
+        dialog.showModal(); dialog.querySelector('[data-editor-exit-cancel]').focus();
     };
     const submit = async event => {
         event.preventDefault(); clearTimeout(timer);
@@ -220,6 +267,9 @@
         editor.querySelector('[data-history-open]').addEventListener('click', showVersions);
         editor.querySelector('[data-history-close]').addEventListener('click', () => editor.querySelector('[data-revisions-dialog]').close());
         editor.querySelector('[data-revisions-dialog]').addEventListener('click', event => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+        editor.querySelector('[data-editor-exit-cancel]').addEventListener('click', cancelExit);
+        editor.querySelector('[data-editor-exit-confirm]').addEventListener('click', finishExit);
+        editor.querySelector('[data-editor-exit-dialog]').addEventListener('cancel', event => { event.preventDefault(); cancelExit(); });
         form.addEventListener('submit', submit);
         const keyboard = doc => {
             if (doc && !keyboardDocuments.has(doc)) { keyboardDocuments.add(doc); doc.addEventListener('keydown', shortcut); }

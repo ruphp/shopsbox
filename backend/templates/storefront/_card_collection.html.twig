@@ -1,0 +1,8 @@
+{% set collection = {layout: 'grid', columns: 3, tablet_columns: 2, mobile_columns: 1, gap: 16, arrows: true, autoplay: false, interval: 5}|merge(theme.collection_layouts[collectionKey]|default({})) %}
+<div class="storefront-collection {{ collection.layout == 'carousel' ? 'is-carousel' : '' }}" style="--collection-desktop:{{ collection.columns }};--collection-tablet:{{ collection.tablet_columns }};--collection-mobile:{{ collection.mobile_columns }};--collection-gap:{{ collection.gap }}px"{% if collection.layout == 'carousel' %} data-product-carousel data-autoplay="{{ collection.autoplay ? '1' : '0' }}" data-interval="{{ collection.interval * 1000 }}"{% endif %}>
+    {% if collection.layout == 'carousel' and collection.arrows %}<button type="button" class="collection-arrow is-prev" data-carousel-prev aria-label="Предыдущие карточки" aria-controls="collection-{{ collectionKey }}" hidden><img src="/assets/editor-icons/arrow-left.svg" alt=""></button>{% endif %}
+    <div id="collection-{{ collectionKey }}" class="{{ collectionClass }} storefront-collection-track"{% if collection.layout == 'carousel' %} data-carousel-track tabindex="0" role="region" aria-label="{{ collectionTitle }}"{% endif %}>
+        {% block cards %}{% endblock %}
+    </div>
+    {% if collection.layout == 'carousel' and collection.arrows %}<button type="button" class="collection-arrow is-next" data-carousel-next aria-label="Следующие карточки" aria-controls="collection-{{ collectionKey }}" hidden><img src="/assets/editor-icons/arrow-right.svg" alt=""></button>{% endif %}
+</div>

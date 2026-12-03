@@ -393,6 +393,9 @@ final readonly class UpdateStoreAppearanceUseCase
         if ($input->commerceTemplates !== null || array_key_exists('commerce_templates', $currentAppearance)) {
             $themeSettings['commerce_templates'] = (new \App\Tenant\Application\Service\CommerceTemplateSettings())->normalize($input->commerceTemplates ?? $currentAppearance['commerce_templates']);
         }
+        if ($input->collectionLayouts !== null || array_key_exists('collection_layouts', $currentAppearance)) {
+            $themeSettings['collection_layouts'] = (new \App\Tenant\Application\Service\CollectionLayoutSettings())->normalize($input->collectionLayouts ?? $currentAppearance['collection_layouts']);
+        }
 
         return new AppearancePreviewView($current, $themeSettings);
     }

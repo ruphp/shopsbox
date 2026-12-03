@@ -176,6 +176,9 @@
     });
 
     editor.addEventListener('change', (event) => {
+        if (event.target.matches('[data-collection-mode]')) {
+            event.target.closest('[data-collection-settings]').querySelector('[data-collection-slider-settings]').hidden = event.target.value !== 'carousel';
+        }
         const slide = event.target.closest('[data-hero-slide]');
         if (slide) {
             if (event.target.matches('[data-slide-field="image_id"]')) updateSlideImage(slide);

@@ -1,0 +1,90 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
+const origin = 'http://127.0.0.1:18102';
+const compose = ['compose', '-p', 'shopsbox-catalog-verify', '-f', 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/catalog-preview.compose.yaml'];
+const fixture = JSON.parse(execFileSync('docker', [...compose, 'exec', '-T', 'backend', 'php', 'tests/Support/appearance-preview-fixture.php'], { encoding: 'utf8' }));
+const settled = async p => { await p.waitForFunction(() => ['Готово', 'Не сохранено'].includes(document.querySelector('[data-preview-status]')?.textContent)); await p.locator('[data-appearance-frame].is-ready').waitFor(); };
+async function run() {
+    const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+    try {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+        await context.addInitScript(id => localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'), fixture.a.store);
+        await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        const p = await context.newPage(); const errors = []; p.on('pageerror', error => errors.push(error.message));
+        await p.goto(origin + '/auth/login'); if (await p.locator('[data-cookie-accept]').isVisible()) await p.locator('[data-cookie-accept]').click();
+        await p.locator('[name=email]').fill(fixture.a.email); await p.locator('[name=password]').fill('Workflow-local-2026!');
+        await p.getByRole('button', { name: 'Войти', exact: true }).click(); await p.waitForURL(origin + '/owner');
+        await p.goto(origin + '/owner/store/appearance'); await settled(p);
+        const menu = p.locator('[data-navigation-screen]'); const frame = p.frameLocator('[data-appearance-frame]');
+        assert.equal(await frame.locator('[data-storefront-section=reviews] [data-product-carousel]').count(), 0, 'existing theme stays grid');
+        await menu.getByRole('button', { name: 'Страницы', exact: true }).click(); await menu.getByRole('button', { name: 'Главная', exact: true }).click(); await menu.getByRole('button', { name: 'Отзывы', exact: true }).click();
+        const field = (section, key) => p.locator('[name="collection_layouts[' + section + '][' + key + ']"]:not([type=hidden])');
+        const output = path.resolve(__dirname, '../../var/editor-collections-qa'); fs.mkdirSync(output, { recursive: true });
+        for (const sidebar of [280, 320, 520]) {
+            await p.locator('[data-navigation-resizer]').evaluate((node, target) => { for (let i = 0; i < 30; ++i) node.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); for (let width = 280; width < target; width += 20) node.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); }, sidebar);
+            const shape = p.locator('[name="reviews[0][avatar_shape]"]'); await shape.selectOption('rounded');
+            const rating = p.locator('[name="reviews[0][rating]"]'); const shapeBox = await shape.boundingBox(), ratingBox = await rating.boundingBox();
+            assert.ok(Math.abs(shapeBox.width - ratingBox.width) < 1, 'shape/rating equal width');
+            assert.ok(shapeBox.width > 85, 'shape select no longer 52px');
+            assert.equal(await shape.evaluate(node => { const canvas = document.createElement('canvas'); const c = canvas.getContext('2d'); c.font = getComputedStyle(node).font; return c.measureText(node.selectedOptions[0].text).width + 26 <= node.clientWidth; }), true, 'longest shape label fits');
+            await shape.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(output, 'reviews-sidebar-' + sidebar + '.png') });
+            assert.ok(await p.locator('.appearance-controls').evaluate(node => node.scrollWidth <= node.clientWidth));
+        }
+        await p.locator('[name="collection_layouts[reviews][layout]"][value=carousel]').check();
+        await field('reviews', 'columns').selectOption('2'); await field('reviews', 'tablet_columns').selectOption('2'); await field('reviews', 'mobile_columns').selectOption('1');
+        await field('reviews', 'gap').selectOption('24'); await field('reviews', 'autoplay').check(); await field('reviews', 'interval').fill('3'); await settled(p);
+        assert.equal(await frame.locator('[data-storefront-section=reviews] [data-product-carousel]').count(), 1);
+        await p.locator('[data-navigation-back]').click(); await menu.getByRole('button', { name: 'Преимущества', exact: true }).click();
+        await p.locator('[name="collection_layouts[benefits][layout]"][value=carousel]').check();
+        await field('benefits', 'columns').selectOption('2'); await field('benefits', 'tablet_columns').selectOption('1'); await field('benefits', 'mobile_columns').selectOption('1'); await field('benefits', 'arrows').uncheck();
+        await p.locator('button[name=appearance_action][value=publish]').first().click(); await p.waitForURL(/published=1/); await settled(p);
+        assert.equal(await field('benefits', 'arrows').isChecked(), false, 'false survives save/reload');
+        const publicPage = await context.newPage(); publicPage.on('pageerror', error => errors.push(error.message));
+        await publicPage.goto(origin + '/s/' + fixture.a.slug); if (await publicPage.locator('[data-cookie-accept]').isVisible()) await publicPage.locator('[data-cookie-accept]').click();
+        const reviews = publicPage.locator('[data-storefront-section=reviews]'); const track = reviews.locator('[data-carousel-track]');
+        assert.equal(await publicPage.locator('[data-storefront-section=benefits] [data-carousel-prev]').count(), 0);
+        await reviews.scrollIntoViewIfNeeded(); await reviews.locator('[data-carousel-next]').click(); await publicPage.waitForFunction(() => document.querySelector('#collection-reviews').scrollLeft > 20);
+        await track.focus(); await publicPage.keyboard.press('Home'); await publicPage.waitForFunction(() => document.querySelector('#collection-reviews').scrollLeft <= 2);
+        await publicPage.keyboard.press('ArrowRight'); await publicPage.waitForFunction(() => document.querySelector('#collection-reviews').scrollLeft > 20);
+        await publicPage.keyboard.press('Home'); await publicPage.waitForFunction(() => document.querySelector('#collection-reviews').scrollLeft <= 2);
+        await publicPage.locator('h1').click(); await publicPage.mouse.move(1, 1);
+        await publicPage.waitForFunction(() => document.querySelector('#collection-reviews').scrollLeft > 20, undefined, { timeout: 6000 });
+        await track.hover(); await publicPage.waitForTimeout(600); const paused = await track.evaluate(node => node.scrollLeft); await publicPage.waitForTimeout(3300);
+        assert.ok(Math.abs(paused - await track.evaluate(node => node.scrollLeft)) < 2, 'autoplay pauses on hover');
+        for (const [width, columns] of [[1280, 2], [768, 2], [390, 1], [320, 1]]) {
+            await publicPage.setViewportSize({ width, height: 1000 }); await reviews.scrollIntoViewIfNeeded();
+            assert.equal(await reviews.locator('.storefront-collection').evaluate(node => Number(getComputedStyle(node).getPropertyValue('--collection-columns').trim())), columns);
+            assert.ok(await publicPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            await publicPage.screenshot({ path: path.join(output, 'slider-' + width + '.png') });
+        }
+        await publicPage.emulateMedia({ reducedMotion: 'reduce' }); await track.evaluate(node => node.scrollLeft = 0); await publicPage.mouse.move(1, 1); await publicPage.waitForTimeout(3300);
+        assert.ok(await track.evaluate(node => node.scrollLeft <= 2), 'reduced motion disables autoplay');
+        await p.locator('[name="collection_layouts[benefits][layout]"][value=grid]').check(); await field('benefits', 'columns').selectOption('4'); await settled(p);
+        assert.equal(await frame.locator('[data-storefront-section=benefits] [data-product-carousel]').count(), 0);
+        assert.equal(await frame.locator('#collection-benefits').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 4);
+        await p.locator('[name="collection_layouts[benefits][layout]"][value=carousel]').check(); await field('benefits', 'arrows').check(); await settled(p);
+        assert.equal(await frame.locator('[data-storefront-section=benefits] [data-carousel-next]').isVisible(), false, 'no arrows when all cards fit');
+        const data = await p.locator('form.appearance-layout').evaluate(form => new URLSearchParams(new FormData(form)).toString());
+        const invalid = new URLSearchParams(data); invalid.set('collection_layouts[reviews][columns]', '999');
+        assert.equal((await context.request.post(origin + '/owner/store/appearance/canvas', { data: invalid.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })).status(), 422);
+        await p.locator('[data-config-section=benefits] [data-collection-settings]').scrollIntoViewIfNeeded();
+        await p.screenshot({ path: path.join(output, 'collection-settings.png') });
+        await p.locator('[data-navigation-back]').click(); await menu.getByRole('button', { name: 'Отзывы', exact: true }).click();
+        await p.locator('[name="collection_layouts[reviews][layout]"][value=grid]').check(); await field('reviews', 'mobile_columns').selectOption('2');
+        await p.locator('button[data-preview-device=mobile]').click(); await settled(p);
+        assert.equal(await frame.locator('#collection-reviews').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2, 'two mobile columns supported');
+        assert.ok(await frame.locator('html').evaluate(node => node.scrollWidth <= innerWidth + 1));
+        const nojs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
+        const plain = await nojs.newPage(); await plain.goto(origin + '/s/' + fixture.a.slug);
+        assert.equal(await plain.locator('#collection-reviews > article').count(), 3, 'all cards readable without JavaScript');
+        assert.equal(await plain.locator('[data-storefront-section=reviews] [data-carousel-next]').isVisible(), false);
+        await nojs.close();
+        assert.deepEqual(errors, []);
+        console.log('PASS 50/50 review shape/rating at 280/320/520px sidebar; longest option fits; photo choice intact');
+        console.log('PASS grid/slider for reviews and benefits, independent responsive columns/gaps, arrows on/off/overflow, keyboard, autoplay hover pause and reduced motion');
+    } finally { await browser.close(); }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

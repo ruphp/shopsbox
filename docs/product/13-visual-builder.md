@@ -242,3 +242,34 @@ The old all-fields-at-once browser scenarios need navigation-aware adaptations
 before the production release gate. The checkpoint deployment script is not the
 deployment path for this branch; its base, branch and runtime manifest must be
 updated after interface review. No code from the reference archive is bundled.
+
+## Editing Sessions And Card Collections
+
+- Breadcrumbs follow the actual section/row/column ancestry, not previously
+  visited settings. Returning to an ancestor preserves the current form.
+- Leaving an edited surface for its menu or closing the editor prompts to stay
+  or discard. Autosave is recovery, not an explicit manual save. Confirmed
+  discard restores the draft captured on entry and removes that session's
+  recovery revisions. Published settings and earlier manual versions are kept.
+- Per-tab editing tokens are scoped to the authenticated session, store and
+  tenant. Discard requires CSRF and a matching locked theme version; concurrent
+  changes block rollback rather than overwriting another tab. Manual saving
+  ends that editing token. Session records expire after six hours and are
+  bounded to eight tabs; recovery and manual histories have separate limits.
+- Review photo shape/rating controls use equal-width columns independently of
+  the photo preview/button row. Labels and selected values fit at sidebar
+  widths 280, 320 and 520px.
+- Benefits and reviews each support grid or horizontal carousel, independent
+  desktop/tablet/phone column counts, spacing, optional arrows and autoplay.
+  Empty content is still omitted. Collections reuse the product carousel
+  controller, with native touch scrolling, keyboard access, pause on hover or
+  focus, reduced-motion support and no arrows when everything fits.
+- Existing themes keep a default grid and require no data migration. Settings
+  use the same preview, manual draft, autosave and publication validation path.
+  No production store settings are changed by this local work.
+
+Verification for this stage adds session unit tests, a synthetic repository
+discard/retention/race check and browser scenarios for cancellation, discard,
+CSRF/token/guest protection, stale-tab rollback, responsive review fields,
+grid/carousel settings, autoplay and reduced motion. Production review and
+navigation-aware adaptation of older browser suites remain separate gates.

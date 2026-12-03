@@ -1,0 +1,20 @@
+{% set collection = theme.collection_layouts[collectionKey]|default({}) %}
+{% set prefix = 'collection_layouts[' ~ collectionKey ~ ']' %}
+<div class="collection-layout-controls" data-collection-settings>
+    <div class="collection-layout-mode" role="group" aria-label="Вид блока">
+        {% for value, label in {'grid': 'Сетка', 'carousel': 'Слайдер'} %}<label><input type="radio" name="{{ prefix }}[layout]" value="{{ value }}" {{ collection.layout|default('grid') == value ? 'checked' : '' }} data-collection-mode><span>{{ label }}</span></label>{% endfor %}
+    </div>
+    <div class="collection-layout-fields">
+        {% for key, label in {'columns': 'Компьютер', 'tablet_columns': 'Планшет', 'mobile_columns': 'Телефон'} %}
+            {% set maximum = key == 'columns' ? 4 : (key == 'tablet_columns' ? 3 : 2) %}
+            {% set fallback = key == 'columns' ? 3 : (key == 'tablet_columns' ? 2 : 1) %}
+            <label class="appearance-field"><span>{{ label }}</span><select name="{{ prefix }}[{{ key }}]" aria-label="{{ label }} - карточек в ряд">{% for count in 1..maximum %}<option value="{{ count }}" {{ collection[key]|default(fallback) == count ? 'selected' : '' }}>{{ count }} в ряд</option>{% endfor %}</select></label>
+        {% endfor %}
+        <label class="appearance-field"><span>Между карточками</span><select name="{{ prefix }}[gap]">{% for gap in [8, 16, 24, 32] %}<option value="{{ gap }}" {{ collection.gap|default(16) == gap ? 'selected' : '' }}>{{ gap }} px</option>{% endfor %}</select></label>
+    </div>
+    <div class="collection-slider-settings" data-collection-slider-settings {{ collection.layout|default('grid') == 'grid' ? 'hidden' : '' }}>
+        <input type="hidden" name="{{ prefix }}[arrows]" value="0"><label><input type="checkbox" name="{{ prefix }}[arrows]" value="1" {{ (collection.arrows is defined ? collection.arrows : true) ? 'checked' : '' }}> Стрелки навигации</label>
+        <input type="hidden" name="{{ prefix }}[autoplay]" value="0"><label><input type="checkbox" name="{{ prefix }}[autoplay]" value="1" {{ collection.autoplay|default(false) ? 'checked' : '' }}> Автопрокрутка</label>
+        <label class="appearance-field"><span>Интервал, сек.</span><input type="number" name="{{ prefix }}[interval]" min="3" max="15" value="{{ collection.interval|default(5) }}"></label>
+    </div>
+</div>

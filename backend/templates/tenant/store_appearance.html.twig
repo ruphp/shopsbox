@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261203">
-    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203">
+    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203-session">
 {% endblock %}
 
 {% block owner_content %}
@@ -124,6 +124,8 @@
             <form class="appearance-layout" method="post" action="{{ path('owner_store_appearance_update') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('store_appearance') }}">
                 <input type="hidden" name="appearance_version" value="{{ appearanceVersion }}">
+                <input type="hidden" name="editing_token" value="{{ editingToken }}">
+                <input type="hidden" name="collection_layouts_present" value="1">
                 <textarea name="layout_document" data-layout-document hidden>{{ layoutDocument|json_encode }}</textarea>
 
                 <div class="appearance-controls">
@@ -131,6 +133,7 @@
                         <div class="navigation-topline"><a href="{{ path('owner_dashboard') }}">Закрыть</a><a href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener" class="icon-button" title="Открыть витрину" aria-label="Открыть витрину"><img src="/assets/editor-icons/external-link.svg" alt=""></a></div>
                         <button type="button" class="navigation-back" data-navigation-back><img src="/assets/editor-icons/arrow-left.svg" alt="">Назад</button>
                         <h2 data-navigation-title>ShopsBox</h2>
+                        <nav class="navigation-breadcrumbs" data-navigation-breadcrumbs aria-label="Путь к объекту" hidden></nav>
                     <div class="appearance-sidebar-head">
                         <nav class="appearance-editor-tabs" aria-label="Разделы редактора">
                             <button type="button" class="is-active" data-editor-tab="layout" aria-pressed="true">Макет</button>
@@ -355,6 +358,7 @@
 
                     <fieldset class="appearance-group" data-config-section="benefits" data-editor-panel="layout">
                         <legend>Преимущества</legend>
+                        {% include 'tenant/_appearance_collection_layout.html.twig' with {collectionKey: 'benefits'} %}
                         <p class="field-hint">Коротко объясните покупателю, почему стоит заказать именно у вас. Пустые пункты не выводятся.</p>
                         <label class="appearance-field">
                             <span>Заголовок блока</span>
@@ -433,6 +437,7 @@
 
                     <fieldset class="appearance-group" data-config-section="reviews" data-editor-panel="layout">
                         <legend>Отзывы</legend>
+                        {% include 'tenant/_appearance_collection_layout.html.twig' with {collectionKey: 'reviews'} %}
                         <p class="field-hint">Добавляйте только реальные отзывы, которые можно подтвердить при необходимости.</p>
                         <label class="appearance-field"><span>Заголовок блока</span><input name="reviews_title" type="text" maxlength="80" value="{{ theme.reviews_title|default('Отзывы покупателей') }}"></label>
                         <div class="editor-item-list">
@@ -452,7 +457,7 @@
                                             <input type="hidden" name="reviews[{{ index }}][media]" value="{{ reviewSource }}" data-media-value>
                                             <button class="button button-secondary" type="button" data-media-picker-open data-media-kind="review">Выбрать фото</button>
                                         </div>
-                                        <label><span>Форма фото</span><select name="reviews[{{ index }}][avatar_shape]" data-review-shape><option value="circle" {{ reviewShape == 'circle' ? 'selected' : '' }}>Круг</option><option value="rounded" {{ reviewShape == 'rounded' ? 'selected' : '' }}>Скруглённые углы</option><option value="square" {{ reviewShape == 'square' ? 'selected' : '' }}>Квадрат</option></select></label>
+                                        <label><span>Форма фото</span><select name="reviews[{{ index }}][avatar_shape]" data-review-shape><option value="circle" {{ reviewShape == 'circle' ? 'selected' : '' }}>Круг</option><option value="rounded" title="Скруглённые углы" {{ reviewShape == 'rounded' ? 'selected' : '' }}>Скругление</option><option value="square" {{ reviewShape == 'square' ? 'selected' : '' }}>Квадрат</option></select></label>
                                         <label><span>Оценка</span><select name="reviews[{{ index }}][rating]">{% for rating in 5..1 %}<option value="{{ rating }}" {{ review.rating|default(5) == rating ? 'selected' : '' }}>{{ rating }} из 5</option>{% endfor %}</select></label>
                                     </div>
                                 </div>
@@ -576,6 +581,12 @@
                     </div>
                 </aside>
 
+                <dialog class="appearance-exit-dialog" data-editor-exit-dialog aria-labelledby="appearance-exit-title">
+                    <h2 id="appearance-exit-title">Выйти без сохранения?</h2>
+                    <p>Текущие изменения, включая автосохранения, будут отменены. Последняя ручная сохранённая версия останется.</p>
+                    <p data-editor-exit-error role="alert" hidden></p>
+                    <div class="appearance-exit-actions"><button type="button" class="button button-secondary" data-editor-exit-cancel>Остаться</button><button type="button" class="button" data-editor-exit-confirm>Выйти без сохранения</button></div>
+                </dialog>
                 <dialog class="appearance-revisions-dialog" data-revisions-dialog aria-labelledby="appearance-revisions-title">
                     <header><h2 id="appearance-revisions-title">История версий</h2><button type="button" class="icon-button" data-history-close aria-label="Закрыть историю"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
                     <div data-revisions-list></div>
@@ -654,11 +665,11 @@
     </section>
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
-    <script src="/assets/store-appearance.js?v=20261203-history" defer></script>
+    <script src="/assets/store-appearance.js?v=20261203-collections" defer></script>
     <script src="/assets/layout-editor.js?v=20261203-templates" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261203-navigation" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261203" defer></script>
-    <script src="/assets/appearance-history.js?v=20261203-navigation" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261203-session" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261203-session" defer></script>
+    <script src="/assets/appearance-history.js?v=20261203-session" defer></script>
 {% endblock %}

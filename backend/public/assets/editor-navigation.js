@@ -5,6 +5,7 @@
         const screen = editor.querySelector('[data-navigation-screen]');
         const heading = editor.querySelector('[data-navigation-title]');
         const back = editor.querySelector('[data-navigation-back]');
+        const breadcrumbs = editor.querySelector('[data-navigation-breadcrumbs]');
         const tabs = editor.querySelector('[data-navigation-node-tabs]');
         const surface = editor.querySelector('[data-preview-surface]');
         const product = editor.querySelector('[data-preview-product]');
@@ -30,6 +31,12 @@
         const registerPanels = () => panels().forEach((panel, index) => { panel.dataset.navigationPanel ||= panel.dataset.configSection || 'settings-' + index; });
         const panelById = id => panels().find(panel => panel.dataset.navigationPanel === id || panel.dataset.configSection === id);
         const current = () => stack[stack.length - 1];
+        const menuState = kind => ({ kind, title: { home: 'ShopsBox', layout: 'Макет', style: 'Стиль', pages: 'Страницы', templates: 'Шаблоны', menus: 'Меню', settings: 'Настройки' }[kind] });
+        const treePath = value => [menuState('home'), menuState(value === 'home' ? 'pages' : 'templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара' }[value] }];
+        const goTo = next => {
+            if (['tree', 'panel', 'node'].includes(current().kind) && !['tree', 'panel', 'node'].includes(next.at(-1).kind) && api.hasUncommittedAppearance?.()) { api.requestEditorExit(next); return; }
+            stack = next; currentTab = 'content'; render(); heading.focus({ preventScroll: true });
+        };
         const navigate = state => {
             if (JSON.stringify(current()) !== JSON.stringify(state)) stack.push(state);
             currentTab = state.kind === 'node' && ['row', 'column'].includes(state.nodeKind) ? 'settings' : 'content';
@@ -47,14 +54,23 @@
         const nodeSelector = (kind, id) => `[data-layout-${kind === 'element' ? 'element' : kind}="${id}"]`;
         const openPanel = (panel, mode = '') => {
             if (!panel) return;
+            const id = panel.dataset.configSection;
+            if (mode === 'menu') stack = [menuState('home'), menuState('menus')];
+            else if (['header', 'footer'].includes(id)) stack = [menuState('home'), menuState('layout')];
+            else if (panel.dataset.editorPanel === 'style') stack = [menuState('home'), menuState('style')];
+            else if (panel.dataset.editorPanel === 'seo' || id === 'contacts') stack = [menuState('home'), menuState('settings')];
+            else stack = treePath(['catalog', 'product'].includes(id) ? id : 'home');
             navigate({ kind: 'panel', id: panel.dataset.navigationPanel, title: panel.querySelector('legend').textContent.trim(), mode });
         };
         const switchSurface = value => { if (surface.value !== value) { surface.value = value; surface.dispatchEvent(new Event('change')); } };
-        const tree = value => { switchSurface(value); navigate({ kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара' }[value] }); };
+        const tree = value => { switchSurface(value); stack = treePath(value); currentTab = 'content'; render(); };
         const openNode = (id, kind, sectionId) => {
-            const parent = stack.findLastIndex(state => state.kind === 'tree' && state.surface === surface.value);
-            if (parent >= 0) stack = stack.slice(0, parent + 1);
-            else stack = [{ kind: 'home', title: 'ShopsBox' }, { kind: surface.value === 'home' ? 'pages' : 'templates', title: surface.value === 'home' ? 'Страницы' : 'Шаблоны' }, { kind: 'tree', surface: surface.value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара' }[surface.value] }];
+            const location = locateNode(id);
+            stack = treePath(surface.value);
+            const ancestor = (node, nodeKind, title) => { if (node && node.id !== id) stack.push({ kind: 'node', id: node.id, nodeKind, sectionId, title }); };
+            ancestor(location?.section, 'section', location?.section.label || 'Секция');
+            ancestor(location?.row, 'row', 'Строка');
+            ancestor(location?.column, 'column', 'Колонка');
             navigate({ kind: 'node', id, nodeKind: kind, sectionId, title: kind === 'section' ? 'Секция' : kind === 'row' ? 'Строка' : kind === 'column' ? 'Колонка' : 'Элемент' });
             highlight(nodeSelector(kind, id), true);
         };
@@ -62,11 +78,11 @@
             for (const section of documentState().sections) {
                 if (section.id === id) return { kind: 'section', section, node: section };
                 for (const row of section.rows) {
-                    if (row.id === id) return { kind: 'row', section, node: row };
+                    if (row.id === id) return { kind: 'row', section, row, node: row };
                     for (const column of row.columns) {
-                        if (column.id === id) return { kind: 'column', section, node: column };
+                        if (column.id === id) return { kind: 'column', section, row, column, node: column };
                         const node = column.elements.find(element => element.id === id);
-                        if (node) return { kind: 'element', section, node };
+                        if (node) return { kind: 'element', section, row, column, node };
                     }
                 }
             }
@@ -169,9 +185,15 @@
             activeBody = null; tabs.hidden = true; editor.dataset.navigationMode = 'menu';
             screen.replaceChildren(); screen.hidden = false;
             let state = current();
-            if (state.kind === 'node' && !locateNode(state.id)) { stack.pop(); state = current(); }
-            if (state.kind === 'panel' && !panelById(state.id)) { stack.pop(); state = current(); }
+            while (stack.length > 1 && ((state.kind === 'node' && !locateNode(state.id)) || (state.kind === 'panel' && !panelById(state.id)))) { stack.pop(); state = current(); }
             heading.textContent = state.title; heading.tabIndex = -1; back.hidden = stack.length < 2;
+            breadcrumbs.replaceChildren(); breadcrumbs.hidden = stack.length < 3;
+            stack.forEach((entry, index) => {
+                if (index === stack.length - 1) { const label = element('span', '', entry.title); label.setAttribute('aria-current', 'page'); breadcrumbs.append(label); return; }
+                const crumb = element('button', '', entry.title); crumb.type = 'button'; crumb.title = entry.title;
+                crumb.addEventListener('click', () => goTo(stack.slice(0, index + 1))); breadcrumbs.append(crumb, element('span', 'navigation-path-separator', '/'));
+            });
+            back.title = state.kind === 'node' ? 'К структуре страницы' : ['tree', 'panel'].includes(state.kind) ? 'Выйти в меню' : 'Назад';
             if (state.kind === 'home') {
                 for (const [title, kind] of [['Макет', 'layout'], ['Стиль', 'style'], ['Страницы', 'pages'], ['Шаблоны', 'templates'], ['Меню', 'menus'], ['Настройки', 'settings']]) screen.append(item(title, () => navigate({ kind, title })));
             } else if (state.kind === 'layout') {
@@ -209,7 +231,15 @@
             }
             editor.dataset.navigationReady = '1'; rendering = false;
         };
-        listen(back, 'click', () => { if (stack.length > 1) stack.pop(); currentTab = 'content'; render(); });
+        listen(back, 'click', () => {
+            const parent = current().kind === 'node' ? stack.findLastIndex(state => state.kind === 'tree') : stack.length - 2;
+            if (parent >= 0) goTo(stack.slice(0, parent + 1));
+        });
+        listen(editor.querySelector('.navigation-topline a'), 'click', event => { event.preventDefault(); api.requestEditorExit(null, event.currentTarget.href); });
+        listen(screen, 'click', event => {
+            const link = event.target.closest('a');
+            if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); api.requestEditorExit(null, link.href); }
+        });
         tabs.querySelectorAll('[data-navigation-tab]').forEach(button => listen(button, 'click', () => { currentTab = button.dataset.navigationTab; applyTab(); }));
         listen(tabs, 'keydown', event => {
             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -254,7 +284,7 @@
         listen(resizer, 'keydown', event => { if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return; event.preventDefault(); resize(width + (event.key === 'ArrowRight' ? 20 : -20)); finishResize(); });
         listen(editor, 'appearance:dispose', () => { highlight(''); sortables.forEach(sortable => sortable.destroy()); controller.abort(); });
         api.navigationState = () => structuredClone(stack);
-        api.navigationRemember = () => { try { sessionStorage.setItem(resumeKey, JSON.stringify({ stack, product: product.value })); } catch {} };
+        api.navigationRemember = (nextStack = stack) => { try { sessionStorage.setItem(resumeKey, JSON.stringify({ stack: nextStack, product: product.value })); } catch {} };
         const savedTree = stack.findLast(state => state.kind === 'tree');
         if (savedTree) switchSurface(savedTree.surface);
         render();

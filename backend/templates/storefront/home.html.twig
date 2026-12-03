@@ -131,7 +131,7 @@
                 <section class="section storefront-benefits" data-storefront-section="benefits">
                     <div class="wrap">
                         <h2>{{ theme.benefits_title|default('Почему выбирают нас') }}</h2>
-                        <div class="storefront-benefit-grid">
+                        {% embed 'storefront/_card_collection.html.twig' with {collectionKey: 'benefits', collectionClass: 'storefront-benefit-grid', collectionTitle: theme.benefits_title|default('Почему выбирают нас')} %}{% block cards %}
                             {% for benefit in theme.benefits %}
                                 {% set benefit_icon = benefit.icon|default('') in benefit_icon_keys ? benefit.icon : benefit_icon_keys[loop.index0 % (benefit_icon_keys|length)] %}
                                 {% set benefit_url = benefit.image_url|default('/assets/system-media/benefits/' ~ benefit_icon ~ '.svg') %}
@@ -142,7 +142,7 @@
                                     {% if benefit.text %}<p>{{ benefit.text }}</p>{% endif %}
                                 </article>
                             {% endfor %}
-                        </div>
+                        {% endblock %}{% endembed %}
                     </div>
                 </section>
             {% elseif section == 'content' %}
@@ -164,7 +164,7 @@
                 <section class="section storefront-reviews" data-storefront-section="reviews">
                     <div class="wrap">
                         <h2>{{ theme.reviews_title|default('Отзывы покупателей') }}</h2>
-                        <div class="storefront-review-grid">
+                        {% embed 'storefront/_card_collection.html.twig' with {collectionKey: 'reviews', collectionClass: 'storefront-review-grid', collectionTitle: theme.reviews_title|default('Отзывы покупателей')} %}{% block cards %}
                             {% for review in theme.reviews %}
                                 {% set review_avatar = review.avatar|default('') in review_avatar_keys ? review.avatar : review_avatar_keys[loop.index0 % (review_avatar_keys|length)] %}
                                 <article>
@@ -173,7 +173,7 @@
                                     <div class="storefront-review-author"><img class="shape-{{ review.avatar_shape|default('circle') }}" src="{{ review.avatar_url|default('/assets/system-media/people/' ~ review_avatar ~ '.jpg') }}" alt=""><strong>{{ review.author }}</strong></div>
                                 </article>
                             {% endfor %}
-                        </div>
+                        {% endblock %}{% endembed %}
                     </div>
                 </section>
             {% elseif section == 'faq' and theme.faqs|default([]) is not empty %}
@@ -191,5 +191,5 @@
         {% endfor %}
     </div>
     {% if hero_slides|length > 1 %}<script src="/assets/storefront-slider.js?v=20261013" defer></script>{% endif %}
-    {% if view.productBlocks is not empty %}<script src="/assets/storefront-carousel.js?v=20261014-multiple" defer></script>{% endif %}
+    <script src="/assets/storefront-carousel.js?v=20261203-collections" defer></script>
 {% endblock %}

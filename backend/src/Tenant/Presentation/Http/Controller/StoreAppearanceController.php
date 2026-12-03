@@ -47,6 +47,7 @@ final readonly class StoreAppearanceController
         private \App\Tenant\Application\Contracts\MerchantPagesRepository $merchantPages,
         private \App\Storefront\Application\Contracts\StorefrontProductRepository $storefrontProducts,
         private \App\Storefront\Application\UseCase\ListStorefrontProductsUseCase $storefrontCatalog,
+        private \App\Tenant\Presentation\Http\AppearanceEditSession $editSessions,
     ) {
     }
 
@@ -74,6 +75,7 @@ final readonly class StoreAppearanceController
             'settings' => $settings,
             'appearanceTheme' => $theme,
             'appearanceVersion' => AppearanceVersion::token($settings->themeSettings),
+            'editingToken' => $this->editSessions->begin($request->getSession(), $settings->storeId, $settings->tenantId, $settings->themeSettings),
             'openedRevision' => $openedRevision !== '',
             'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
             'draftSaved' => $request->query->getBoolean('draft_saved'),
@@ -129,7 +131,7 @@ final readonly class StoreAppearanceController
         } catch (StoreSettingsAccessDenied) {
             return $this->canvasError('Оформление магазина недоступно.', Response::HTTP_FORBIDDEN);
         } catch (InvalidTenantInput $exception) {
-            return $this->canvasError(in_array($exception->field, ['layout_document', 'design_tokens', 'chrome', 'commerce_templates'], true) ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
+            return $this->canvasError(in_array($exception->field, ['layout_document', 'design_tokens', 'chrome', 'commerce_templates', 'collection_layouts'], true) ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
         } catch (\App\Storefront\Application\Exception\StorefrontPageNotFound|\Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
             return $this->canvasError('Страница каталога не найдена.', Response::HTTP_NOT_FOUND);
         }
@@ -169,10 +171,38 @@ final readonly class StoreAppearanceController
         if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('store_appearance', $request->request->getString('_token')))) return $this->canvasError('Обновите страницу перед продолжением.', Response::HTTP_FORBIDDEN);
         $request->request->set('appearance_action', 'draft');
         try {
-            $settings = $this->updateAppearance->execute($this->form->fromRequest($request, $email));
-            return $this->privateEditorResponse(new JsonResponse(['version' => AppearanceVersion::token($settings->themeSettings), 'result' => 'draft']));
+            $input = $this->form->fromRequest($request, $email);
+            $preview = $this->updateAppearance->preview($input);
+            $settings = $preview->settings;
+            $token = $request->request->getString('editing_token');
+            $edit = $this->editSessions->get($request->getSession(), $token, $settings->storeId, $settings->tenantId);
+            if ($input->appearanceVersion === null || !hash_equals($edit['version'], $input->appearanceVersion)) throw new AppearanceConflict();
+            $revisionId = $this->revisions->autosave($settings->storeId, $settings->tenantId, $input->appearanceVersion, $preview->theme);
+            $next = $settings->themeSettings;
+            unset($next['appearance_draft']);
+            $next['appearance_draft'] = $preview->theme;
+            $version = AppearanceVersion::token($next);
+            $this->editSessions->saved($request->getSession(), $token, $version, $revisionId);
+            return $this->privateEditorResponse(new JsonResponse(['version' => $version, 'result' => 'draft']));
         } catch (AppearanceConflict $error) { return $this->canvasError($error->getMessage(), Response::HTTP_CONFLICT); }
         catch (InvalidTenantInput $error) { return $this->canvasError($error->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, $error->field); }
+        catch (StoreSettingsAccessDenied) { return $this->canvasError('Нет доступа.', Response::HTTP_FORBIDDEN); }
+    }
+
+    #[Route('/discard', name: 'owner_store_appearance_discard', methods: ['POST'])]
+    public function discard(Request $request): Response
+    {
+        $email = $this->ownerEmail($request);
+        if ($email === null) return $this->canvasError('Сессия завершена. Войдите снова.', Response::HTTP_UNAUTHORIZED);
+        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('store_appearance', $request->request->getString('_token')))) return $this->canvasError('Обновите страницу перед продолжением.', Response::HTTP_FORBIDDEN);
+        try {
+            $settings = $this->showStoreSettings->execute($email);
+            $token = $request->request->getString('editing_token');
+            $edit = $this->editSessions->get($request->getSession(), $token, $settings->storeId, $settings->tenantId);
+            if ($edit['autosaved']) $this->revisions->discardDraft($settings->storeId, $settings->tenantId, $edit['version'], $edit['draft'], $edit['revisions']);
+            $this->editSessions->forget($request->getSession(), $token);
+            return $this->privateEditorResponse(new JsonResponse(['result' => 'discarded']));
+        } catch (AppearanceConflict $error) { return $this->canvasError($error->getMessage(), Response::HTTP_CONFLICT); }
         catch (StoreSettingsAccessDenied) { return $this->canvasError('Нет доступа.', Response::HTTP_FORBIDDEN); }
     }
 
@@ -245,6 +275,7 @@ final readonly class StoreAppearanceController
             $this->showStoreSettings->execute($ownerEmail);
             $input = $this->form->fromRequest($request, $ownerEmail);
             $saved = $this->updateAppearance->execute($input);
+            $this->editSessions->forget($request->getSession(), $request->request->getString('editing_token'));
             if (str_contains($request->headers->get('Accept', ''), 'application/json')) return $this->privateEditorResponse(new JsonResponse(['version' => AppearanceVersion::token($saved->themeSettings), 'result' => $input->action]));
         } catch (AppearanceConflict $exception) {
             return $this->canvasError($exception->getMessage(), Response::HTTP_CONFLICT);
@@ -255,6 +286,7 @@ final readonly class StoreAppearanceController
                 'settings' => $settings,
                 'appearanceTheme' => $this->appearanceTheme($settings->themeSettings),
                 'appearanceVersion' => AppearanceVersion::token($settings->themeSettings),
+                'editingToken' => $this->editSessions->begin($request->getSession(), $settings->storeId, $settings->tenantId, $settings->themeSettings),
                 'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
                 'error' => $exception->getMessage(),
                 'mediaImages' => $this->listMediaLibrary->execute($ownerEmail, 'image')->files,

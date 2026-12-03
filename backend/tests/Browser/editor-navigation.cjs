@@ -46,6 +46,8 @@ async function run() {
         assert.equal(await p.locator('[data-navigation-title]').innerText(), 'Скругления');
         assert.equal(await p.locator('[data-design-field=card_radius] [data-design-value]').inputValue(), '8');
         await p.locator('[data-history-redo]').click(); await settled(p);
+        await p.locator('[data-history-undo]').click(); await settled(p);
+        await p.locator('[data-design-field=card_radius] [data-design-inherit]').check(); await settled(p);
         await back(); await back();
         await menu.getByRole('button', { name: 'Шаблоны', exact: true }).click(); await menu.getByRole('button', { name: 'Каталог', exact: true }).click(); await settled(p);
         assert.equal(await frame.locator('[data-catalog-component] .product-card').count(), 12);
@@ -60,6 +62,14 @@ async function run() {
         assert.equal(await p.locator('[data-layout-field=align]:visible').count(), 0);
         await p.locator('[data-layout-field=text]:visible').fill('Проверенный магазин'); await settled(p);
         assert.equal(await frame.locator('.layout-heading').innerText(), 'Проверенный магазин');
+        const crumbs = p.locator('[data-navigation-breadcrumbs]');
+        await crumbs.getByRole('button', { name: 'Колонка', exact: true }).click();
+        assert.equal(await p.locator('[data-navigation-title]').innerText(), 'Колонка');
+        await crumbs.getByRole('button', { name: 'Строка', exact: true }).click();
+        assert.equal(await p.locator('[data-navigation-title]').innerText(), 'Строка');
+        assert.equal(await p.locator('[data-editor-exit-dialog]').isVisible(), false);
+        await frame.locator('.layout-heading').click();
+        assert.equal(await p.locator('[data-layout-field=text]:visible').inputValue(), 'Проверенный магазин');
         await p.getByRole('tab', { name: 'Настройки', exact: true }).click();
         assert.equal(await p.locator('[data-layout-field=text]:visible').count(), 0);
         assert.equal(await p.locator('[data-layout-field=align]:visible').count(), 1);
