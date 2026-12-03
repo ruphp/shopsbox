@@ -21,12 +21,12 @@
 - [x] A versioned section/row/column/element document model, compatible with
   current themes. Semantic DOM and mobile reading order are part of that model.
 - [x] Insert/move/duplicate elements within columns and between sections.
-- [ ] Per-element content/style/responsive controls with inherited defaults.
+- [x] Per-element content/style and inherited responsive alignment/text/spacing.
 - [x] Undo/redo, autosaved drafts, revision history and concurrent-edit protection.
 - [x] Editable header/footer with store-scoped ordered navigation.
 - [x] Catalog/product templates with mandatory commerce components and optional
   composed sections above or below them.
-- [ ] Additional-page template composition.
+- [x] Additional-page template composition.
 - [ ] SEO/accessibility/responsive validation for new document structures.
 
 ## Current boundary
@@ -58,7 +58,8 @@ storefront benefit icons and merchant images are unchanged.
   one card. No arbitrary HTML, CSS or JavaScript input.
 - [x] Layout images remain protected in both saved draft and published theme.
 - [x] Stale clients cannot silently discard a stored nonempty layout.
-- [ ] Independent per-breakpoint controls and custom column widths.
+- [x] Independent per-breakpoint element alignment, text size and spacing.
+- [ ] Responsive row/column widths and additional element-specific controls.
 - [x] Common style drill-down menu inspired by the supplied YOOtheme reference:
   one settings group at a time, Back navigation and wide actual canvas.
 - [x] Optional inherited design tokens: section/mobile spacing, gaps, card
@@ -66,7 +67,7 @@ storefront benefit icons and merchant images are unchanged.
   button padding, field height, card border/shadow and header/footer padding.
 - [x] Undo/redo, history and concurrent edit protection.
 - [x] Catalog/product template composition around protected commerce components.
-- [ ] Additional-page template editing.
+- [x] Additional-page template editing.
 
 Limits: 128 KiB JSON, 8 sections per surface (24 total), 6 rows/section, 4 columns/row, 12 elements/column
 and 100 total elements. Row spans sum to 12. Unique node IDs, enumerated sizes,
@@ -127,8 +128,8 @@ are not accepted as design/variant settings.
 - Old revision media may have been removed after becoming unused; restoration
   still passes the same current media ownership and field validation.
 
-Next: additional-page templates, then independent
-responsive controls and broader element presets. The database/history adapter
+Next: responsive row/column controls and broader native element presets.
+The database/history adapter
 remains store-specific while in-memory editing history contains no product or
 payment logic.
 
@@ -220,7 +221,8 @@ and product composition work is local only until this interface is verified.
 - [ ] Review the local interface before a scoped Git production release.
 - [x] Compose additional pages with the shared section/row/column elements.
 - [x] Store-private reusable section library, independent copies across surfaces.
-- [ ] Continue with responsive element controls and further native elements.
+- [x] Inherited responsive element alignment, text size and vertical spacing.
+- [ ] Continue with responsive rows/columns and further native elements.
 
 Do not duplicate Joomla internals or import the supplied YOOtheme package into
 the application. The archive and official documentation are interaction and
@@ -357,4 +359,31 @@ navigation-aware adaptation of older browser suites remain separate gates.
 - Unit/repository/browser checks cover neutral snapshots, independent IDs and
   edits, library-only media usage, role/store/CSRF isolation, stale mutations,
   the 50-entry cap, source discard, surviving published copies and mobile dialogs.
+  This stage is local/release-branch only; production is unchanged.
+
+## Responsive Element Settings
+
+- A compact device selector in element settings opens desktop, tablet or phone
+  alignment, heading/text size and before/after spacing. Selecting a device also
+  selects the corresponding actual canvas width. Tablet inherits desktop, phone
+  inherits tablet; each field can inherit independently. Reset removes only the
+  selected device's overrides, including explicit zero-spacing values.
+- Optional `responsive.tablet` and `responsive.mobile` fields extend document
+  version 1 without migrating existing themes/pages/library entries. Unset
+  values preserve prior rendering. Sizes and spacing use fixed validated presets,
+  not arbitrary CSS or viewport-scaled fonts. Breakpoints are <=1024px for tablet
+  and <=680px for phone, matching the existing narrow layout boundary.
+- The shared layout renderer emits validated CSS variables. Home, catalog,
+  product and informational-page sections use the same public/preview styles,
+  including no-JavaScript rendering. Existing mobile large-heading size remains
+  28px; other font presets keep their previous fixed values.
+- Changes participate in normal undo/redo, private drafts, explicit publication
+  and section library snapshots. Server normalization rejects malformed device
+  objects, unsupported values and CSS injection; zero is distinct from inheriting.
+- Unit and actual-browser checks cover inheritance, reset, explicit zero,
+  keyboard-safe field focus, undo/redo, draft/public isolation, saved values,
+  1024/680 boundaries, 320-1440px output and shared informational-page rendering.
+  The device switch stays synchronized across elements without collapsing the
+  narrow settings panel. The full unit suite passes 346 tests / 1127 assertions.
+  Row/column breakpoint controls and device-specific visibility are not included.
   This stage is local/release-branch only; production is unchanged.

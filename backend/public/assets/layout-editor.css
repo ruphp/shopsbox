@@ -24,4 +24,10 @@
 .layout-element-library { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
 .layout-element-library .layout-command { min-height: 72px; flex-direction: column; }
 .sortable-ghost { opacity: .35; }
+.layout-responsive-fields { display: grid; gap: 12px; min-width: 0; }
+.layout-responsive-fields > strong { font-size: 14px; }
+.layout-responsive-switch { display: inline-flex; width: fit-content; border: 1px solid #c2d2df; border-radius: 4px; overflow: hidden; }
+.layout-responsive-switch .layout-tool { width: 42px; height: 34px; flex-basis: 42px; border: 0; border-radius: 0; }
+.layout-responsive-switch .layout-tool + .layout-tool { border-left: 1px solid #c2d2df; }
+.layout-responsive-switch [aria-pressed=true] { background: #dceef7; box-shadow: inset 0 -2px #007fb5; }
 @media (max-width: 480px) { .layout-element-library { grid-template-columns: repeat(2,minmax(0,1fr)); } }

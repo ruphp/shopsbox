@@ -1,12 +1,14 @@
 <section class="section layout-section" data-storefront-section="layout:{{ layoutSection.id }}" data-layout-section="{{ layoutSection.id }}"{% if layoutSection.surface|default('home') != 'home' %} data-template-visibility="{{ layoutSection.visibility }}"{% if layoutSection.surface == 'catalog' and layoutSection.visibility == 'first' and view.page|default(1) > 1 %} hidden{% endif %}{% endif %} style="{% if layoutSection.padding is not null %}padding-block:{{ layoutSection.padding }}px;{% endif %}{% if layoutSection.background %}background-color:{{ layoutSection.background }};{% endif %}">
     <div class="wrap">
+        {% import 'storefront/_layout_element_style.html.twig' as elementStyle %}
         {% for row in layoutSection.rows %}
             <div class="layout-row" data-layout-row="{{ row.id }}" style="--layout-gap:{{ row.gap }}px">
                 {% for column in row.columns %}
                     <div class="layout-column align-{{ column.align }}" data-layout-column="{{ column.id }}" style="--layout-span:{{ column.span }}">
                         {% for element in column.elements %}
                             {% set emptyElement = (element.type == 'image' and not element.image_url) or (element.type in ['heading','text'] and not element.text) or (element.type == 'button' and not element.label) %}
-                            <div class="layout-element layout-element-{{ element.type }} text-{{ element.align }}" data-layout-element="{{ element.id }}" data-layout-type="{{ element.type }}" data-layout-empty="{{ emptyElement ? '1' : '0' }}">
+                            {% set adaptive = element.responsive|default({}) is not empty or element.spacing_before|default(0) != 0 or element.spacing_after|default(0) != 0 %}
+                            <div class="layout-element layout-element-{{ element.type }} text-{{ element.align }}{{ adaptive ? ' has-responsive' : '' }}" data-layout-element="{{ element.id }}" data-layout-type="{{ element.type }}" data-layout-empty="{{ emptyElement ? '1' : '0' }}"{% if adaptive %} style="{{ elementStyle.variables(element) }}"{% endif %}>
                                 {% if element.type == 'heading' and element.text %}
                                     <h{{ element.level }} class="layout-heading size-{{ element.size }}"{% if element.color %} style="color:{{ element.color }}"{% endif %}>{{ element.text }}</h{{ element.level }}>
                                 {% elseif element.type == 'text' and element.text %}

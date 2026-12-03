@@ -23,6 +23,7 @@
         return;
     }
     let selected = '';
+    let responsiveDevice = editor.closest('[data-appearance-editor]')?.querySelector('[data-preview-stage]')?.dataset.previewDevice || 'desktop';
     let targetColumn = '';
     let sortables = [];
     let frameSortables = [];
@@ -166,6 +167,52 @@
         return group;
     };
     const openPicker = columnId => { targetColumn = columnId; dialog.showModal(); };
+    const responsiveFields = element => {
+        const group = el('div', { class: 'layout-responsive-fields', 'data-layout-responsive': '' });
+        const devices = [['desktop', 'Компьютер', 'monitor'], ['tablet', 'Планшет', 'tablet'], ['mobile', 'Телефон', 'smartphone']];
+        const render = () => {
+            group.replaceChildren();
+            const toggle = el('div', { class: 'layout-responsive-switch', role: 'group', 'aria-label': 'Устройство для настроек элемента' });
+            for (const [device, label, image] of devices) {
+                const control = button(image, label, () => {
+                    responsiveDevice = device;
+                    root.querySelectorAll('[data-layout-responsive]').forEach(node => node.dispatchEvent(new Event('appearance:responsive-device')));
+                    editor.closest('[data-appearance-editor]')?.dispatchEvent(new CustomEvent('appearance:preview-device', { detail: { device } }));
+                    group.querySelector(`[data-layout-device="${device}"]`)?.focus();
+                });
+                control.dataset.layoutDevice = device; control.setAttribute('aria-pressed', String(device === responsiveDevice)); toggle.append(control);
+            }
+            group.append(toggle, el('strong', {}, devices.find(([device]) => device === responsiveDevice)[1]));
+            const desktop = responsiveDevice === 'desktop', inherited = responsiveDevice === 'tablet' ? 'Как на компьютере' : 'Как на планшете';
+            const settings = desktop ? element : element.responsive?.[responsiveDevice] || {};
+            const update = (key, value) => {
+                const success = commit(() => {
+                    if (desktop) element[key] = ['spacing_before', 'spacing_after'].includes(key) ? Number(value) : value;
+                    else {
+                        element.responsive ||= {}; element.responsive[responsiveDevice] ||= {};
+                        if (value === '') delete element.responsive[responsiveDevice][key];
+                        else element.responsive[responsiveDevice][key] = ['spacing_before', 'spacing_after'].includes(key) ? Number(value) : value;
+                        if (!Object.keys(element.responsive[responsiveDevice]).length) delete element.responsive[responsiveDevice];
+                        if (!Object.keys(element.responsive).length) delete element.responsive;
+                    }
+                }, false);
+                if (success) { render(); group.querySelector(`[data-layout-field="${key}"]`)?.focus(); }
+            };
+            const field = (label, key, choices) => choiceField(label, settings[key] ?? (desktop ? 0 : ''), desktop ? choices : [['', inherited], ...choices], value => update(key, value), key);
+            group.append(field('Выравнивание', 'align', [['left', 'Слева'], ['center', 'По центру'], ['right', 'Справа']]));
+            if (['heading', 'text'].includes(element.type)) group.append(field('Размер текста', 'size', [['small', 'Небольшой'], ['normal', 'Обычный'], ['large', 'Крупный']]));
+            const spacing = [0, 8, 16, 24, 32, 48, 64].map(value => [value, value + ' px']);
+            group.append(field('Отступ перед элементом', 'spacing_before', spacing), field('Отступ после элемента', 'spacing_after', spacing));
+            if (!desktop) {
+                const reset = button('undo-2', 'Сбросить настройки устройства', () => {
+                    if (commit(() => { delete element.responsive[responsiveDevice]; if (!Object.keys(element.responsive).length) delete element.responsive; }, false)) render();
+                }, 'Сбросить');
+                reset.disabled = !element.responsive?.[responsiveDevice]; group.append(reset);
+            }
+        };
+        group.addEventListener('appearance:responsive-device', render);
+        render(); return group;
+    };
     const selectNode = nodeId => {
         const location = locate(nodeId);
         if (!location) return;
@@ -215,7 +262,6 @@
         if (['heading', 'text'].includes(element.type)) {
             body.append(textField(element.type === 'heading' ? 'Заголовок' : 'Текст', element.text, value => { element.text = value; }, element.type === 'heading' ? 160 : 4000, element.type === 'text', 'text'));
             if (element.type === 'heading') body.append(choiceField('Уровень заголовка', element.level, [[2, 'H2'], [3, 'H3'], [4, 'H4']], value => commit(() => { element.level = Number(value); }, false), 'level'));
-            body.append(choiceField('Размер текста', element.size, [['small', 'Небольшой'], ['normal', 'Обычный'], ['large', 'Крупный']], value => commit(() => { element.size = value; }, false), 'size'));
             body.append(colorField('Цвет текста', element.color, '#10263d', value => { element.color = value; }));
         } else if (element.type === 'image') {
             body.append(choiceField('Изображение', element.image_id, [['', 'Без изображения'], ...images().map(image => [image.id, image.label])], value => commit(() => {
@@ -242,7 +288,7 @@
             body.append(numberField('Карточек в ряд', element.columns, 1, 3, 1, value => { element.columns = value; }, 'columns'));
             body.append(choiceField('Вид подборки', element.layout, [['grid', 'Сетка'], ['carousel', 'Карусель']], value => commit(() => { element.layout = value; }, false), 'layout'));
         }
-        body.append(choiceField('Выравнивание', element.align, [['left', 'Слева'], ['center', 'По центру'], ['right', 'Справа']], value => commit(() => { element.align = value; }, false), 'align'));
+        body.append(responsiveFields(element));
         const destinations = [];
         state.sections.forEach((section, s) => section.rows.forEach((row, r) => row.columns.forEach((column, c) => destinations.push([column.id, `${section.label || 'Секция ' + (s + 1)} / ${r + 1} / ${c + 1}`]))));
         body.append(choiceField('Переместить в колонку', column.id, destinations, value => {

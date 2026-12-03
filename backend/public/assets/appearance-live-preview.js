@@ -228,6 +228,7 @@
     form.addEventListener('change', () => schedule());
     editor.querySelector('[data-preview-refresh]').addEventListener('click', () => schedule(true));
     editor.querySelectorAll('button[data-preview-device]').forEach(button => button.addEventListener('click', fit));
+    editor.addEventListener('appearance:preview-device', fit);
     const observer = new ResizeObserver(fit);
     observer.observe(stage);
     frame.addEventListener('load', prepareFrame);

@@ -1,0 +1,12 @@
+{% macro variables(element) %}
+    {% set base = {align: element.align, spacing_before: element.spacing_before|default(0), spacing_after: element.spacing_after|default(0), size: element.size|default('normal')} %}
+    {% set tablet = base|merge(element.responsive.tablet|default({})) %}
+    {% set mobile = tablet|merge(element.responsive.mobile|default({})) %}
+    {% for device, values in {desktop: base, tablet: tablet, mobile: mobile} %}
+        --element-align-{{ device }}:{{ values.align }};--element-before-{{ device }}:{{ values.spacing_before }}px;--element-after-{{ device }}:{{ values.spacing_after }}px;
+        {% if element.type in ['heading', 'text'] %}
+            {% set sizes = element.type == 'heading' ? {small: 20, normal: 26, large: (device == 'mobile' ? 28 : 34)} : {small: 14, normal: 16, large: 20} %}
+            --element-size-{{ device }}:{{ sizes[values.size] }}px;
+        {% endif %}
+    {% endfor %}
+{% endmacro %}

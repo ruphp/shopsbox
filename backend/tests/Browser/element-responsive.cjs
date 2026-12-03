@@ -1,0 +1,86 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
+const origin = 'http://127.0.0.1:18102';
+const compose = ['compose', '-p', 'shopsbox-catalog-verify', '-f', 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/catalog-preview.compose.yaml'];
+const fixture = JSON.parse(execFileSync('docker', [...compose, 'exec', '-T', 'backend', 'php', 'tests/Support/page-layout-fixture.php'], { encoding: 'utf8' }));
+const ready = async p => { await p.waitForFunction(() => ['Готово', 'Не сохранено'].includes(document.querySelector('[data-preview-status]')?.textContent)); await p.locator('[data-appearance-frame].is-ready').waitFor(); };
+const element = p => p.locator('form.appearance-layout [data-layout-document]').evaluate(node => JSON.parse(node.value).sections[0].rows[0].columns[0].elements[0]);
+const styles = locator => locator.evaluate(node => { const css = getComputedStyle(node); return { align: css.textAlign, before: css.marginBlockStart, after: css.marginBlockEnd, size: getComputedStyle(node.querySelector('.layout-heading,.layout-text') || node).fontSize }; });
+async function run() {
+    const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--host-resolver-rules=MAP *.shopsbox.local 127.0.0.1'] });
+    try {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
+        await context.addInitScript(id => localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'), fixture.a.store);
+        await context.route('**/*', route => { const url = new URL(route.request().url()); return url.origin === origin || url.hostname.endsWith('.shopsbox.local') ? route.continue() : route.abort(); });
+        const p = await context.newPage(), errors = []; p.on('pageerror', error => errors.push(error.message)); p.on('dialog', dialog => dialog.accept());
+        await p.goto(origin + '/auth/login'); if (await p.locator('[data-cookie-accept]').isVisible()) await p.locator('[data-cookie-accept]').click();
+        await p.locator('[name=email]').fill(fixture.a.email); await p.locator('[name=password]').fill('Workflow-local-2026!'); await p.getByRole('button', { name: 'Войти', exact: true }).click(); await p.waitForURL(origin + '/owner');
+        await p.goto(origin + '/owner/store/appearance'); await ready(p);
+        const menu = p.locator('[data-navigation-screen]');
+        await menu.getByRole('button', { name: 'Страницы', exact: true }).click(); await menu.getByRole('button', { name: 'Главная', exact: true }).click();
+        await menu.getByRole('button', { name: 'Добавить блок', exact: true }).click(); await p.locator('[data-layout-add]').click(); await ready(p); await p.locator('[data-navigation-back]').click();
+        await menu.getByRole('button', { name: 'Добавить элемент в колонку 1', exact: true }).click(); await p.locator('[data-layout-add-type=heading]').click(); await p.locator('[data-layout-field=text]:visible').fill('RESPONSIVE-HEADING'); await ready(p);
+        await p.getByRole('tab', { name: 'Настройки', exact: true }).click();
+        const group = p.locator('[data-layout-responsive]:visible');
+        const set = async (key, value) => { await group.locator('[data-layout-field=' + key + ']').selectOption(value); assert.equal(await p.evaluate(() => document.activeElement.dataset.layoutField), key); await ready(p); };
+        const device = async value => { await group.locator('[data-layout-device=' + value + ']').click(); await p.waitForFunction(value => document.querySelector('[data-preview-stage]').dataset.previewDevice === value, value); assert.equal(await p.locator('[data-appearance-editor]').evaluate(node => node.classList.contains('is-sidebar-hidden')), false); };
+        const preview = p.frameLocator('[data-appearance-frame]').locator('.layout-element-heading');
+        await set('align', 'right'); await set('size', 'large'); await set('spacing_before', '16'); await set('spacing_after', '8');
+        assert.deepEqual(await styles(preview), { align: 'right', size: '34px', before: '16px', after: '8px' });
+        await device('tablet'); assert.equal(await group.locator('[data-layout-field=align]').inputValue(), '');
+        await set('align', 'center'); await set('size', 'small'); await set('spacing_before', '32');
+        assert.deepEqual(await styles(preview), { align: 'center', size: '20px', before: '32px', after: '8px' });
+        await device('mobile'); assert.deepEqual(await styles(preview), { align: 'center', size: '20px', before: '32px', after: '8px' });
+        await set('align', 'left'); await set('size', 'normal'); await set('spacing_before', '0'); await set('spacing_after', '24');
+        assert.deepEqual(await styles(preview), { align: 'left', size: '26px', before: '0px', after: '24px' });
+        await group.getByRole('button', { name: 'Сбросить настройки устройства', exact: true }).click(); await ready(p); assert.equal((await element(p)).responsive.mobile, undefined);
+        assert.deepEqual(await styles(preview), { align: 'center', size: '20px', before: '32px', after: '8px' });
+        await p.locator('[data-history-undo]').click(); await ready(p); assert.equal((await element(p)).responsive.mobile.spacing_before, 0);
+        await p.locator('[data-history-redo]').click(); await ready(p); assert.equal((await element(p)).responsive.mobile, undefined);
+        await p.getByRole('tab', { name: 'Настройки', exact: true }).click(); await device('mobile'); await set('align', 'left'); await set('size', 'normal'); await set('spacing_before', '0'); await set('spacing_after', '24');
+        await p.locator('[data-navigation-back]').click(); await menu.getByRole('button', { name: 'Добавить элемент в колонку 2', exact: true }).click(); await p.locator('[data-layout-add-type=button]').click(); await ready(p);
+        await p.getByRole('tab', { name: 'Настройки', exact: true }).click(); await device('desktop');
+        await p.locator('[data-navigation-back]').click(); await menu.locator('[data-navigation-element]').filter({ hasText: 'Заголовок' }).click(); await p.getByRole('tab', { name: 'Настройки', exact: true }).click();
+        assert.equal(await group.locator('[data-layout-device=desktop]').getAttribute('aria-pressed'), 'true');
+        await device('mobile'); assert.equal(await group.locator('[data-layout-field=align]').inputValue(), 'left'); assert.equal((await element(p)).align, 'right');
+        const output = path.resolve(__dirname, '../../var/element-responsive-qa'); fs.mkdirSync(output, { recursive: true });
+        for (const width of [1440, 390, 320]) { await p.setViewportSize({ width, height: 1100 }); assert.ok(await group.evaluate(node => node.scrollWidth <= node.clientWidth + 1)); await p.screenshot({ path: path.join(output, 'editor-' + width + '.png') }); }
+        await p.locator('button[name=appearance_action][value=draft]').first().click(); await p.waitForURL(/draft_saved=1/); await ready(p);
+        const publicPage = await context.newPage(), publicUrl = origin + '/s/' + fixture.a.slug;
+        await publicPage.goto(publicUrl); assert.equal(await publicPage.locator('.layout-heading').count(), 0, 'saved private draft stays private');
+        await p.locator('button[name=appearance_action][value=publish]').first().click(); await p.waitForURL(/published=1/); await ready(p);
+        await publicPage.goto(publicUrl);
+        const expected = { 1440: ['right', '34px', '16px', '8px'], 1025: ['right', '34px', '16px', '8px'], 1024: ['center', '20px', '32px', '8px'], 768: ['center', '20px', '32px', '8px'], 681: ['center', '20px', '32px', '8px'], 680: ['left', '26px', '0px', '24px'], 390: ['left', '26px', '0px', '24px'], 320: ['left', '26px', '0px', '24px'] };
+        for (const [width, values] of Object.entries(expected)) {
+            await publicPage.setViewportSize({ width: Number(width), height: 1000 }); assert.deepEqual(await styles(publicPage.locator('.layout-element-heading')), { align: values[0], size: values[1], before: values[2], after: values[3] });
+            assert.ok(await publicPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            if ([1440, 768, 390].includes(Number(width))) await publicPage.screenshot({ path: path.join(output, 'public-' + width + '.png'), fullPage: true });
+        }
+        const token = await p.locator('[data-appearance-editor]').getAttribute('data-page-editor-token'), base = origin + '/owner/store/page-editor/adaptive';
+        const doc = JSON.parse(await p.locator('form.appearance-layout [data-layout-document]').inputValue()); doc.sections[0].surface = 'page'; doc.sections[0].placement = 'before';
+        const saved = await context.request.post(base, { form: { _token: token, action: 'publish', title: 'Adaptive page', body: 'Main page content', layout_document: JSON.stringify(doc) } }); assert.equal(saved.status(), 200);
+        const pageUrl = publicUrl + '/pages/adaptive'; await publicPage.setViewportSize({ width: 390, height: 1000 }); await publicPage.goto(pageUrl); assert.deepEqual(await styles(publicPage.locator('.layout-element-heading')), { align: 'left', size: '26px', before: '0px', after: '24px' });
+        const invalid = structuredClone(doc); invalid.sections[0].rows[0].columns[0].elements[0].responsive.mobile.spacing_before = '0;display:none';
+        const revision = (await saved.json()).revision;
+        assert.equal((await context.request.post(base, { form: { _token: token, action: 'save', revision, title: 'Adaptive page', body: 'Main page content', layout_document: JSON.stringify(invalid) } })).status(), 422);
+        const libraryToken = await p.locator('[data-appearance-editor]').getAttribute('data-section-library-token'), libraryUrl = origin + '/owner/store/section-library';
+        const snapshot = await context.request.post(libraryUrl, { form: { _token: libraryToken, name: 'Adaptive copy', section: JSON.stringify(doc.sections[0]) } }); assert.equal(snapshot.status(), 201);
+        const libraryEntry = await (await context.request.get(libraryUrl + '/' + (await snapshot.json()).id)).json();
+        assert.deepEqual(libraryEntry.section.rows[0].columns[0].elements[0].responsive, doc.sections[0].rows[0].columns[0].elements[0].responsive);
+        await p.goto(origin + '/owner/store/appearance?page=adaptive'); await p.locator('[data-page-content-edit]').waitFor(); await ready(p);
+        await p.locator('[data-page-composition-tree] [data-page-element]').filter({ hasText: 'Заголовок' }).click(); await p.locator('[data-page-layout-editor]').getByRole('tab', { name: 'Настройки', exact: true }).click();
+        await device('mobile'); await set('spacing_after', '48');
+        await p.locator('[data-page-actions] [value=publish]').click(); await p.waitForFunction(() => document.querySelector('[data-page-status]').textContent === 'Страница опубликована'); await ready(p);
+        await publicPage.reload(); assert.deepEqual(await styles(publicPage.locator('.layout-element-heading')), { align: 'left', size: '26px', before: '0px', after: '48px' });
+        await publicPage.goto(publicUrl); assert.equal((await styles(publicPage.locator('.layout-element-heading'))).after, '24px', 'page editing does not alter home settings');
+        const nojs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 768, height: 1000 } }); const plain = await nojs.newPage(); await plain.goto(pageUrl);
+        assert.deepEqual(await styles(plain.locator('.layout-element-heading')), { align: 'center', size: '20px', before: '32px', after: '8px' }); await nojs.close();
+        assert.deepEqual(errors, []);
+        console.log('PASS adaptive element UI, inherited/reset overrides, explicit zero, preview widths, undo/redo, private drafts and persisted publication');
+        console.log('PASS published CSS at 1024/680 boundaries and 320-1440px, shared page rendering, no-JS and invalid CSS rejection');
+    } finally { await browser.close(); }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

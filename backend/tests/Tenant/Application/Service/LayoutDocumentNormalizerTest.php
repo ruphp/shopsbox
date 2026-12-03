@@ -46,6 +46,27 @@ final class LayoutDocumentNormalizerTest extends TestCase
         self::assertSame(3, $actual[3]['columns']);
     }
 
+    public function testResponsiveOverridesAreOptionalCanonicalAndPreserveExplicitZero(): void
+    {
+        $document = $this->document([
+            ['id' => 'element-heading', 'type' => 'heading', 'size' => 'large', 'spacing_before' => 16, 'spacing_after' => 0, 'responsive' => [
+                'tablet' => ['align' => 'center', 'size' => 'normal', 'spacing_before' => 32, 'css' => 'color:red'],
+                'mobile' => ['spacing_before' => 0],
+                'unknown' => ['align' => 'right'],
+            ]],
+            ['id' => 'element-text', 'type' => 'text', 'responsive' => ['tablet' => [], 'mobile' => []]],
+        ]);
+        $normalizer = new LayoutDocumentNormalizer();
+        $result = $normalizer->normalize($document, [], []);
+        [$heading, $text] = $result['sections'][0]['rows'][0]['columns'][0]['elements'];
+        self::assertSame(16, $heading['spacing_before']);
+        self::assertArrayNotHasKey('spacing_after', $heading);
+        self::assertSame(['tablet' => ['align' => 'center', 'size' => 'normal', 'spacing_before' => 32], 'mobile' => ['spacing_before' => 0]], $heading['responsive']);
+        self::assertArrayNotHasKey('responsive', $text);
+        self::assertSame($result, $normalizer->normalize($result, [], []));
+        self::assertSame($heading['responsive'], $normalizer->normalize($document, [], [], true)['sections'][0]['rows'][0]['columns'][0]['elements'][0]['responsive']);
+    }
+
     #[DataProvider('invalidElements')]
     public function testInvalidElementsAreRejected(array $element): void
     {
@@ -64,6 +85,18 @@ final class LayoutDocumentNormalizerTest extends TestCase
         yield 'foreign media' => [['type' => 'image', 'image_id' => 'another-store']];
         yield 'missing products' => [['type' => 'products', 'block_id' => 'missing']];
         yield 'wrong columns type' => [['type' => 'products', 'block_id' => 'featured', 'columns' => '3']];
+        yield 'responsive not object' => [['type' => 'text', 'responsive' => 'mobile']];
+        yield 'responsive list' => [['type' => 'text', 'responsive' => [['align' => 'left']]]];
+        yield 'device not object' => [['type' => 'text', 'responsive' => ['mobile' => false]]];
+        yield 'device list' => [['type' => 'text', 'responsive' => ['mobile' => ['left']]]];
+        yield 'adaptive CSS injection' => [['type' => 'text', 'responsive' => ['tablet' => ['align' => 'left;display:none']]]];
+        yield 'adaptive unknown size' => [['type' => 'heading', 'responsive' => ['mobile' => ['size' => 'huge']]]];
+        yield 'adaptive button size' => [['type' => 'button', 'responsive' => ['mobile' => ['size' => 'large']]]];
+        yield 'adaptive spacing type' => [['type' => 'text', 'responsive' => ['mobile' => ['spacing_before' => '16']]]];
+        yield 'adaptive spacing negative' => [['type' => 'text', 'responsive' => ['tablet' => ['spacing_after' => -8]]]];
+        yield 'adaptive spacing too large' => [['type' => 'text', 'responsive' => ['mobile' => ['spacing_before' => 128]]]];
+        yield 'base spacing not preset' => [['type' => 'text', 'spacing_before' => 5]];
+        yield 'base spacing injection' => [['type' => 'text', 'spacing_after' => '0;display:none']];
         foreach (['javascript:alert(1)', '//evil.test', '/\\evil.test', "https://good.test/\nwrong", 'data:text/html,test', 'ftp://example.test/a'] as $url) yield $url => [['type' => 'button', 'url' => $url]];
     }
 

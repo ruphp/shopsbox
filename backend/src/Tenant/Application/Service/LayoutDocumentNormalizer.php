@@ -77,6 +77,13 @@ final class LayoutDocumentNormalizer
                             $value['columns'] = $this->integer($element['columns'] ?? 1, [1, 2, 3]);
                             $value['layout'] = $this->choice($element['layout'] ?? 'grid', ['grid', 'carousel']);
                         }
+                        foreach (['spacing_before', 'spacing_after'] as $key) {
+                            if (array_key_exists($key, $element) && ($spacing = $this->integer($element[$key], [0, 8, 16, 24, 32, 48, 64])) !== 0) $value[$key] = $spacing;
+                        }
+                        if (array_key_exists('responsive', $element)) {
+                            $responsive = $this->responsive($element['responsive'], $type);
+                            if ($responsive !== []) $value['responsive'] = $responsive;
+                        }
                         $elements[] = $value;
                     }
                     $columns[] = ['id' => $columnId, 'span' => $span, 'align' => $this->choice($column['align'] ?? 'top', ['top', 'center', 'bottom']), 'elements' => $elements];
@@ -101,6 +108,28 @@ final class LayoutDocumentNormalizer
         }
 
         return ['version' => 1, 'sections' => $sections];
+    }
+
+    private function responsive(mixed $value, string $type): array
+    {
+        if (!is_array($value) || ($value !== [] && array_is_list($value))) $this->invalid('Некорректные адаптивные настройки элемента.');
+        $result = [];
+        foreach (['tablet', 'mobile'] as $device) {
+            if (!array_key_exists($device, $value)) continue;
+            $settings = $value[$device];
+            if (!is_array($settings) || ($settings !== [] && array_is_list($settings))) $this->invalid('Некорректные настройки устройства.');
+            $normalized = [];
+            if (array_key_exists('align', $settings)) $normalized['align'] = $this->choice($settings['align'], ['left', 'center', 'right']);
+            if (array_key_exists('size', $settings)) {
+                if (!in_array($type, ['heading', 'text'], true)) $this->invalid('Размер текста доступен только для заголовка и текста.');
+                $normalized['size'] = $this->choice($settings['size'], ['small', 'normal', 'large']);
+            }
+            foreach (['spacing_before', 'spacing_after'] as $key) {
+                if (array_key_exists($key, $settings)) $normalized[$key] = $this->integer($settings[$key], [0, 8, 16, 24, 32, 48, 64]);
+            }
+            if ($normalized !== []) $result[$device] = $normalized;
+        }
+        return $result;
     }
 
     private function items(mixed $value, int $maximum, int $minimum = 0): array

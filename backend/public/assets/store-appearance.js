@@ -331,16 +331,19 @@
         updateRichPreviews();
     });
 
-    editor.querySelectorAll('button[data-preview-device]').forEach((button) => {
-        button.addEventListener('click', () => {
-            previewStage.dataset.previewDevice = button.dataset.previewDevice;
-            editor.querySelectorAll('button[data-preview-device]').forEach((item) => {
-                const active = item === button;
-                item.classList.toggle('is-active', active);
-                item.setAttribute('aria-pressed', String(active));
-            });
+    const selectPreviewDevice = device => {
+        if (!['desktop', 'tablet', 'mobile'].includes(device)) return;
+        previewStage.dataset.previewDevice = device;
+        editor.querySelectorAll('button[data-preview-device]').forEach((item) => {
+            const active = item.dataset.previewDevice === device;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-pressed', String(active));
         });
+    };
+    editor.querySelectorAll('button[data-preview-device]').forEach((button) => {
+        button.addEventListener('click', () => selectPreviewDevice(button.dataset.previewDevice));
     });
+    editor.addEventListener('appearance:preview-device', event => selectPreviewDevice(event.detail.device));
 
     editor.addEventListener('click', (event) => {
         const addProductBlock = event.target.closest('[data-product-block-add]');
