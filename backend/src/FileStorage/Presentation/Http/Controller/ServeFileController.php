@@ -21,7 +21,7 @@ final readonly class ServeFileController
         try {
             $contents = $this->fileStorage->read($key);
         } catch (UnableToReadFile) {
-            return new Response('File not found.', Response::HTTP_NOT_FOUND);
+            return new Response('Файл не найден.', Response::HTTP_NOT_FOUND);
         }
 
         return new Response($contents, Response::HTTP_OK, [

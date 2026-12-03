@@ -97,7 +97,7 @@ final readonly class RegisterOwnerController
         }
 
         if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('owner_registration', (string) $request->request->get('_token')))) {
-            throw new AccessDeniedHttpException('Invalid CSRF token.');
+            throw new AccessDeniedHttpException('Недействительный защитный токен. Обновите страницу.');
         }
 
         $phone = $this->verifiedPhone($request);

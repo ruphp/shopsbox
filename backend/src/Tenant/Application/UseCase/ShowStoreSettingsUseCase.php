@@ -18,7 +18,7 @@ final readonly class ShowStoreSettingsUseCase
     {
         $view = $this->storeRepository->findSettingsByOwnerEmail(strtolower(trim($ownerEmail)));
         if (!$view instanceof StoreSettingsView) {
-            throw new StoreSettingsAccessDenied('Store settings are not available for this user.');
+            throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
         }
 
         return $view;

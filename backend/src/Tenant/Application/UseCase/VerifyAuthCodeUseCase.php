@@ -28,36 +28,36 @@ final readonly class VerifyAuthCodeUseCase
         $code = trim($input->code);
 
         if ($channel === 'email' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw InvalidAuthCodeInput::forField('email', 'Email must be valid.');
+            throw InvalidAuthCodeInput::forField('email', 'Укажите корректный email.');
         }
 
         if ($channel === 'phone' && !preg_match('/^\+79\d{9}$/', $phone)) {
-            throw InvalidAuthCodeInput::forField('phone', 'Phone must use +79XXXXXXXXX format.');
+            throw InvalidAuthCodeInput::forField('phone', 'Укажите мобильный номер РФ в формате +79XXXXXXXXX.');
         }
 
         if (!preg_match('/^\d{6}$/', $code)) {
-            throw InvalidAuthCodeInput::forField('code', 'Code must contain 6 digits.');
+            throw InvalidAuthCodeInput::forField('code', 'Код должен содержать 6 цифр.');
         }
 
         $recipient = $channel === 'phone' ? $phone : $email;
         $authCode = $this->authCodeRepository->findLatestOpenByRecipient($channel, $recipient);
         if (!$authCode instanceof AuthCode) {
-            throw InvalidAuthCodeInput::forField('code', 'Code is expired or not found.');
+            throw InvalidAuthCodeInput::forField('code', 'Срок действия кода истёк или код не найден. Запросите новый.');
         }
 
         if ($authCode->isExpired()) {
-            throw InvalidAuthCodeInput::forField('code', 'Code is expired or not found.');
+            throw InvalidAuthCodeInput::forField('code', 'Срок действия кода истёк или код не найден. Запросите новый.');
         }
 
         if (!$authCode->hasAttemptsLeft()) {
-            throw InvalidAuthCodeInput::forField('code', 'Too many attempts.');
+            throw InvalidAuthCodeInput::forField('code', 'Слишком много попыток. Запросите новый код.');
         }
 
         if (!$authCode->matches($code, $this->authCodeSecret)) {
             $authCode->recordFailedAttempt();
             $this->entityFlusher->flush();
 
-            throw InvalidAuthCodeInput::forField('code', 'Code is invalid.');
+            throw InvalidAuthCodeInput::forField('code', 'Неверный код. Проверьте введённые цифры.');
         }
 
         $authCode->consume($input->ip, $input->userAgent);

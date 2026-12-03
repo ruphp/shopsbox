@@ -10,6 +10,6 @@ final class StorefrontStoreNotFound extends RuntimeException
 {
     public static function bySlug(string $storeSlug): self
     {
-        return new self(sprintf('Store "%s" was not found.', $storeSlug));
+        return new self(sprintf('Магазин «%s» не найден.', $storeSlug));
     }
 }

@@ -15,16 +15,16 @@ final class UploadProductImageForm
     {
         $file = $request->files->get('image');
         if (!$file instanceof UploadedFile) {
-            throw new BadRequestHttpException('Missing image file.');
+            throw new BadRequestHttpException('Выберите файл изображения.');
         }
 
         if (!$file->isValid()) {
-            throw new BadRequestHttpException('Uploaded image is not valid.');
+            throw new BadRequestHttpException('Не удалось загрузить изображение. Выберите файл повторно.');
         }
 
         $contents = file_get_contents($file->getPathname());
         if (!is_string($contents)) {
-            throw new BadRequestHttpException('Unable to read uploaded image.');
+            throw new BadRequestHttpException('Не удалось прочитать загруженное изображение.');
         }
 
         return new UploadProductImageInput(

@@ -10,6 +10,6 @@ final class StorefrontProductNotFound extends RuntimeException
 {
     public static function bySlug(string $productSlug): self
     {
-        return new self(sprintf('Product "%s" was not found in storefront.', $productSlug));
+        return new self(sprintf('Товар «%s» не найден на витрине.', $productSlug));
     }
 }

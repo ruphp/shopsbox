@@ -268,7 +268,7 @@ final readonly class StoreAppearanceController
             return new RedirectResponse('/auth/login');
         }
         if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('store_appearance', $request->request->getString('_token')))) {
-            throw new AccessDeniedHttpException('Invalid CSRF token.');
+            throw new AccessDeniedHttpException('Недействительный защитный токен. Обновите страницу.');
         }
 
         try {

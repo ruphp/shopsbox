@@ -212,8 +212,8 @@ and product composition work is local only until this interface is verified.
   a time, with content/settings separation and preview selection in both directions.
 - [x] Separate global styles, home editing, catalog/product templates and
   header/footer menu editing. Keep current controls and stored values intact.
-- [ ] Bring additional-page editing and metadata dialogs into this navigation;
-  the existing protected merchant-page editor remains the current entry point.
+- [x] Bring additional-page editing and metadata dialogs into this navigation;
+  the existing protected merchant-page editor remains available as a fallback.
 - [x] Preserve undo/revisions/autosave/explicit publication and stale-edit guards.
 - [x] Verify desktop/mobile, keyboard navigation, pointer editing, old themes,
   required commerce components, component pagination and failure recovery.
@@ -273,3 +273,30 @@ discard/retention/race check and browser scenarios for cancellation, discard,
 CSRF/token/guest protection, stale-tab rollback, responsive review fields,
 grid/carousel settings, autoplay and reduced motion. Production review and
 navigation-aware adaptation of older browser suites remain separate gates.
+
+## Informational Pages In The Editor
+
+- Pages now lists the five existing store-information documents and custom
+  pages. Opening a title edits that page in the left panel with the actual
+  storefront draft preview on the right. The settings icon opens page details
+  without replacing the currently previewed surface.
+- New pages, draft saving, explicit publication, unpublication and draft
+  deletion reuse the existing merchant-page use case, 30-page limit, owner
+  authorization and locked optimistic revision check. Existing URLs, plain-text
+  content, public rendering and legal content hints remain intact.
+- Page forms are separate from the appearance form. Saving/publishing a page
+  never saves/publishes the store theme. Theme undo/autosave controls are hidden
+  while editing page text; native textarea undo remains available. Leaving an
+  unsaved page asks before dropping only its local edits.
+- The private page API and POST canvas require authentication, store-owner
+  scope and CSRF for writes/previews. GET/list and canvas do not write content.
+  Canvas escapes text, disables third-party integrations and blocks navigation
+  and form submissions. Older/stale preview responses cannot replace a newer
+  page or a resumed appearance preview.
+- Conflicting page edits stay local and can explicitly reload the saved
+  revision after confirmation. Unpublishing preserves unsaved local text.
+  Page and properties views are checked at 320/390/768/1440px.
+- This stage integrates the existing text-page editor, not free-layout page
+  composition. Section/row/column composition for these pages and per-page SEO
+  fields remain future work; no schema migration or production content rewrite
+  is included.

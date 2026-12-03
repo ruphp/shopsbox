@@ -32,6 +32,13 @@
                 wrap.hidden = field.disabled; previous.replaceWith(field); number();
             };
             const bind = row => row.querySelector('[data-link-field=type]').addEventListener('change', () => { row.querySelector('[data-link-field=target]').value = ''; target(row); changed(); });
+            editor.addEventListener('appearance:merchant-page-updated', event => {
+                const page = event.detail;
+                choices.page = choices.page.filter(choice => choice.value !== page.slug);
+                if (page.published && !page.deleted) choices.page.push({ value: page.slug, label: page.publicTitle });
+                root.dataset.pages = JSON.stringify(choices.page);
+                rows().filter(row => row.querySelector('[data-link-field=type]').value === 'page').forEach(target);
+            });
             rows().forEach(row => { target(row); bind(row); });
             list.addEventListener('click', event => {
                 const row = event.target.closest('[data-chrome-link]'); if (!row) return;

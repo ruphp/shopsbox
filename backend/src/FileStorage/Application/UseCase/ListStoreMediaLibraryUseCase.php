@@ -22,7 +22,7 @@ final readonly class ListStoreMediaLibraryUseCase
     {
         $settings = $this->showStoreSettings->execute($ownerEmail);
         if ($settings->storeId === '') {
-            throw new StoreSettingsAccessDenied('Store settings are not available for this user.');
+            throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
         }
 
         $files = $this->mediaLibraryRepository->listByStore($settings->storeId, $mediaType);

@@ -203,7 +203,7 @@ final readonly class PasswordAuthController
     private function requireValidToken(Request $request, string $id): void
     {
         if (!$this->csrfTokenManager->isTokenValid(new CsrfToken($id, (string) $request->request->get('_token')))) {
-            throw new AccessDeniedHttpException('Invalid CSRF token.');
+            throw new AccessDeniedHttpException('Недействительный защитный токен. Обновите страницу.');
         }
     }
 }

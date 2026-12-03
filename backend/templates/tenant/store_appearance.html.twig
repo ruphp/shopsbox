@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261203">
     <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203-session">
+    <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261203">
 {% endblock %}
 
 {% block owner_content %}
@@ -100,7 +101,7 @@
         {% set sectionPositions = sectionPositions|merge({(enabledSection): loop.index}) %}
     {% endfor %}
 
-    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}" data-merchant-pages-url="{{ path('owner_merchant_pages') }}">
+    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}" data-merchant-pages-url="{{ path('owner_merchant_pages') }}" data-page-editor-url="{{ path('owner_page_editor_list') }}" data-page-editor-token="{{ csrf_token('merchant_pages') }}">
         <div class="wrap">
             <header class="appearance-heading">
                 <div>
@@ -156,9 +157,17 @@
                         <label><input type="checkbox" data-draft-autosave> Автосохранение</label>
                     </div>
                     <p class="appearance-draft-status" data-draft-status role="status" aria-live="polite">Черновик не изменён</p>
+                    <div class="merchant-builder-actions" data-page-actions hidden><button type="submit" class="button button-secondary" form="merchant-page-form" name="action" value="save" aria-label="Сохранить страницу">Сохранить</button><button type="submit" class="button" form="merchant-page-form" name="action" value="publish" aria-label="Опубликовать страницу">Опубликовать</button></div>
+                    <p class="appearance-draft-status" data-page-status role="status" aria-live="polite" hidden></p>
                     </header>
                     <div class="navigation-screen" data-navigation-screen></div>
                     <nav class="navigation-node-tabs" data-navigation-node-tabs role="tablist" aria-label="Настройки объекта" hidden><button type="button" role="tab" data-navigation-tab="content">Содержимое</button><button type="button" role="tab" data-navigation-tab="settings">Настройки</button><button type="button" role="tab" data-navigation-tab="advanced">Дополнительно</button></nav>
+                    <div class="merchant-builder-panel" data-page-panel hidden>
+                        <label class="appearance-field"><span>Название страницы</span><input type="text" name="title" form="merchant-page-form" maxlength="180" required data-page-title></label>
+                        <label class="appearance-field"><span>Текст страницы</span><textarea name="body" form="merchant-page-form" rows="16" maxlength="60000" data-page-body></textarea></label>
+                        <button type="button" class="navigation-item" data-page-properties-open><span>Сведения и публикация</span><img src="/assets/editor-icons/settings-2.svg" alt=""></button>
+                        <button type="button" class="button button-secondary" data-page-reload hidden>Загрузить сохранённую версию</button>
+                    </div>
                     <button class="appearance-library-open" type="button" data-block-library-open data-editor-panel="layout">Добавить блок</button>
 
                     {% include 'tenant/_appearance_design.html.twig' %}
@@ -661,6 +670,28 @@
                     <footer class="appearance-media-dialog-footer"><a class="button button-secondary" href="{{ path('owner_media_library') }}">Открыть медиатеку</a></footer>
                 </dialog>
             </form>
+            <form id="merchant-page-form" data-merchant-page-form></form>
+            <form id="merchant-page-create" data-merchant-page-create-form></form>
+            <form id="merchant-page-properties" data-merchant-page-properties-form></form>
+            <dialog class="merchant-builder-dialog" data-page-create-dialog aria-labelledby="merchant-page-create-title">
+                <header><h2 id="merchant-page-create-title">Новая страница</h2><button type="button" class="icon-button" data-page-create-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
+                <label class="appearance-field"><span>Название</span><input name="title" form="merchant-page-create" maxlength="180" required data-page-create-title></label>
+                <label class="appearance-field"><span>Адрес</span><input name="slug" form="merchant-page-create" pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*" maxlength="64" placeholder="about" required data-page-create-slug></label>
+                <p data-page-create-error role="alert" hidden></p>
+                <footer><button type="submit" form="merchant-page-create" class="button">Создать страницу</button></footer>
+            </dialog>
+            <dialog class="merchant-builder-dialog" data-page-properties-dialog aria-labelledby="merchant-page-properties-title">
+                <header><h2 id="merchant-page-properties-title">Сведения о странице</h2><button type="button" class="icon-button" data-page-properties-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
+                <label class="appearance-field"><span>Название</span><input name="title" form="merchant-page-properties" maxlength="180" required data-page-properties-title></label>
+                <dl><dt>Адрес страницы</dt><dd><code data-page-public-path></code></dd><dt>Публикация</dt><dd data-page-publication-status></dd></dl>
+                <p class="muted" data-page-content-hint></p>
+                <p data-page-properties-error role="alert" hidden></p>
+                <footer><button type="submit" form="merchant-page-properties" class="button">Сохранить</button><button type="button" class="button button-secondary" data-page-unpublish>Снять с публикации</button><button type="button" class="button button-secondary" data-page-delete>Удалить черновик</button></footer>
+            </dialog>
+            <dialog class="merchant-builder-dialog" data-page-confirm-dialog aria-labelledby="merchant-page-confirm-title">
+                <h2 id="merchant-page-confirm-title" data-page-confirm-title></h2><p data-page-confirm-text></p>
+                <footer><button type="button" class="button button-secondary" data-page-confirm-cancel>Остаться</button><button type="button" class="button" data-page-confirm-accept></button></footer>
+            </dialog>
         </div>
     </section>
 
@@ -668,8 +699,9 @@
     <script src="/assets/store-appearance.js?v=20261203-collections" defer></script>
     <script src="/assets/layout-editor.js?v=20261203-templates" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
-    <script src="/assets/header-footer-editor.js?v=20261203" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261203-session" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261203-session" defer></script>
-    <script src="/assets/appearance-history.js?v=20261203-session" defer></script>
+    <script src="/assets/header-footer-editor.js?v=20261203-pages" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261203-pages" defer></script>
+    <script src="/assets/merchant-page-editor.js?v=20261203" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261203-pages" defer></script>
+    <script src="/assets/appearance-history.js?v=20261203-pages" defer></script>
 {% endblock %}

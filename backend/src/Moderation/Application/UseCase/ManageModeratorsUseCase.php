@@ -24,7 +24,7 @@ final readonly class ManageModeratorsUseCase
     public function assign(string $email): void
     {
         if (!$this->moderators->assignByEmail(strtolower(trim($email)))) {
-            throw new RuntimeException('User not found.');
+            throw new RuntimeException('Пользователь не найден.');
         }
 
         $this->flusher->flush();
@@ -33,7 +33,7 @@ final readonly class ManageModeratorsUseCase
     public function remove(string $email): void
     {
         if (!$this->moderators->removeByEmail(strtolower(trim($email)))) {
-            throw new RuntimeException('Moderator role not found.');
+            throw new RuntimeException('Роль модератора не найдена.');
         }
 
         $this->flusher->flush();

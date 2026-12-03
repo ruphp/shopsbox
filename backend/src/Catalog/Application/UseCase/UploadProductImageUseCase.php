@@ -52,7 +52,7 @@ final readonly class UploadProductImageUseCase
         try {
             $this->fileUsagePolicy->assertCanAdd($input->storeId, $input->size);
         } catch (RuntimeException) {
-            throw InvalidProductImageInput::forField('image', 'Store file storage limit exceeded.');
+            throw InvalidProductImageInput::forField('image', 'Исчерпан лимит медиатеки магазина.');
         }
 
         $fileId = $this->uuidGenerator->generate();
@@ -79,23 +79,23 @@ final readonly class UploadProductImageUseCase
     private function validateInput(UploadProductImageInput $input): void
     {
         if (!$this->isUuid($input->storeId)) {
-            throw InvalidProductImageInput::forField('store_id', 'Store id must be a valid UUID.');
+            throw InvalidProductImageInput::forField('store_id', 'Некорректный идентификатор магазина.');
         }
 
         if (!$this->isUuid($input->productId)) {
-            throw InvalidProductImageInput::forField('product_id', 'Product id must be a valid UUID.');
+            throw InvalidProductImageInput::forField('product_id', 'Некорректный идентификатор товара.');
         }
 
         if ($input->size <= 0 || $input->contents === '') {
-            throw InvalidProductImageInput::forField('image', 'Image file must not be empty.');
+            throw InvalidProductImageInput::forField('image', 'Выберите непустой файл изображения.');
         }
 
         if ($input->size > self::MAX_SIZE) {
-            throw InvalidProductImageInput::forField('image', 'Image file is too large.');
+            throw InvalidProductImageInput::forField('image', 'Файл изображения слишком большой.');
         }
 
         if (!array_key_exists($input->mimeType, self::MIME_EXTENSIONS)) {
-            throw InvalidProductImageInput::forField('mime_type', 'Unsupported image type.');
+            throw InvalidProductImageInput::forField('mime_type', 'Этот формат изображения не поддерживается.');
         }
     }
 

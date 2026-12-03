@@ -24,7 +24,7 @@ final readonly class UpdateStoreSettingsUseCase
         $ownerEmail = strtolower(trim($input->ownerEmail));
         $current = $this->storeRepository->findSettingsByOwnerEmail($ownerEmail);
         if (!$current instanceof StoreSettingsView) {
-            throw new StoreSettingsAccessDenied('Store settings are not available for this user.');
+            throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
         }
 
         $name = trim($input->name);
@@ -45,26 +45,26 @@ final readonly class UpdateStoreSettingsUseCase
             : $this->normalizeThemeSettings($input->themeSettings);
 
         if ($name === '' || strlen($name) > 160) {
-            throw InvalidTenantInput::forField('name', 'Store name must be from 1 to 160 characters.');
+            throw InvalidTenantInput::forField('name', 'Название магазина должно содержать от 1 до 160 символов.');
         }
 
         if ($description !== null && strlen($description) > 1000) {
-            throw InvalidTenantInput::forField('public_description', 'Public description must be up to 1000 characters.');
+            throw InvalidTenantInput::forField('public_description', 'Описание магазина должно быть не длиннее 1000 символов.');
         }
 
         if ($contactEmail !== null && !filter_var($contactEmail, FILTER_VALIDATE_EMAIL)) {
-            throw InvalidTenantInput::forField('contact_email', 'Contact email must be valid.');
+            throw InvalidTenantInput::forField('contact_email', 'Укажите корректный контактный email.');
         }
         if ($sellerInn !== null && !preg_match('/^(?:\d{10}|\d{12})$/', $sellerInn)) {
-            throw InvalidTenantInput::forField('seller_inn', 'Seller INN must contain 10 or 12 digits.');
+            throw InvalidTenantInput::forField('seller_inn', 'ИНН продавца должен содержать 10 или 12 цифр.');
         }
 
         if (!preg_match('/^[A-Z]{3}$/', $currency)) {
-            throw InvalidTenantInput::forField('default_currency', 'Default currency must be ISO 4217 code.');
+            throw InvalidTenantInput::forField('default_currency', 'Укажите трёхбуквенный код валюты, например RUB.');
         }
 
         if (!in_array($timezone, timezone_identifiers_list(), true)) {
-            throw InvalidTenantInput::forField('timezone', 'Timezone must be valid.');
+            throw InvalidTenantInput::forField('timezone', 'Выберите корректный часовой пояс.');
         }
 
         $view = $this->storeRepository->updateSettingsForOwnerEmail(
@@ -86,7 +86,7 @@ final readonly class UpdateStoreSettingsUseCase
         );
 
         if (!$view instanceof StoreSettingsView) {
-            throw new StoreSettingsAccessDenied('Store settings are not available for this user.');
+            throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
         }
 
         $this->entityFlusher->flush();
@@ -110,17 +110,17 @@ final readonly class UpdateStoreSettingsUseCase
     {
         $primaryColor = trim((string) ($settings['primary_color'] ?? '#0077b6'));
         if (!preg_match('/^#[0-9a-fA-F]{6}$/', $primaryColor)) {
-            throw InvalidTenantInput::forField('primary_color', 'Primary color must be HEX color.');
+            throw InvalidTenantInput::forField('primary_color', 'Укажите основной цвет в формате #RRGGBB.');
         }
 
         $heroTitle = trim((string) ($settings['hero_title'] ?? ''));
         $heroText = trim((string) ($settings['hero_text'] ?? ''));
         if (strlen($heroTitle) > 120) {
-            throw InvalidTenantInput::forField('hero_title', 'Hero title must be up to 120 characters.');
+            throw InvalidTenantInput::forField('hero_title', 'Заголовок баннера должен быть не длиннее 120 символов.');
         }
 
         if (strlen($heroText) > 500) {
-            throw InvalidTenantInput::forField('hero_text', 'Hero text must be up to 500 characters.');
+            throw InvalidTenantInput::forField('hero_text', 'Текст баннера должен быть не длиннее 500 символов.');
         }
 
         $sections = array_values(array_intersect(

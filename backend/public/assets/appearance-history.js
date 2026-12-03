@@ -114,7 +114,7 @@
         if (canvas) replacement.querySelector('[data-appearance-frame]').srcdoc = canvas;
         editor.dispatchEvent(new Event('appearance:dispose'));
         editor.replaceWith(replacement); editor = replacement;
-        api.controls(editor); api.layout(editor); api.design(editor); api.chrome(editor); api.preview(editor);
+        api.controls(editor); api.layout(editor); api.design(editor); api.chrome(editor); api.preview(editor); api.pages(editor);
         bind();
         editor.querySelector(`[data-preview-device="${ui.device}"]`)?.click();
         editor.querySelector(`[data-editor-tab="${ui.tab}"]`)?.click();
@@ -279,6 +279,7 @@
     }
     bind(); states = [capture()]; index = 0; buttons();
     function shortcut(event) {
+        if (editor.dataset.merchantPageActive === '1' || event.target.closest?.('.merchant-builder-dialog')) return;
         const frame = event.target.ownerDocument?.defaultView?.frameElement;
         if (event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || (!editor.contains(event.target) && !editor.contains(frame))) return;
         const key = event.key.toLowerCase();

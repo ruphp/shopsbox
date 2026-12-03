@@ -24,16 +24,16 @@ final readonly class ChangeProductStatusUseCase
     public function execute(ChangeProductStatusInput $input): ProductView
     {
         if (!$this->isUuid($input->storeId)) {
-            throw InvalidProductInput::forField('store_id', 'Store id must be a valid UUID.');
+            throw InvalidProductInput::forField('store_id', 'Некорректный идентификатор магазина.');
         }
 
         if (!$this->isUuid($input->productId)) {
-            throw InvalidProductInput::forField('product_id', 'Product id must be a valid UUID.');
+            throw InvalidProductInput::forField('product_id', 'Некорректный идентификатор товара.');
         }
 
         $targetStatus = ProductStatus::tryFrom($input->status);
         if (!$targetStatus instanceof ProductStatus) {
-            throw InvalidProductInput::forField('status', 'Unsupported product status.');
+            throw InvalidProductInput::forField('status', 'Выберите допустимый статус товара.');
         }
 
         $product = $this->productRepository->findByStore($input->storeId, $input->productId);
@@ -43,10 +43,11 @@ final readonly class ChangeProductStatusUseCase
 
         $currentStatus = ProductStatus::from($product->status);
         if (!$currentStatus->canTransitionTo($targetStatus)) {
+            $labels = ['draft' => 'черновик', 'active' => 'активен', 'archived' => 'в архиве'];
             throw new InvalidProductStatusTransition(sprintf(
-                'Product status cannot be changed from "%s" to "%s".',
-                $currentStatus->value,
-                $targetStatus->value,
+                'Нельзя изменить статус товара с «%s» на «%s».',
+                $labels[$currentStatus->value],
+                $labels[$targetStatus->value],
             ));
         }
 

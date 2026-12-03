@@ -17,7 +17,7 @@ final class UpdateProductForm
         $name = trim((string) ($payload['name'] ?? ''));
         $slug = trim((string) ($payload['slug'] ?? ''));
         if ($name === '' || $slug === '') {
-            throw new BadRequestHttpException('Missing required fields.');
+            throw new BadRequestHttpException('Заполните обязательные поля.');
         }
 
         $categoryId = isset($payload['category_id']) ? trim((string) $payload['category_id']) : null;
@@ -42,7 +42,7 @@ final class UpdateProductForm
     {
         $payload = json_decode((string) $request->getContent(), true);
         if (!is_array($payload)) {
-            throw new BadRequestHttpException('Invalid JSON payload.');
+            throw new BadRequestHttpException('Некорректные данные JSON.');
         }
 
         return $payload;

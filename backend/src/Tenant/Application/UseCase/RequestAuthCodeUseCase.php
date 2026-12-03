@@ -39,7 +39,7 @@ final readonly class RequestAuthCodeUseCase
         $phone = $this->normalizePhone($input->phone);
 
         if ($channel === 'email' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw InvalidAuthCodeInput::forField('email', 'Email must be valid.');
+            throw InvalidAuthCodeInput::forField('email', 'Укажите корректный email.');
         }
 
         if ($channel === 'phone' && !preg_match('/^\+79\d{9}$/', $phone)) {
@@ -48,7 +48,7 @@ final readonly class RequestAuthCodeUseCase
 
         $recipient = $channel === 'phone' ? $phone : $email;
         if (!$input->allowNewRecipient && !$this->authCodeRepository->registeredRecipientExists($channel, $recipient)) {
-            throw InvalidAuthCodeInput::forField($channel, 'Account was not found.');
+            throw InvalidAuthCodeInput::forField($channel, 'Учётная запись не найдена.');
         }
         if ($input->allowNewRecipient && $this->authCodeRepository->registeredRecipientExists($channel, $recipient)) {
             throw InvalidAuthCodeInput::forField($channel, 'Этот номер уже зарегистрирован. Войдите по email или восстановите доступ.');

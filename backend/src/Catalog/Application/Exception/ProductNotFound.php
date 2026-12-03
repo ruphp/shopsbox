@@ -10,6 +10,6 @@ final class ProductNotFound extends RuntimeException
 {
     public static function byId(string $productId): self
     {
-        return new self(sprintf('Product "%s" was not found.', $productId));
+        return new self(sprintf('Товар «%s» не найден.', $productId));
     }
 }

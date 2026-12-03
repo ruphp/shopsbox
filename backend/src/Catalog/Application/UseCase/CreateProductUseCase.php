@@ -27,7 +27,7 @@ final readonly class CreateProductUseCase
     {
         $status = ProductStatus::tryFrom($input->status);
         if (!$status instanceof ProductStatus) {
-            throw InvalidProductInput::forField('status', 'Unsupported product status.');
+            throw InvalidProductInput::forField('status', 'Выберите допустимый статус товара.');
         }
 
         $this->validateTenantId($input->tenantId);
@@ -38,7 +38,7 @@ final readonly class CreateProductUseCase
         $price = $this->normalizePrice($input->price);
 
         if ($this->productRepository->existsByStoreAndSlug($input->storeId, $input->slug)) {
-            throw InvalidProductInput::forField('slug', 'Product slug is already used in this store.');
+            throw InvalidProductInput::forField('slug', 'Товар с таким адресом уже есть в магазине.');
         }
 
         $product = $this->productRepository->persist(
@@ -60,28 +60,28 @@ final readonly class CreateProductUseCase
     private function validateTenantId(string $tenantId): void
     {
         if (!$this->isUuid($tenantId)) {
-            throw InvalidProductInput::forField('tenant_id', 'Tenant id must be a valid UUID.');
+            throw InvalidProductInput::forField('tenant_id', 'Некорректный идентификатор владельца магазина.');
         }
     }
 
     private function validateStoreId(string $storeId): void
     {
         if (!$this->isUuid($storeId)) {
-            throw InvalidProductInput::forField('store_id', 'Store id must be a valid UUID.');
+            throw InvalidProductInput::forField('store_id', 'Некорректный идентификатор магазина.');
         }
     }
 
     private function validateName(string $name): void
     {
         if (trim($name) === '' || strlen($name) > 180) {
-            throw InvalidProductInput::forField('name', 'Product name must be from 1 to 180 characters.');
+            throw InvalidProductInput::forField('name', 'Название товара должно содержать от 1 до 180 символов.');
         }
     }
 
     private function validateSlug(string $slug): void
     {
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || strlen($slug) > 140) {
-            throw InvalidProductInput::forField('slug', 'Product slug must contain lowercase latin letters, digits and hyphens.');
+            throw InvalidProductInput::forField('slug', 'Адрес товара может содержать строчные латинские буквы, цифры и дефисы.');
         }
     }
 
@@ -92,11 +92,11 @@ final readonly class CreateProductUseCase
         }
 
         if (!$this->isUuid($categoryId)) {
-            throw InvalidProductInput::forField('category_id', 'Category id must be a valid UUID.');
+            throw InvalidProductInput::forField('category_id', 'Выберите корректную категорию товара.');
         }
 
         if (!$this->categoryRepository->existsByStore($storeId, $categoryId)) {
-            throw InvalidProductInput::forField('category_id', 'Category does not belong to this store.');
+            throw InvalidProductInput::forField('category_id', 'Выберите категорию своего магазина.');
         }
     }
 
@@ -111,7 +111,7 @@ final readonly class CreateProductUseCase
     {
         $price = str_replace(',', '.', trim($price));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $price)) {
-            throw InvalidProductInput::forField('price', 'Price must be a non-negative amount with up to two decimal places.');
+            throw InvalidProductInput::forField('price', 'Цена должна быть не меньше нуля и содержать не больше двух знаков после запятой.');
         }
 
         return number_format((float) $price, 2, '.', '');

@@ -30,7 +30,7 @@ final readonly class UpdateStorePublicationUseCase
     {
         $current = $this->storeRepository->findSettingsByOwnerEmail(strtolower(trim($input->ownerEmail)));
         if (!$current instanceof StoreSettingsView) {
-            throw new StoreSettingsAccessDenied('Store settings are not available for this user.');
+            throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
         }
 
         $ownerName = trim($input->ownerName);
@@ -39,31 +39,31 @@ final readonly class UpdateStorePublicationUseCase
         $subdomain = strtolower(trim($input->publicSubdomain));
 
         if ($ownerName === '' || strlen($ownerName) > 120) {
-            throw InvalidTenantInput::forField('owner_name', 'Owner name must be from 1 to 120 characters.');
+            throw InvalidTenantInput::forField('owner_name', 'Укажите имя владельца, от 1 до 120 символов.');
         }
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw InvalidTenantInput::forField('publication_email', 'Publication email must be valid.');
+            throw InvalidTenantInput::forField('publication_email', 'Укажите корректный email для связи по публикации.');
         }
 
         if ($phone === '' || strlen($phone) > 40) {
-            throw InvalidTenantInput::forField('publication_phone', 'Publication phone is required.');
+            throw InvalidTenantInput::forField('publication_phone', 'Укажите контактный телефон для публикации.');
         }
 
         if (!$this->validSubdomain($subdomain)) {
-            throw InvalidTenantInput::forField('public_subdomain', 'Subdomain must contain 3-40 latin letters, digits or hyphen.');
+            throw InvalidTenantInput::forField('public_subdomain', 'Поддомен должен содержать от 3 до 40 латинских букв, цифр или дефисов.');
         }
 
         if (in_array($subdomain, self::RESERVED_SUBDOMAINS, true)) {
-            throw InvalidTenantInput::forField('public_subdomain', 'This subdomain is reserved.');
+            throw InvalidTenantInput::forField('public_subdomain', 'Этот поддомен зарезервирован. Выберите другой.');
         }
 
         if ($this->storeRepository->existsByPublicSubdomain($subdomain, $current->storeId)) {
-            throw InvalidTenantInput::forField('public_subdomain', 'This subdomain is already used.');
+            throw InvalidTenantInput::forField('public_subdomain', 'Этот поддомен уже занят. Выберите другой.');
         }
 
         if (!$input->termsAccepted) {
-            throw InvalidTenantInput::forField('terms', 'Publication responsibility must be accepted.');
+            throw InvalidTenantInput::forField('terms', 'Подтвердите согласие с условиями публикации.');
         }
 
         $updated = $this->storeRepository->updatePublicationForOwnerEmail(
@@ -76,7 +76,7 @@ final readonly class UpdateStorePublicationUseCase
         );
 
         if (!$updated instanceof StoreSettingsView) {
-            throw new StoreSettingsAccessDenied('Store settings are not available for this user.');
+            throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
         }
 
         $this->moderationNotifications->createIfMissing(

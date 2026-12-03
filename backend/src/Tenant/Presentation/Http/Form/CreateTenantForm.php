@@ -14,7 +14,7 @@ final class CreateTenantForm
     {
         $payload = json_decode((string) $request->getContent(), true);
         if (!is_array($payload)) {
-            throw new BadRequestHttpException('Invalid JSON payload.');
+            throw new BadRequestHttpException('Некорректные данные JSON.');
         }
 
         $tenantName = trim((string) ($payload['tenant_name'] ?? ''));
@@ -24,7 +24,7 @@ final class CreateTenantForm
         $storeDomain = trim((string) ($payload['store_domain'] ?? ''));
 
         if ($tenantName === '' || $billingEmail === '' || $storeName === '' || $storeSlug === '' || $storeDomain === '') {
-            throw new BadRequestHttpException('Missing required fields.');
+            throw new BadRequestHttpException('Заполните обязательные поля.');
         }
 
         $defaultCurrency = trim((string) ($payload['default_currency'] ?? 'RUB'));

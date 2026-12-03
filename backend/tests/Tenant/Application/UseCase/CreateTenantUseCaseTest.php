@@ -105,7 +105,7 @@ final class CreateTenantUseCaseTest extends TestCase
             self::fail('Expected duplicate domain validation error.');
         } catch (InvalidTenantInput $exception) {
             self::assertSame('store_domain', $exception->field);
-            self::assertSame('Store domain is already used.', $exception->getMessage());
+            self::assertSame('Этот домен уже используется другим магазином.', $exception->getMessage());
         }
     }
 

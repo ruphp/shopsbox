@@ -84,6 +84,7 @@
         sectionsChanged();
     };
     const prepareFrame = () => {
+        if (editor.dataset.merchantPageActive === '1') { fit(); return; }
         const document = frame.contentDocument;
         if (!document?.querySelector('.storefront-page')) { setStatus('Предпросмотр недоступен. Обновите страницу.', true); return; }
         frame.classList.add('is-ready');
@@ -169,6 +170,7 @@
         editor.dispatchEvent(new CustomEvent('appearance:canvas-ready', { detail: { frame } }));
     };
     const refresh = async () => {
+        if (editor.dataset.merchantPageActive === '1') return;
         const version = revision;
         const sent = snapshot();
         const sentView = viewKey();
@@ -200,6 +202,7 @@
         clearTimeout(timer);
         revision++;
         pending?.abort();
+        if (editor.dataset.merchantPageActive === '1') return;
         if (dragging) return;
         const current = snapshot();
         editor.querySelector('.appearance-actions-top strong').textContent = current === initial ? 'Оформление магазина' : 'Изменения не сохранены';
@@ -210,6 +213,10 @@
     editor.addEventListener('appearance:change', () => schedule());
     editor.addEventListener('appearance:saved', event => { initial = event.detail.key; editor.dataset.appearanceSaved = initial; schedule(); });
     editor.addEventListener('appearance:exit-approved', () => { submitting = true; });
+    editor.addEventListener('appearance:merchant-page-active', event => {
+        revision++; clearTimeout(timer); pending?.abort();
+        if (!event.detail) { rendered = ''; schedule(true); }
+    });
     editor.addEventListener('appearance:submit-failed', () => { submitting = false; });
     editor.addEventListener('appearance:drag-start', () => { dragging = true; revision++; clearTimeout(timer); pending?.abort(); });
     editor.addEventListener('appearance:drag-end', () => { dragging = false; schedule(true); });

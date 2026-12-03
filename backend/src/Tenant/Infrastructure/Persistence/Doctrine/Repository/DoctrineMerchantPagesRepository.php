@@ -39,7 +39,7 @@ final readonly class DoctrineMerchantPagesRepository implements MerchantPagesRep
             $this->db->executeQuery('SELECT pg_advisory_xact_lock(hashtextextended(:lock, 0))', ['lock' => 'merchant-pages:' . $storeId]);
             $current = $this->db->fetchAssociative('SELECT * FROM store_merchant_pages WHERE store_id=:store AND slug=:slug FOR UPDATE', ['store' => $storeId, 'slug' => $draft->slug]);
             if (($current === false ? '' : $current['revision']) !== $revision) {
-                throw new InvalidArgumentException('Страница уже изменена в другом окне. Обновите ее перед сохранением.');
+                throw new \App\Tenant\Application\Exception\MerchantPageConflict();
             }
             if (in_array($action, ['unpublish', 'delete'], true)) {
                 if ($current === false) {

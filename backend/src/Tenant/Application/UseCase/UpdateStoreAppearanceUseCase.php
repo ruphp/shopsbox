@@ -44,21 +44,21 @@ final readonly class UpdateStoreAppearanceUseCase
         $email = strtolower(trim($input->ownerEmail));
         $current = $this->storeRepository->findSettingsByOwnerEmail($email);
         if (!$current instanceof StoreSettingsView) {
-            throw new StoreSettingsAccessDenied('Store settings are not available for this user.');
+            throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
         }
 
         if (!in_array($input->action, ['draft', 'publish'], true)) {
-            throw InvalidTenantInput::forField('appearance_action', 'Unknown appearance action.');
+            throw InvalidTenantInput::forField('appearance_action', 'Неизвестное действие с оформлением.');
         }
 
         $template = trim($input->template);
         if (!in_array($template, self::TEMPLATES, true)) {
-            throw InvalidTenantInput::forField('template', 'Unknown storefront template.');
+            throw InvalidTenantInput::forField('template', 'Выберите доступный шаблон витрины.');
         }
 
         $primaryColor = strtolower(trim($input->primaryColor));
         if (!preg_match('/^#[0-9a-f]{6}$/', $primaryColor)) {
-            throw InvalidTenantInput::forField('primary_color', 'Primary color must be HEX color.');
+            throw InvalidTenantInput::forField('primary_color', 'Укажите основной цвет в формате #RRGGBB.');
         }
         $fontFamily = in_array($input->fontFamily, self::FONT_FAMILIES, true) ? $input->fontFamily : 'system';
         $contentWidth = in_array($input->contentWidth, self::CONTENT_WIDTHS, true) ? $input->contentWidth : 'standard';
@@ -75,10 +75,10 @@ final readonly class UpdateStoreAppearanceUseCase
         $heroTitle = trim($input->heroTitle);
         $heroText = trim($input->heroText);
         if (mb_strlen($heroTitle) > 120) {
-            throw InvalidTenantInput::forField('hero_title', 'Hero title must be up to 120 characters.');
+            throw InvalidTenantInput::forField('hero_title', 'Заголовок баннера должен быть не длиннее 120 символов.');
         }
         if (mb_strlen($heroText) > 500) {
-            throw InvalidTenantInput::forField('hero_text', 'Hero text must be up to 500 characters.');
+            throw InvalidTenantInput::forField('hero_text', 'Текст баннера должен быть не длиннее 500 символов.');
         }
 
         $heroEyebrow = trim($input->heroEyebrow);
@@ -87,19 +87,19 @@ final readonly class UpdateStoreAppearanceUseCase
         $seoTitle = trim($input->seoTitle);
         $seoDescription = trim($input->seoDescription);
         if (mb_strlen($heroEyebrow) > 60) {
-            throw InvalidTenantInput::forField('hero_eyebrow', 'Banner eyebrow must be up to 60 characters.');
+            throw InvalidTenantInput::forField('hero_eyebrow', 'Надзаголовок баннера должен быть не длиннее 60 символов.');
         }
         if ($heroButtonLabel === '' || mb_strlen($heroButtonLabel) > 40) {
-            throw InvalidTenantInput::forField('hero_button_label', 'Banner button label must contain up to 40 characters.');
+            throw InvalidTenantInput::forField('hero_button_label', 'Укажите текст кнопки баннера, до 40 символов.');
         }
         if ($featuredTitle === '' || mb_strlen($featuredTitle) > 80) {
-            throw InvalidTenantInput::forField('featured_title', 'Product block title must contain up to 80 characters.');
+            throw InvalidTenantInput::forField('featured_title', 'Укажите заголовок товарной подборки, до 80 символов.');
         }
         if (mb_strlen($seoTitle) > 70) {
-            throw InvalidTenantInput::forField('seo_title', 'SEO title must be up to 70 characters.');
+            throw InvalidTenantInput::forField('seo_title', 'SEO-заголовок должен быть не длиннее 70 символов.');
         }
         if (mb_strlen($seoDescription) > 180) {
-            throw InvalidTenantInput::forField('seo_description', 'SEO description must be up to 180 characters.');
+            throw InvalidTenantInput::forField('seo_description', 'SEO-описание должно быть не длиннее 180 символов.');
         }
         $heroAlignment = in_array($input->heroAlignment, ['left', 'center', 'right'], true)
             ? $input->heroAlignment
@@ -124,10 +124,10 @@ final readonly class UpdateStoreAppearanceUseCase
             static fn (string $id): bool => preg_match('/^[0-9a-f-]{20,40}$/i', $id) === 1,
         ), 0, 20)));
         if ($featuredSource === 'category' && $featuredCategorySlug === '') {
-            throw InvalidTenantInput::forField('featured_category_slug', 'Choose a category for the product block.');
+            throw InvalidTenantInput::forField('featured_category_slug', 'Выберите категорию для товарной подборки.');
         }
         if ($featuredSource === 'manual' && $featuredProductIds === []) {
-            throw InvalidTenantInput::forField('featured_product_ids', 'Choose at least one product for the product block.');
+            throw InvalidTenantInput::forField('featured_product_ids', 'Выберите хотя бы один товар для подборки.');
         }
 
         $productBlockInputs = $input->productBlocks;
@@ -168,7 +168,7 @@ final readonly class UpdateStoreAppearanceUseCase
 
         $benefitsTitle = trim($input->benefitsTitle);
         if ($benefitsTitle === '' || mb_strlen($benefitsTitle) > 80) {
-            throw InvalidTenantInput::forField('benefits_title', 'Benefits title must contain up to 80 characters.');
+            throw InvalidTenantInput::forField('benefits_title', 'Укажите заголовок преимуществ, до 80 символов.');
         }
         $benefits = [];
         foreach (array_slice($input->benefits, 0, 6) as $benefitIndex => $benefit) {
@@ -178,7 +178,7 @@ final readonly class UpdateStoreAppearanceUseCase
                 continue;
             }
             if ($title === '' || mb_strlen($title) > 60 || mb_strlen($text) > 240) {
-                throw InvalidTenantInput::forField('benefits', 'Each benefit needs a title up to 60 characters and text up to 240 characters.');
+                throw InvalidTenantInput::forField('benefits', 'Укажите для каждого преимущества заголовок до 60 символов и текст до 240 символов.');
             }
             $fallbackIcon = self::BENEFIT_ICONS[$benefitIndex % count(self::BENEFIT_ICONS)];
             $legacyIcon = trim((string) ($benefit['icon'] ?? ''));
@@ -207,16 +207,16 @@ final readonly class UpdateStoreAppearanceUseCase
         $contentButtonLabel = trim($input->contentButtonLabel);
         $contentButtonUrl = $this->normalizeSlideUrl($input->contentButtonUrl, 'content_button_url');
         if ($contentTitle === '' || mb_strlen($contentTitle) > 120) {
-            throw InvalidTenantInput::forField('content_title', 'Content title must contain up to 120 characters.');
+            throw InvalidTenantInput::forField('content_title', 'Укажите заголовок текстового блока, до 120 символов.');
         }
         if (mb_strlen($contentText) > 1500) {
-            throw InvalidTenantInput::forField('content_text', 'Content text must be up to 1500 characters.');
+            throw InvalidTenantInput::forField('content_text', 'Текст блока должен быть не длиннее 1500 символов.');
         }
         if (mb_strlen($contentButtonLabel) > 40) {
-            throw InvalidTenantInput::forField('content_button_label', 'Content button label must be up to 40 characters.');
+            throw InvalidTenantInput::forField('content_button_label', 'Текст кнопки должен быть не длиннее 40 символов.');
         }
         if ($contentButtonLabel !== '' && $contentButtonUrl === '') {
-            throw InvalidTenantInput::forField('content_button_url', 'Choose a link for the content button.');
+            throw InvalidTenantInput::forField('content_button_url', 'Укажите ссылку для кнопки текстового блока.');
         }
         $contentImagePosition = in_array($input->contentImagePosition, ['left', 'right'], true)
             ? $input->contentImagePosition
@@ -230,7 +230,7 @@ final readonly class UpdateStoreAppearanceUseCase
                 continue;
             }
             if ($author === '' || mb_strlen($author) > 80 || $text === '' || mb_strlen($text) > 600) {
-                throw InvalidTenantInput::forField('reviews', 'Each review needs an author up to 80 characters and text up to 600 characters.');
+                throw InvalidTenantInput::forField('reviews', 'Укажите для каждого отзыва имя автора до 80 символов и текст до 600 символов.');
             }
             $fallbackAvatar = self::REVIEW_AVATARS[$reviewIndex % count(self::REVIEW_AVATARS)];
             $legacyAvatar = trim((string) ($review['avatar'] ?? ''));
@@ -263,7 +263,7 @@ final readonly class UpdateStoreAppearanceUseCase
                 continue;
             }
             if ($question === '' || mb_strlen($question) > 180 || $answer === '' || mb_strlen($answer) > 1000) {
-                throw InvalidTenantInput::forField('faqs', 'Each FAQ item needs a question up to 180 characters and an answer up to 1000 characters.');
+                throw InvalidTenantInput::forField('faqs', 'Укажите вопрос до 180 символов и ответ до 1000 символов.');
             }
             $faqs[] = ['question' => $question, 'answer' => $answer];
         }
@@ -280,7 +280,7 @@ final readonly class UpdateStoreAppearanceUseCase
                 || (str_starts_with($section, 'layout:') && in_array(substr($section, 7), $layoutIds, true)),
         )));
         if ($sections === []) {
-            throw InvalidTenantInput::forField('sections', 'Choose at least one storefront section.');
+            throw InvalidTenantInput::forField('sections', 'Добавьте хотя бы один блок витрины.');
         }
         $sections = array_values(array_filter($sections, static fn (string $section): bool => $section !== 'hero'));
         array_unshift($sections, 'hero');
@@ -296,7 +296,7 @@ final readonly class UpdateStoreAppearanceUseCase
                 continue;
             }
             if (!preg_match('/^[a-z0-9][a-z0-9-]{0,119}$/', $categorySlug)) {
-                throw InvalidTenantInput::forField('category_image_ids', 'Unknown category in image settings.');
+                throw InvalidTenantInput::forField('category_image_ids', 'В настройках изображений выбрана недоступная категория.');
             }
             $image = $this->selectedImage($imageId, $images, 'category_image_ids');
             $categoryImages[$categorySlug] = [
@@ -308,7 +308,7 @@ final readonly class UpdateStoreAppearanceUseCase
         $heroSlides = [];
         if ($input->heroSlides !== []) {
             if (count($input->heroSlides) > 5) {
-                throw InvalidTenantInput::forField('hero_slides', 'A banner can contain up to five slides.');
+                throw InvalidTenantInput::forField('hero_slides', 'В баннере может быть не больше пяти слайдов.');
             }
             foreach ($input->heroSlides as $index => $slide) {
                 $heroSlides[] = $this->normalizeSlide($slide, $images, $index);
@@ -415,7 +415,7 @@ final readonly class UpdateStoreAppearanceUseCase
         if ($this->revisions !== null) {
             if ($input->appearanceVersion === null) throw InvalidTenantInput::forField('appearance_version', 'Обновите редактор перед сохранением оформления.');
             $this->revisions->save($current->storeId, $current->tenantId, $input->appearanceVersion, $themeSettings, $input->action);
-            return $this->storeRepository->findSettingsByOwnerEmail($email) ?? throw new StoreSettingsAccessDenied('Store settings are not available.');
+            return $this->storeRepository->findSettingsByOwnerEmail($email) ?? throw new StoreSettingsAccessDenied('Настройки магазина недоступны.');
         }
 
         if ($input->action === 'draft') {
@@ -444,7 +444,7 @@ final readonly class UpdateStoreAppearanceUseCase
         );
 
         if (!$view instanceof StoreSettingsView) {
-            throw new StoreSettingsAccessDenied('Store settings are not available for this user.');
+            throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
         }
 
         $this->entityFlusher->flush();
@@ -469,7 +469,7 @@ final readonly class UpdateStoreAppearanceUseCase
     private function normalizeProductBlocks(array $blocks): array
     {
         if (count($blocks) > 6) {
-            throw InvalidTenantInput::forField('product_blocks', 'The homepage can contain up to six product blocks.');
+            throw InvalidTenantInput::forField('product_blocks', 'На главной может быть не больше шести товарных подборок.');
         }
 
         $normalized = [];
@@ -486,7 +486,7 @@ final readonly class UpdateStoreAppearanceUseCase
 
             $title = trim((string) ($block['title'] ?? ''));
             if ($title === '' || mb_strlen($title) > 80) {
-                throw InvalidTenantInput::forField('product_blocks', 'Each product block needs a title up to 80 characters.');
+                throw InvalidTenantInput::forField('product_blocks', 'Укажите заголовок каждой товарной подборки, до 80 символов.');
             }
             $source = in_array(($block['source'] ?? null), ['latest', 'popular', 'category', 'manual'], true)
                 ? (string) $block['source']
@@ -497,10 +497,10 @@ final readonly class UpdateStoreAppearanceUseCase
                 static fn (string $productId): bool => preg_match('/^[0-9a-f-]{20,40}$/i', $productId) === 1,
             ), 0, 20)));
             if ($source === 'category' && $categorySlug === '') {
-                throw InvalidTenantInput::forField('product_blocks', 'Choose a category for each category product block.');
+                throw InvalidTenantInput::forField('product_blocks', 'Выберите категорию для каждой подборки по категории.');
             }
             if ($source === 'manual' && $productIds === []) {
-                throw InvalidTenantInput::forField('product_blocks', 'Choose at least one product for each manual product block.');
+                throw InvalidTenantInput::forField('product_blocks', 'Выберите хотя бы один товар в каждой ручной подборке.');
             }
 
             $normalized[] = [
@@ -519,7 +519,7 @@ final readonly class UpdateStoreAppearanceUseCase
         }
 
         if ($normalized === []) {
-            throw InvalidTenantInput::forField('product_blocks', 'Add at least one product block.');
+            throw InvalidTenantInput::forField('product_blocks', 'Добавьте хотя бы одну товарную подборку.');
         }
 
         return $normalized;
@@ -534,7 +534,7 @@ final readonly class UpdateStoreAppearanceUseCase
             return null;
         }
         if (!isset($images[$imageId])) {
-            throw InvalidTenantInput::forField($field, 'Choose an image from the store media library.');
+            throw InvalidTenantInput::forField($field, 'Выберите изображение из медиатеки своего магазина.');
         }
 
         return $images[$imageId];
@@ -593,16 +593,16 @@ final readonly class UpdateStoreAppearanceUseCase
         $secondaryLabel = trim((string) ($slide['secondary_label'] ?? ''));
         $secondaryUrl = $this->normalizeSlideUrl((string) ($slide['secondary_url'] ?? ''), 'hero_slides');
         if ($title === '' || mb_strlen($title) > 120) {
-            throw InvalidTenantInput::forField('hero_slides', sprintf('Slide %d title must contain up to 120 characters.', $number));
+            throw InvalidTenantInput::forField('hero_slides', sprintf('Укажите заголовок слайда %d, до 120 символов.', $number));
         }
         if (mb_strlen($eyebrow) > 60 || mb_strlen($text) > 500) {
-            throw InvalidTenantInput::forField('hero_slides', sprintf('Slide %d text is too long.', $number));
+            throw InvalidTenantInput::forField('hero_slides', sprintf('Слишком длинный текст слайда %d.', $number));
         }
         if (mb_strlen($buttonLabel) > 40 || mb_strlen($secondaryLabel) > 40) {
-            throw InvalidTenantInput::forField('hero_slides', sprintf('Slide %d button label is too long.', $number));
+            throw InvalidTenantInput::forField('hero_slides', sprintf('Слишком длинный текст кнопки слайда %d.', $number));
         }
         if ($secondaryLabel !== '' && $secondaryUrl === '') {
-            throw InvalidTenantInput::forField('hero_slides', sprintf('Choose a link for the second button on slide %d.', $number));
+            throw InvalidTenantInput::forField('hero_slides', sprintf('Укажите ссылку для второй кнопки слайда %d.', $number));
         }
 
         $imageId = trim((string) ($slide['image_id'] ?? '')) ?: null;
@@ -661,7 +661,7 @@ final readonly class UpdateStoreAppearanceUseCase
             return '';
         }
         if (!preg_match('~^(?:https?://|/[^/]|\#)~i', $url)) {
-            throw InvalidTenantInput::forField($field, 'Banner links must use https://, http://, /path or #anchor.');
+            throw InvalidTenantInput::forField($field, 'Ссылка должна начинаться с https://, http://, / или #.');
         }
 
         return mb_substr($url, 0, 500);
@@ -671,7 +671,7 @@ final readonly class UpdateStoreAppearanceUseCase
     {
         $heading = trim($heading);
         if ($heading === '' || mb_strlen($heading) > 80) {
-            throw InvalidTenantInput::forField($field, 'Section title must contain up to 80 characters.');
+            throw InvalidTenantInput::forField($field, 'Укажите заголовок блока, до 80 символов.');
         }
 
         return $heading;

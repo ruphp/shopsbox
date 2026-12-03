@@ -10,7 +10,7 @@
         const surface = editor.querySelector('[data-preview-surface]');
         const product = editor.querySelector('[data-preview-product]');
         const resumeKey = 'shopsbox-editor-navigation:' + editor.dataset.storeId;
-        if (!restored) try { const saved = JSON.parse(sessionStorage.getItem(resumeKey)); sessionStorage.removeItem(resumeKey); if (Array.isArray(saved?.stack) && saved.stack.length > 0 && saved.stack.length <= 16 && saved.stack[0].kind === 'home' && saved.stack.every(state => state && ['home', 'layout', 'style', 'pages', 'templates', 'menus', 'settings', 'tree', 'panel', 'node'].includes(state.kind))) { restored = saved.stack; if ([...product.options].some(option => option.value === saved.product)) product.value = saved.product; } } catch {}
+        if (!restored) try { const saved = JSON.parse(sessionStorage.getItem(resumeKey)); sessionStorage.removeItem(resumeKey); if (Array.isArray(saved?.stack) && saved.stack.length > 0 && saved.stack.length <= 16 && saved.stack[0].kind === 'home' && saved.stack.every(state => state && ['home', 'layout', 'style', 'pages', 'templates', 'menus', 'settings', 'tree', 'panel', 'node', 'merchant-page'].includes(state.kind))) { restored = saved.stack; if ([...product.options].some(option => option.value === saved.product)) product.value = saved.product; } } catch {}
         const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', html: 'HTML', divider: 'Разделитель' };
         let stack = restored?.length ? restored : [{ kind: 'home', title: 'ShopsBox' }];
         let currentTab = 'content';
@@ -34,8 +34,14 @@
         const menuState = kind => ({ kind, title: { home: 'ShopsBox', layout: 'Макет', style: 'Стиль', pages: 'Страницы', templates: 'Шаблоны', menus: 'Меню', settings: 'Настройки' }[kind] });
         const treePath = value => [menuState('home'), menuState(value === 'home' ? 'pages' : 'templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара' }[value] }];
         const goTo = next => {
+            if (api.merchantPages?.active()) { api.merchantPages.leave(() => { stack = next; currentTab = 'content'; render(); heading.focus({ preventScroll: true }); }); return; }
             if (['tree', 'panel', 'node'].includes(current().kind) && !['tree', 'panel', 'node'].includes(next.at(-1).kind) && api.hasUncommittedAppearance?.()) { api.requestEditorExit(next); return; }
             stack = next; currentTab = 'content'; render(); heading.focus({ preventScroll: true });
+        };
+        const openMerchantPage = page => {
+            const next = [menuState('home'), menuState('pages'), { kind: 'merchant-page', slug: page.slug, title: page.title }];
+            if (api.hasUncommittedAppearance?.()) { api.requestEditorExit(next); return; }
+            goTo(next);
         };
         const navigate = state => {
             if (JSON.stringify(current()) !== JSON.stringify(state)) stack.push(state);
@@ -185,6 +191,7 @@
             activeBody = null; tabs.hidden = true; editor.dataset.navigationMode = 'menu';
             screen.replaceChildren(); screen.hidden = false;
             let state = current();
+            if (state.kind !== 'merchant-page') api.merchantPages?.deactivate();
             while (stack.length > 1 && ((state.kind === 'node' && !locateNode(state.id)) || (state.kind === 'panel' && !panelById(state.id)))) { stack.pop(); state = current(); }
             heading.textContent = state.title; heading.tabIndex = -1; back.hidden = stack.length < 2;
             breadcrumbs.replaceChildren(); breadcrumbs.hidden = stack.length < 3;
@@ -193,7 +200,7 @@
                 const crumb = element('button', '', entry.title); crumb.type = 'button'; crumb.title = entry.title;
                 crumb.addEventListener('click', () => goTo(stack.slice(0, index + 1))); breadcrumbs.append(crumb, element('span', 'navigation-path-separator', '/'));
             });
-            back.title = state.kind === 'node' ? 'К структуре страницы' : ['tree', 'panel'].includes(state.kind) ? 'Выйти в меню' : 'Назад';
+            back.title = state.kind === 'node' ? 'К структуре страницы' : ['tree', 'panel', 'merchant-page'].includes(state.kind) ? 'Выйти в меню' : 'Назад';
             if (state.kind === 'home') {
                 for (const [title, kind] of [['Макет', 'layout'], ['Стиль', 'style'], ['Страницы', 'pages'], ['Шаблоны', 'templates'], ['Меню', 'menus'], ['Настройки', 'settings']]) screen.append(item(title, () => navigate({ kind, title })));
             } else if (state.kind === 'layout') {
@@ -202,7 +209,9 @@
                 panels().filter(panel => panel.dataset.editorPanel === 'style').forEach(panel => { const entry = item(panel.querySelector('legend').textContent.trim(), () => openPanel(panel)); addHover(entry, styleSelector(panel)); screen.append(entry); });
             } else if (state.kind === 'pages') {
                 screen.append(item('Главная', () => tree('home')));
-                const link = element('a', 'navigation-item', 'Страницы магазина'); link.href = editor.dataset.merchantPagesUrl; link.append(icon('external-link')); screen.append(link);
+                api.merchantPages.renderList(screen, openMerchantPage);
+            } else if (state.kind === 'merchant-page') {
+                screen.hidden = true; api.merchantPages.open(state.slug);
             } else if (state.kind === 'templates') {
                 screen.append(item('Каталог', () => tree('catalog')), item('Карточка товара', () => tree('product')));
             } else if (state.kind === 'menus') {
@@ -235,7 +244,13 @@
             const parent = current().kind === 'node' ? stack.findLastIndex(state => state.kind === 'tree') : stack.length - 2;
             if (parent >= 0) goTo(stack.slice(0, parent + 1));
         });
-        listen(editor.querySelector('.navigation-topline a'), 'click', event => { event.preventDefault(); api.requestEditorExit(null, event.currentTarget.href); });
+        listen(editor.querySelector('.navigation-topline a'), 'click', event => { event.preventDefault(); const url = event.currentTarget.href; if (api.merchantPages?.active()) api.merchantPages.leave(() => api.requestEditorExit(null, url)); else api.requestEditorExit(null, url); });
+        listen(editor, 'appearance:merchant-page-open', event => openMerchantPage(event.detail));
+        listen(editor, 'appearance:merchant-page-updated', event => {
+            if (current().kind === 'merchant-page' && current().slug === event.detail.slug && event.detail.title) { current().title = event.detail.title; heading.textContent = event.detail.title; breadcrumbs.querySelector('[aria-current=page]').textContent = event.detail.title; }
+            if (current().kind === 'pages') render();
+        });
+        listen(editor, 'appearance:merchant-page-deleted', () => { stack = [menuState('home'), menuState('pages')]; render(); });
         listen(screen, 'click', event => {
             const link = event.target.closest('a');
             if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); api.requestEditorExit(null, link.href); }

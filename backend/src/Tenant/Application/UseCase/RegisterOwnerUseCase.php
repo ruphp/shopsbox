@@ -51,40 +51,40 @@ final readonly class RegisterOwnerUseCase
         $passwordError = PasswordPolicy::validationError($input->password, $input->passwordConfirmation);
 
         if ($ownerName === '' || mb_strlen($ownerName) > 120) {
-            throw InvalidTenantInput::forField('owner_name', 'Owner name must be from 1 to 120 characters.');
+            throw InvalidTenantInput::forField('owner_name', 'Укажите имя владельца, от 1 до 120 символов.');
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw InvalidTenantInput::forField('email', 'Email must be valid.');
+            throw InvalidTenantInput::forField('email', 'Укажите корректный email.');
         }
         if (!preg_match('/^\+79\d{9}$/', $phone)) {
-            throw InvalidTenantInput::forField('phone', 'Phone must use +79XXXXXXXXX format.');
+            throw InvalidTenantInput::forField('phone', 'Укажите мобильный номер РФ в формате +79XXXXXXXXX.');
         }
         if ($storeName === '' || mb_strlen($storeName) > 160) {
-            throw InvalidTenantInput::forField('store_name', 'Store name must be from 1 to 160 characters.');
+            throw InvalidTenantInput::forField('store_name', 'Название магазина должно содержать от 1 до 160 символов.');
         }
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $storeSlug)) {
-            throw InvalidTenantInput::forField('store_slug', 'Store slug must contain lowercase letters, digits and hyphens.');
+            throw InvalidTenantInput::forField('store_slug', 'Адрес магазина может содержать строчные латинские буквы, цифры и дефисы.');
         }
         if (in_array($storeSlug, self::RESERVED_STORE_SLUGS, true)) {
-            throw InvalidTenantInput::forField('store_slug', 'Store subdomain is reserved.');
+            throw InvalidTenantInput::forField('store_slug', 'Этот поддомен зарезервирован. Выберите другой.');
         }
         if ($timezone === null || !in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
-            throw InvalidTenantInput::forField('timezone', 'Timezone must be a valid IANA identifier.');
+            throw InvalidTenantInput::forField('timezone', 'Выберите корректный часовой пояс.');
         }
         if ($passwordError !== null) {
             throw InvalidTenantInput::forField('password', $passwordError);
         }
         if ($this->registrationRepository->emailExists($email)) {
-            throw InvalidTenantInput::forField('email', 'Email is already registered.');
+            throw InvalidTenantInput::forField('email', 'Этот email уже зарегистрирован. Войдите или восстановите доступ.');
         }
         if ($this->registrationRepository->phoneExists($phone)) {
             throw InvalidTenantInput::forField('phone', 'Этот номер уже зарегистрирован. Войдите по email или восстановите доступ.');
         }
         if ($this->registrationRepository->storeSlugExists($storeSlug)) {
-            throw InvalidTenantInput::forField('store_slug', 'Store slug is already used.');
+            throw InvalidTenantInput::forField('store_slug', 'Этот адрес магазина уже занят. Выберите другой.');
         }
         if ($this->registrationRepository->storeDomainExists($storeDomain)) {
-            throw InvalidTenantInput::forField('store_slug', 'Store subdomain is already used.');
+            throw InvalidTenantInput::forField('store_slug', 'Этот поддомен уже занят. Выберите другой.');
         }
 
         $result = $this->registrationRepository->register(

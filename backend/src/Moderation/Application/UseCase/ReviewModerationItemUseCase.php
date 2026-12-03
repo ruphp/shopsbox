@@ -19,11 +19,11 @@ final readonly class ReviewModerationItemUseCase
     public function execute(string $type, string $id, string $decision, string $reason, ?string $reviewedBy): void
     {
         if (!in_array($decision, ['approve', 'reject', 'block'], true)) {
-            throw new RuntimeException('Unknown moderation decision.');
+            throw new RuntimeException('Выберите допустимое решение модерации.');
         }
 
         if (in_array($decision, ['reject', 'block'], true) && trim($reason) === '') {
-            throw new RuntimeException('Reason is required for reject or block.');
+            throw new RuntimeException('Укажите причину отклонения или блокировки.');
         }
 
         $reviewed = match ($type) {
@@ -33,7 +33,7 @@ final readonly class ReviewModerationItemUseCase
         };
 
         if (!$reviewed) {
-            throw new RuntimeException('Moderation item not found.');
+            throw new RuntimeException('Заявка на модерацию не найдена.');
         }
 
         $this->repository->logAction($type, $id, $decision, trim($reason), $reviewedBy);
