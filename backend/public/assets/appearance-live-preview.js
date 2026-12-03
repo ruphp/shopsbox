@@ -56,13 +56,17 @@
         const index = slides.findIndex(slide => slide.classList.contains('is-active'));
         frame.contentDocument?.querySelector(`[data-slider-dot="${Math.max(0, index)}"]`)?.click();
     };
-    const select = name => {
+    const select = (name, node = '') => {
         selected = name;
         frame.contentDocument?.querySelectorAll('[data-storefront-section]').forEach(section => section.classList.toggle('is-builder-selected', section.dataset.storefrontSection === name));
         const panel = [...editor.querySelectorAll('[data-config-section]')].find(item => item.dataset.configSection === name);
         if (!panel) return;
         const targetSurface = panel.dataset.templateSurface;
         if (targetSurface && targetSurface !== 'shared' && targetSurface !== surface.value) { surface.value = targetSurface; surface.dispatchEvent(new Event('change')); }
+        if (editor.dataset.navigationReady === '1') {
+            editor.dispatchEvent(new CustomEvent('appearance:navigate', { detail: { name, node } }));
+            return;
+        }
         editor.querySelector(`[data-editor-tab="${panel.dataset.editorPanel || 'layout'}"]`).click();
         editor.querySelectorAll('.appearance-group').forEach(other => {
             if (other !== panel && other.dataset.editorPanel === panel.dataset.editorPanel && !other.classList.contains('is-collapsed')) other.querySelector(':scope > legend')?.click();
@@ -208,7 +212,7 @@
     editor.addEventListener('appearance:submit-failed', () => { submitting = false; });
     editor.addEventListener('appearance:drag-start', () => { dragging = true; revision++; clearTimeout(timer); pending?.abort(); });
     editor.addEventListener('appearance:drag-end', () => { dragging = false; schedule(true); });
-    editor.addEventListener('appearance:select-section', event => { if (controlFor(event.detail?.name) || ['header', 'footer', 'catalog', 'product'].includes(event.detail?.name)) select(event.detail.name); });
+    editor.addEventListener('appearance:select-section', event => { if (controlFor(event.detail?.name) || ['header', 'footer', 'catalog', 'product'].includes(event.detail?.name)) select(event.detail.name, event.detail.node || ''); });
     editor.addEventListener('appearance:sections-changed', surfaceUI);
     surface.addEventListener('change', () => { previewPage = 1; scrollY = 0; surfaceUI(); schedule(true); });
     product.addEventListener('change', () => { scrollY = 0; schedule(true); });

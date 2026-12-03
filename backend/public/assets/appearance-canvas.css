@@ -35,3 +35,4 @@
 .builder-section-tools img { width: 18px; height: 18px; pointer-events: none; }
 .builder-section-tools [draggable=true] { cursor: grab; }
 .is-builder-dragging { opacity: .55; }
+.navigation-highlight { outline: 2px solid #008dc5 !important; outline-offset: -2px; }

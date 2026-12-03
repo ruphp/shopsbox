@@ -88,6 +88,7 @@
             device: editor.querySelector('[data-preview-stage]').dataset.previewDevice,
             surface: editor.querySelector('[data-preview-surface]').value,
             product: editor.querySelector('[data-preview-product]').value,
+            navigation: api.navigationState?.(),
         };
     };
     const restore = next => {
@@ -117,6 +118,7 @@
         if (ui.tab === 'layout') editor.querySelectorAll('[data-config-section]').forEach(panel => {
             if ((ui.panels.includes(panel.dataset.configSection) || snapshotPanels.includes(panel.dataset.configSection)) && panel.classList.contains('is-collapsed')) panel.querySelector('legend').click();
         });
+        api.navigation(editor, ui.navigation);
         editor.querySelector('.appearance-controls').scrollTop = ui.sidebar;
         const field = [...formOf().elements].filter(node => node.name === ui.name)[ui.fieldIndex];
         if (field && field.type !== 'file') {
@@ -193,6 +195,7 @@
         editor.inert = true; status(action === 'publish' ? 'Публикация...' : 'Сохранение...');
         try {
             await post(form.action, data);
+            api.navigationRemember?.();
             window.location.assign(form.action + (action === 'publish' ? '?published=1' : '?draft_saved=1'));
         } catch (error) {
             editor.inert = false; submitting = false; conflict = !!error.conflict;

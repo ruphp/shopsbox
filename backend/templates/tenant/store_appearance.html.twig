@@ -5,6 +5,7 @@
 {% block external_head %}{% endblock %}
 {% block external_scripts %}{% endblock %}
 {% block cookie_notice %}{% endblock %}
+{% block body %}{{ block('owner_content') }}{% endblock %}
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
@@ -13,6 +14,7 @@
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261203">
+    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203">
 {% endblock %}
 
 {% block owner_content %}
@@ -98,7 +100,7 @@
         {% set sectionPositions = sectionPositions|merge({(enabledSection): loop.index}) %}
     {% endfor %}
 
-    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}">
+    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}" data-merchant-pages-url="{{ path('owner_merchant_pages') }}">
         <div class="wrap">
             <header class="appearance-heading">
                 <div>
@@ -125,6 +127,10 @@
                 <textarea name="layout_document" data-layout-document hidden>{{ layoutDocument|json_encode }}</textarea>
 
                 <div class="appearance-controls">
+                    <header class="navigation-header">
+                        <div class="navigation-topline"><a href="{{ path('owner_dashboard') }}">Закрыть</a><a href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener" class="icon-button" title="Открыть витрину" aria-label="Открыть витрину"><img src="/assets/editor-icons/external-link.svg" alt=""></a></div>
+                        <button type="button" class="navigation-back" data-navigation-back><img src="/assets/editor-icons/arrow-left.svg" alt="">Назад</button>
+                        <h2 data-navigation-title>ShopsBox</h2>
                     <div class="appearance-sidebar-head">
                         <nav class="appearance-editor-tabs" aria-label="Разделы редактора">
                             <button type="button" class="is-active" data-editor-tab="layout" aria-pressed="true">Макет</button>
@@ -137,7 +143,7 @@
                                 <span>{{ hasAppearanceDraft|default(false) ? 'Покупатели не увидят его до публикации.' : 'Сохраните черновик или сразу опубликуйте оформление.' }}</span>
                             </div>
                             <button class="button button-secondary" type="submit" name="appearance_action" value="draft">Сохранить</button>
-                            <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать изменения</button>
+                            <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать</button>
                         </div>
                     </div>
                     <div class="appearance-history-tools">
@@ -147,6 +153,9 @@
                         <label><input type="checkbox" data-draft-autosave> Автосохранение</label>
                     </div>
                     <p class="appearance-draft-status" data-draft-status role="status" aria-live="polite">Черновик не изменён</p>
+                    </header>
+                    <div class="navigation-screen" data-navigation-screen></div>
+                    <nav class="navigation-node-tabs" data-navigation-node-tabs role="tablist" aria-label="Настройки объекта" hidden><button type="button" role="tab" data-navigation-tab="content">Содержимое</button><button type="button" role="tab" data-navigation-tab="settings">Настройки</button><button type="button" role="tab" data-navigation-tab="advanced">Дополнительно</button></nav>
                     <button class="appearance-library-open" type="button" data-block-library-open data-editor-panel="layout">Добавить блок</button>
 
                     {% include 'tenant/_appearance_design.html.twig' %}
@@ -538,6 +547,17 @@
                     </div>
                 </div>
 
+                    <footer class="navigation-devices" data-navigation-devices>
+                        <button type="button" class="icon-button" data-navigation-collapse title="Скрыть панель" aria-label="Скрыть панель"><img src="/assets/editor-icons/panel-left.svg" alt=""></button>
+                        <div class="preview-device-switch" aria-label="Ширина предпросмотра">
+                            <button type="button" class="is-active" data-preview-device="desktop" aria-pressed="true" title="Компьютер, 1280 пикселей" aria-label="Компьютер"><img src="/assets/editor-icons/monitor.svg" alt=""></button>
+                            <button type="button" data-preview-device="tablet" aria-pressed="false" title="Планшет, 768 пикселей" aria-label="Планшет"><img src="/assets/editor-icons/tablet.svg" alt=""></button>
+                            <button type="button" data-preview-device="mobile" aria-pressed="false" title="Телефон, 390 пикселей" aria-label="Телефон"><img src="/assets/editor-icons/smartphone.svg" alt=""></button>
+                            <button type="button" data-preview-refresh title="Обновить предпросмотр" aria-label="Обновить предпросмотр"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button>
+                        </div>
+                    </footer>
+                <div class="navigation-resizer" data-navigation-resizer role="separator" aria-label="Ширина панели" aria-orientation="vertical" tabindex="0"></div>
+                <button type="button" class="navigation-reopen icon-button" data-navigation-reopen title="Открыть панель" aria-label="Открыть панель"><img src="/assets/editor-icons/panel-left.svg" alt=""></button>
                 <aside class="appearance-preview-wrap appearance-live-preview" aria-label="Предварительный просмотр">
                     <div class="appearance-preview-surface">
                         <label>Страница <select data-preview-surface aria-label="Страница предпросмотра"><option value="home">Главная</option><option value="catalog">Каталог</option><option value="product">Товар</option></select></label>
@@ -545,12 +565,6 @@
                     </div>
                     <div class="appearance-preview-toolbar">
                         <div><strong>Предпросмотр</strong><span data-preview-status role="status" aria-live="polite">Загрузка...</span></div>
-                        <div class="preview-device-switch" aria-label="Ширина предпросмотра">
-                            <button type="button" class="is-active" data-preview-device="desktop" aria-pressed="true" title="Компьютер, 1280 пикселей">1280</button>
-                            <button type="button" data-preview-device="tablet" aria-pressed="false" title="Планшет, 768 пикселей">768</button>
-                            <button type="button" data-preview-device="mobile" aria-pressed="false" title="Телефон, 390 пикселей">390</button>
-                            <button type="button" data-preview-refresh title="Обновить предпросмотр" aria-label="Обновить предпросмотр"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button>
-                        </div>
                     </div>
                     <div class="preview-block-library">
                         <button type="button" data-block-library-open>Добавить блок</button>
@@ -644,6 +658,7 @@
     <script src="/assets/layout-editor.js?v=20261203-templates" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261203-templates" defer></script>
-    <script src="/assets/appearance-history.js?v=20261203-templates" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261203-navigation" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261203" defer></script>
+    <script src="/assets/appearance-history.js?v=20261203-navigation" defer></script>
 {% endblock %}

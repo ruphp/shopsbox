@@ -31,10 +31,16 @@
     const columns = () => state.sections.flatMap(section => section.rows.flatMap(row => row.columns));
     const columnById = key => columns().find(column => column.id === key);
     const locate = key => {
-        for (const section of state.sections) for (const row of section.rows) for (const column of row.columns) {
+        for (const section of state.sections) {
+            if (section.id === key) return { section };
+            for (const row of section.rows) {
+                if (row.id === key) return { section, row };
+                for (const column of row.columns) {
             if (column.id === key) return { section, row, column };
             const element = column.elements.find(item => item.id === key);
             if (element) return { section, row, column, element };
+                }
+            }
         }
         return null;
     };
@@ -157,7 +163,7 @@
         const location = locate(nodeId);
         if (!location) return;
         selected = nodeId;
-        editor.dispatchEvent(new CustomEvent('appearance:select-section', { detail: { name: `layout:${location.section.id}` } }));
+        editor.dispatchEvent(new CustomEvent('appearance:select-section', { detail: { name: `layout:${location.section.id}`, node: nodeId } }));
         const target = [...root.querySelectorAll('[data-layout-node]')].find(item => item.dataset.layoutNode === nodeId);
         if (target) {
             if (target.tagName === 'DETAILS') target.open = true;
@@ -252,7 +258,7 @@
         sortables.forEach(sortable => sortable.destroy()); sortables = [];
         root.replaceChildren();
         state.sections.forEach(section => {
-            const panel = el('fieldset', { class: 'appearance-group', 'data-layout-section-editor': section.id, 'data-config-section': `layout:${section.id}`, 'data-editor-panel': 'layout' });
+            const panel = el('fieldset', { class: 'appearance-group', 'data-layout-section-editor': section.id, 'data-layout-node': section.id, 'data-config-section': `layout:${section.id}`, 'data-editor-panel': 'layout' });
             panel.dataset.templateSurface = section.surface || 'home';
             const legend = el('legend'); legend.append(el('span', { 'data-layout-label': '' }, section.label || 'Секция'));
             panel.append(legend);
@@ -412,11 +418,18 @@
             select.value = value;
         });
     });
+    editor.addEventListener('appearance:focus-layout-node', event => selectNode(event.detail.key));
+    editor.addEventListener('appearance:add-layout-element', event => openPicker(event.detail.column));
+    editor.addEventListener('appearance:layout-order', event => {
+        const map = elementMap();
+        commit(() => event.detail.columns.forEach(value => { const column = columnById(value.id); if (column) column.elements = value.elements.map(id => map.get(id)).filter(Boolean); }));
+    });
     syncControls(); renderSidebar();
     field.value = JSON.stringify(state);
     notify();
     };
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};
     window.ShopsBoxEditor.layout = initialize;
+    window.ShopsBoxEditor.layoutFocus = key => document.querySelector('[data-appearance-editor]')?.dispatchEvent(new CustomEvent('appearance:focus-layout-node', { detail: { key } }));
     initialize();
 })();

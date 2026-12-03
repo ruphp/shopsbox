@@ -205,15 +205,17 @@ wide live preview, following the YOOtheme interaction reference. The catalog
 and product composition work is local only until this interface is verified.
 
 - [x] Preserve the catalog/product implementation in an isolated working tree.
-- [ ] Commit a local checkpoint before changing editor navigation.
-- [ ] Full-height editor shell, root navigation, Back/Close, persistent save and
+- [x] Commit a local checkpoint before changing editor navigation.
+- [x] Full-height editor shell, root navigation, Back/Close, persistent save and
   device controls, independent sidebar scrolling and adjustable sidebar width.
-- [ ] Compact section/row/column/element overview. Open one settings screen at
+- [x] Compact section/row/column/element overview. Open one settings screen at
   a time, with content/settings separation and preview selection in both directions.
-- [ ] Separate global styles, concrete pages, reusable page-type templates and
+- [x] Separate global styles, home editing, catalog/product templates and
   header/footer menu editing. Keep current controls and stored values intact.
-- [ ] Preserve undo/revisions/autosave/explicit publication and stale-edit guards.
-- [ ] Verify desktop/mobile, keyboard navigation, pointer editing, old themes,
+- [ ] Bring additional-page editing and metadata dialogs into this navigation;
+  the existing protected merchant-page editor remains the current entry point.
+- [x] Preserve undo/revisions/autosave/explicit publication and stale-edit guards.
+- [x] Verify desktop/mobile, keyboard navigation, pointer editing, old themes,
   required commerce components, component pagination and failure recovery.
 - [ ] Review the local interface before a scoped Git production release.
 - [ ] Continue with composed additional pages, reusable presets, responsive
@@ -222,3 +224,21 @@ and product composition work is local only until this interface is verified.
 Do not duplicate Joomla internals or import the supplied YOOtheme package into
 the application. The archive and official documentation are interaction and
 architecture references. No sidebar content areas around commerce components.
+
+Checkpoint: `1034860` retains the previous catalog/product work, not a production
+release. Navigation is developed in `firstAfterRuphp/visual-editor-navigation-20261203`.
+The current isolated local stand is port 18102; the older user stand is not replaced.
+
+Navigation verification: 298 PHPUnit tests / 1023 assertions; actual browser
+checks cover root/back navigation, global style panels, catalog/product tree,
+one-object tabs, sidebar cross-column mouse drag, canvas selection, hover,
+undo/redo, draft isolation, restored save context, autosave/stale conflicts,
+sidebar resizing/hiding and 320-1440px viewports. Separate runtime browser checks
+cover component pagination, first/all sections, direct/no-JS pages, URL/canonical,
+Back navigation, stale/network fallback, host/category scope and sandboxed HTML.
+Twig and container lint plus a read-only kernel verifier pass on the local stand.
+
+The old all-fields-at-once browser scenarios need navigation-aware adaptations
+before the production release gate. The checkpoint deployment script is not the
+deployment path for this branch; its base, branch and runtime manifest must be
+updated after interface review. No code from the reference archive is bundled.
