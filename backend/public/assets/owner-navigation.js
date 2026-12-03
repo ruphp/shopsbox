@@ -1,0 +1,27 @@
+(() => {
+    const shell = document.querySelector('[data-owner-shell]');
+    if (!shell || shell.classList.contains('owner-shell-editor')) return;
+    const sidebar = shell.querySelector('[data-owner-sidebar]'), toggle = shell.querySelector('[data-owner-menu-toggle]'), close = shell.querySelector('[data-owner-menu-close]'), backdrop = shell.querySelector('[data-owner-menu-backdrop]');
+    const background = [shell.querySelector('[data-owner-main]'), shell.querySelector('[data-owner-topbar]')], mobile = matchMedia('(max-width: 999px)');
+    let open = false, overflow = null;
+    shell.classList.add('is-enhanced');
+    const setOpen = (value, returnFocus = true) => {
+        const wasOpen = open; open = value && mobile.matches;
+        shell.classList.toggle('is-menu-open', open); toggle.setAttribute('aria-expanded', String(open)); backdrop.hidden = !open;
+        sidebar.inert = mobile.matches && !open; background.forEach(node => { node.inert = open; });
+        if (open) { sidebar.setAttribute('role', 'dialog'); sidebar.setAttribute('aria-modal', 'true'); if (overflow === null) overflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; close.focus(); }
+        else { sidebar.removeAttribute('role'); sidebar.removeAttribute('aria-modal'); if (overflow !== null) { document.body.style.overflow = overflow; overflow = null; } if (wasOpen && returnFocus && mobile.matches) toggle.focus(); }
+    };
+    toggle.addEventListener('click', () => setOpen(!open)); close.addEventListener('click', () => setOpen(false)); backdrop.addEventListener('click', () => setOpen(false));
+    sidebar.addEventListener('click', event => { if (event.target.closest('a')) setOpen(false, false); });
+    document.addEventListener('keydown', event => {
+        if (!open) return;
+        if (event.key === 'Escape') { event.preventDefault(); setOpen(false); }
+        if (event.key === 'Tab') {
+            const controls = [...sidebar.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden])')].filter(node => node.getClientRects().length), first = controls[0], last = controls.at(-1);
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+    });
+    mobile.addEventListener('change', () => setOpen(false, false)); setOpen(false, false);
+})();

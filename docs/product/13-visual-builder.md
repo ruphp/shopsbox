@@ -363,6 +363,23 @@ navigation-aware adaptation of older browser suites remain separate gates.
   the 50-entry cap, source discard, surviving published copies and mobile dialogs.
   This stage is local/release-branch only; production is unchanged.
 
+## Owner Workspace Navigation
+
+- The ordinary owner workspace has a grouped sidebar: Overview; Sales (orders,
+  products); Storefront (appearance, pages, media, publication); Settings (store
+  details, delivery, platform service/payment). All existing routes, role/phone
+  guards, storefront target and CSRF-protected logout remain unchanged.
+- The active section follows both list and nested edit URLs. The fullscreen
+  visual editor remains independent, without a second sidebar. Closed platform
+  service documents keep their existing separate document navigation.
+- At widths below 1000px the sidebar becomes a button-operated drawer, with
+  backdrop, Escape, focus containment/return and background scroll/inert locking.
+  Resizing restores ordinary desktop navigation. Without JavaScript the mobile
+  navigation remains visible and usable. No per-user navigation state is saved.
+- Browser checks cover every destination/guard, nested product editing,
+  320-1440px layouts, keyboard/backdrop/resize, small-height scrolling and logout.
+  This stage is local/release-branch only; production is unchanged.
+
 ## Responsive Row Grids
 
 - Rows retain their ordered physical columns and desktop spans. Optional tablet
