@@ -41,7 +41,7 @@ async function run() {
         const pathBar = p.locator('[data-page-composition-path]');
         await pathBar.getByRole('button', { name: 'Колонка', exact: true }).click(); await pathBar.getByRole('button', { name: 'Строка', exact: true }).click();
         assert.ok(await root.locator('[data-layout-field=preset]:visible').isVisible()); await structure();
-        await add('image', 1); await root.locator('[data-layout-field=image_id]:visible').selectOption(fixture.a.pageImage); await root.locator('[data-layout-field=alt]:visible').fill('Own page image'); await ready(p);
+        await add('image', 1); await root.locator('[data-layout-image-choose]:visible').click(); await p.locator('[data-layout-media-id="' + fixture.a.pageImage + '"]').click(); await root.locator('[data-layout-field=alt]:visible').fill('Own page image'); await ready(p);
         assert.equal(await frame.locator('.layout-image').getAttribute('src'), '/assets/demo/hoodie-1.jpg');
         await add('html'); await root.locator('[data-layout-field=html]:visible').fill('<strong>ISOLATED-HTML</strong><script>parent.pageInjection=1</script>'); await ready(p);
         assert.equal(await frame.locator('.layout-html').getAttribute('sandbox'), '');

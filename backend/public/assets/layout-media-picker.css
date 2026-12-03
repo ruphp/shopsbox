@@ -1,0 +1,27 @@
+.layout-image-picker { display: grid; grid-template-columns: 48px minmax(0, 1fr) 30px; align-items: center; gap: 8px; min-width: 0; }
+.layout-image-picker > img { display: block; width: 48px; height: 48px; object-fit: cover; border: 1px solid #d4deea; border-radius: 4px; }
+.layout-image-picker > img.is-empty { object-fit: contain; padding: 12px; }
+.layout-image-picker .layout-command { min-width: 0; font-size: 12px; white-space: normal; }
+.layout-image-picker .layout-command > img { width: 16px; height: 16px; flex-basis: 16px; }
+.merchant-builder-dialog.layout-media-dialog { width: min(900px, calc(100vw - 24px)); padding: 20px; }
+.layout-media-dialog .icon-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 30px; padding: 0; }
+.layout-media-dialog .icon-button img { display: block; }
+.layout-media-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 16px; }
+.layout-media-controls label { display: grid; gap: 4px; min-width: 0; font-size: 13px; }
+.layout-media-controls input[type=search] { height: 38px; padding: 8px 10px; border: 1px solid #cdd8e4; border-radius: 4px; color: #10263d; background: #fff; font: inherit; font-size: 14px; }
+.layout-media-controls .button { display: inline-flex; gap: 6px; align-items: center; }
+.layout-media-controls .button img { display: block; width: 16px; height: 16px; }
+.layout-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); align-content: start; gap: 12px; min-height: 100px; max-height: min(55dvh, 520px); overflow-y: auto; }
+.layout-media-grid > button { min-width: 0; display: grid; grid-template-rows: auto 1fr; align-content: start; gap: 8px; padding: 8px; border: 1px solid #d4deea; border-radius: 4px; background: #fff; color: #10263d; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.layout-media-grid > button[aria-pressed=true] { border-color: #0077b6; box-shadow: inset 0 0 0 1px #0077b6; }
+.layout-media-grid > button:hover { background: #f1f7fa; }
+.layout-media-grid img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: #f4f6f8; }
+.layout-media-grid span { overflow-wrap: anywhere; }
+.layout-media-grid > p { grid-column: 1 / -1; }
+.layout-media-dialog footer a { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.layout-media-dialog footer img { width: 16px; height: 16px; }
+@media (max-width: 480px) {
+    .merchant-builder-dialog.layout-media-dialog { padding: 16px; }
+    .layout-media-controls { grid-template-columns: minmax(0, 1fr); }
+    .layout-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}

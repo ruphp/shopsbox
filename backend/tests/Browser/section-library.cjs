@@ -31,7 +31,7 @@ async function run() {
         await menu.getByRole('button', { name: 'Добавить блок', exact: true }).click(); await p.locator('[data-layout-add]').click(); await ready(p);
         await p.locator('[data-layout-field=section-label]:visible').fill('Our reusable section'); await p.locator('[data-navigation-back]').click();
         await menu.getByRole('button', { name: 'Добавить элемент в колонку 1', exact: true }).click(); await p.locator('[data-layout-add-type=heading]').click(); await p.locator('[data-layout-field=text]:visible').fill('SHARED-HEADING'); await ready(p); await p.locator('[data-navigation-back]').click();
-        await menu.getByRole('button', { name: 'Добавить элемент в колонку 2', exact: true }).click(); await p.locator('[data-layout-add-type=image]').click(); await p.locator('[data-layout-field=image_id]:visible').selectOption(fixture.a.pageImage); await ready(p); await p.locator('[data-navigation-back]').click();
+        await menu.getByRole('button', { name: 'Добавить элемент в колонку 2', exact: true }).click(); await p.locator('[data-layout-add-type=image]').click(); await p.locator('[data-layout-image-choose]:visible').click(); await p.locator('[data-layout-media-id="' + fixture.a.pageImage + '"]').click(); await ready(p); await p.locator('[data-navigation-back]').click();
         await menu.getByRole('button', { name: 'Our reusable section', exact: true }).click(); await p.getByRole('tab', { name: 'Дополнительно', exact: true }).click();
         await p.getByRole('button', { name: 'Сохранить секцию в библиотеку', exact: true }).click();
         const naming = p.locator('[data-section-name-dialog]'); await naming.locator('[data-section-library-name]').fill('Секция с фото');

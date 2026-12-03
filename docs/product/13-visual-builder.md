@@ -222,6 +222,7 @@ and product composition work is local only until this interface is verified.
 - [ ] Review the local interface before a scoped Git production release.
 - [x] Compose additional pages with the shared section/row/column elements.
 - [x] Store-private reusable section library, independent copies across surfaces.
+- [x] Own-image picker with search, previews and direct upload for native elements.
 - [x] Inherited responsive element alignment, text size and vertical spacing.
 - [x] Responsive row wrapping/gaps with original column proportions or equal tracks.
 - [ ] Continue with custom column widths and further native elements.
@@ -362,6 +363,28 @@ navigation-aware adaptation of older browser suites remain separate gates.
   edits, library-only media usage, role/store/CSRF isolation, stale mutations,
   the 50-entry cap, source discard, surviving published copies and mobile dialogs.
   This stage is local/release-branch only; production is unchanged.
+
+## Native Element Media Picker
+
+- Native image elements open a store-scoped dialog with actual thumbnails,
+  filename search, current selection, clearing and direct computer upload.
+  Home/catalog/product/page layouts reuse the same picker and image registry;
+  uploads are ordinary entries in the existing shared store media library.
+- The private JSON endpoint uses active-owner/store/tenant access, explicit
+  expected-store headers, CSRF for upload and no-store/noindex responses. Raster
+  uploads reuse the existing MIME, 5 MiB and account quota rules. No SVG upload,
+  arbitrary remote image URL or cross-store selection is introduced.
+- Picking/clearing is a normal undoable layout change; uploading alone does not
+  save/publish a theme or page. Existing media references and deletion guards
+  remain in force. Newly uploaded files remain in the library after undo.
+- Cancel, search, retry and Russian network/upload errors preserve the previous
+  element image. Upload controls block accidental duplicate submissions while
+  a request is pending. History restoration rebinds the dialog lifecycle.
+- Browser checks cover actual local uploads and public files, 320-1440px
+  dialogs, independent page/theme changes, draft/public isolation, undo/redo,
+  list failures/retry, bad/oversized files, role/CSRF/store-context guards and
+  own-store listing. Existing page/library scenarios use the picker instead of
+  the former select. Production is unchanged.
 
 ## Owner Workspace Navigation
 

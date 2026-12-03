@@ -50,7 +50,7 @@
     };
     const elementMap = () => new Map(columns().flatMap(column => column.elements.map(element => [element.id, element])));
     const blocks = () => configuration.blocks || [...editor.querySelectorAll('[data-product-block]')].map(block => ({ id: block.dataset.productBlockId, title: block.querySelector('[data-product-title]').value || 'Товары' }));
-    const images = () => configuration.images || [...editor.querySelector('[data-slide-field=image_id]').options].filter(option => option.value).map(option => ({ id: option.value, label: option.textContent, url: option.dataset.imageUrl }));
+    const images = () => [...new Map([...(configuration.images || [...editor.querySelector('[data-slide-field=image_id]').options].filter(option => option.value).map(option => ({ id: option.value, label: option.textContent, url: option.dataset.imageUrl }))), ...(window.ShopsBoxEditor.mediaPicker?.images() || [])].map(item => [item.id, item])).values()];
     const el = (tag, attributes = {}, text = '') => {
         const node = document.createElement(tag);
         if (pageMode && ['input', 'select', 'textarea'].includes(tag)) node.setAttribute('form', configuration.form);
@@ -295,10 +295,16 @@
             if (element.type === 'heading') body.append(choiceField('Уровень заголовка', element.level, [[2, 'H2'], [3, 'H3'], [4, 'H4']], value => commit(() => { element.level = Number(value); }, false), 'level'));
             body.append(colorField('Цвет текста', element.color, '#10263d', value => { element.color = value; }));
         } else if (element.type === 'image') {
-            body.append(choiceField('Изображение', element.image_id, [['', 'Без изображения'], ...images().map(image => [image.id, image.label])], value => commit(() => {
-                element.image_id = value;
-                element.image_url = images().find(image => image.id === value)?.url || '';
-            }, false), 'image_id'));
+            const picker = el('div', { class: 'layout-image-picker' }), thumbnail = el('img', { alt: '' });
+            const refresh = () => { thumbnail.src = element.image_url || '/assets/editor-icons/image.svg'; thumbnail.classList.toggle('is-empty', !element.image_url); remove.disabled = !element.image_id; };
+            const choose = button('image', 'Выбрать изображение', async () => {
+                const item = await window.ShopsBoxEditor.mediaPicker.pick(element.image_id);
+                if (!item || events.signal.aborted) return;
+                if (commit(() => { element.image_id = item.id; element.image_url = item.url; }, false)) refresh();
+            }, 'Выбрать изображение');
+            choose.dataset.layoutField = 'image_id'; choose.dataset.layoutImageChoose = '';
+            const remove = button('trash-2', 'Убрать изображение', () => { if (commit(() => { element.image_id = ''; element.image_url = ''; }, false)) refresh(); });
+            picker.append(thumbnail, choose, remove); refresh(); body.append(picker);
             body.append(textField('Описание изображения (alt)', element.alt, value => { element.alt = value; }, 180, false, 'alt'));
             body.append(choiceField('Пропорции', element.ratio, [['auto', 'Исходные'], ['square', 'Квадрат'], ['landscape', 'Горизонтальные'], ['portrait', 'Вертикальные']], value => commit(() => { element.ratio = value; }, false), 'ratio'));
             body.append(choiceField('Заполнение', element.fit, [['cover', 'Заполнить'], ['contain', 'Вписать']], value => commit(() => { element.fit = value; }, false), 'fit'));

@@ -1,0 +1,7 @@
+<dialog class="merchant-builder-dialog layout-media-dialog" data-layout-media-dialog aria-labelledby="layout-media-title">
+    <header><h2 id="layout-media-title">Медиатека магазина</h2><button type="button" class="icon-button" data-layout-media-close aria-label="Закрыть медиатеку" title="Закрыть медиатеку"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
+    <div class="layout-media-controls"><label><span>Поиск</span><input type="search" data-layout-media-search></label><button type="button" class="button button-secondary" data-layout-media-upload><img src="/assets/editor-icons/plus.svg" alt="">Загрузить фото</button><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-layout-media-file hidden></div>
+    <p class="merchant-builder-error" data-layout-media-error role="alert" hidden></p>
+    <div class="layout-media-grid" data-layout-media-grid aria-live="polite"></div>
+    <footer><a href="{{ path('owner_media_library') }}" target="_blank" rel="noopener">Открыть медиатеку<img src="/assets/editor-icons/external-link.svg" alt=""></a></footer>
+</dialog>

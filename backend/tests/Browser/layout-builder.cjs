@@ -50,7 +50,7 @@ async function run() {
         await section.locator('[data-layout-field=text]').last().fill('Текст в колонке\n<script>window.__layout_xss=1</script>');
         await settled(p);
         await add(1, 'image');
-        await section.locator('[data-layout-field=image_id]').selectOption(fixture.a.media);
+        await section.locator('[data-layout-image-choose]').click(); await p.locator('[data-layout-media-id="' + fixture.a.media + '"]').click();
         await section.locator('[data-layout-field=alt]').fill('Фото товара');
         await settled(p);
         await add(1, 'button');

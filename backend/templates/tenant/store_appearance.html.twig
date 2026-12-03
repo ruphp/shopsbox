@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261203">
     <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261203-notice-align">
     <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261203-library">
+    <link rel="stylesheet" href="/assets/layout-media-picker.css?v=20261203">
 {% endblock %}
 
 {% block owner_content %}
@@ -101,7 +102,7 @@
         {% set sectionPositions = sectionPositions|merge({(enabledSection): loop.index}) %}
     {% endfor %}
 
-    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}" data-merchant-pages-url="{{ path('owner_merchant_pages') }}" data-page-editor-url="{{ path('owner_page_editor_list') }}" data-page-editor-token="{{ csrf_token('merchant_pages') }}" data-section-library-url="{{ path('owner_section_library') }}" data-section-library-token="{{ csrf_token('section_library') }}">
+    <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}" data-merchant-pages-url="{{ path('owner_merchant_pages') }}" data-page-editor-url="{{ path('owner_page_editor_list') }}" data-page-editor-token="{{ csrf_token('merchant_pages') }}" data-section-library-url="{{ path('owner_section_library') }}" data-section-library-token="{{ csrf_token('section_library') }}" data-media-picker-url="{{ path('owner_media_picker') }}" data-media-picker-token="{{ csrf_token('owner_media') }}">
         <div class="wrap">
             <header class="appearance-heading">
                 <div>
@@ -698,6 +699,7 @@
                 </div>
             </template>
             {% include 'tenant/_section_library.html.twig' %}
+            {% include 'tenant/_layout_media_picker.html.twig' %}
             <dialog class="merchant-builder-dialog" data-page-create-dialog aria-labelledby="merchant-page-create-title">
                 <header><h2 id="merchant-page-create-title">Новая страница</h2><button type="button" class="icon-button" data-page-create-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
                 <label class="appearance-field"><span>Название</span><input name="title" form="merchant-page-create" maxlength="180" required data-page-create-title></label>
@@ -722,7 +724,8 @@
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
     <script src="/assets/store-appearance.js?v=20261203-notices" defer></script>
-    <script src="/assets/layout-editor.js?v=20261203-row-grid" defer></script>
+    <script src="/assets/layout-media-picker.js?v=20261203" defer></script>
+    <script src="/assets/layout-editor.js?v=20261203-media" defer></script>
     <script src="/assets/editor-object-fields.js?v=20261203" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203-pages" defer></script>
@@ -731,5 +734,5 @@
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261203-composed" defer></script>
     <script src="/assets/editor-navigation.js?v=20261203-library" defer></script>
-    <script src="/assets/appearance-history.js?v=20261203-library" defer></script>
+    <script src="/assets/appearance-history.js?v=20261203-media" defer></script>
 {% endblock %}
