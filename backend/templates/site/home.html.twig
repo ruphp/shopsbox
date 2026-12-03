@@ -6,7 +6,7 @@
 {% block og_description %}Соберите витрину из готовых блоков, добавьте товары и настройте магазин под себя. Посмотрите пример магазина на ShopsBox.{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ '/' }}{% endblock %}
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261202-2">
+    <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261203">
 {% endblock %}
 
 {% block body %}
@@ -22,6 +22,30 @@
                     <div class="shop-launch__actions">
                         <a class="button" href="{{ path('owner_register_form') }}">Начать бесплатно</a>
                         <a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: 'demo-store'}) }}">Посмотреть демомагазин</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="launch" class="site-band">
+            <div class="wrap split">
+                <div>
+                    <h2>Визуальный конструктор витрины</h2>
+                    <p class="muted">Собирайте главную и промо-страницы из готовых блоков: первый экран, подборки товаров, категории, текстовые секции, изображения, контакты, вопросы и ответы.</p>
+                    <p class="muted">Блоки можно включать, выключать, менять местами и наполнять контентом без ручной верстки. Каталог, админка и техническая основа уже встроены в ShopsBox.</p>
+                    <div class="feature-list shop-builder-features">
+                        <div class="metric">
+                            <strong>Перетаскивание</strong>
+                            <span>меняйте порядок секций перетаскиванием</span>
+                        </div>
+                        <div class="metric">
+                            <strong>Готовые блоки</strong>
+                            <span>готовые блоки для товаров, категорий и промо-зон</span>
+                        </div>
+                        <div class="metric">
+                            <strong>Без кода</strong>
+                            <span>управляйте страницами без правки шаблонов</span>
+                        </div>
                     </div>
                 </div>
                 <figure class="shop-preview" aria-label="Пример визуального конструктора ShopsBox">
@@ -58,60 +82,6 @@
             </div>
         </section>
 
-        <section id="launch" class="site-band">
-            <div class="wrap split">
-                <div>
-                    <h2>Визуальный конструктор витрины</h2>
-                    <p class="muted">Собирайте главную и промо-страницы из готовых блоков: первый экран, подборки товаров, категории, текстовые секции, изображения, контакты, вопросы и ответы.</p>
-                    <p class="muted">Блоки можно включать, выключать, менять местами и наполнять контентом без ручной верстки. Каталог, админка и техническая основа уже встроены в ShopsBox.</p>
-                    <div class="feature-list">
-                        <div class="metric">
-                            <strong>Перетаскивание</strong>
-                            <span>меняйте порядок секций перетаскиванием</span>
-                        </div>
-                        <div class="metric">
-                            <strong>Готовые блоки</strong>
-                            <span>готовые блоки для товаров, категорий и промо-зон</span>
-                        </div>
-                        <div class="metric">
-                            <strong>Без кода</strong>
-                            <span>управляйте страницами без правки шаблонов</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="builder-preview" role="img" aria-label="Конструктор интернет-магазина с блоками, секциями и перетаскиваемыми элементами">
-                    <div class="builder-toolbar">
-                        <span>Страница магазина</span>
-                        <strong>Главная</strong>
-                    </div>
-                    <div class="builder-workspace">
-                        <div class="builder-sidebar">
-                            <span>Блоки</span>
-                            <div class="builder-block">Первый экран</div>
-                            <div class="builder-block">Товары</div>
-                            <div class="builder-block">Категории</div>
-                            <div class="builder-block">Вопросы</div>
-                        </div>
-                        <div class="builder-canvas">
-                            <div class="builder-section hero-section">
-                                <span>Главный экран</span>
-                                <strong>Создать интернет-магазин</strong>
-                            </div>
-                            <div class="builder-section products-section">
-                                <span>Популярные товары</span>
-                                <div class="builder-product-grid">
-                                    <i></i>
-                                    <i></i>
-                                    <i></i>
-                                </div>
-                            </div>
-                            <div class="drag-card">Перетащить блок</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <section id="builder" class="site-band alt">
             <div class="wrap">
                 <h2>Каталог, варианты товаров и заказы</h2>
@@ -134,8 +104,9 @@
 
         <section id="demo" class="site-band">
             <div class="wrap">
-                <h2>Соберите первый интернет-магазин</h2>
+                <h2>Соберите первый интернет-магазин абсолютно бесплатно</h2>
                 <p class="muted">Настройте витрину в визуальном конструкторе, добавьте товары и принимайте заказы на поддомене ShopsBox. В магазине есть настройки оплаты и готовый модуль доставки.</p>
+                <p class="muted">Также доступно платное расширение функционала.</p>
                 <a class="button button-secondary" href="{{ path('site_pricing') }}">Посмотреть тарифы</a>
             </div>
         </section>

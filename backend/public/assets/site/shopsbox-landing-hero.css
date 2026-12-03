@@ -1,14 +1,18 @@
 .shop-launch {
-    background: #edf7fa;
-    color: #123044;
+    background: linear-gradient(90deg, rgba(18, 31, 43, .94) 0%, rgba(18, 31, 43, .78) 40%, rgba(18, 31, 43, .12) 85%), url("/assets/site/shopsbox-hero-order-workspace.jpg") center / cover;
+    color: #fff;
     padding: clamp(32px, 6vw, 88px) 0;
 }
 
 .shop-launch__layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: clamp(28px, 5vw, 70px);
+}
+
+.shop-launch__copy {
+    max-width: 650px;
 }
 
 .shop-launch__copy h1 {
@@ -24,7 +28,7 @@
     margin: 0;
     font-size: clamp(16px, 1.6vw, 19px);
     line-height: 1.55;
-    color: #345568;
+    color: #f0f5f8;
 }
 
 .shop-launch__actions {
@@ -36,7 +40,7 @@
 
 .shop-launch__copy .shop-launch__eyebrow {
     margin-bottom: 12px;
-    color: #136387;
+    color: #bde8ff;
     font-size: 14px;
     font-weight: 700;
 }
@@ -101,11 +105,25 @@
 
 
 @media (max-width: 760px) {
-    .shop-launch__layout { grid-template-columns: minmax(0, 1fr); }
+    .shop-launch {
+        background-image: linear-gradient(rgba(18, 31, 43, .82), rgba(18, 31, 43, .82)), url("/assets/site/shopsbox-hero-order-workspace.jpg");
+    }
+
     .shop-launch__copy h1 { text-wrap: wrap; }
 }
-
 @media (max-width: 440px) {
     .shop-preview__editor { grid-template-columns: minmax(0, 1fr); }
     .shop-preview__blocks { flex-direction: row; flex-wrap: wrap; align-items: center; }
+}
+
+#launch .shop-builder-features {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+}
+
+.shop-launch .button-secondary {
+    color: #fff;
+    border-color: #fff;
+    background: transparent;
 }
