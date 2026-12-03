@@ -15,6 +15,13 @@ final readonly class StorefrontProductListView
         public array $products,
         public array $categories = [],
         public ?StorefrontCategoryView $selectedCategory = null,
+        public int $page = 1,
+        public int $perPage = 12,
+        public int $total = 0,
     ) {
     }
+
+    public function pages(): int { return max(1, (int) ceil($this->total / $this->perPage)); }
+
+    public function pageNumbers(): array { return array_values(array_unique(array_merge([1], range(max(1, $this->page - 2), min($this->pages(), $this->page + 2)), [$this->pages()]))); }
 }

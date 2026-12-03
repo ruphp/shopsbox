@@ -1,4 +1,4 @@
-<section class="section layout-section" data-storefront-section="layout:{{ layoutSection.id }}" data-layout-section="{{ layoutSection.id }}" style="{% if layoutSection.padding is not null %}padding-block:{{ layoutSection.padding }}px;{% endif %}{% if layoutSection.background %}background-color:{{ layoutSection.background }};{% endif %}">
+<section class="section layout-section" data-storefront-section="layout:{{ layoutSection.id }}" data-layout-section="{{ layoutSection.id }}"{% if layoutSection.surface|default('home') != 'home' %} data-template-visibility="{{ layoutSection.visibility }}"{% if layoutSection.surface == 'catalog' and layoutSection.visibility == 'first' and view.page|default(1) > 1 %} hidden{% endif %}{% endif %} style="{% if layoutSection.padding is not null %}padding-block:{{ layoutSection.padding }}px;{% endif %}{% if layoutSection.background %}background-color:{{ layoutSection.background }};{% endif %}">
     <div class="wrap">
         {% for row in layoutSection.rows %}
             <div class="layout-row" data-layout-row="{{ row.id }}" style="--layout-gap:{{ row.gap }}px">
@@ -16,13 +16,18 @@
                                 {% elseif element.type == 'button' and element.label %}
                                     <a class="{{ element.style == 'link' ? 'layout-link' : ('button' ~ (element.style == 'secondary' ? ' button-secondary' : '')) }}" href="{{ element.url ?: path(storefront_products_route, {storeSlug: storefront_route_slug}) }}"{% if element.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ element.label }}</a>
                                 {% elseif element.type == 'products' %}
-                                    {% set product_block = view.productBlocksById[element.block_id]|default(null) %}
+                                    {% set product_block = layoutProductBlocks[element.block_id]|default(view.productBlocksById[element.block_id]|default(null)) %}
                                     {% if product_block %}
                                         <div class="layout-products columns-{{ element.columns }}">
                                             <h3>{{ product_block.title }}</h3>
                                             {% include 'storefront/_product_cards.html.twig' with {displayLayout: element.layout, displayColumns: element.columns, layoutProduct: true} %}
                                         </div>
                                     {% endif %}
+                                {% elseif element.type == 'divider' %}
+                                    <hr class="layout-divider"{% if element.color %} style="border-color:{{ element.color }}"{% endif %}>
+                                {% elseif element.type == 'html' %}
+                                    {% set htmlDocument = '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src https: data:; style-src &#39;unsafe-inline&#39;; form-action &#39;none&#39;; base-uri &#39;none&#39;"><style>body{margin:0;font:16px/1.5 Arial,sans-serif;overflow-wrap:anywhere}*{box-sizing:border-box}img,table{max-width:100%}</style></head><body>' ~ element.html ~ '</body></html>' %}
+                                    <iframe class="layout-html" title="HTML-блок" sandbox="" referrerpolicy="no-referrer" loading="lazy" style="height:{{ element.height }}px" srcdoc="{{ htmlDocument }}"></iframe>
                                 {% endif %}
                             </div>
                         {% endfor %}

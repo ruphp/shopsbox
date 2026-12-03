@@ -18,23 +18,29 @@ final readonly class ListStorefrontProductsUseCase
     ) {
     }
 
-    public function execute(string $storeSlug): StorefrontProductListView
+    public function execute(string $storeSlug, int $page = 1): StorefrontProductListView
     {
-        return $this->list($storeSlug, null);
+        return $this->list($storeSlug, null, $page);
     }
 
-    public function byCategory(string $storeSlug, string $categorySlug): StorefrontProductListView
+    public function byCategory(string $storeSlug, string $categorySlug, int $page = 1): StorefrontProductListView
     {
-        return $this->list($storeSlug, $categorySlug);
+        return $this->list($storeSlug, $categorySlug, $page);
     }
 
-    private function list(string $storeSlug, ?string $categorySlug): StorefrontProductListView
+    private function list(string $storeSlug, ?string $categorySlug, int $page): StorefrontProductListView
     {
         $store = $this->storeRepository->findActiveBySlug($storeSlug);
         if ($store === null) {
             throw StorefrontStoreNotFound::bySlug($storeSlug);
         }
 
+        return $this->forStore($store, $categorySlug, $page);
+    }
+
+    public function forStore(\App\Storefront\Application\Dto\StorefrontStoreView $store, ?string $categorySlug = null, int $page = 1): StorefrontProductListView
+    {
+        if ($page < 1 || $page > 100000) throw new \App\Storefront\Application\Exception\StorefrontPageNotFound('Страница каталога не найдена.');
         $categories = $this->productRepository->listCategoriesByStore($store->id);
         $selectedCategory = $categorySlug === null
             ? null
@@ -43,13 +49,16 @@ final readonly class ListStorefrontProductsUseCase
             throw StorefrontCategoryNotFound::bySlug($categorySlug);
         }
 
+        $perPage = $store->themeSettings['commerce_templates']['catalog']['per_page'] ?? 12;
+        if (!in_array($perPage, [12, 24, 36], true)) $perPage = 12;
+        $result = $this->productRepository->catalogPage($store->id, $categorySlug, $page, $perPage);
+        if ($page > max(1, (int) ceil($result['total'] / $perPage))) throw new \App\Storefront\Application\Exception\StorefrontPageNotFound('Страница каталога не найдена.');
         return new StorefrontProductListView(
             $store,
-            $categorySlug === null
-                ? $this->productRepository->listActiveByStore($store->id)
-                : $this->productRepository->listActiveByStoreAndCategory($store->id, $categorySlug),
+            $result['products'],
             $categories,
             $selectedCategory,
+            $page, $perPage, $result['total'],
         );
     }
 }

@@ -1,0 +1,3 @@
+{% for layoutSection in templateSections %}
+    {% if layoutSection.placement == placement %}{% include 'storefront/_layout_section.html.twig' %}{% endif %}
+{% endfor %}

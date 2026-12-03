@@ -1,7 +1,7 @@
-{% extends 'storefront/home.html.twig' %}
+{% extends canvasTemplate|default('storefront/home.html.twig') %}
 
 {% block external_head %}
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
     <meta name="referrer" content="no-referrer">
 {% endblock %}
 {% block external_scripts %}{% endblock %}

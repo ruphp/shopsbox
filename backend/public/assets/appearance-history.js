@@ -86,6 +86,8 @@
             y: window.scrollY, sidebar: editor.querySelector('.appearance-controls').scrollTop,
             canvas: editor.querySelector('[data-appearance-frame]').contentWindow?.scrollY || 0,
             device: editor.querySelector('[data-preview-stage]').dataset.previewDevice,
+            surface: editor.querySelector('[data-preview-surface]').value,
+            product: editor.querySelector('[data-preview-product]').value,
         };
     };
     const restore = next => {
@@ -102,6 +104,8 @@
         replacement.dataset.appearanceSaved = saved;
         replacement.dataset.canvasScroll = String(ui.canvas);
         replacement.querySelector('[name=appearance_version]').value = version;
+        replacement.querySelector('[data-preview-surface]').value = ui.surface;
+        replacement.querySelector('[data-preview-product]').value = ui.product;
         if (canvas) replacement.querySelector('[data-appearance-frame]').srcdoc = canvas;
         editor.dispatchEvent(new Event('appearance:dispose'));
         editor.replaceWith(replacement); editor = replacement;

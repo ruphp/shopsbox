@@ -5,8 +5,8 @@
     const root = editor.querySelector('[data-layout-editors]');
     const options = editor.querySelector('.section-options');
     const dialog = editor.querySelector('[data-layout-element-dialog]');
-    const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары' };
-    const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag' };
+    const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', html: 'HTML', divider: 'Разделитель' };
+    const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', html: 'code', divider: 'minus' };
     const presets = { one: [12], two: [6, 6], wideLeft: [8, 4], wideRight: [4, 8], three: [4, 4, 4], four: [3, 3, 3, 3] };
     let state;
     try { state = JSON.parse(field.value); } catch { state = null; }
@@ -92,6 +92,7 @@
                 options.append(control);
             }
             control.querySelector('[data-section-label]').textContent = section.label || 'Секция';
+            control.dataset.templateSurface = section.surface || 'home';
             const legend = [...root.querySelectorAll('[data-layout-section-editor]')].find(panel => panel.dataset.layoutSectionEditor === section.id)?.querySelector('[data-layout-label]');
             if (legend) legend.textContent = section.label || 'Секция';
         });
@@ -100,7 +101,7 @@
         const before = structuredClone(state);
         try {
             mutation();
-            if (state.sections.length > 8 || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || elementMap().size > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
+            if (['home', 'catalog', 'product'].some(surface => state.sections.filter(section => (section.surface || 'home') === surface).length > 8) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || elementMap().size > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
             if (new TextEncoder().encode(JSON.stringify(state)).length > 131072) throw new Error('Макет слишком большой. Уменьшите объем текста.');
         } catch (exception) { state = before; renderSidebar(); error(exception.message); return false; }
         field.value = JSON.stringify(state);
@@ -215,6 +216,11 @@
             body.append(textField('Ссылка', element.url, value => { element.url = value; }, 500, false, 'url'));
             body.append(choiceField('Вид кнопки', element.style, [['primary', 'Основная'], ['secondary', 'Дополнительная'], ['link', 'Ссылка']], value => commit(() => { element.style = value; }, false), 'style'));
             body.append(checkField('Открывать в новой вкладке', element.new_tab, value => commit(() => { element.new_tab = value; }, false)));
+        } else if (element.type === 'html') {
+            body.append(textField('HTML', element.html, value => { element.html = value; }, 16000, true, 'html'));
+            body.append(numberField('Высота блока', element.height, 80, 1200, 1, value => { element.height = value; }, 'height'));
+        } else if (element.type === 'divider') {
+            body.append(colorField('Цвет линии', element.color, '#d9e0e8', value => { element.color = value; }));
         } else {
             const choices = blocks().map(block => [block.id, block.title]);
             if (!choices.some(([key]) => key === element.block_id)) choices.unshift([element.block_id, 'Удаленная подборка']);
@@ -247,6 +253,7 @@
         root.replaceChildren();
         state.sections.forEach(section => {
             const panel = el('fieldset', { class: 'appearance-group', 'data-layout-section-editor': section.id, 'data-config-section': `layout:${section.id}`, 'data-editor-panel': 'layout' });
+            panel.dataset.templateSurface = section.surface || 'home';
             const legend = el('legend'); legend.append(el('span', { 'data-layout-label': '' }, section.label || 'Секция'));
             panel.append(legend);
             const tools = el('div', { class: 'layout-tools' });
@@ -259,7 +266,16 @@
                 if (window.confirm('Удалить секцию со всеми строками и элементами?')) commit(() => state.sections.splice(state.sections.indexOf(section), 1));
             }));
             panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
-            tools.children[0].disabled = state.sections.length >= 8;
+            tools.children[0].disabled = state.sections.filter(item => (item.surface || 'home') === (section.surface || 'home')).length >= 8;
+            panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар']], value => {
+                if (commit(() => { section.surface = value; section.placement ||= 'after'; section.visibility ||= 'first'; })) {
+                    const surface = editor.querySelector('[data-preview-surface]'); surface.value = value; surface.dispatchEvent(new Event('change'));
+                }
+            }, 'surface'));
+            if (section.surface && section.surface !== 'home') {
+                panel.append(choiceField('Положение относительно компонента', section.placement || 'after', [['before', 'Над компонентом'], ['after', 'Под компонентом']], value => commit(() => { section.placement = value; }, false), 'placement'));
+                if (section.surface === 'catalog') panel.append(choiceField('Показывать', section.visibility || 'first', [['first', 'Только на первой странице'], ['all', 'На всех страницах']], value => commit(() => { section.visibility = value; }, false), 'visibility'));
+            }
             panel.append(colorField('Фон', section.background, '#ffffff', value => { section.background = value; }));
             const padding = numberField('Отступы сверху и снизу', section.padding ?? 32, 0, 64, 16, value => { section.padding = value; }, 'padding');
             padding.querySelector('input').disabled = section.padding === null;
@@ -322,6 +338,8 @@
         if (type === 'image') Object.assign(element, { image_id: '', image_url: '', alt: '', ratio: 'auto', fit: 'cover' });
         if (type === 'button') Object.assign(element, { label: 'Подробнее', url: '', style: 'primary', new_tab: false });
         if (type === 'products') Object.assign(element, { block_id: blocks()[0]?.id || 'featured', columns: 1, layout: 'grid' });
+        if (type === 'html') Object.assign(element, { html: '<p>Содержимое HTML-блока</p>', height: 240 });
+        if (type === 'divider') Object.assign(element, { color: '' });
         dialog.close();
         commit(() => column.elements.push(element), true, element.id);
     };
@@ -335,6 +353,8 @@
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     editor.querySelector('[data-layout-add]').addEventListener('click', () => {
         const section = { id: id('section'), label: 'Свободная секция', background: '', padding: null, rows: [newRow()] };
+        const surface = editor.querySelector('[data-preview-surface]')?.value || 'home';
+        if (surface !== 'home') Object.assign(section, { surface, placement: 'after', visibility: 'first' });
         editor.querySelector('[data-block-library-dialog]').close();
         commit(() => state.sections.push(section));
         editor.dispatchEvent(new CustomEvent('appearance:select-section', { detail: { name: `layout:${section.id}` } }));

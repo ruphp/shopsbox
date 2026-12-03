@@ -24,7 +24,9 @@
 - [ ] Per-element content/style/responsive controls with inherited defaults.
 - [x] Undo/redo, autosaved drafts, revision history and concurrent-edit protection.
 - [x] Editable header/footer with store-scoped ordered navigation.
-- [ ] Editable catalog, product and additional-page templates.
+- [x] Catalog/product templates with mandatory commerce components and optional
+  composed sections above or below them.
+- [ ] Additional-page template composition.
 - [ ] SEO/accessibility/responsive validation for new document structures.
 
 ## Current boundary
@@ -63,9 +65,10 @@ storefront benefit icons and merchant images are unchanged.
   padding, separate card/image/button/input radii, typography, colors,
   button padding, field height, card border/shadow and header/footer padding.
 - [x] Undo/redo, history and concurrent edit protection.
-- [ ] Catalog/product/page template editing.
+- [x] Catalog/product template composition around protected commerce components.
+- [ ] Additional-page template editing.
 
-Limits: 128 KiB JSON, 8 sections, 6 rows/section, 4 columns/row, 12 elements/column
+Limits: 128 KiB JSON, 8 sections per surface (24 total), 6 rows/section, 4 columns/row, 12 elements/column
 and 100 total elements. Row spans sum to 12. Unique node IDs, enumerated sizes,
 HEX colors, owner media and HTTP(S)/relative links are validated server-side.
 Unknown document versions fail closed. Preview uses the same normalizer as save.
@@ -124,7 +127,7 @@ are not accepted as design/variant settings.
 - Old revision media may have been removed after becoming unused; restoration
   still passes the same current media ownership and field validation.
 
-Next: catalog/product/page templates, then independent
+Next: additional-page templates, then independent
 responsive controls and broader element presets. The database/history adapter
 remains store-specific while in-memory editing history contains no product or
 payment logic.
@@ -146,6 +149,76 @@ payment logic.
 - [x] Header/footer menu edits participate in undo, draft autosave and explicit
   publication. Existing themes without chrome settings keep their content.
 
-No arbitrary header widgets, injected HTML/CSS/scripts, new contact database or
-SEO/platform-home changes are included in this stage. Full catalog/product/page
-template composition and independent breakpoint controls remain later work.
+No arbitrary header widgets, new contact database or platform-home changes are
+included in the header/footer stage. Additional-page composition and independent
+breakpoint controls remain later work.
+
+## Composed Commerce Templates
+
+- One section/row/column/element model serves home, catalog and product surfaces.
+  Each surface permits eight extra sections, sharing the overall 100-element and
+  128 KiB document limits. Existing unmarked sections remain on the homepage.
+- Catalog and product commerce components are always rendered and cannot be
+  hidden, removed or dragged away. Catalog products, prices, variant selection,
+  quantity and purchase retain their server-owned behavior.
+- Extra sections have before/after placement. Catalog sections default
+  to first-page-only and can instead remain on every page. Side areas are
+  deliberately excluded to keep templates straightforward.
+- The same editor handles columns, text, H2-H4, own media, buttons, product
+  collections, dividers and optional sandboxed HTML. HTML has no scripts, event
+  handlers, forms, same-origin privilege or top navigation. Custom CSS stays
+  within that isolated frame; native semantic elements remain preferable for
+  content that should participate directly in page SEO. Height is 80-1200px.
+- Catalog settings: desktop 2-5 columns, mobile 1-2, page size 12/24/36, image
+  ratio/fit and optional card metadata. Responsive column reduction prevents
+  narrow layouts from squeezing cards beyond usable widths.
+- Product settings: gallery proportions/position, thumbnail position and
+  description/attribute placement. Prices, variants and galleries are unchanged.
+- Owner-only preview switches between actual home/catalog/product templates,
+  with published products scoped to the current store and no view-counter/cart
+  writes. The same draft, undo, revision and conflict protections apply.
+
+## Catalog Pagination
+
+- Database count and bounded page query use store/publication/category scope
+  and deterministic created_at/id ordering. Invalid/out-of-range pages are 404.
+- Ordinary crawlable page links and full HTML work without JavaScript. Page one
+  has the base canonical; later pages have their own ?page=N canonical/title.
+- Progressive enhancement requests only the catalog fragment and metadata, not
+  surrounding sections. The required catalog component alone is replaced; first
+  page section visibility toggles without remounting its DOM. URL, Back/Forward,
+  focus and scroll return to the catalog. Modified clicks remain native.
+- Aborted/stale requests cannot win a newer navigation. Network/protocol failure
+  falls back to normal full navigation. JSON responses are no-store/noindex and
+  carry Vary: X-ShopsBox-Catalog to distinguish them from document responses.
+- Direct later-page HTML omits first-page-only sections entirely. If a session
+  starts there and later opens page one, normal navigation rebuilds the complete
+  first page once; later-page transitions remain component-only. Sessions that
+  start on page one keep and toggle those original section nodes in memory.
+- No production store themes are rewritten on deployment; owners opt into
+  composition through draft/publication. No new migration is needed.
+
+## Navigation Rework Plan
+
+The editor is being reorganized around separate left-panel screens and one
+wide live preview, following the YOOtheme interaction reference. The catalog
+and product composition work is local only until this interface is verified.
+
+- [x] Preserve the catalog/product implementation in an isolated working tree.
+- [ ] Commit a local checkpoint before changing editor navigation.
+- [ ] Full-height editor shell, root navigation, Back/Close, persistent save and
+  device controls, independent sidebar scrolling and adjustable sidebar width.
+- [ ] Compact section/row/column/element overview. Open one settings screen at
+  a time, with content/settings separation and preview selection in both directions.
+- [ ] Separate global styles, concrete pages, reusable page-type templates and
+  header/footer menu editing. Keep current controls and stored values intact.
+- [ ] Preserve undo/revisions/autosave/explicit publication and stale-edit guards.
+- [ ] Verify desktop/mobile, keyboard navigation, pointer editing, old themes,
+  required commerce components, component pagination and failure recovery.
+- [ ] Review the local interface before a scoped Git production release.
+- [ ] Continue with composed additional pages, reusable presets, responsive
+  element controls and further native elements after the navigation foundation.
+
+Do not duplicate Joomla internals or import the supplied YOOtheme package into
+the application. The archive and official documentation are interaction and
+architecture references. No sidebar content areas around commerce components.

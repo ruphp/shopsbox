@@ -43,6 +43,17 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return array_map(fn (Category $category): StorefrontCategoryView => $this->mapCategory($category), $categories);
     }
 
+    public function catalogPage(string $storeId, ?string $categorySlug, int $page, int $perPage): array
+    {
+        $query = $this->activeProductsQuery($storeId);
+        if ($categorySlug !== null) $query->join('product.category', 'category')->andWhere('category.slug = :categorySlug')->setParameter('categorySlug', $categorySlug);
+        $count = clone $query;
+        $total = (int) $count->select('COUNT(product.id)')->getQuery()->getSingleScalarResult();
+        $products = $query->orderBy('product.createdAt', 'DESC')->addOrderBy('product.id', 'DESC')
+            ->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage)->getQuery()->getResult();
+        return ['products' => array_map(fn (Product $product): StorefrontProductView => $this->map($product), $products), 'total' => $total];
+    }
+
     public function listActiveByStore(string $storeId): array
     {
         $products = $this->entityManager->createQueryBuilder()

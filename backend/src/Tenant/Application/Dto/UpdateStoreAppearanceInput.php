@@ -69,6 +69,7 @@ final readonly class UpdateStoreAppearanceInput
         public ?array $designTokens = null,
         public ?string $appearanceVersion = null,
         public ?array $chrome = null,
+        public ?array $commerceTemplates = null,
     ) {
     }
 }

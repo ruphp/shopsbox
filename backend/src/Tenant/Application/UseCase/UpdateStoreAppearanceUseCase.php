@@ -390,6 +390,9 @@ final readonly class UpdateStoreAppearanceUseCase
                 array_column(array_filter($this->merchantPages?->listForOwner($email, $current->storeId) ?? [], static fn (array $page): bool => $page['published_title'] !== null), 'slug'),
             );
         }
+        if ($input->commerceTemplates !== null || array_key_exists('commerce_templates', $currentAppearance)) {
+            $themeSettings['commerce_templates'] = (new \App\Tenant\Application\Service\CommerceTemplateSettings())->normalize($input->commerceTemplates ?? $currentAppearance['commerce_templates']);
+        }
 
         return new AppearancePreviewView($current, $themeSettings);
     }

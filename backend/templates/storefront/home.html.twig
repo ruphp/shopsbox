@@ -91,7 +91,7 @@
             {% elseif section starts with 'layout:' %}
                 {% set layoutId = section|slice(7) %}
                 {% for layoutSection in theme.layout_document.sections|default([]) %}
-                    {% if layoutSection.id == layoutId %}{% include 'storefront/_layout_section.html.twig' %}{% endif %}
+                    {% if layoutSection.id == layoutId and layoutSection.surface|default('home') == 'home' %}{% include 'storefront/_layout_section.html.twig' %}{% endif %}
                 {% endfor %}
             {% elseif section == 'categories' %}
                 <section class="section storefront-categories" data-storefront-section="categories">

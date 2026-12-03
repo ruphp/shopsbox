@@ -1,63 +1,22 @@
 {% extends 'storefront/_layout.html.twig' %}
-
 {% set store = view.store %}
 {% set page_title = view.selectedCategory ? view.selectedCategory.name : 'Товары' %}
-
-{% block title %}{{ page_title }} - {{ store.name }}{% endblock %}
-{% block og_title %}{{ page_title }} - {{ store.name }}{% endblock %}
-{% block meta_description %}Каталог опубликованных товаров магазина {{ store.name }} на ShopsBox.{% endblock %}
-{% block og_description %}Каталог товаров магазина {{ store.name }}.{% endblock %}
+{% block title %}{{ page_title }}{{ view.page > 1 ? ' - Страница ' ~ view.page : '' }} - {{ store.name }}{% endblock %}
+{% block og_title %}{{ block('title') }}{% endblock %}
+{% block meta_description %}Каталог товаров магазина {{ store.name }}.{{ view.page > 1 ? ' Страница ' ~ view.page ~ '.' : '' }}{% endblock %}
+{% block og_description %}{{ block('meta_description') }}{% endblock %}
 {% block meta_robots %}{{ store.slug == 'demo-store' ? 'noindex, follow' : 'index, follow' }}{% endblock %}
-{% block canonical_url %}{{ (app.request.attributes.has('storefront_host_slug') ? app.request.schemeAndHttpHost : site_public_base_url) ~ app.request.pathInfo }}{% endblock %}
-
+{% block canonical_url %}{{ (app.request.attributes.has('storefront_host_slug') ? app.request.schemeAndHttpHost : site_public_base_url) ~ app.request.pathInfo ~ (view.page > 1 ? '?page=' ~ view.page : '') }}{% endblock %}
 {% block storefront_content %}
-    <section class="section storefront-catalog">
-        <div class="wrap">
-            <div class="catalog-head">
-                <div>
-                    <p class="eyebrow">{{ store.name }}</p>
-                    <h1>{{ page_title }}</h1>
-                    <p class="muted">Выберите категорию или откройте карточку товара.</p>
-                </div>
-                <a class="button" href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Все товары</a>
-            </div>
-
-            {% if view.categories is not empty %}
-                <nav class="category-nav" aria-label="Категории">
-                    {% for category in view.categories %}
-                        <a class="{{ view.selectedCategory and view.selectedCategory.slug == category.slug ? 'is-active' : '' }}" href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: category.slug}) }}">{{ category.name }}</a>
-                    {% endfor %}
-                </nav>
-            {% endif %}
-
-            {% if view.products is empty %}
-                <p class="muted">В этой категории пока нет опубликованных товаров.</p>
-            {% else %}
-                <div class="product-grid">
-                    {% for product in view.products %}
-                        <article class="product-card">
-                            <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">
-                                {% if product.imageUrl %}
-                                    <img src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">
-                                {% else %}
-                                    <span>{{ product.name }}</span>
-                                {% endif %}
-                            </a>
-                            <div class="product-card-body">
-                                {% if product.category %}
-                                    <a class="product-category" href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: product.category.slug}) }}">{{ product.category.name }}</a>
-                                {% endif %}
-                                <h2><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">{{ product.name }}</a></h2>
-                                <p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>
-                                <p class="product-price product-price-small">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
-                                {% if product.variants is not empty %}
-                                    <p class="product-note">Вариантов: {{ product.variants|length }}</p>
-                                {% endif %}
-                            </div>
-                        </article>
-                    {% endfor %}
-                </div>
-            {% endif %}
+    {% set templateSections = template_sections(store, 'catalog', view.page) %}
+    {% set layoutProductBlocks = template_product_blocks(store, templateSections) %}
+    <div class="storefront-page" data-commerce-page="catalog" data-first-sections-ready="{{ view.page == 1 ? '1' : '0' }}">
+        {% include 'storefront/_template_sections.html.twig' with {placement: 'before'} %}
+        <div class="wrap commerce-frame">
+            {% include 'storefront/_catalog_component.html.twig' %}
         </div>
-    </section>
+        {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
+    </div>
+    {% if not appearanceCanvas|default(false) %}<script src="/assets/catalog-pagination.js?v=20261203" defer></script>{% endif %}
+    {% if layoutProductBlocks is not empty %}<script src="/assets/storefront-carousel.js?v=20261014-multiple" defer></script>{% endif %}
 {% endblock %}

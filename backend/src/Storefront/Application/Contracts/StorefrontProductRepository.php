@@ -9,6 +9,9 @@ use App\Storefront\Application\Dto\StorefrontCategoryView;
 
 interface StorefrontProductRepository
 {
+    /** @return array{products: list<StorefrontProductView>, total: int} */
+    public function catalogPage(string $storeId, ?string $categorySlug, int $page, int $perPage): array;
+
     /**
      * @return list<StorefrontCategoryView>
      */

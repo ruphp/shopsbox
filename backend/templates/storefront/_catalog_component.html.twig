@@ -1,0 +1,42 @@
+{% set catalog = constant('App\\Tenant\\Application\\Service\\CommerceTemplateSettings::DEFAULTS').catalog|merge(store.themeSettings.commerce_templates.catalog|default({})) %}
+{% set catalog_path = path(view.selectedCategory ? storefront_category_route : storefront_products_route, {storeSlug: storefront_route_slug}|merge(view.selectedCategory ? {categorySlug: view.selectedCategory.slug} : {})) %}
+<section class="section storefront-catalog" data-storefront-section="catalog" data-catalog-component data-catalog-page="{{ view.page }}" data-catalog-base="{{ catalog_path }}" tabindex="-1">
+    <div class="catalog-head">
+        <div><p class="eyebrow">{{ store.name }}</p><h1>{{ page_title }}</h1><p class="muted" data-catalog-summary>Товаров: {{ view.total }}{% if view.pages > 1 %} · Страница {{ view.page }} из {{ view.pages }}{% endif %}</p></div>
+        {% if view.selectedCategory %}<a class="button button-secondary" href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Все товары</a>{% endif %}
+    </div>
+    {% if view.categories is not empty %}<nav class="category-nav" aria-label="Категории">{% for category in view.categories %}<a class="{{ view.selectedCategory and view.selectedCategory.slug == category.slug ? 'is-active' : '' }}" href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: category.slug}) }}">{{ category.name }}</a>{% endfor %}</nav>{% endif %}
+    {% if view.products is empty %}
+        <p class="muted">В этой категории пока нет опубликованных товаров.</p>
+    {% else %}
+        <div class="catalog-grid-container">
+            <div class="product-grid catalog-product-grid catalog-columns-{{ catalog.columns }} mobile-columns-{{ catalog.mobile_columns }} ratio-{{ catalog.image_ratio }} fit-{{ catalog.image_fit }}" style="--catalog-columns:{{ catalog.columns }}">
+                {% for product in view.products %}
+                    <article class="product-card">
+                        <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">{% if product.imageUrl %}<img src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">{% else %}<span>{{ product.name }}</span>{% endif %}</a>
+                        <div class="product-card-body">
+                            {% if catalog.show_category and product.category %}<a class="product-category" href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: product.category.slug}) }}">{{ product.category.name }}</a>{% endif %}
+                            <h2><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">{{ product.name }}</a></h2>
+                            {% if catalog.show_description %}<p class="muted catalog-card-description">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
+                            <p class="product-price product-price-small">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
+                            {% if catalog.show_variants and product.variants is not empty %}<p class="product-note">Вариантов: {{ product.variants|length }}</p>{% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    {% if view.pages > 1 %}
+        <nav class="catalog-pagination" aria-label="Страницы каталога">
+            {% if view.page > 1 %}<a href="{{ catalog_path }}{{ view.page > 2 ? '?page=' ~ (view.page - 1) : '' }}" rel="prev" aria-label="Предыдущая страница"><img src="/assets/editor-icons/arrow-left.svg" alt=""></a>{% endif %}
+            {% set previous = 0 %}
+            {% for number in view.pageNumbers %}
+                {% if previous and number > previous + 1 %}<span aria-hidden="true">…</span>{% endif %}
+                {% if number == view.page %}<span aria-current="page">{{ number }}</span>{% else %}<a href="{{ catalog_path }}{{ number > 1 ? '?page=' ~ number : '' }}" aria-label="Страница {{ number }}">{{ number }}</a>{% endif %}
+                {% set previous = number %}
+            {% endfor %}
+            {% if view.page < view.pages %}<a href="{{ catalog_path }}?page={{ view.page + 1 }}" rel="next" aria-label="Следующая страница"><img src="/assets/editor-icons/arrow-right.svg" alt=""></a>{% endif %}
+        </nav>
+    {% endif %}
+    <p class="catalog-status" data-catalog-status role="status" aria-live="polite"></p>
+</section>

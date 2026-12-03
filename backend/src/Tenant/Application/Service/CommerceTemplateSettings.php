@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tenant\Application\Service;
+
+use App\Tenant\Application\Exception\InvalidTenantInput;
+
+final class CommerceTemplateSettings
+{
+    public const DEFAULTS = [
+        'catalog' => ['columns' => 4, 'mobile_columns' => 1, 'per_page' => 12, 'image_ratio' => 'landscape', 'image_fit' => 'cover', 'show_description' => true, 'show_category' => true, 'show_variants' => true],
+        'product' => ['layout' => 'balanced', 'image_ratio' => 'square', 'thumbnails' => 'below', 'description' => 'summary', 'attributes' => 'summary'],
+    ];
+
+    public function normalize(array $input): array
+    {
+        $result = self::DEFAULTS;
+        foreach ($result as $surface => $fields) {
+            $raw = $input[$surface] ?? [];
+            if (!is_array($raw)) $this->invalid();
+            foreach ($fields as $key => $default) {
+                $value = $raw[$key] ?? $default;
+                if (is_bool($default)) {
+                    if (!in_array($value, [true, false, 1, 0, '1', '0'], true)) $this->invalid();
+                    $result[$surface][$key] = in_array($value, [true, 1, '1'], true);
+                    continue;
+                }
+                $allowed = match ($key) {
+                    'columns' => [2, 3, 4, 5], 'mobile_columns' => [1, 2], 'per_page' => [12, 24, 36],
+                    'image_ratio' => ['square', 'landscape', 'portrait'], 'image_fit' => ['cover', 'contain'],
+                    'layout' => ['balanced', 'wide', 'reverse'], 'thumbnails' => ['below', 'left'],
+                    'description', 'attributes' => ['summary', 'below'],
+                };
+                if (is_int($default) && is_string($value) && ctype_digit($value)) $value = (int) $value;
+                if (!in_array($value, $allowed, true)) $this->invalid();
+                $result[$surface][$key] = $value;
+            }
+        }
+        return $result;
+    }
+
+    private function invalid(): never { throw InvalidTenantInput::forField('commerce_templates', 'Проверьте настройки каталога и карточки товара.'); }
+}

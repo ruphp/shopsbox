@@ -26,6 +26,7 @@ final readonly class StorefrontController
         private ListStorefrontProductsUseCase $listProducts,
         private ShowStorefrontProductUseCase $showProduct,
         private ProductViewSessionRecorder $productViewRecorder,
+        private \App\Storefront\Presentation\Http\CatalogResponse $catalogResponse,
     ) {
     }
 
@@ -44,31 +45,27 @@ final readonly class StorefrontController
     }
 
     #[Route('/products', name: 'storefront_products', methods: ['GET'])]
-    public function products(string $storeSlug): Response
+    public function products(string $storeSlug, Request $request): Response
     {
         try {
-            $view = $this->listProducts->execute($storeSlug);
-        } catch (StorefrontStoreNotFound $exception) {
+            $view = $this->listProducts->execute($storeSlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+        } catch (StorefrontStoreNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
 
-        return new Response($this->twig->render('storefront/products.html.twig', [
-            'view' => $view,
-        ]));
+        return $this->catalogResponse->render($view, $request);
     }
 
     #[Route('/categories/{categorySlug}', name: 'storefront_category', methods: ['GET'])]
-    public function category(string $storeSlug, string $categorySlug): Response
+    public function category(string $storeSlug, string $categorySlug, Request $request): Response
     {
         try {
-            $view = $this->listProducts->byCategory($storeSlug, $categorySlug);
-        } catch (StorefrontStoreNotFound|StorefrontCategoryNotFound $exception) {
+            $view = $this->listProducts->byCategory($storeSlug, $categorySlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+        } catch (StorefrontStoreNotFound|StorefrontCategoryNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
 
-        return new Response($this->twig->render('storefront/products.html.twig', [
-            'view' => $view,
-        ]));
+        return $this->catalogResponse->render($view, $request);
     }
 
     #[Route('/products/{productSlug}', name: 'storefront_product', methods: ['GET'])]

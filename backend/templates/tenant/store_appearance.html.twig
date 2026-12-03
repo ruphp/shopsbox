@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/assets/appearance-design.css?v=20261203">
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
+    <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261203">
 {% endblock %}
 
 {% block owner_content %}
@@ -341,6 +342,7 @@
                     </template>
 
                     {% include 'tenant/_layout_editor.html.twig' %}
+                    {% include 'tenant/_commerce_template_fields.html.twig' %}
 
                     <fieldset class="appearance-group" data-config-section="benefits" data-editor-panel="layout">
                         <legend>Преимущества</legend>
@@ -537,6 +539,10 @@
                 </div>
 
                 <aside class="appearance-preview-wrap appearance-live-preview" aria-label="Предварительный просмотр">
+                    <div class="appearance-preview-surface">
+                        <label>Страница <select data-preview-surface aria-label="Страница предпросмотра"><option value="home">Главная</option><option value="catalog">Каталог</option><option value="product">Товар</option></select></label>
+                        <select data-preview-product aria-label="Товар предпросмотра" hidden>{% for product in previewProducts %}<option value="{{ product.slug }}">{{ product.name }}</option>{% endfor %}</select>
+                    </div>
                     <div class="appearance-preview-toolbar">
                         <div><strong>Предпросмотр</strong><span data-preview-status role="status" aria-live="polite">Загрузка...</span></div>
                         <div class="preview-device-switch" aria-label="Ширина предпросмотра">
@@ -635,9 +641,9 @@
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
     <script src="/assets/store-appearance.js?v=20261203-history" defer></script>
-    <script src="/assets/layout-editor.js?v=20261203-history" defer></script>
+    <script src="/assets/layout-editor.js?v=20261203-templates" defer></script>
     <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261203-chrome" defer></script>
-    <script src="/assets/appearance-history.js?v=20261203-chrome" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261203-templates" defer></script>
+    <script src="/assets/appearance-history.js?v=20261203-templates" defer></script>
 {% endblock %}

@@ -93,6 +93,7 @@ final readonly class UpdateStoreAppearanceForm
             $request->request->has('design_tokens_present') ? $request->request->all('design_tokens') : null,
             $request->request->getString('appearance_version') ?: null,
             $request->request->has('chrome_present') ? $request->request->all('chrome') : null,
+            $request->request->has('commerce_templates_present') ? $request->request->all('commerce_templates') : null,
         );
     }
 

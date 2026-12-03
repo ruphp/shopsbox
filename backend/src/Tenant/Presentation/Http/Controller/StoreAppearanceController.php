@@ -45,6 +45,8 @@ final readonly class StoreAppearanceController
         private SystemMediaCatalog $systemMediaCatalog,
         private AppearanceRevisionRepository $revisions,
         private \App\Tenant\Application\Contracts\MerchantPagesRepository $merchantPages,
+        private \App\Storefront\Application\Contracts\StorefrontProductRepository $storefrontProducts,
+        private \App\Storefront\Application\UseCase\ListStorefrontProductsUseCase $storefrontCatalog,
     ) {
     }
 
@@ -81,6 +83,7 @@ final readonly class StoreAppearanceController
             'categories' => $this->categoryRepository->listByStore($settings->storeId),
             'products' => $this->listProducts->execute($settings->storeId),
             'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
+            'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId),
             'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
             'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
             'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
@@ -108,21 +111,33 @@ final readonly class StoreAppearanceController
                 $theme = $this->appearanceTheme($settings->themeSettings);
             }
             $store = $this->previewStore($settings, $theme);
+            $surface = $request->query->getString('surface', 'home');
+            if (!in_array($surface, ['home', 'catalog', 'product'], true)) throw InvalidTenantInput::forField('preview_surface', 'Выберите страницу предпросмотра.');
+            if ($surface === 'catalog') {
+                $view = $this->storefrontCatalog->forStore($store, page: \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+            } elseif ($surface === 'product') {
+                $product = $this->storefrontProducts->findActiveByStoreAndSlug($store->id, $request->query->getString('product'));
+                if ($product === null) return $this->canvasError('Выберите опубликованный товар своего магазина.', Response::HTTP_NOT_FOUND);
+                $view = new \App\Storefront\Application\Dto\StorefrontProductPageView($store, $product);
+            } else $view = $this->showStorefrontHome->forStore($store);
             $response = new Response($this->twig->render('tenant/appearance_canvas.html.twig', [
-                'view' => $this->showStorefrontHome->forStore($store),
+                'view' => $view,
+                'canvasTemplate' => 'storefront/'.(['home' => 'home', 'catalog' => 'products', 'product' => 'product'][$surface]).'.html.twig',
                 'appearancePreview' => true,
                 'appearanceCanvas' => true,
             ]));
         } catch (StoreSettingsAccessDenied) {
             return $this->canvasError('Оформление магазина недоступно.', Response::HTTP_FORBIDDEN);
         } catch (InvalidTenantInput $exception) {
-            return $this->canvasError(in_array($exception->field, ['layout_document', 'design_tokens', 'chrome'], true) ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
+            return $this->canvasError(in_array($exception->field, ['layout_document', 'design_tokens', 'chrome', 'commerce_templates'], true) ? $exception->getMessage() : 'Проверьте заполнение полей.', Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
+        } catch (\App\Storefront\Application\Exception\StorefrontPageNotFound|\Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+            return $this->canvasError('Страница каталога не найдена.', Response::HTTP_NOT_FOUND);
         }
         $response->headers->set('Cache-Control', 'no-store, private, max-age=0');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
 
         return $response;
     }
@@ -246,6 +261,7 @@ final readonly class StoreAppearanceController
                 'categories' => $this->categoryRepository->listByStore($settings->storeId),
                 'products' => $this->listProducts->execute($settings->storeId),
                 'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
+                'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId),
                 'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
                 'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
                 'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),

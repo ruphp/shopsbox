@@ -55,7 +55,9 @@ final class LayoutDocumentNormalizerTest extends TestCase
 
     public static function invalidElements(): iterable
     {
-        yield 'unknown type' => [['type' => 'html']];
+        yield 'unknown type' => [['type' => 'script']];
+        yield 'oversized HTML' => [['type' => 'html', 'html' => str_repeat('x', 16001)]];
+        yield 'HTML height' => [['type' => 'html', 'height' => 1201]];
         yield 'h1' => [['type' => 'heading', 'level' => 1]];
         yield 'oversized text' => [['type' => 'text', 'text' => str_repeat('x', 4001)]];
         yield 'css injection' => [['type' => 'text', 'color' => 'red;display:none']];
@@ -91,5 +93,37 @@ final class LayoutDocumentNormalizerTest extends TestCase
         for ($i = 0; $i < 13; ++$i) $elements[] = ['id' => 'element-' . $i, 'type' => 'text'];
         $this->expectException(InvalidTenantInput::class);
         (new LayoutDocumentNormalizer())->normalize($this->document($elements), [], []);
+    }
+
+    public function testSurfacesAndHtmlStayCanonical(): void
+    {
+        $document = $this->document([['id' => 'element-html', 'type' => 'html', 'html' => '<b>Hello</b><script>alert(1)</script>'], ['id' => 'element-line', 'type' => 'divider']]);
+        $document['sections'][0] += ['surface' => 'catalog', 'placement' => 'before', 'visibility' => 'all'];
+        $normalizer = new LayoutDocumentNormalizer();
+        $result = $normalizer->normalize($document, [], []);
+        self::assertSame('catalog', $result['sections'][0]['surface']);
+        self::assertSame('before', $result['sections'][0]['placement']);
+        self::assertSame('all', $result['sections'][0]['visibility']);
+        self::assertSame('<b>Hello</b><script>alert(1)</script>', $result['sections'][0]['rows'][0]['columns'][0]['elements'][0]['html']);
+        self::assertSame($result, $normalizer->normalize($result, [], []));
+        $document['sections'][0]['surface'] = 'checkout';
+        $this->expectException(InvalidTenantInput::class);
+        $normalizer->normalize($document, [], []);
+    }
+
+    public function testSectionLimitIsPerSurface(): void
+    {
+        $sections = [];
+        foreach (['home', 'catalog', 'product'] as $surface) for ($i = 0; $i < 8; ++$i) {
+            $section = $this->document()['sections'][0];
+            $section['id'] = 'section-'.$surface.'-'.$i; $section['surface'] = $surface;
+            $section['rows'][0]['id'] = 'row-'.$surface.'-'.$i;
+            $section['rows'][0]['columns'][0]['id'] = 'column-'.$surface.'-'.$i;
+            $sections[] = $section;
+        }
+        self::assertCount(24, (new LayoutDocumentNormalizer())->normalize(['version' => 1, 'sections' => $sections], [], [])['sections']);
+        $sections[0]['surface'] = 'catalog';
+        $this->expectException(InvalidTenantInput::class);
+        (new LayoutDocumentNormalizer())->normalize(['version' => 1, 'sections' => $sections], [], []);
     }
 }

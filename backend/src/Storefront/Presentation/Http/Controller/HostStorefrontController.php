@@ -25,6 +25,7 @@ final readonly class HostStorefrontController
         private ListStorefrontProductsUseCase $listProducts,
         private ShowStorefrontProductUseCase $showProduct,
         private ProductViewSessionRecorder $productViewRecorder,
+        private \App\Storefront\Presentation\Http\CatalogResponse $catalogResponse,
     ) {
     }
 
@@ -45,32 +46,28 @@ final readonly class HostStorefrontController
 
     #[Route('/products', name: 'host_storefront_products', host: '{storeSlug}.shopsbox.ru', methods: ['GET'])]
     #[Route('/products', name: 'local_host_storefront_products', host: '{storeSlug}.shopsbox.local', methods: ['GET'])]
-    public function products(string $storeSlug): Response
+    public function products(string $storeSlug, Request $request): Response
     {
         try {
-            $view = $this->listProducts->execute($storeSlug);
-        } catch (StorefrontStoreNotFound $exception) {
+            $view = $this->listProducts->execute($storeSlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+        } catch (StorefrontStoreNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
 
-        return new Response($this->twig->render('storefront/products.html.twig', [
-            'view' => $view,
-        ]));
+        return $this->catalogResponse->render($view, $request);
     }
 
     #[Route('/categories/{categorySlug}', name: 'host_storefront_category', host: '{storeSlug}.shopsbox.ru', methods: ['GET'])]
     #[Route('/categories/{categorySlug}', name: 'local_host_storefront_category', host: '{storeSlug}.shopsbox.local', methods: ['GET'])]
-    public function category(string $storeSlug, string $categorySlug): Response
+    public function category(string $storeSlug, string $categorySlug, Request $request): Response
     {
         try {
-            $view = $this->listProducts->byCategory($storeSlug, $categorySlug);
-        } catch (StorefrontStoreNotFound|StorefrontCategoryNotFound $exception) {
+            $view = $this->listProducts->byCategory($storeSlug, $categorySlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+        } catch (StorefrontStoreNotFound|StorefrontCategoryNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
 
-        return new Response($this->twig->render('storefront/products.html.twig', [
-            'view' => $view,
-        ]));
+        return $this->catalogResponse->render($view, $request);
     }
 
     #[Route('/products/{productSlug}', name: 'host_storefront_product', host: '{storeSlug}.shopsbox.ru', methods: ['GET'])]

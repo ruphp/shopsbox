@@ -19,7 +19,11 @@ final class LayoutDocumentNormalizer
         $seen = [];
         $elementCount = 0;
         $sections = [];
-        foreach ($this->items($document['sections'] ?? [], 8) as $section) {
+        $surfaceCounts = [];
+        foreach ($this->items($document['sections'] ?? [], 24) as $section) {
+            $surface = $this->choice($section['surface'] ?? 'home', ['home', 'catalog', 'product']);
+            $surfaceCounts[$surface] = ($surfaceCounts[$surface] ?? 0) + 1;
+            if ($surfaceCounts[$surface] > 8) $this->invalid('На каждой странице может быть не больше 8 дополнительных секций.');
             $sectionId = $this->id($section, $seen);
             $rows = [];
             foreach ($this->items($section['rows'] ?? [], 6, 1) as $row) {
@@ -35,7 +39,7 @@ final class LayoutDocumentNormalizer
                     foreach ($this->items($column['elements'] ?? [], 12) as $element) {
                         if (++$elementCount > 100) $this->invalid('В макете может быть не больше 100 элементов.');
                         $elementId = $this->id($element, $seen);
-                        $type = $this->choice($element['type'] ?? null, ['heading', 'text', 'image', 'button', 'products']);
+                        $type = $this->choice($element['type'] ?? null, ['heading', 'text', 'image', 'button', 'products', 'html', 'divider']);
                         $value = ['id' => $elementId, 'type' => $type, 'align' => $this->choice($element['align'] ?? 'left', ['left', 'center', 'right'])];
                         if ($type === 'heading' || $type === 'text') {
                             $value['text'] = $this->text($element['text'] ?? '', $type === 'heading' ? 160 : 4000);
@@ -59,6 +63,13 @@ final class LayoutDocumentNormalizer
                             $value['url'] = $this->url($element['url'] ?? '');
                             $value['style'] = $this->choice($element['style'] ?? 'primary', ['primary', 'secondary', 'link']);
                             $value['new_tab'] = ($element['new_tab'] ?? false) === true;
+                        } elseif ($type === 'html') {
+                            $value['html'] = $this->text($element['html'] ?? '', 16000);
+                            $height = $element['height'] ?? 240;
+                            if (!is_int($height) || $height < 80 || $height > 1200) $this->invalid('Высота HTML-блока должна быть от 80 до 1200 пикселей.');
+                            $value['height'] = $height;
+                        } elseif ($type === 'divider') {
+                            $value['color'] = $this->color($element['color'] ?? '');
                         } else {
                             $blockId = $this->text($element['block_id'] ?? '', 40);
                             if (!in_array($blockId, $productBlockIds, true)) $this->invalid('Выберите существующую товарную подборку для элемента.');
@@ -78,6 +89,11 @@ final class LayoutDocumentNormalizer
                 'background' => $this->color($section['background'] ?? ''),
                 'padding' => isset($section['padding']) ? $this->integer($section['padding'], [0, 16, 32, 48, 64]) : null, 'rows' => $rows,
             ];
+            if ($surface !== 'home') {
+                $sections[array_key_last($sections)]['surface'] = $surface;
+                $sections[array_key_last($sections)]['placement'] = $this->choice($section['placement'] ?? 'after', ['before', 'after']);
+                $sections[array_key_last($sections)]['visibility'] = $this->choice($section['visibility'] ?? 'first', ['first', 'all']);
+            }
         }
 
         return ['version' => 1, 'sections' => $sections];
