@@ -2,7 +2,12 @@
     <div class="wrap">
         {% import 'storefront/_layout_element_style.html.twig' as elementStyle %}
         {% for row in layoutSection.rows %}
-            <div class="layout-row" data-layout-row="{{ row.id }}" style="--layout-gap:{{ row.gap }}px">
+            {% set adaptiveRow = row.responsive|default({}) is not empty %}
+            {% set tabletColumns = row.responsive.tablet.columns|default(0) %}
+            {% set phoneSetting = row.responsive.mobile.columns|default(1) %}
+            {% set phoneColumns = phoneSetting == 'inherit' ? tabletColumns : phoneSetting %}
+            {% set tabletGap = row.responsive.tablet.gap|default(row.gap) %}
+            <div class="layout-row{{ adaptiveRow ? ' has-responsive-row' : '' }}" data-layout-row="{{ row.id }}"{% if adaptiveRow %} data-row-tablet-grid="{{ tabletColumns ? 'equal' : 'original' }}" data-row-mobile-grid="{{ phoneColumns ? 'equal' : 'original' }}"{% endif %} style="--layout-gap:{{ row.gap }}px;{% if adaptiveRow %}--row-columns-tablet:{{ tabletColumns ?: 12 }};--row-columns-mobile:{{ phoneColumns ?: 12 }};--row-gap-tablet:{{ tabletGap }}px;--row-gap-mobile:{{ row.responsive.mobile.gap|default(tabletGap) }}px;{% endif %}">
                 {% for column in row.columns %}
                     <div class="layout-column align-{{ column.align }}" data-layout-column="{{ column.id }}" style="--layout-span:{{ column.span }}">
                         {% for element in column.elements %}

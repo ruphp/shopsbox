@@ -30,6 +30,8 @@
 .layout-element.has-responsive { text-align: var(--element-align-desktop); margin-block: var(--element-before-desktop) var(--element-after-desktop); --element-font-size: var(--element-size-desktop); }
 .layout-element.has-responsive > .layout-heading, .layout-element.has-responsive > .layout-text { font-size: var(--element-font-size); }
 @media (max-width: 1024px) {
+    .layout-row.has-responsive-row { grid-template-columns: repeat(var(--row-columns-tablet), minmax(0, 1fr)); gap: var(--row-gap-tablet); }
+    .layout-row.has-responsive-row[data-row-tablet-grid=equal] > .layout-column { grid-column: auto; }
     .layout-element.has-responsive { text-align: var(--element-align-tablet); margin-block: var(--element-before-tablet) var(--element-after-tablet); --element-font-size: var(--element-size-tablet); }
 }
 @media (max-width: 680px) {
@@ -41,5 +43,8 @@
 @media (max-width: 680px) {
     .layout-row { grid-template-columns: minmax(0, 1fr); }
     .layout-column { grid-column: 1; }
+    .layout-row.has-responsive-row { grid-template-columns: repeat(var(--row-columns-mobile), minmax(0, 1fr)); gap: var(--row-gap-mobile); }
+    .layout-row.has-responsive-row[data-row-mobile-grid=equal] > .layout-column { grid-column: auto; }
+    .layout-row.has-responsive-row[data-row-mobile-grid=original] > .layout-column { grid-column: span var(--layout-span, 12); }
     .layout-heading.size-large { font-size: 28px; }
 }

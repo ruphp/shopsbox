@@ -90,6 +90,10 @@ final class LayoutDocumentNormalizer
                 }
                 if ($width !== 12) $this->invalid('Ширина колонок в строке должна составлять 12 долей.');
                 $rows[] = ['id' => $rowId, 'gap' => $this->integer($row['gap'] ?? 24, [8, 16, 24, 32]), 'columns' => $columns];
+                if (array_key_exists('responsive', $row)) {
+                    $responsive = $this->responsiveRow($row['responsive'], count($columns));
+                    if ($responsive !== []) $rows[array_key_last($rows)]['responsive'] = $responsive;
+                }
             }
             $sections[] = [
                 'id' => $sectionId, 'label' => $this->text($section['label'] ?? 'Секция', 80),
@@ -108,6 +112,24 @@ final class LayoutDocumentNormalizer
         }
 
         return ['version' => 1, 'sections' => $sections];
+    }
+
+    private function responsiveRow(mixed $value, int $columnCount): array
+    {
+        if (!is_array($value) || ($value !== [] && array_is_list($value))) $this->invalid('Некорректные адаптивные настройки строки.');
+        $result = [];
+        foreach (['tablet', 'mobile'] as $device) {
+            if (!array_key_exists($device, $value)) continue;
+            $settings = $value[$device];
+            if (!is_array($settings) || ($settings !== [] && array_is_list($settings))) $this->invalid('Некорректные настройки сетки устройства.');
+            $normalized = [];
+            if (array_key_exists('columns', $settings)) {
+                $normalized['columns'] = $device === 'mobile' && $settings['columns'] === 'inherit' ? 'inherit' : $this->integer($settings['columns'], range(1, $columnCount));
+            }
+            if (array_key_exists('gap', $settings)) $normalized['gap'] = $this->integer($settings['gap'], [8, 16, 24, 32]);
+            if ($normalized !== []) $result[$device] = $normalized;
+        }
+        return $result;
     }
 
     private function responsive(mixed $value, string $type): array

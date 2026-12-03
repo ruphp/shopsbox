@@ -167,22 +167,24 @@
         return group;
     };
     const openPicker = columnId => { targetColumn = columnId; dialog.showModal(); };
+    const deviceHeader = (group, subject) => {
+        const devices = [['desktop', 'Компьютер', 'monitor'], ['tablet', 'Планшет', 'tablet'], ['mobile', 'Телефон', 'smartphone']];
+        const toggle = el('div', { class: 'layout-responsive-switch', role: 'group', 'aria-label': 'Устройство для настроек ' + subject });
+        for (const [device, label, image] of devices) {
+            const control = button(image, label, () => {
+                responsiveDevice = device;
+                root.querySelectorAll('[data-layout-responsive]').forEach(node => node.dispatchEvent(new Event('appearance:responsive-device')));
+                editor.closest('[data-appearance-editor]')?.dispatchEvent(new CustomEvent('appearance:preview-device', { detail: { device } }));
+                group.querySelector(`[data-layout-device="${device}"]`)?.focus();
+            });
+            control.dataset.layoutDevice = device; control.setAttribute('aria-pressed', String(device === responsiveDevice)); toggle.append(control);
+        }
+        group.append(toggle, el('strong', {}, devices.find(([device]) => device === responsiveDevice)[1]));
+    };
     const responsiveFields = element => {
         const group = el('div', { class: 'layout-responsive-fields', 'data-layout-responsive': '' });
-        const devices = [['desktop', 'Компьютер', 'monitor'], ['tablet', 'Планшет', 'tablet'], ['mobile', 'Телефон', 'smartphone']];
         const render = () => {
-            group.replaceChildren();
-            const toggle = el('div', { class: 'layout-responsive-switch', role: 'group', 'aria-label': 'Устройство для настроек элемента' });
-            for (const [device, label, image] of devices) {
-                const control = button(image, label, () => {
-                    responsiveDevice = device;
-                    root.querySelectorAll('[data-layout-responsive]').forEach(node => node.dispatchEvent(new Event('appearance:responsive-device')));
-                    editor.closest('[data-appearance-editor]')?.dispatchEvent(new CustomEvent('appearance:preview-device', { detail: { device } }));
-                    group.querySelector(`[data-layout-device="${device}"]`)?.focus();
-                });
-                control.dataset.layoutDevice = device; control.setAttribute('aria-pressed', String(device === responsiveDevice)); toggle.append(control);
-            }
-            group.append(toggle, el('strong', {}, devices.find(([device]) => device === responsiveDevice)[1]));
+            group.replaceChildren(); deviceHeader(group, 'элемента');
             const desktop = responsiveDevice === 'desktop', inherited = responsiveDevice === 'tablet' ? 'Как на компьютере' : 'Как на планшете';
             const settings = desktop ? element : element.responsive?.[responsiveDevice] || {};
             const update = (key, value) => {
@@ -212,6 +214,35 @@
         };
         group.addEventListener('appearance:responsive-device', render);
         render(); return group;
+    };
+    const responsiveRowFields = row => {
+        const group = el('div', { class: 'layout-responsive-fields', 'data-layout-responsive': '', 'data-row-responsive': '' });
+        const render = () => {
+            group.replaceChildren(); deviceHeader(group, 'строки');
+            const device = responsiveDevice, desktop = device === 'desktop', settings = row.responsive?.[device] || {};
+            const update = (key, value) => {
+                if (commit(() => {
+                    row.responsive ||= {}; row.responsive[device] ||= {};
+                    if (value === '') delete row.responsive[device][key];
+                    else row.responsive[device][key] = value === 'inherit' ? value : Number(value);
+                    if (!Object.keys(row.responsive[device]).length) delete row.responsive[device];
+                    if (!Object.keys(row.responsive).length) delete row.responsive;
+                }, false)) { render(); group.querySelector(`[data-layout-field="row-${key}"]`)?.focus(); }
+            };
+            if (desktop) group.append(numberField('Расстояние между колонками', row.gap, 8, 32, 8, value => { row.gap = value; }, 'gap'));
+            else {
+                const choices = [['', device === 'tablet' ? 'Как на компьютере' : 'Авто (1 в ряд)']];
+                if (device === 'mobile') choices.push(['inherit', 'Как на планшете']);
+                for (let count = 1; count <= row.columns.length; count++) choices.push([count, count + ' в ряд']);
+                group.append(choiceField('Колонок в ряд', settings.columns ?? '', choices, value => update('columns', value), 'row-columns'));
+                group.append(choiceField('Расстояние между колонками', settings.gap ?? '', [['', device === 'tablet' ? 'Как на компьютере' : 'Как на планшете'], ...[8, 16, 24, 32].map(value => [value, value + ' px'])], value => update('gap', value), 'row-gap'));
+                const reset = button('undo-2', 'Сбросить сетку устройства', () => {
+                    if (commit(() => { delete row.responsive[device]; if (!Object.keys(row.responsive).length) delete row.responsive; }, false)) render();
+                }, 'Сбросить');
+                reset.disabled = !row.responsive?.[device]; group.append(reset);
+            }
+        };
+        group.addEventListener('appearance:responsive-device', render); render(); return group;
     };
     const selectNode = nodeId => {
         const location = locate(nodeId);
@@ -361,16 +392,17 @@
                 rowTools.children[2].disabled = section.rows.length >= 6;
                 rowTools.children[3].disabled = section.rows.length === 1;
                 const currentPreset = Object.entries(presets).find(([, spans]) => spans.join(',') === row.columns.map(column => column.span).join(','))?.[0] || 'one';
-                rowBody.append(rowTools, choiceField('Колонки', currentPreset, [['one', '1 колонка'], ['two', '2 колонки поровну'], ['wideLeft', '2 колонки (2:1)'], ['wideRight', '2 колонки (1:2)'], ['three', '3 колонки'], ['four', '4 колонки']], key => commit(() => {
+                rowBody.append(rowTools, choiceField('Состав строки', currentPreset, [['one', '1 колонка'], ['two', '2 колонки поровну'], ['wideLeft', '2 колонки (2:1)'], ['wideRight', '2 колонки (1:2)'], ['three', '3 колонки'], ['four', '4 колонки']], key => commit(() => {
                     const spans = presets[key];
                     const extra = row.columns.slice(spans.length).flatMap(column => column.elements);
                     row.columns = spans.map((span, i) => row.columns[i] ? { ...row.columns[i], span } : newColumn(span));
+                    for (const settings of Object.values(row.responsive || {})) if (typeof settings.columns === 'number') settings.columns = Math.min(settings.columns, spans.length);
                     for (const element of extra) {
                         const destination = row.columns.find(column => column.elements.length < 12);
                         if (!destination) throw new Error('Сначала переместите часть элементов в другую строку.');
                         destination.elements.push(element);
                     }
-                }), 'preset'), numberField('Расстояние между колонками', row.gap, 8, 32, 8, value => { row.gap = value; }, 'gap'));
+                }), 'preset'), responsiveRowFields(row));
                 row.columns.forEach((column, columnIndex) => {
                     const columnEditor = el('section', { class: 'layout-column-editor', 'data-layout-node': column.id });
                     columnEditor.append(el('h4', {}, 'Колонка ' + (columnIndex + 1)), choiceField('Содержимое по высоте', column.align, [['top', 'Сверху'], ['center', 'По центру'], ['bottom', 'Снизу']], value => commit(() => { column.align = value; }, false), 'column-align'));

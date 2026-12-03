@@ -59,7 +59,8 @@ storefront benefit icons and merchant images are unchanged.
 - [x] Layout images remain protected in both saved draft and published theme.
 - [x] Stale clients cannot silently discard a stored nonempty layout.
 - [x] Independent per-breakpoint element alignment, text size and spacing.
-- [ ] Responsive row/column widths and additional element-specific controls.
+- [x] Responsive row wrapping and gaps, without changing physical columns.
+- [ ] Custom column widths and additional element-specific controls.
 - [x] Common style drill-down menu inspired by the supplied YOOtheme reference:
   one settings group at a time, Back navigation and wide actual canvas.
 - [x] Optional inherited design tokens: section/mobile spacing, gaps, card
@@ -128,7 +129,7 @@ are not accepted as design/variant settings.
 - Old revision media may have been removed after becoming unused; restoration
   still passes the same current media ownership and field validation.
 
-Next: responsive row/column controls and broader native element presets.
+Next: custom column widths and broader native element presets.
 The database/history adapter
 remains store-specific while in-memory editing history contains no product or
 payment logic.
@@ -222,7 +223,8 @@ and product composition work is local only until this interface is verified.
 - [x] Compose additional pages with the shared section/row/column elements.
 - [x] Store-private reusable section library, independent copies across surfaces.
 - [x] Inherited responsive element alignment, text size and vertical spacing.
-- [ ] Continue with responsive rows/columns and further native elements.
+- [x] Responsive row wrapping/gaps with original column proportions or equal tracks.
+- [ ] Continue with custom column widths and further native elements.
 
 Do not duplicate Joomla internals or import the supplied YOOtheme package into
 the application. The archive and official documentation are interaction and
@@ -361,6 +363,31 @@ navigation-aware adaptation of older browser suites remain separate gates.
   the 50-entry cap, source discard, surviving published copies and mobile dialogs.
   This stage is local/release-branch only; production is unchanged.
 
+## Responsive Row Grids
+
+- Rows retain their ordered physical columns and desktop spans. Optional tablet
+  and phone settings choose how many existing columns appear per visual line,
+  with independent 8/16/24/32px gaps. Device changes never move or remove content.
+- Tablet inherits the original desktop proportions when its count is unset.
+  Phone keeps the previous one-column default; owners can explicitly inherit
+  the tablet grid, including original unequal proportions, or choose 1-4 equal
+  tracks up to the number of physical columns. Gaps cascade desktop to tablet
+  to phone. Resets remove only the selected device's overrides.
+- Changing the shared row structure keeps the previous element-transfer rules
+  and clamps saved device counts to the remaining columns. Undo restores both
+  structure and responsive settings. CSS uses the same 1024/680px breakpoints as
+  element controls, preserves DOM order and works without JavaScript.
+- Optional row fields extend layout version 1; no migration is required. The
+  shared normalizer rejects malformed settings, excessive counts and CSS input.
+  Existing home/catalog/product/page layouts retain their prior appearance.
+- The common row controls, public renderer and library snapshots are reused
+  across surfaces. Draft saving remains private and publication explicit. The
+  catalog commerce component is not part of the optional grid and stays present.
+- Verification: 357 unit tests / 1143 assertions, row UI reset/undo/reduction,
+  preview write isolation, draft/public separation, library snapshots, real own
+  images, 320-1440px grids and proportional no-JavaScript inheritance. Changes
+  remain local/release-branch work; production is unchanged.
+
 ## Responsive Element Settings
 
 - A compact device selector in element settings opens desktop, tablet or phone
@@ -384,6 +411,8 @@ navigation-aware adaptation of older browser suites remain separate gates.
   keyboard-safe field focus, undo/redo, draft/public isolation, saved values,
   1024/680 boundaries, 320-1440px output and shared informational-page rendering.
   The device switch stays synchronized across elements without collapsing the
-  narrow settings panel. The full unit suite passes 346 tests / 1127 assertions.
-  Row/column breakpoint controls and device-specific visibility are not included.
+  narrow settings panel. The element-stage checkpoint passed 346 tests / 1127
+  assertions; the current full suite passes 357 tests / 1143 assertions.
+  Row wrapping/gaps are documented above; custom widths and device-specific
+  visibility remain future work.
   This stage is local/release-branch only; production is unchanged.

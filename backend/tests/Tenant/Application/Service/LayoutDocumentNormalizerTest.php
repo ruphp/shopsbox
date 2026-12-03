@@ -174,6 +174,47 @@ final class LayoutDocumentNormalizerTest extends TestCase
         $normalizer->normalize($result, [], []);
     }
 
+    public function testResponsiveRowsKeepPhysicalColumnsAndCanonicalDefaults(): void
+    {
+        $document = $this->document([['id' => 'element-text', 'type' => 'text', 'text' => 'Content']]);
+        $row = &$document['sections'][0]['rows'][0];
+        $row['columns'][0]['span'] = 8;
+        $row['columns'][] = ['id' => 'column-two', 'span' => 4, 'elements' => []];
+        $row['responsive'] = ['tablet' => ['columns' => 1, 'gap' => 16, 'css' => 'display:none'], 'mobile' => ['columns' => 'inherit', 'gap' => 8], 'unknown' => []];
+        $normalizer = new LayoutDocumentNormalizer();
+        $result = $normalizer->normalize($document, [], []);
+        $actual = $result['sections'][0]['rows'][0];
+        self::assertSame(['tablet' => ['columns' => 1, 'gap' => 16], 'mobile' => ['columns' => 'inherit', 'gap' => 8]], $actual['responsive']);
+        self::assertSame([8, 4], array_column($actual['columns'], 'span'));
+        self::assertSame('Content', $actual['columns'][0]['elements'][0]['text']);
+        self::assertSame($result, $normalizer->normalize($result, [], []));
+        self::assertSame($actual['responsive'], $normalizer->normalize($document, [], [], true)['sections'][0]['rows'][0]['responsive']);
+        $row['responsive'] = ['tablet' => [], 'mobile' => []];
+        self::assertArrayNotHasKey('responsive', $normalizer->normalize($document, [], [])['sections'][0]['rows'][0]);
+    }
+
+    #[DataProvider('invalidResponsiveRows')]
+    public function testInvalidResponsiveRowsAreRejected(mixed $settings): void
+    {
+        $document = $this->document(); $document['sections'][0]['rows'][0]['responsive'] = $settings;
+        $this->expectException(InvalidTenantInput::class);
+        (new LayoutDocumentNormalizer())->normalize($document, [], []);
+    }
+
+    public static function invalidResponsiveRows(): iterable
+    {
+        yield 'not object' => ['tablet'];
+        yield 'list' => [[['columns' => 1]]];
+        yield 'device not object' => [['tablet' => null]];
+        yield 'device list' => [['mobile' => [1]]];
+        yield 'too many columns' => [['tablet' => ['columns' => 2]]];
+        yield 'zero columns' => [['mobile' => ['columns' => 0]]];
+        yield 'string count' => [['tablet' => ['columns' => '1']]];
+        yield 'tablet inherit not allowed' => [['tablet' => ['columns' => 'inherit']]];
+        yield 'gap injection' => [['mobile' => ['gap' => '8;display:none']]];
+        yield 'gap outside preset' => [['tablet' => ['gap' => 0]]];
+    }
+
     public function testPageCannotPointItsSectionsAtAnotherSurface(): void
     {
         $document = $this->document(); $document['sections'][0]['surface'] = 'catalog';
