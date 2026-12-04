@@ -5,7 +5,13 @@
         </a>
         <button class="responsive-menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Открыть меню" data-responsive-menu-toggle><span></span><span></span><span></span></button>
         <nav class="links responsive-menu" id="site-menu" aria-label="Навигация" data-responsive-menu>
+            {% if public_navigation|default(false) %}
+                <a href="{{ path('site_home') }}#launch">Конструктор</a>
+                <a href="{{ path('site_home') }}#operations">Возможности</a>
+                <a href="{{ path('site_pricing') }}"{% if app.request.attributes.get('_route') starts with 'site_pricing' %} aria-current="page"{% endif %}>Тарифы</a>
+            {% else %}
             <a href="{{ path('site_pricing') }}">Прайс</a>
+            {% endif %}
             <a class="button button-secondary" href="{{ path('auth_login_form') }}">Вход</a>
             <a class="button" href="{{ path('owner_register_form') }}">Регистрация</a>
         </nav>

@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'site/_layout.html.twig' %}
 
 {% block title %}Создать интернет-магазин бесплатно - конструктор ShopsBox{% endblock %}
 {% block og_title %}Создайте интернет-магазин бесплатно | ShopsBox{% endblock %}
@@ -6,11 +6,12 @@
 {% block og_description %}Создайте бесплатный мини-магазин: соберите витрину из блоков, добавьте товары и принимайте заказы. Платные расширения доступны по мере роста магазина.{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ '/' }}{% endblock %}
 {% block stylesheets %}
+    {{ parent() }}
     <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261204-builder">
 {% endblock %}
 
 {% block body %}
-    {% include 'site/_header.html.twig' %}
+    {% include 'site/_header.html.twig' with {public_navigation: true} %}
 
     <main class="main">
         <section class="shop-launch">
@@ -92,16 +93,22 @@
 
         <section id="demo" class="site-band">
             <div class="wrap">
-                <h2>Как создать интернет-магазин самостоятельно</h2>
-                <ol class="muted">
-                    <li>Создайте магазин и добавьте товары: фотографии, цены и варианты.</li>
-                    <li>Соберите страницы в визуальном конструкторе и настройте оформление.</li>
-                    <li>Проверьте корзину и оформление заказа, затем опубликуйте магазин.</li>
-                </ol>
-                <h3>Соберите первый интернет-магазин абсолютно бесплатно</h3>
-                <p class="muted">Настройте витрину в визуальном конструкторе, добавьте товары и принимайте заказы на поддомене ShopsBox. В магазине есть настройки оплаты и готовый модуль доставки.</p>
-                <p class="muted">Также доступно платное расширение функционала.</p>
-                <a class="button button-secondary" href="{{ path('site_pricing') }}">Посмотреть тарифы</a>
+                <div class="site-start">
+                    <div class="site-start__steps">
+                        <h2>Как создать интернет-магазин самостоятельно</h2>
+                        <ol class="muted">
+                            <li>Создайте магазин и добавьте товары: фотографии, цены и варианты.</li>
+                            <li>Соберите страницы в визуальном конструкторе и настройте оформление.</li>
+                            <li>Проверьте корзину и оформление заказа, затем опубликуйте магазин.</li>
+                        </ol>
+                    </div>
+                    <div class="site-start__card">
+                        <h3>Соберите первый интернет-магазин абсолютно бесплатно</h3>
+                        <p class="muted">Настройте витрину в визуальном конструкторе, добавьте товары и принимайте заказы на поддомене ShopsBox. В магазине есть настройки оплаты и готовый модуль доставки.</p>
+                        <p class="muted">Также доступно платное расширение функционала.</p>
+                        <a class="button button-secondary" href="{{ path('site_pricing') }}">Посмотреть тарифы</a>
+                    </div>
+                </div>
             </div>
         </section>
 

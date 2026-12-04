@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'site/_layout.html.twig' %}
 
 {% block title %}Тарифы конструктора интернет-магазинов | ShopsBox{% endblock %}
 {% block og_title %}{{ block('title') }}{% endblock %}
@@ -6,68 +6,8 @@
 {% block og_description %}{{ block('meta_description') }}{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ path('site_pricing') }}{% endblock %}
 
-{% block stylesheets %}
-    <style>
-        .pricing-overview {
-            padding: clamp(36px, 6vw, 72px) 0;
-            background: #edf7fa;
-            color: #123044;
-        }
-
-        .pricing-overview h1 {
-            font-size: clamp(32px, 4.8vw, 56px);
-            letter-spacing: -.035em;
-        }
-
-        .pricing-overview .pricing-intro {
-            max-width: 58ch;
-            margin: 0;
-            font-size: 1.125rem;
-            color: #345568;
-        }
-
-        .pricing-overview .pricing-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-
-        .pricing-overview .pricing-card {
-            padding: clamp(18px, 2.4vw, 28px);
-            border-color: #c9dce5;
-            border-radius: 16px;
-            background: #fff;
-        }
-
-        .pricing-overview .pricing-card__subtitle {
-            margin: 8px 0 14px;
-            color: #345568;
-            font-weight: 400;
-        }
-
-        .pricing-overview .pricing-actions .button {
-            flex: 1 0 100%;
-        }
-
-        .pricing-overview .pricing-trial-note {
-            margin: 0;
-            color: #345568;
-            font-size: .9375rem;
-        }
-
-        .pricing-overview .pricing-help {
-            margin: 28px 0 0;
-            color: #345568;
-        }
-
-        @media (max-width: 850px) {
-            .pricing-overview .pricing-grid {
-                grid-template-columns: minmax(0, 1fr);
-            }
-        }
-    </style>
-{% endblock %}
-
 {% block body %}
-    {% include 'site/_header.html.twig' %}
+    {% include 'site/_header.html.twig' with {public_navigation: true} %}
 
     <main class="main">
         <section class="section pricing-overview">
@@ -78,7 +18,7 @@
                 <div class="pricing-grid">
                     {% for plan in plans %}
                         {% set isBase = plan.slug == 'free' %}
-                        <article class="pricing-card">
+                        <article class="pricing-card{{ isBase ? ' pricing-card--base' : '' }}">
                             <div>
                                 <h2>{{ isBase ? 'Базовый магазин' : plan.title }}</h2>
                                 <p class="pricing-card__subtitle">

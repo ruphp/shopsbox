@@ -1,14 +1,14 @@
-{% extends settings is defined ? 'tenant/_owner_layout.html.twig' : 'base.html.twig' %}
+{% extends settings is defined ? 'tenant/_owner_layout.html.twig' : 'site/_layout.html.twig' %}
 
 {% block title %}Вход в ShopsBox по коду{% endblock %}
 {% block meta_description %}Вход владельца магазина ShopsBox по одноразовому коду.{% endblock %}
 
 {% block body %}
-    {% if settings is defined %}{{ parent() }}{% else %}{% include 'site/_header.html.twig' %}<main class="main">{{ block('owner_content') }}</main>{% include 'site/_footer.html.twig' %}{% endif %}
+    {% if settings is defined %}{{ parent() }}{% else %}{% include 'site/_header.html.twig' with {public_navigation: true} %}<main class="main site-auth">{{ block('owner_content') }}</main>{% include 'site/_footer.html.twig' %}{% endif %}
 {% endblock %}
 {% block owner_content %}
         <section class="section">
-            <div class="wrap">
+            <div class="wrap{{ settings is not defined ? ' auth-page' : '' }}">
                 {% set phoneRequiredMode = phoneRequired is defined and phoneRequired %}
                 <p class="eyebrow">{{ settings is defined ? 'Подтверждение номера' : (phoneRequiredMode ? 'Регистрация' : 'Вход в кабинет') }}</p>
                 <h1>{{ phoneRequiredMode ? 'Подтвердить телефон' : 'Войти по одноразовому коду' }}</h1>

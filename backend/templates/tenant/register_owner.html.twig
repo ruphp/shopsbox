@@ -1,14 +1,14 @@
-{% extends 'base.html.twig' %}
+{% extends 'site/_layout.html.twig' %}
 
 {% block title %}Завершение регистрации | ShopsBox{% endblock %}
 {% block meta_description %}Регистрация владельца и создание первого магазина ShopsBox.{% endblock %}
 
 {% block body %}
-    {% include 'site/_header.html.twig' %}
+    {% include 'site/_header.html.twig' with {public_navigation: true} %}
 
-    <main class="main">
+    <main class="main site-auth">
         <section class="section">
-            <div class="wrap">
+            <div class="wrap auth-page auth-page--registration">
                 <p class="eyebrow">Личный кабинет</p>
                 <h1>Завершите регистрацию</h1>
                 <p class="muted">Телефон подтвержден: {{ phone }}. Укажите обязательный email для последующих входов и заполните данные магазина.</p>
@@ -17,7 +17,7 @@
                     <p class="legal-note">{{ error }}</p>
                 {% endif %}
 
-                <form class="legal-note" method="post" action="{{ path('owner_register_submit') }}">
+                <form class="legal-note auth-card" method="post" action="{{ path('owner_register_submit') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('owner_registration') }}">
                     <p class="form-field">
                         <label for="owner-name">ФИО владельца</label>
