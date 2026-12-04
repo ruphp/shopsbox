@@ -14,7 +14,11 @@ app="$root/backend"
 repo=/srv/repos/shopsbox.git
 backup="$stage/backup"
 g() { git --git-dir="$repo" "$@"; }
-exec 9>"$app/var/shopsbox-git-deploy.lock"
+if test "${SHOPSBOX_RELEASE_LOCK_HELD:-0}" = 1; then
+    test "$(readlink -f "/proc/$$/fd/9")" = "$(readlink -f "$app/var/shopsbox-git-deploy.lock")"
+else
+    exec 9>"$app/var/shopsbox-git-deploy.lock"
+fi
 flock -n 9
 test "$(g rev-parse refs/heads/production)" = "$base"
 test "$(docker exec projects-shopsbox-1 php -r 'echo json_decode(file_get_contents("/var/www/shopsbox/backend/var/deployed-release.json"),true,512,JSON_THROW_ON_ERROR)["commit"];')" = "$base"

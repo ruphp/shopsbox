@@ -397,6 +397,42 @@ URLs, uploads, private service profile, landing/brand assets and live database
 remain untouched by preparation. Re-run all drift/schema checks at apply time;
 a preparation pass is not permission to apply against a changed production base.
 
+### Cutover Implementation
+
+`deploy-visual-editor.sh` has explicit check/apply/code-rollback modes. The
+initial preparation and subsequent operations share one inherited file lock.
+The script rejects changed Git/runtime/nginx bases, verifies its own/helper
+source against Git and uses the exact runtime inventory. Application writes
+use checked regular files, reject protected paths/symlink traversal and replace
+each file atomically. Recovery validates the backup archive's exact file list
+and removes only the new release files, never uploaded media or directories.
+
+The maintenance include applies only to the existing ShopsBox virtual host.
+The external listener returns 503 with Retry-After/no-store; the existing
+127.0.0.1:8082 listener remains available for readiness. Forwarded headers do
+not select that exception. The nginx file insertion is pinned to its reviewed
+hash and tested before graceful reload. No unrelated virtual host is modified.
+
+Apply then drains/stops only the ShopsBox PHP container using its configured
+SIGQUIT, takes a fresh source/database snapshot, installs code and runs offline
+one-off CLI commands without dependencies or published service ports. Migrations
+have bounded database lock/statement timeouts. Cache/container/template checks,
+read-only application verification and bounded internal readiness retries
+precede the production-reference update and opening of external traffic.
+
+Failures restore the old source/reference without schema down or automatic
+database restore. Failed recovery retains maintenance. Operator code rollback
+can also recover known partial installs, but rejects foreign source edits.
+Its journal records the retained schema. The old UI will not expose newly added
+features until the code is upgraded again; retention is not feature parity.
+
+Local evidence so far: real nginx maintenance/private-port/other-host probes;
+atomic install, partial failure and archive/path protections; baseline code
+booted against a restored 42-version schema containing new folder/library data,
+with owner/editor/media/catalog/guest guards and all table data unchanged.
+Full mocked lifecycle/failure-injection verification and a production check-only
+run remain required before treating this cutover script as ready to apply.
+
 ## Editing Sessions And Card Collections
 
 - Breadcrumbs follow the actual section/row/column ancestry, not previously
