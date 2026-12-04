@@ -6,7 +6,7 @@
 {% block og_description %}Создайте бесплатный мини-магазин: соберите витрину из блоков, добавьте товары и принимайте заказы. Платные расширения доступны по мере роста магазина.{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ '/' }}{% endblock %}
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261203-2">
+    <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261204-builder">
 {% endblock %}
 
 {% block body %}
@@ -32,85 +32,38 @@
             <div class="wrap split">
                 <div>
                     <h2>Визуальный конструктор интернет-магазина</h2>
-                    <p class="muted">Чтобы создать интернет-магазин, не нужно разрабатывать сайт с нуля. Соберите главную страницу и витрину в редакторе ShopsBox: добавьте подборки товаров, категории, изображения, описание магазина и контакты.</p>
-                    <p class="muted">Перетаскивайте блоки, меняйте порядок секций и заполняйте их своими материалами. Конструктор помогает настроить внешний вид сайта, а готовый каталог и кабинет - управлять товарами и заказами.</p>
+                    <p class="muted">Чтобы создать интернет-магазин самостоятельно, соберите страницы из секций, строк, колонок и готовых элементов. Добавляйте изображения, тексты и подборки товаров, меняйте их расположение и сразу смотрите результат в предпросмотре.</p>
+                    <p class="muted">Настройте единый стиль магазина: цвета, шрифты, отступы и скругления. Редактируйте шапку, подвал, меню, страницы и шаблоны каталога и товара. Проверяйте оформление на разных размерах экрана, сохраняйте черновик и публикуйте готовые изменения.</p>
                     <div class="feature-list shop-builder-features">
                         <div class="metric">
-                            <strong>Перетаскивание</strong>
-                            <span>меняйте порядок секций перетаскиванием</span>
+                            <strong>Структура страницы</strong>
+                            <span>секции, строки, колонки и элементы с изменяемым порядком</span>
                         </div>
                         <div class="metric">
-                            <strong>Готовые блоки</strong>
-                            <span>готовые блоки для товаров, категорий и промо-зон</span>
+                            <strong>Страницы и шаблоны</strong>
+                            <span>главная, дополнительные страницы, каталог и карточка товара</span>
                         </div>
                         <div class="metric">
-                            <strong>Редактируемый единый стиль магазина</strong>
-                            <span>цвета, шрифты, скругления и отступы. Развиваем общие настройки оформления для всех блоков и секций.</span>
+                            <strong>Единый стиль магазина</strong>
+                            <span>общие цвета, шрифты, отступы и скругления с предпросмотром изменений</span>
                         </div>
                     </div>
                 </div>
                 <div class="shop-builder-illustrations">
-                    <figure class="shop-preview" aria-label="Пример визуального конструктора ShopsBox">
-                        <div class="shop-preview__browser">
-                            <span class="shop-preview__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                            <span>Визуальный конструктор ShopsBox</span>
-                        </div>
-                        <div class="shop-preview__body">
-                            <p class="shop-preview__caption">Соберите витрину из готовых блоков</p>
-                            <div class="shop-preview__editor">
-                                <div class="shop-preview__blocks">
-                                    <strong>Блоки</strong>
-                                    <span>Первый экран</span>
-                                    <span class="shop-preview__block--selected">Товары</span>
-                                    <span>Категории</span>
-                                </div>
-                                <div class="shop-preview__products">
-                                    <div class="shop-preview__product">
-                                        <img src="/assets/demo/hoodie-1.jpg" alt="" width="240" height="160">
-                                        <strong>Базовое худи</strong><span>4 990 ₽</span>
-                                    </div>
-                                    <div class="shop-preview__product">
-                                        <img src="/assets/demo/mug-1.jpg" alt="" width="240" height="160">
-                                        <strong>Кружка для дома</strong><span>790 ₽</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="shop-preview__settings">
-                                <strong>Вы настраиваете товар</strong>
-                                <div><span>Размеры</span><span>Цвета</span><span>Характеристики</span></div>
-                            </div>
-                        </div>
+                    <figure class="shop-builder-shot">
+                        <a class="shop-builder-shot__image" href="/assets/site/shopsbox-builder-structure-20261204.jpg" target="_blank" rel="noopener" aria-label="Открыть снимок редактора страницы в полном размере">
+                            <img src="/assets/site/shopsbox-builder-structure-20261204.jpg" alt="Редактор ShopsBox: дерево секций, строк и колонок слева, предпросмотр страницы магазина справа" width="1600" height="1000" loading="lazy" decoding="async">
+                            <span class="shop-builder-shot__zoom" aria-hidden="true"><img src="/assets/editor-icons/external-link.svg" alt=""></span>
+                        </a>
+                        <figcaption>Редактирование страницы интернет-магазина</figcaption>
                     </figure>
-                    <div class="builder-preview" role="img" aria-label="Конструктор интернет-магазина с блоками, секциями и перетаскиваемыми элементами">
-                        <div class="builder-toolbar">
-                            <span>Страница магазина</span>
-                            <strong>Главная</strong>
-                        </div>
-                        <div class="builder-workspace">
-                            <div class="builder-sidebar">
-                                <span>Блоки</span>
-                                <div class="builder-block">Первый экран</div>
-                                <div class="builder-block">Товары</div>
-                                <div class="builder-block">Категории</div>
-                                <div class="builder-block">Вопросы</div>
-                            </div>
-                            <div class="builder-canvas">
-                                <div class="builder-section hero-section">
-                                    <span>Главный экран</span>
-                                    <strong>Создать интернет-магазин</strong>
-                                </div>
-                                <div class="builder-section products-section">
-                                    <span>Популярные товары</span>
-                                    <div class="builder-product-grid">
-                                        <i></i>
-                                        <i></i>
-                                        <i></i>
-                                    </div>
-                                </div>
-                                <div class="drag-card">Перетащить блок</div>
-                            </div>
-                        </div>
-                    </div>
+                    <figure class="shop-builder-shot">
+                        <a class="shop-builder-shot__image" href="/assets/site/shopsbox-builder-style-20261204.jpg" target="_blank" rel="noopener" aria-label="Открыть снимок настроек стиля в полном размере">
+                            <img src="/assets/site/shopsbox-builder-style-20261204.jpg" alt="Настройки общего стиля ShopsBox слева и карточки товаров в предпросмотре магазина справа" width="1600" height="1000" loading="lazy" decoding="async">
+                            <span class="shop-builder-shot__zoom" aria-hidden="true"><img src="/assets/editor-icons/external-link.svg" alt=""></span>
+                        </a>
+                        <figcaption>Настройка единого стиля магазина</figcaption>
+                    </figure>
                 </div>
             </div>
         </section>

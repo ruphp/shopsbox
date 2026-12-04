@@ -141,4 +141,17 @@
 
 #launch .split {
     align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+#launch .shop-builder-features .metric strong { font-size: 18px; line-height: 1.4; }
+#launch { scroll-margin-top: 90px; }
+@media (max-width: 960px) { #launch .split { grid-template-columns: minmax(0, 1fr); } }
+
+.shop-builder-shot { margin: 0; min-width: 0; }
+.shop-builder-shot__image { display: block; position: relative; border: 1px solid #c9dce5; border-radius: 8px; overflow: hidden; background: #fff; }
+.shop-builder-shot__image > img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; }
+.shop-builder-shot__image:focus-visible { outline: 3px solid #0077b6; outline-offset: 4px; }
+.shop-builder-shot__zoom { position: absolute; right: 10px; bottom: 10px; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #c9dce5; border-radius: 4px; background: #fff; }
+.shop-builder-shot__zoom img { width: 20px; height: 20px; }
+.shop-builder-shot figcaption { margin-top: 10px; color: #38596b; font-size: 14px; line-height: 1.5; }
