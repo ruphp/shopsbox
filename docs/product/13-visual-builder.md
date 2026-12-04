@@ -32,8 +32,8 @@
 
 ## Current boundary
 
-This is the first section/column editing stage, not a completed free-layout
-builder. Existing theme JSON, public storefront rendering and
+This is a constrained section/row/column builder, not an arbitrary free-layout
+editor or a replacement for the catalog data model. Existing theme JSON, public storefront rendering and
 explicit publication are retained. No cart mutations, analytics, third-party
 scripts or cookie banner run inside the private canvas or its editor page.
 
@@ -84,7 +84,8 @@ storefront benefit icons and merchant images are unchanged.
 - [x] Add/copy/remove/reorder, cross-column mouse drag in sidebar/canvas and
   a keyboard-accessible destination select. Changing column count keeps items.
 - [x] Mobile columns stack in DOM reading order. Narrow product columns use
-  one card. No arbitrary HTML, CSS or JavaScript input.
+  one card. Optional HTML uses the isolated scriptless frame described below;
+  it does not grant parent-page CSS or JavaScript execution.
 - [x] Layout images remain protected in both saved draft and published theme.
 - [x] Stale clients cannot silently discard a stored nonempty layout.
 - [x] Independent per-breakpoint element alignment, text size and spacing.
@@ -277,9 +278,57 @@ Back navigation, stale/network fallback, host/category scope and sandboxed HTML.
 Twig and container lint plus a read-only kernel verifier pass on the local stand.
 
 The old all-fields-at-once browser scenarios need navigation-aware adaptations
-before the production release gate. The checkpoint deployment script is not the
+before the production release gate. `layout-builder.cjs` now uses the visible
+page tree, object tabs and media picker on the current isolated stand, preserving
+its real canvas drag, malicious/foreign/stale input, draft/publication, tenant
+isolation and responsive storefront checks. The remaining older scenarios,
+including the catalog-template scenario, still require an explicit review.
+The checkpoint deployment script is not the
 deployment path for this branch; its base, branch and runtime manifest must be
 updated after interface review. No code from the reference archive is bundled.
+
+## YOOtheme Comparison And Release Boundary
+
+Reviewed against official documentation on 2026-12-04. This is a prioritized
+proposal, not a statement that the missing controls are implemented or a new
+set of blockers for the current editor release.
+
+| Candidate | Current ShopsBox boundary | Proposed follow-up |
+| --- | --- | --- |
+| Linked images and anchors | Native images have no link field; fragment links have no owner-defined target control | Small first enhancement for category/promotion links |
+| Accordion and tabs | Home FAQ exists; no reusable native accordion/tab element on arbitrary pages | Delivery/care/FAQ content; product facts must come from catalog fields |
+| Responsive table | Product attributes exist; no native content-table editor | Size charts and structured reference information |
+| General photo gallery | Product/variant galleries exist; no standalone page-gallery element | Store interiors, packaging and examples |
+| Device visibility | Device typography/grid overrides exist; no per-device element visibility | Optional presentation control, never a way to remove commerce essentials |
+| Panel and video elements | Text/images/rows and sandboxed HTML exist; no dedicated panel/video element | Later convenience, with accessible media controls and privacy review |
+
+Reference capabilities: [basic elements](https://yootheme.com/docs/joomla/basic-elements),
+[multiple-item elements](https://yootheme.com/docs/joomla/multiple-items-elements),
+[shared settings](https://yootheme.com/docs/joomla/elements),
+[dynamic content](https://yootheme.com/docs/joomla/dynamic-content).
+The priorities and store-specific boundaries above are engineering judgment,
+not recommendations or compatibility guarantees from YOOtheme.
+
+Do not rebuild existing product collections/carousels, curated testimonials,
+benefits, FAQ, product/variant galleries, section-library copies, styles or
+responsive grid controls just to match reference element names. Preserve the
+mandatory catalog/product component and its authoritative catalog data rather
+than enabling manual copies of live price, stock or purchase controls.
+
+Catalog search, sorting and filters are a separate commerce milestone. The
+current catalog component provides categories and internal pagination, not
+these tools. These buyer workflows take priority over decorative animation,
+parallax, mega menus, infinite nesting or a universal arbitrary-data binder.
+
+The current release boundary is unchanged: finish navigation-aware regression
+checks and the local interface review, inventory the migrations/runtime files,
+then prepare a new Git deployment against a freshly verified production base,
+with source/database backup, explicit rollback and post-deploy checks. Do not
+run the older fixed-base deployment script against this multi-commit branch.
+An initial local test pass is not production verification or release approval.
+New element types and broad automated accessibility auditing remain follow-ups;
+discovered accessibility/security regressions in current controls are release
+blockers and must not be postponed under that label.
 
 ## Editing Sessions And Card Collections
 

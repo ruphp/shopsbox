@@ -3,8 +3,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
-const origin = process.env.SHOPSBOX_QA_ORIGIN || 'http://127.0.0.1:18094';
-const compose = ['compose', '-p', process.env.SHOPSBOX_QA_PROJECT || 'shopsbox-layout-verify', '-f', process.env.SHOPSBOX_QA_COMPOSE || 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/layout-preview.compose.yaml'];
+const origin = process.env.SHOPSBOX_QA_ORIGIN || 'http://127.0.0.1:18102';
+if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname) || new URL(origin).protocol !== 'http:') throw new Error('Local QA origin required');
+const compose = ['compose', '-p', process.env.SHOPSBOX_QA_PROJECT || 'shopsbox-catalog-verify', '-f', process.env.SHOPSBOX_QA_COMPOSE || 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/catalog-preview.compose.yaml'];
 const fixture = JSON.parse(execFileSync('docker', [...compose, 'exec', '-T', 'backend', 'php', 'tests/Support/appearance-preview-fixture.php'], { encoding: 'utf8' }));
 const sql = q => execFileSync('docker', [...compose, 'exec', '-T', 'postgres', 'psql', '-XAtq', '-v', 'ON_ERROR_STOP=1', '-U', 'shopsbox', '-d', 'shopsbox_workflow', '-c', q], { encoding: 'utf8' }).trim();
 const stored = account => sql("SELECT theme_settings::text FROM stores WHERE id='" + account.store + "'");
@@ -17,7 +18,7 @@ async function run() {
     const errors = [];
     try {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
-        await context.addInitScript(id => localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'), fixture.a.store);
+        await context.addInitScript(id => { if (window === window.top) localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'); }, fixture.a.store);
         await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
         const p = await context.newPage();
         p.on('pageerror', error => errors.push(error.message));
@@ -31,23 +32,29 @@ async function run() {
         await p.goto(origin + '/owner/store/appearance');
         await settled(p);
         const initial = stored(fixture.a), foreign = stored(fixture.b);
-        const state = () => p.locator('[data-layout-document]').inputValue().then(JSON.parse);
+        const state = () => p.locator('form.appearance-layout [data-layout-document]').inputValue().then(JSON.parse);
         const frame = p.frameLocator('[data-appearance-frame]');
-        await p.locator('[data-block-library-open]').first().click();
+        const menu = p.locator('[data-navigation-screen]');
+        await menu.getByRole('button', { name: 'Страницы', exact: true }).click();
+        await menu.getByRole('button', { name: 'Главная', exact: true }).click();
+        await menu.getByRole('button', { name: 'Добавить блок', exact: true }).click();
         await p.locator('[data-layout-add]').click();
         await settled(p);
         assert.equal(await frame.locator('[data-layout-column]').count(), 2);
         const section = p.locator('[data-layout-section-editor]').first();
+        const tree = async () => { if (!await menu.isVisible()) await p.locator('[data-navigation-back]').click(); };
+        const advanced = () => p.locator('[data-navigation-node-tabs] [data-navigation-tab=advanced]').click();
         const add = async (columnIndex, type) => {
-            await section.locator('.layout-column-editor').nth(columnIndex).getByRole('button', { name: 'Добавить элемент', exact: true }).click();
+            await tree();
+            await menu.getByRole('button', { name: 'Добавить элемент в колонку ' + (columnIndex + 1), exact: true }).click();
             await p.locator('[data-layout-add-type=' + type + ']').click();
             await settled(p);
         };
         await add(0, 'heading');
-        await section.locator('[data-layout-field=text]').first().fill('Наши лучшие предложения');
+        await section.locator('[data-layout-field=text]:visible').fill('Наши лучшие предложения');
         await settled(p);
         await add(0, 'text');
-        await section.locator('[data-layout-field=text]').last().fill('Текст в колонке\n<script>window.__layout_xss=1</script>');
+        await section.locator('[data-layout-field=text]:visible').fill('Текст в колонке\n<script>window.__layout_xss=1</script>');
         await settled(p);
         await add(1, 'image');
         await section.locator('[data-layout-image-choose]').click(); await p.locator('[data-layout-media-id="' + fixture.a.media + '"]').click();
@@ -62,17 +69,20 @@ async function run() {
         assert.equal(await frame.locator('html').evaluate(() => window.__layout_xss), undefined);
         assert.equal(stored(fixture.a), initial);
         const columnIds = (await state()).sections[0].rows[0].columns.map(c => c.id);
-        await section.locator('.layout-item').filter({ has: p.locator('[data-layout-field=label]') }).locator('[data-layout-field=destination]').selectOption(columnIds[0]);
+        await tree(); await menu.getByRole('button', { name: 'Кнопка', exact: true }).click(); await advanced();
+        await section.locator('[data-layout-field=destination]:visible').selectOption(columnIds[0]);
         await settled(p);
         assert.equal((await state()).sections[0].rows[0].columns[0].elements.length, 3);
-        await section.getByRole('button', { name: 'Копировать элемент', exact: true }).first().click();
+        await tree(); await menu.getByRole('button', { name: 'Заголовок', exact: true }).click(); await advanced();
+        await section.getByRole('button', { name: 'Копировать элемент', exact: true }).filter({ visible: true }).click();
         await settled(p);
         const allIds = (await state()).sections[0].rows[0].columns.flatMap(c => c.elements.map(e => e.id));
         assert.equal(new Set(allIds).size, allIds.length);
-        await section.locator('[data-layout-field=preset]').selectOption('one');
+        await tree(); await menu.getByRole('button', { name: 'Строка 1', exact: true }).click();
+        await section.locator('[data-layout-field=preset]:visible').selectOption('one');
         await settled(p);
         assert.equal((await state()).sections[0].rows[0].columns[0].elements.length, 6);
-        await section.locator('[data-layout-field=preset]').selectOption('two');
+        await section.locator('[data-layout-field=preset]:visible').selectOption('two');
         await settled(p);
         await frame.locator('.layout-section').scrollIntoViewIfNeeded();
         const source = frame.locator('.layout-element-text');
@@ -127,8 +137,7 @@ async function run() {
         }
         for (const width of [1440, 390]) {
             await p.setViewportSize({ width, height: 1100 });
-            await frame.locator('.layout-section').scrollIntoViewIfNeeded();
-            await frame.locator('.layout-element-text').click();
+            if (width === 1440) { await frame.locator('.layout-section').scrollIntoViewIfNeeded(); await frame.locator('.layout-element-text').click(); }
             assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             await p.screenshot({ path: path.join(output, 'editor-' + width + '.png'), fullPage: true });
         }
