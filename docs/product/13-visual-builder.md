@@ -18,12 +18,12 @@ are for the authorized workspace, not a second floating chat on the landing.
   task-specific guides remain separate. The dashboard has a direct overview
   command when its actual tour ID is configured, with repeatable Help entry
   points in the desktop sidebar, mobile topbar and editor.
-- SiteWidget supplies its own self-hosted help-only engine. The pinned initial
-  artifact is SDK source `eb9f9400eec6b373570cf0a272739078ec432aaf`, SHA256
-  `03133e012c3247fff83f2349006e3ff0399214026fc20a817e91675f99380be0`.
+- SiteWidget supplies its own self-hosted help-only engine. The pinned account
+  artifact is SDK source `2194e4312ba9581e18c6a389e75a256f2ba11daf`, SHA256
+  `a24ac6dea56325de1280d1c4b704d818c957575497da94f0f898a0266820735a`.
   Its manifest/license are beside the asset. No standard widget, ads, Metrika or
   tour scripts are restored inside canvas/preview frames. Editor CSP is not
-  relaxed. Initial SDK verification is browser-only progress, not account history.
+  relaxed. Account-history capability is checked explicitly before launch.
 - Reviewed generic SiteWidget content contains nine articles, nine hints and
   ten tours. Fixtures are pinned to backend source
   `fe90b817f40582abae1e4c9c2bde3353d31167a3` with per-file checksums under
@@ -52,7 +52,15 @@ or stale updates. Credentials and history do not fall back to anonymous success.
 to `var/private/sitewidget-help-token`, outside Git/webroot. No actual credential
 is part of these sources. The account-capable SDK and provider deployment must
 be verified before enabling account history or promising cross-device resume.
-The initial SDK cannot silently satisfy the newer account-history requirement.
+An older cached SDK cannot silently fall back to anonymous progress.
+
+Account integration QA uses the real authorized owner UI with an intercepted
+provider fixture at 390/1440px. It verifies server resume in a fresh browser,
+completion ACK/retry with the same event ID, explicit replay of completed tours,
+readable articles on receipt failure, stale-session rejection, canceled direct
+overview startup and capability fail-closed. No browser identity, URL query/hash,
+form values or contact details enter help requests. These are local checks; the
+provider migration/profile/credential and ShopsBox flags are not yet deployed.
 
 Checkpoint verification: 478 unit tests / 1423 assertions, container/Twig lint,
 unique visible anchors on all nine contexts, launcher failures/privacy and

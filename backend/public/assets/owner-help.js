@@ -40,7 +40,7 @@
             }
             const tour = Number(button.dataset.ownerHelpTour);
             if (Number.isSafeInteger(tour) && tour > 0) {
-                if (!await instance.startTour(tour)) await instance.open();
+                await instance.startTour(tour);
             } else await instance.open();
         } catch { showError(); }
         finally { opening = false; buttons.forEach(node => { node.disabled = false; }); }
