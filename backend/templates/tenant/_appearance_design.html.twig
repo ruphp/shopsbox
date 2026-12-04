@@ -11,7 +11,7 @@
         {% for key, field in fields %}
             {% set enabled = design[key] is defined %}
             <div class="design-field" data-design-field="{{ key }}">
-                <label class="design-inherit"><input type="checkbox" data-design-inherit {{ not enabled ? 'checked' : '' }}> По теме</label>
+                <label class="design-inherit"><input type="checkbox" data-design-inherit {{ not enabled ? 'checked' : '' }}> Использовать значение темы</label>
                 <label class="appearance-field"><span>{{ field[0] }}</span>
                     {% if field[1] == 'color' %}
                         <input type="color" name="design_tokens[{{ key }}]" value="{{ design[key]|default(field[2]) }}" data-design-value {{ not enabled ? 'disabled' : '' }}>
