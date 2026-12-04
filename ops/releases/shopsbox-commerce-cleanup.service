@@ -1,0 +1,9 @@
+[Unit]
+Description=ShopsBox expired commerce temporary data cleanup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php bin/console shopsbox:commerce:cleanup --env=prod --no-debug --no-interaction
+NoNewPrivileges=true
