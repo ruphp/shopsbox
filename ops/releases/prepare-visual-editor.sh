@@ -23,6 +23,7 @@ ref="refs/heads/staged-visual-editor-${commit:0:12}"
 g fetch --no-tags "$stage/release.bundle" "refs/heads/firstAfterRuphp/visual-editor-navigation-20261203:$ref"
 test "$(g rev-parse "$ref")" = "$commit"
 g merge-base --is-ancestor "$base" "$commit"
+g show "$commit:ops/releases/prepare-visual-editor.sh" | cmp -s - "${BASH_SOURCE[0]}"
 g show "$commit:ops/releases/visual-editor-files.txt" > "$stage/runtime.txt"
 test "$(wc -l < "$stage/runtime.txt")" = 140
 test "$(sort -u "$stage/runtime.txt" | wc -l)" = 140

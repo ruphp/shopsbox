@@ -353,14 +353,21 @@ blockers and must not be postponed under that label.
   omitted tracked file is `backend/config/services_test.yaml`, a test-only
   configuration not deployed to production. Production has 39 migrations,
   current `Version20261203020000`; the three new versions are absent.
-- [ ] Prepare a new multi-commit release inventory/script; reject unexpected
-  paths/drift and preserve the platform homepage, SEO work, legal/private
-  profiles, uploaded media, Sales and unrelated operational configuration.
-- [ ] Back up source/database and rehearse upgrade/rollback with the three
+- [x] Prepare and run the new multi-commit inventory/preparation script against
+  production; verify exactly 140 runtime files and reject unexpected paths,
+  drift, new-file collisions and schema differences. Protected landing/SEO,
+  brand, Sales and private-profile fingerprints remain unchanged.
+- [x] Back up source/database on the server and this computer, verify SHA256,
+  restore the database into an isolated local instance and rehearse the three
   additive migrations: `Version20261203030000` (page draft/public layout),
   `Version20261203040000` (section library) and `Version20261203050000` (flat media
-  folders). Their `down` methods delete new stored data, so automatic migration
-  rollback after real writes is not an acceptable default recovery strategy.
+  folders). Rehearsal advances 39 to 42 versions, preserves every existing row
+  across 28 application tables (new columns excluded from old-field comparison),
+  keeps default page layouts/empty folders/library, and passes read-only
+  catalog/product preview, access and fragment-pagination checks.
+- [ ] Prepare/rehearse the actual apply and code-rollback script with a
+  ShopsBox-only maintenance window. Migration `down` methods delete new stored
+  data; automatic schema rollback after writes is not an acceptable default.
 - [ ] Deploy the exact Git release with a maintenance/compatibility window for
   code and schema, then verify access, current stores, drafts/publication,
   catalog/cart/product flows, media URLs and mobile rendering on production.
@@ -382,8 +389,9 @@ update the production reference or restart a service.
 
 The optional `--backup` mode creates an operator-private source archive, baseline
 Git bundle and PostgreSQL custom-format dump, plus checksums and restore/source
-catalogs. Archive listing is not a restore rehearsal. A separate isolated restore
-and migration rehearsal is required before deployment. The backup is a release
+catalogs. Archive listing is not a restore rehearsal; the 2026-12-04 run also
+performed the separate isolated restore/migration/read-only application
+rehearsal described above. The backup is a release
 rollback snapshot, not a full VPS/media disaster-recovery backup. Existing file
 URLs, uploads, private service profile, landing/brand assets and live database
 remain untouched by preparation. Re-run all drift/schema checks at apply time;
