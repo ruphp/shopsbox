@@ -10,7 +10,7 @@
     {% for group in systemMediaGroups %}{% if group.kind == systemKind %}{% set systemGroup = group %}{% endif %}{% endfor %}
     <section class="section media-library-page">
         <div class="wrap">
-            <header class="media-library-heading">
+            <header class="media-library-heading" data-help="media.heading">
                 <div>
                     <p class="eyebrow">Кабинет владельца</p>
                     <h1>Медиатека</h1>
@@ -35,7 +35,7 @@
                 <button class="button" type="submit">Загрузить</button>
             </form>{% endif %}
 
-            <dl class="media-library-stats">
+            <dl class="media-library-stats" data-help="media.storage">
                 <div><dt>{{ systemGroup ? 'Готовых файлов' : 'Файлов' }}</dt><dd>{{ systemGroup ? systemGroup.items|length : visibleFiles|length }}</dd></div>
                 <div><dt>{{ systemGroup ? 'Место в тарифе' : 'Размер выборки' }}</dt><dd>{{ ((systemGroup ? 0 : visibleTotalSize) / 1024 / 1024)|number_format(2, '.', ' ') }} МБ</dd></div>
                 <div>
@@ -51,7 +51,7 @@
                 <p class="legal-note">Вы приближаетесь к лимиту файлов. Удалите лишнее или подготовьте расширение тарифа.</p>
             {% endif %}
 
-            <nav class="media-library-filters" aria-label="Фильтр медиатеки">
+            <nav class="media-library-filters" aria-label="Фильтр медиатеки" data-help="media.filters">
                 {% for type, label in {'': 'Все', image: 'Изображения', document: 'Документы', video: 'Видео', icons: 'Готовые иконки', avatars: 'Готовые аватары'} %}
                     <a class="{{ currentType == type ? 'is-active' : '' }}" href="{{ path('owner_media_library', type ? {type: type} : {}) }}"{% if currentType == type %} aria-current="page"{% endif %}>{{ label }}</a>
                 {% endfor %}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "sourceCommit": "fe90b817f40582abae1e4c9c2bde3353d31167a3",
+  "checksum": "31d70b7f1b4c07d07d78183a587453e04311574e1cd46070dac1d0ddd3418205",
+  "files": {
+    "owner-media.json": "a323f7056ace33f161209449ec3cfbb89a68ee001de977fa29063f63d19c9d5f",
+    "owner-products-edit.json": "8ff44cba0e1c92eebdc70c161c44d33111525bd9c3a7ad53f9022a852c674f63",
+    "owner-products-new.json": "1cbfa85166041c0c8cfa80d92e96ad8f7daae343be03514743eef97299c4833c",
+    "owner-products.json": "00d4525d8bcc0c5f842e288b12b1e91b64cc944d300e3e1c4478cb76f1bd63d9",
+    "owner-store-appearance.json": "ab33c6dc841061cbf7c44af3ec1f580ffb2497f45a25b3fdcaa73d7e0ad01600",
+    "owner-store-pages.json": "40b17c1a235422194709cddaa9888f43f062d57be00d4797443c45de6f023a96",
+    "owner-store-publication.json": "097934eaa02d6b47a89fb09128bb78c29decdb68196690c528005e165ea8b49a",
+    "owner-store-settings.json": "4962bc01bc533378a715889ac1d146f8319250cb1ad79c5fa9baec25c4c75d69",
+    "owner.json": "f56faca3fdea781b8499339a42a286dfafed698088b8c3de2cfd51a986eeab22"
+  },
+  "content": {
+    "categories": 5,
+    "articles": 9,
+    "hints": 9,
+    "tours": 10,
+    "overviewSteps": 7
+  }
+}

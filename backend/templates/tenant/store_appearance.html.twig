@@ -139,8 +139,8 @@
                 <textarea name="layout_document" data-layout-document hidden>{{ layoutDocument|json_encode }}</textarea>
 
                 <div class="appearance-controls">
-                    <header class="navigation-header">
-                        <div class="navigation-topline"><a href="{{ path('owner_dashboard') }}">Закрыть</a><a href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener" class="icon-button" title="Открыть витрину" aria-label="Открыть витрину"><img src="/assets/editor-icons/external-link.svg" alt=""></a></div>
+                    <header class="navigation-header" data-help="editor.tools">
+                        <div class="navigation-topline"><a href="{{ path('owner_dashboard') }}">Закрыть</a>{% include 'tenant/_owner_help_button.html.twig' %}<a href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener" class="icon-button" title="Открыть витрину" aria-label="Открыть витрину"><img src="/assets/editor-icons/external-link.svg" alt=""></a></div>
                         <button type="button" class="navigation-back" data-navigation-back><img src="/assets/editor-icons/arrow-left.svg" alt="">Назад</button>
                         <h2 data-navigation-title>ShopsBox</h2>
                         <nav class="navigation-breadcrumbs" data-navigation-breadcrumbs aria-label="Путь к объекту" hidden></nav>
@@ -159,19 +159,19 @@
                             <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать</button>
                         </div>
                     </div>
-                    <div class="appearance-history-tools">
+                    <div class="appearance-history-tools" data-help="editor.history">
                         <button type="button" class="icon-button" data-history-undo disabled title="Отменить изменение" aria-label="Отменить изменение"><img src="/assets/editor-icons/undo-2.svg" alt=""></button>
                         <button type="button" class="icon-button" data-history-redo disabled title="Повторить изменение" aria-label="Повторить изменение"><img src="/assets/editor-icons/redo-2.svg" alt=""></button>
                         <button type="button" class="icon-button" data-history-open title="История версий" aria-label="История версий"><img src="/assets/editor-icons/history.svg" alt=""></button>
                         <label><input type="checkbox" data-draft-autosave> Автосохранение</label>
                     </div>
-                    <p class="appearance-draft-status" data-draft-status role="status" aria-live="polite">Черновик не изменён</p>
+                    <p class="appearance-draft-status" data-draft-status data-help="editor.draft-status" role="status" aria-live="polite">Черновик не изменён</p>
                     <div class="merchant-builder-actions" data-page-actions hidden><button type="submit" class="button button-secondary" form="merchant-page-form" name="action" value="save" aria-label="Сохранить страницу">Сохранить</button><button type="submit" class="button" form="merchant-page-form" name="action" value="publish" aria-label="Опубликовать страницу">Опубликовать</button></div>
                     <p class="appearance-draft-status" data-page-status role="status" aria-live="polite" hidden></p>
                     <p class="appearance-draft-status" data-section-library-notice role="status" hidden></p>
                     <button type="button" class="appearance-preflight-open" data-preflight-open title="Проверить элементы макета"><img src="/assets/editor-icons/layers.svg" alt="">Проверка<span data-preflight-count>0</span></button>
                     </header>
-                    <div class="navigation-screen" data-navigation-screen></div>
+                    <div class="navigation-screen" data-navigation-screen data-help="editor.navigation"></div>
                     <nav class="navigation-node-tabs" data-navigation-node-tabs role="tablist" aria-label="Настройки объекта" hidden><button type="button" role="tab" data-navigation-tab="content">Содержимое</button><button type="button" role="tab" data-navigation-tab="settings">Настройки</button><button type="button" role="tab" data-navigation-tab="advanced">Дополнительно</button></nav>
                     <div class="merchant-builder-panel" data-page-panel hidden>
                         <div data-page-composition-path></div>
@@ -740,7 +740,8 @@
     <script src="/assets/page-layout-editor.js?v=20261203-library" defer></script>
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261203-composed" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261203-library" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261204-help" defer></script>
     <script src="/assets/layout-preflight.js?v=20261204" defer></script>
     <script src="/assets/appearance-history.js?v=20261204-preflight" defer></script>
+    {% include 'tenant/_owner_help_scripts.html.twig' %}
 {% endblock %}

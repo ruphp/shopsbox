@@ -5,6 +5,11 @@
     const background = [shell.querySelector('[data-owner-main]'), shell.querySelector('[data-owner-topbar]')], mobile = matchMedia('(max-width: 999px)');
     let open = false, overflow = null;
     shell.classList.add('is-enhanced');
+    const helpNavigation = shell.querySelector('[data-owner-help-navigation]');
+    const syncHelpNavigation = () => {
+        helpNavigation.removeAttribute('data-help'); toggle.removeAttribute('data-help');
+        (mobile.matches ? toggle : helpNavigation).dataset.help = 'overview.navigation';
+    };
     const setOpen = (value, returnFocus = true) => {
         const wasOpen = open; open = value && mobile.matches;
         shell.classList.toggle('is-menu-open', open); toggle.setAttribute('aria-expanded', String(open)); backdrop.hidden = !open;
@@ -23,5 +28,5 @@
             else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         }
     });
-    mobile.addEventListener('change', () => setOpen(false, false)); setOpen(false, false);
+    mobile.addEventListener('change', () => { setOpen(false, false); syncHelpNavigation(); }); setOpen(false, false); syncHelpNavigation();
 })();

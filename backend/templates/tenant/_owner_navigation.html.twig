@@ -20,20 +20,21 @@
         <a class="owner-sidebar-brand" href="{{ path('owner_dashboard') }}"><strong>ShopsBox</strong><span>Кабинет магазина</span></a>
         <button class="icon-button" type="button" aria-label="Закрыть меню кабинета" title="Закрыть меню кабинета" data-owner-menu-close><img src="/assets/editor-icons/x.svg" alt=""></button>
     </div>
-    <nav class="owner-navigation" aria-label="Навигация кабинета">
+    <nav class="owner-navigation" aria-label="Навигация кабинета" data-owner-help-navigation>
         <a class="owner-nav-link" href="{{ path('owner_dashboard') }}"{% if app.request.pathInfo == path('owner_dashboard') %} aria-current="page"{% endif %}>Обзор</a>
         {% for group in ownerGroups %}
             <section class="owner-nav-group" aria-labelledby="owner-group-{{ loop.index }}">
                 <h2 id="owner-group-{{ loop.index }}">{{ group.title }}</h2>
                 {% for link in group.links %}
                     {% set url = path(link.route) %}
-                    <a class="owner-nav-link" href="{{ url }}"{% if ownerNavigationSection|default('') == link.route or app.request.pathInfo == url or app.request.pathInfo starts with (url ~ '/') %} aria-current="page"{% endif %}>{{ link.label }}</a>
+                    <a class="owner-nav-link" href="{{ url }}" data-help="owner.nav.{{ link.route }}"{% if ownerNavigationSection|default('') == link.route or app.request.pathInfo == url or app.request.pathInfo starts with (url ~ '/') %} aria-current="page"{% endif %}>{{ link.label }}</a>
                 {% endfor %}
             </section>
         {% endfor %}
     </nav>
     <div class="owner-sidebar-footer">
+        {% include 'tenant/_owner_help_button.html.twig' %}
         {% if settings is defined %}<a class="owner-storefront-link" href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener">Открыть витрину<img src="/assets/editor-icons/external-link.svg" alt=""></a>{% endif %}
-        <form method="post" action="{{ path('auth_logout') }}"><input type="hidden" name="_token" value="{{ csrf_token('logout') }}"><button type="submit">Выйти</button></form>
+        <form method="post" action="{{ path('auth_logout') }}" data-owner-logout><input type="hidden" name="_token" value="{{ csrf_token('logout') }}"><button type="submit">Выйти</button></form>
     </div>
 </aside>

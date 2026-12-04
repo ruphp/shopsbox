@@ -27,8 +27,9 @@
         const listen = (target, name, callback, options = {}) => target.addEventListener(name, callback, { ...options, signal: controller.signal });
         const element = (tag, className = '', text = '') => { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; };
         const icon = name => { const img = element('img'); img.src = '/assets/editor-icons/' + name + '.svg'; img.alt = ''; return img; };
-        const item = (title, action, image = 'chevron-right') => {
+        const item = (title, action, image = 'chevron-right', help = '') => {
             const button = element('button', 'navigation-item'); button.type = 'button';
+            if (help) button.dataset.help = help;
             button.append(element('span', '', title), icon(image)); button.addEventListener('click', action); return button;
         };
         const action = (name, label, callback) => { const button = element('button', 'icon-button'); button.type = 'button'; button.title = label; button.setAttribute('aria-label', label); button.append(icon(name)); button.addEventListener('click', callback); return button; };
@@ -168,7 +169,7 @@
                 });
                 list.append(wrapper);
             });
-            screen.append(list, item('Добавить блок', () => editor.querySelector('[data-block-library-open]').click(), 'plus'), item('Мои секции', () => api.sectionLibrary.open(editor), 'layers'));
+            screen.append(list, item('Добавить блок', () => editor.querySelector('[data-block-library-open]').click(), 'plus', 'editor.add-block'), item('Мои секции', () => api.sectionLibrary.open(editor), 'layers', 'editor.section-library'));
             sortables.push(new Sortable(list, { draggable: '.navigation-tree-section:not([data-navigation-section=hero])', handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {
                 const options = editor.querySelector('.section-options');
                 [...list.querySelectorAll('[data-navigation-section]')].forEach(section => { const control = [...options.children].find(control => control.dataset.sectionControl === section.dataset.navigationSection); if (control) options.append(control); });
@@ -186,6 +187,7 @@
             let state = current();
             if (state.kind !== 'merchant-page') api.merchantPages?.deactivate();
             while (stack.length > 1 && ((state.kind === 'node' && !locateNode(state.id)) || (state.kind === 'panel' && !panelById(state.id)))) { stack.pop(); state = current(); }
+            editor.dataset.helpScreen = state.kind;
             heading.textContent = state.title; heading.tabIndex = -1; back.hidden = stack.length < 2;
             breadcrumbs.replaceChildren(); breadcrumbs.hidden = stack.length < 3;
             stack.forEach((entry, index) => {
@@ -195,18 +197,18 @@
             });
             back.title = state.kind === 'node' ? 'К структуре страницы' : ['tree', 'panel', 'merchant-page'].includes(state.kind) ? 'Выйти в меню' : 'Назад';
             if (state.kind === 'home') {
-                for (const [title, kind] of [['Макет', 'layout'], ['Стиль', 'style'], ['Страницы', 'pages'], ['Шаблоны', 'templates'], ['Меню', 'menus'], ['Настройки', 'settings']]) screen.append(item(title, () => navigate({ kind, title })));
+                for (const [title, kind] of [['Макет', 'layout'], ['Стиль', 'style'], ['Страницы', 'pages'], ['Шаблоны', 'templates'], ['Меню', 'menus'], ['Настройки', 'settings']]) screen.append(item(title, () => navigate({ kind, title }), 'chevron-right', 'editor.menu.' + kind));
             } else if (state.kind === 'layout') {
                 screen.append(item('Шапка', () => openPanel(panelById('header'))), item('Подвал', () => openPanel(panelById('footer'))));
             } else if (state.kind === 'style') {
                 panels().filter(panel => panel.dataset.editorPanel === 'style').forEach(panel => { const entry = item(panel.querySelector('legend').textContent.trim(), () => openPanel(panel)); addHover(entry, styleSelector(panel)); screen.append(entry); });
             } else if (state.kind === 'pages') {
-                screen.append(item('Главная', () => tree('home')));
+                screen.append(item('Главная', () => tree('home'), 'chevron-right', 'editor.pages.home'));
                 api.merchantPages.renderList(screen, openMerchantPage);
             } else if (state.kind === 'merchant-page') {
                 screen.hidden = true; api.merchantPages.open(state.slug);
             } else if (state.kind === 'templates') {
-                screen.append(item('Каталог', () => tree('catalog')), item('Карточка товара', () => tree('product')));
+                screen.append(item('Каталог', () => tree('catalog'), 'chevron-right', 'editor.templates.catalog'), item('Карточка товара', () => tree('product'), 'chevron-right', 'editor.templates.product'));
             } else if (state.kind === 'menus') {
                 screen.append(item('Меню шапки', () => openPanel(panelById('header'), 'menu')), item('Меню подвала', () => openPanel(panelById('footer'), 'menu')));
             } else if (state.kind === 'settings') {

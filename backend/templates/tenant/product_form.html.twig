@@ -72,23 +72,23 @@
                     <p class="eyebrow">{{ editing ? 'Карточка товара' : 'Каталог' }}</p>
                     <h1>{{ editing ? product.name : 'Новый товар' }}</h1>
 
-                    <form class="owner-form" method="post" action="{{ editing ? path('owner_product_update', {productId: product.id}) : path('owner_product_create') }}">
+                    <form class="owner-form" method="post" action="{{ editing ? path('owner_product_update', {productId: product.id}) : path('owner_product_create') }}" data-help="product.fields">
                         <input type="hidden" name="_token" value="{{ csrf_token(editing ? 'owner_product_update_' ~ product.id : 'owner_product_create') }}">
                         <div class="form-field">
-                            <label for="product-name">Название</label>
+                            <label for="product-name" data-help="product.name">Название</label>
                             <input id="product-name" name="name" value="{{ name_value }}" maxlength="180" required>
                         </div>
                         <div class="form-field">
-                            <label for="product-slug">Адрес товара</label>
+                            <label for="product-slug" data-help="product.address">Адрес товара</label>
                             <input id="product-slug" name="slug" value="{{ slug_value }}" maxlength="140" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required>
                             <span class="field-hint">Строчные латинские буквы, цифры и дефисы.</span>
                         </div>
                         <div class="form-field">
-                            <label for="product-price">Цена, ₽</label>
+                            <label for="product-price" data-help="product.price">Цена, ₽</label>
                             <input id="product-price" name="price" value="{{ price_value }}" inputmode="decimal" required>
                         </div>
                         <div class="form-field">
-                            <label for="product-category">Категория</label>
+                            <label for="product-category" data-help="product.category">Категория</label>
                             <select id="product-category" name="category_id">
                                 <option value="">Без категории</option>
                                 {% for category in categories %}
@@ -97,7 +97,7 @@
                             </select>
                         </div>
                         <div class="form-field">
-                            <label for="product-description">Описание</label>
+                            <label for="product-description" data-help="product.description">Описание</label>
                             <textarea id="product-description" name="description">{{ description_value }}</textarea>
                         </div>
                         <div class="owner-form__actions">
@@ -108,7 +108,7 @@
 
                     {% if editing %}
                         <hr style="margin: 32px 0; border: 0; border-top: 1px solid var(--line)">
-                        <h2>Изображения</h2>
+                        <h2 data-help="product.gallery">Изображения</h2>
                         <p class="muted">Первое или отмеченное главным изображение показывается в каталоге. До 5 МБ, JPG, PNG, WebP или GIF.</p>
                         <form method="post" enctype="multipart/form-data" action="{{ path('owner_product_image_upload', {productId: product.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('owner_product_images_' ~ product.id) }}">
@@ -162,7 +162,7 @@
                         </div>
 
                         <section class="structure-section" id="characteristics">
-                            <h2>Характеристики</h2>
+                            <h2 data-help="product.characteristics">Характеристики</h2>
                             <p class="muted">Свойства, которые покупатель не выбирает: материал, состав, вес, страна производства, правила ухода.</p>
                             <div class="structure-list">
                                 {% for attribute in structure.attributes %}
@@ -200,7 +200,7 @@
                         </section>
 
                         <section class="structure-section" id="options">
-                            <h2>Опции товара</h2>
+                            <h2 data-help="product.options">Опции товара</h2>
                             <p class="muted">Управляемые поля, из которых собираются варианты: размер, цвет, комплектация. Сами опции не задают цену и SKU.</p>
                             <div class="structure-list">
                                 {% for group in structure.optionGroups %}
@@ -249,7 +249,7 @@
                         </section>
 
                         <section class="structure-section" id="variants">
-                            <h2>Варианты</h2>
+                            <h2 data-help="product.variants">Варианты</h2>
                             <p class="muted">Конкретные сочетания значений опций. Здесь задаются SKU, наценка и доступность. Например: «L / красный», SKU RED-L, наценка 300 ₽.</p>
                             <div class="structure-list">
                                 {% for variant in structure.variants %}

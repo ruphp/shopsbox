@@ -1,0 +1,9 @@
+.owner-help-trigger { border: 0; padding: 6px 8px; background: transparent; color: #006da5; font: inherit; font-size: 13px; line-height: 1.4; white-space: nowrap; cursor: pointer; }
+.owner-help-trigger:hover { text-decoration: underline; }
+.owner-help-trigger:focus-visible { outline: 2px solid #0077b6; outline-offset: 2px; }
+.owner-help-trigger:disabled { opacity: .6; cursor: wait; }
+.owner-sidebar-footer .owner-help-trigger { width: 100%; text-align: left; color: #006da5; }
+.owner-help-notice[hidden] { display: none; }
+.owner-help-notice { position: fixed; right: 16px; bottom: 16px; z-index: 150; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100% - 32px)); padding: 12px; border: 1px solid #d9e0e8; border-radius: 6px; background: #fff; box-shadow: 0 4px 16px #10263d1a; color: #10263d; font-size: 14px; overflow-wrap: anywhere; }
+.owner-help-notice .icon-button { display: inline-flex; flex: 0 0 30px; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 5px; }
+.owner-help-notice img { display: block; width: 18px; height: 18px; }

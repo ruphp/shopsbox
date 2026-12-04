@@ -1,6 +1,7 @@
 twig:
     file_name_pattern: '*.twig'
     globals:
+        owner_help: '@App\System\Application\Service\OwnerHelpPages'
         site_public_base_url: '%env(SITE_PUBLIC_BASE_URL)%'
 
 when@test:

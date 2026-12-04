@@ -7,6 +7,10 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+  env(SHOPSBOX_HELP_PUBLIC_KEY): '0'
+  env(SHOPSBOX_HELP_INTRO_TOUR_ID): '0'
+  env(SHOPSBOX_HELP_HISTORY_ENABLED): '0'
+  env(SHOPSBOX_HELP_TOKEN_FILE): '%kernel.project_dir%/var/private/sitewidget-help-token'
   env(COMMERCE_CREDENTIAL_KEY_FILE): '/var/www/shopsbox/backend/var/commerce-secrets/master.key'
   file_storage.local_root: '%kernel.project_dir%/%env(FILE_STORAGE_LOCAL_PATH)%'
   shopsbox.service_information: "%env(json:file:SHOPSBOX_SERVICE_INFO_FILE)%"
@@ -41,6 +45,24 @@ services:
   App\System\Presentation\Http\Controller\ServiceInformationController:
     arguments:
       $serviceInformation: '%shopsbox.service_information%'
+
+  App\System\Application\Service\OwnerHelpPages:
+    arguments:
+      $publicKey: '%env(int:SHOPSBOX_HELP_PUBLIC_KEY)%'
+      $introTourId: '%env(int:SHOPSBOX_HELP_INTRO_TOUR_ID)%'
+      $accountHistory: '%env(bool:SHOPSBOX_HELP_HISTORY_ENABLED)%'
+  shopsbox.help_http_client:
+    class: Symfony\Contracts\HttpClient\HttpClientInterface
+    factory: [ 'Symfony\Component\HttpClient\HttpClient', 'create' ]
+    autowire: false
+    autoconfigure: false
+  App\System\Infrastructure\SiteWidgetHelpCatalog:
+    arguments:
+      $httpClient: '@shopsbox.help_http_client'
+  App\System\Infrastructure\SiteWidgetHelpHistory:
+    arguments:
+      $httpClient: '@shopsbox.help_http_client'
+      $tokenFile: '%env(SHOPSBOX_HELP_TOKEN_FILE)%'
 
   # add more service definitions when explicit configuration is needed
   # please note that last definitions always *replace* previous ones

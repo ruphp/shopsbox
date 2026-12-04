@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "pathname": "/owner",
+  "categories": [{"id": 1, "title": "Первые шаги"}],
+  "articles": [{"id": 1, "categoryId": 1, "title": "Как начать работу", "html": "<p>Сначала проверьте <strong>данные магазина</strong>.</p>"}],
+  "hints": [{"id": 2, "title": "Данные магазина", "text": "Укажите контакты в настройках.", "selector": "[data-help=\"overview.details\"]", "articleId": 1}],
+  "tours": [{"id": 3, "title": "Запуск магазина", "screen": null, "steps": [
+    {"id": 4, "text": "Проверьте данные магазина.", "selector": "[data-help=\"overview.details\"]", "position": 2},
+    {"id": 5, "text": "Затем добавьте товары.", "selector": "[data-help=\"overview.products\"]", "position": 2}
+  ]}]
+}

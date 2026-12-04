@@ -1,5 +1,66 @@
 # Visual builder
 
+## Owner Help Integration Checkpoint
+
+Work branch: `firstAfterRuphp/owner-help-tours-20261204`. This help work is not
+the production runtime recorded in the release section below. Feature defaults
+are disabled; no new SiteWidget account/project/key or quota change was made.
+The only intended integration is the existing ShopsBox project, public key 14.
+The public landing retains feedback/support and SMS; owner instructions/tours
+are for the authorized workspace, not a second floating chat on the landing.
+
+- Stable non-input `data-help` targets cover nine canonical page contexts.
+  Actual product IDs, URL query/hash, form values and contact details are not
+  catalog context. The overview navigation target is the visible desktop menu
+  or mobile menu button, never a required hidden drawer target.
+- A distinct seven-step interface overview explains navigation without asking
+  the user to create, save or publish anything. Practical first steps and
+  task-specific guides remain separate. The dashboard has a direct overview
+  command when its actual tour ID is configured, with repeatable Help entry
+  points in the desktop sidebar, mobile topbar and editor.
+- SiteWidget supplies its own self-hosted help-only engine. The pinned initial
+  artifact is SDK source `eb9f9400eec6b373570cf0a272739078ec432aaf`, SHA256
+  `03133e012c3247fff83f2349006e3ff0399214026fc20a817e91675f99380be0`.
+  Its manifest/license are beside the asset. No standard widget, ads, Metrika or
+  tour scripts are restored inside canvas/preview frames. Editor CSP is not
+  relaxed. Initial SDK verification is browser-only progress, not account history.
+- Reviewed generic SiteWidget content contains nine articles, nine hints and
+  ten tours. Fixtures are pinned to backend source
+  `fe90b817f40582abae1e4c9c2bde3353d31167a3` with per-file checksums under
+  `tests/Support/owner-help-catalogs`. Constructor navigation and local undo vs
+  server version-history wording were reviewed against the actual interface.
+- The authenticated `/owner/help/catalog` gateway accepts only a canonical
+  pathname. It uses a fixed HTTPS endpoint without client headers/identity,
+  bounds response bytes/time/redirects and validates exact v1 schema,
+  references, page-specific selectors and inert HTML before returning no-store
+  JSON. Unsupported contexts such as authentication/service/canvas do not embed
+  help. No tour creates products/orders, saves/publishes or fills fields.
+
+The owner subsequently requested account-linked history. This supersedes the
+initial anonymous-only progress boundary, not the restrictions against leaking
+query/DOM/fields or loading the public widget inside the editor.
+The local v2 gateway derives canonical user/store UUIDs from the current server
+session, active owner role and selected tenant/store, never from browser IDs.
+Fixed server-to-server read/event POST requests use a dedicated private scoped
+credential. Browser events require CSRF and the current snapshot context hash;
+that hash is a stale-session guard, not proof of authorization. Exact object,
+step, revision and optimistic state-version validation prevents cross-context
+or stale updates. Credentials and history do not fall back to anonymous success.
+
+`SHOPSBOX_HELP_PUBLIC_KEY`, `SHOPSBOX_HELP_INTRO_TOUR_ID` and
+`SHOPSBOX_HELP_HISTORY_ENABLED` default to 0. `SHOPSBOX_HELP_TOKEN_FILE` defaults
+to `var/private/sitewidget-help-token`, outside Git/webroot. No actual credential
+is part of these sources. The account-capable SDK and provider deployment must
+be verified before enabling account history or promising cross-device resume.
+The initial SDK cannot silently satisfy the newer account-history requirement.
+
+Checkpoint verification: 478 unit tests / 1423 assertions, container/Twig lint,
+unique visible anchors on all nine contexts, launcher failures/privacy and
+320/390/1440px checks. The reviewed content browser run completed 18 article
+views, 20 tours and 94 steps across desktop/mobile; before/after hashes of
+stores, pages, appearance revisions, media, products, variants and orders agree.
+These are local/fake-provider checks, not deployed account-history evidence.
+
 ## Production Release 2026-12-04
 
 Published runtime: `cdef7d205715846e87f3d7fd97edad09433cd4b7`, from

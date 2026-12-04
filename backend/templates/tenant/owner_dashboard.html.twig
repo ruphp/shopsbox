@@ -29,13 +29,14 @@
 
     <section class="section owner-dashboard">
         <div class="wrap">
-            <header class="dashboard-heading">
+            <header class="dashboard-heading" data-help="overview.heading">
                 <div>
                     <p class="eyebrow">Ваш магазин</p>
                     <h1>{{ settings.name }}</h1>
                     <p class="muted">Пройдите шаги по порядку, чтобы подготовить магазин к первым заказам.</p>
                 </div>
                 <div class="dashboard-actions">
+                    {% if owner_help.enabled and owner_help.introTourId %}<button type="button" class="button button-secondary" data-owner-help-open data-owner-help-tour="{{ owner_help.introTourId }}">Обзор кабинета</button>{% endif %}
                     <a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: settings.slug}) }}">Посмотреть витрину</a>
                     {% if canModerate %}
                         <a class="button button-secondary" href="{{ path('moderator_queue') }}">Модерация</a>
@@ -43,7 +44,7 @@
                 </div>
             </header>
 
-            <dl class="dashboard-status" aria-label="Состояние магазина">
+            <dl class="dashboard-status" aria-label="Состояние магазина" data-help="overview.status">
                 <div>
                     <dt>Магазин</dt>
                     <dd>{{ storeStatuses[settings.status]|default(settings.status) }}</dd>
@@ -80,7 +81,7 @@
                 </aside>
             {% endif %}
 
-            <section class="launch-guide" aria-labelledby="launch-guide-title">
+            <section class="launch-guide" aria-labelledby="launch-guide-title" data-help="overview.launch">
                 <header class="launch-guide-heading">
                     <div>
                         <p class="eyebrow">План запуска</p>
@@ -90,7 +91,7 @@
                 </header>
 
                 <ol class="launch-steps">
-                    <li class="launch-step {{ detailsReady ? 'is-done' : 'is-current' }}">
+                    <li class="launch-step {{ detailsReady ? 'is-done' : 'is-current' }}" data-help="overview.details">
                         <span class="launch-step-number">{{ detailsReady ? '✓' : '1' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
@@ -102,7 +103,7 @@
                         <a class="button {{ detailsReady ? 'button-secondary' : '' }}" href="{{ path('owner_store_settings') }}">{{ detailsReady ? 'Проверить' : 'Заполнить данные' }}</a>
                     </li>
 
-                    <li class="launch-step {{ catalogReady ? 'is-done' : (detailsReady ? 'is-current' : '') }}">
+                    <li class="launch-step {{ catalogReady ? 'is-done' : (detailsReady ? 'is-current' : '') }}" data-help="overview.products">
                         <span class="launch-step-number">{{ catalogReady ? '✓' : '2' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
@@ -114,7 +115,7 @@
                         <a class="button {{ not detailsReady ? 'button-secondary' : '' }}" href="{{ path('owner_products') }}">Перейти к товарам</a>
                     </li>
 
-                    <li class="launch-step {{ appearanceReady ? 'is-done' : (detailsReady and catalogReady ? 'is-current' : '') }}">
+                    <li class="launch-step {{ appearanceReady ? 'is-done' : (detailsReady and catalogReady ? 'is-current' : '') }}" data-help="overview.appearance">
                         <span class="launch-step-number">{{ appearanceReady ? '✓' : '3' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
@@ -127,7 +128,7 @@
                         <a class="button {{ not (detailsReady and catalogReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_appearance') }}">Настроить вид</a>
                     </li>
 
-                    <li class="launch-step {{ publicationReady ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}">
+                    <li class="launch-step {{ publicationReady ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.publication">
                         <span class="launch-step-number">{{ publicationReady ? '✓' : '4' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
@@ -141,7 +142,7 @@
                 </ol>
             </section>
 
-            <section class="dashboard-work" aria-labelledby="dashboard-work-title">
+            <section class="dashboard-work" aria-labelledby="dashboard-work-title" data-help="overview.work">
                 <div>
                     <p class="eyebrow">Текущая работа</p>
                     <h2 id="dashboard-work-title">После запуска</h2>

@@ -1,23 +1,28 @@
 {% extends 'base.html.twig' %}
 
 {% block meta_robots %}noindex, nofollow{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
 
 {% block stylesheets %}
     <link rel="stylesheet" href="/assets/owner.css?v=20261107-moderation">
     <link rel="stylesheet" href="/assets/owner-navigation.css?v=20261203-groups">
+    <link rel="stylesheet" href="/assets/owner-help.css?v=20261204">
 {% endblock %}
 
 {% block body %}
-    <div class="owner-shell{{ app.request.attributes.get('_route') starts with 'owner_store_appearance' ? ' owner-shell-editor' : '' }}" data-owner-shell>
+    <div class="owner-shell{{ app.request.attributes.get('_route') starts with 'owner_store_appearance' ? ' owner-shell-editor' : '' }}" data-owner-shell data-help="owner.workspace">
     <header class="owner-topbar" data-owner-topbar>
         <a class="brand" href="{{ path('owner_dashboard') }}">ShopsBox</a>
+        {% include 'tenant/_owner_help_button.html.twig' %}
         <button class="icon-button" type="button" aria-expanded="false" aria-controls="owner-menu" aria-label="Открыть меню кабинета" title="Открыть меню кабинета" data-owner-menu-toggle><img src="/assets/editor-icons/panel-left.svg" alt=""></button>
     </header>
     {% include 'tenant/_owner_navigation.html.twig' %}
     <div class="owner-menu-backdrop" data-owner-menu-backdrop hidden></div>
-    <main class="main owner-content" data-owner-main>
+    <main class="main owner-content" data-owner-main data-help="owner.content">
         {% block owner_content %}{% endblock %}
     </main>
     </div>
-    <script src="/assets/owner-navigation.js?v=20261203" defer></script>
+    <script src="/assets/owner-navigation.js?v=20261204-help" defer></script>
+    {% include 'tenant/_owner_help_scripts.html.twig' %}
 {% endblock %}

@@ -26,12 +26,12 @@
 {% block owner_content %}
     <section class="section">
         <div class="wrap">
-            <div class="owner-heading">
+            <div class="owner-heading" data-help="products.heading">
                 <div>
                     <p class="eyebrow">Каталог</p>
                     <h1>Товары</h1>
                 </div>
-                <a class="button" href="{{ path('owner_product_new') }}">Добавить товар</a>
+                <a class="button" href="{{ path('owner_product_new') }}" data-help="products.create">Добавить товар</a>
             </div>
 
             {% if notice %}<p class="owner-notice">Изменения сохранены.</p>{% endif %}
