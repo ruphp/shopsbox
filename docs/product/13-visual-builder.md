@@ -1,8 +1,40 @@
 # Visual builder
 
+## Landing Constructor Refresh 2026-12-04
+
+Current published runtime: `030b129b79810aee586b0c9f20e8854067487ed2`, at
+`2026-12-04T14:18:04Z`, from `firstAfterRuphp/landing-builder-refresh-20261204`.
+The production Git reference and deployed-release manifest agree. Later
+documentation-only commits do not change the published runtime.
+
+- Updated only `#launch` copy and two constructor illustrations, in agreement
+  with the SEO chat. Available sections/rows/columns/elements, page and catalog
+  templates, shared styles, preview, draft and publication replace the obsolete
+  description. Title, H1, canonical, hero/brand, other sections and social preview
+  remain unchanged. This is content maintenance, not evidence of ranking growth.
+- Replaced both invented HTML interface mockups with actual 1600x1000 editor
+  captures: `shopsbox-builder-structure-20261204.jpg` and
+  `shopsbox-builder-style-20261204.jpg`. Captures use an isolated local demo store
+  without personal information or production customer data. Captions, descriptive
+  alt text, dimensions, lazy loading and full-size links are provided.
+- Installed exactly four runtime files: the homepage Twig, its existing scoped
+  CSS and two versioned JPEG assets. All 591 deployed tracked runtime files match
+  Git byte-for-byte, apart from the deliberately absent test services config.
+  No migration, process restart, environment or commerce-data change was made.
+- Local and real production Playwright checks passed at 320/390/768/1440px,
+  including loaded captures, full-size link, no overflow/JavaScript errors and
+  preserved title/H1/canonical/hero. All seven public Twig templates pass lint.
+  The existing production read-only help verifier still passes nine catalogs,
+  account snapshots and guest/role/CSRF guards. Schema remains at 42 versions.
+- Source and PostgreSQL backups are retained in
+  `/root/shopsbox-landing-030b129b7981` and downloaded with verified SHA256 to
+  ignored `backend/var/private/landing-release/030b129b7981`. The scoped release
+  script can restore the previous Twig/CSS without broad database restoration;
+  versioned image assets remain available to cached clients after rollback.
+
 ## Owner Help Integration Checkpoint
 
-Work branch: `firstAfterRuphp/owner-help-tours-20261204`. Published runtime:
+Work branch: `firstAfterRuphp/owner-help-tours-20261204`. Help introduced in runtime
 `fb950d3329c6fc8b67e5a8419408f0ac95bc633c`, at `2026-12-04T13:42:04Z`.
 Feature defaults remain disabled in source; production explicitly enables them.
 No new SiteWidget account/project/key or quota change was made. The integration
