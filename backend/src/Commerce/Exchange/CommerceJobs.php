@@ -14,10 +14,11 @@ final readonly class CommerceJobs
         if (!$s || ($s['plan_expires_at'] && strtotime($s['plan_expires_at'].' UTC')<=time())) return 'free';
         return in_array($s['plan'],['start','business'],true) ? $s['plan'] : 'free';
     }
-    public function create(string $store,string $actor,string $kind,string $format,string $text,string $source='file'): string
+    public function create(string $store,string $actor,string $kind,string $format,string $text,string $source='file',?string $warehouse=null): string
     {
         if (!in_array($kind,['import','export'],true) || !in_array($format,['csv','xml'],true) || !in_array($source,['file','one_c_full','one_c_delta'],true) || strlen($text)>5242880) throw new \DomainException('Недопустимое задание или файл больше 5 МБ.');
-        return $this->db->transactional(function () use($store,$actor,$kind,$format,$text,$source): string {
+        if ($warehouse!==null && (!Uuid::isValid($warehouse) || !$this->db->fetchOne('SELECT id FROM stock_warehouses WHERE store_id=? AND id=? AND active=TRUE',[$store,$warehouse]))) throw new \DomainException('Склад не найден.');
+        return $this->db->transactional(function () use($store,$actor,$kind,$format,$text,$source,$warehouse): string {
             $this->db->executeQuery('SELECT pg_advisory_xact_lock(hashtextextended(?,0))',['commerce-jobs:'.$store]);
             if ($this->db->fetchOne("SELECT id FROM commerce_jobs WHERE store_id=? AND status IN ('pending','running','waiting')",[$store])) throw new \DomainException('Дождитесь завершения текущего задания магазина.');
             $plan=$this->plan($store);
@@ -26,7 +27,7 @@ final readonly class CommerceJobs
             $last=$this->db->fetchOne('SELECT created_at FROM commerce_jobs WHERE store_id=? AND source=? AND kind=? ORDER BY created_at DESC LIMIT 1',[$store,$source,$kind]);
             if ($last && strtotime($last.' UTC')>time()-$seconds) throw new \DomainException('Интервал между заданиями ещё не прошёл. Повторите позже или повторите ошибки предыдущего задания.');
             $id=Uuid::v7()->toRfc4122();
-            $this->db->insert('commerce_jobs',['id'=>$id,'store_id'=>$store,'kind'=>$kind,'source'=>$source,'input_format'=>$format,'input_text'=>base64_encode($text),'actor'=>$actor]);
+            $this->db->insert('commerce_jobs',['id'=>$id,'store_id'=>$store,'kind'=>$kind,'source'=>$source,'input_format'=>$format,'input_text'=>json_encode(['body'=>base64_encode($text),'warehouse'=>$warehouse],JSON_THROW_ON_ERROR),'actor'=>$actor]);
             $this->bus->dispatch(new RunJob($id)); return $id;
         });
     }

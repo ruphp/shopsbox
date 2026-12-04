@@ -20,15 +20,18 @@ final readonly class RunJobHandler
             if (!$job || !in_array($job['status'],['pending','running','waiting'],true)) return;
             if ($this->busy()) { $this->db->update('commerce_jobs',['status'=>'waiting'],['id'=>$message->id]);$this->later($message,30000);return; }
             if ($job['source']!=='file' && $this->jobs->plan($job['store_id'])==='free') { $this->fail($message->id,'Платный тариф закончился. Возобновите его и повторите задание.');return; }
+            $config=$this->db->fetchAssociative('SELECT * FROM one_c_connections WHERE store_id=?',[$job['store_id']]);
+            if ($job['source']!=='file' && (!$config || !$config['enabled'] || $config['stock_source']!=='one_c')) { $this->fail($message->id,'Обмен выключен или источником остатков выбран ручной учёт.');return; }
             $this->db->update('commerce_jobs',['status'=>'running'],['id'=>$message->id]);
             if ($job['kind']==='export') { $this->export($job); return; }
             if ((int)$job['total']===0) {
                 try {
-                    $config=$this->db->fetchAssociative('SELECT * FROM one_c_connections WHERE store_id=?',[$job['store_id']]);
-                    if ($job['source']!=='file' && (!$config || !$config['enabled'] || $config['stock_source']!=='one_c')) throw new \DomainException('Обмен выключен или источником остатков выбран ручной учёт.');
-                    $text=base64_decode($job['input_text'],true);
+                    $input=str_starts_with($job['input_text'],'{') ? json_decode($job['input_text'],true,16,JSON_THROW_ON_ERROR) : ['body'=>$job['input_text'],'warehouse'=>null];
+                    $text=base64_decode($input['body'],true);
                     if ($text===false) throw new \DomainException('Повреждённое задание импорта.');
                     $rows=$job['input_format']==='csv' ? $this->parser->csv($text,CommerceJobs::rowLimit($this->jobs->plan($job['store_id']))) : $this->parser->commerceMl($text,CommerceJobs::rowLimit($this->jobs->plan($job['store_id'])),$config['price_type_id'] ?? '');
+                    if ($input['warehouse']!==null) foreach ($rows as &$row) if (($row['warehouse_id'] ?? '')==='') $row['warehouse_id']=$input['warehouse'];
+                    unset($row);
                     $this->db->transactional(function () use($rows,$job):void {
                         foreach ($rows as $i=>$row) $this->db->insert('commerce_job_rows',['job_id'=>$job['id'],'position'=>$i+1,'payload'=>json_encode($row,JSON_THROW_ON_ERROR)]);
                         $this->db->update('commerce_jobs',['total'=>count($rows),'input_text'=>''],['id'=>$job['id']]);

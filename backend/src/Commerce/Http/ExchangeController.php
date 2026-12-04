@@ -26,7 +26,7 @@ final readonly class ExchangeController
                 if ($action==='import') {
                     $file=$request->files->get('file');
                     if (!$file instanceof \Symfony\Component\HttpFoundation\File\UploadedFile || !$file->isValid() || $file->getSize()>5242880 || !in_array(strtolower($file->getClientOriginalExtension()),['csv','xml'],true)) throw new \DomainException('Выберите CSV или XML до 5 МБ.');
-                    $this->jobs->create($settings->storeId,(string)$request->getSession()->get('shopsbox_auth_email'),'import',strtolower($file->getClientOriginalExtension()),(string)file_get_contents($file->getPathname()));
+                    $this->jobs->create($settings->storeId,(string)$request->getSession()->get('shopsbox_auth_email'),'import',strtolower($file->getClientOriginalExtension()),(string)file_get_contents($file->getPathname()),'file',$request->request->getString('warehouse') ?: null);
                 } elseif ($action==='export') $this->jobs->create($settings->storeId,(string)$request->getSession()->get('shopsbox_auth_email'),'export','csv','');
                 elseif (in_array($action,['cancel','retry'],true)) $this->jobs->action($settings->storeId,$request->request->getString('job'),$action);
                 elseif ($action==='one_c') {
