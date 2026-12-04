@@ -365,9 +365,17 @@ blockers and must not be postponed under that label.
   across 28 application tables (new columns excluded from old-field comparison),
   keeps default page layouts/empty folders/library, and passes read-only
   catalog/product preview, access and fragment-pagination checks.
-- [ ] Prepare/rehearse the actual apply and code-rollback script with a
-  ShopsBox-only maintenance window. Migration `down` methods delete new stored
-  data; automatic schema rollback after writes is not an acceptable default.
+- [x] Prepare the apply/code-rollback script and verify a ShopsBox-only
+  maintenance gate with real nginx, file operations and an old-code/migrated-DB
+  rehearsal. Six isolated mocked lifecycle cases cover success/manual rollback,
+  failures after migration/cache/verifier/readiness and failed automatic recovery
+  followed by operator retry. This is not a production cutover rehearsal.
+  Migration `down` methods delete new stored data; automatic schema rollback
+  after writes is not an acceptable default.
+- [x] Run production cutover check-only mode with no maintenance/code/schema
+  changes; validate the inherited lock, source/baseline/nginx guards and one-off
+  CLI service invocation. CLI reports PHP 8.4.27, expected working directory and
+  readable application configuration; no secret values are printed.
 - [ ] Deploy the exact Git release with a maintenance/compatibility window for
   code and schema, then verify access, current stores, drafts/publication,
   catalog/cart/product flows, media URLs and mobile rendering on production.
@@ -426,12 +434,17 @@ can also recover known partial installs, but rejects foreign source edits.
 Its journal records the retained schema. The old UI will not expose newly added
 features until the code is upgraded again; retention is not feature parity.
 
-Local evidence so far: real nginx maintenance/private-port/other-host probes;
+Local evidence: real nginx maintenance/private-port/other-host probes;
 atomic install, partial failure and archive/path protections; baseline code
 booted against a restored 42-version schema containing new folder/library data,
 with owner/editor/media/catalog/guest guards and all table data unchanged.
-Full mocked lifecycle/failure-injection verification and a production check-only
-run remain required before treating this cutover script as ready to apply.
+The six mocked lifecycle cases and a production check-only run also pass. The
+failure tests exposed and fixed duplicate recovery from inherited subshell ERR
+traps: only the main shell may initiate rollback. Other release gates above
+remain independent; these results do not mean application code was deployed.
+
+Implementation references: [Docker one-off service execution](https://docs.docker.com/reference/cli/docker/compose/run/)
+and [nginx rewrite conditions](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html).
 
 ## Editing Sessions And Card Collections
 
