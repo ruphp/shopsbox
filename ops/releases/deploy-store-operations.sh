@@ -143,6 +143,7 @@ install -m 600 "$stage/worker.env" /etc/shopsbox-commerce/worker.env
 install -d -m 755 /usr/local/lib/shopsbox-commerce
 install -m 755 "$stage/source/ops/releases/shopsbox-commerce-worker.sh" /usr/local/lib/shopsbox-commerce/worker.sh
 for unit in shopsbox-commerce-notifications.service shopsbox-commerce-heavy.service shopsbox-commerce-cleanup.service shopsbox-commerce-cleanup.timer;do install -m 644 "$stage/$unit" "/etc/systemd/system/$unit";done
+systemd-analyze verify /etc/systemd/system/shopsbox-commerce-notifications.service /etc/systemd/system/shopsbox-commerce-heavy.service /etc/systemd/system/shopsbox-commerce-cleanup.service /etc/systemd/system/shopsbox-commerce-cleanup.timer
 systemctl daemon-reload
 systemctl enable --now shopsbox-commerce-notifications.service shopsbox-commerce-heavy.service shopsbox-commerce-cleanup.timer
 while IFS= read -r file;do cmp "$stage/source/$file" "$root/$file";done < "$stage/runtime.txt"
