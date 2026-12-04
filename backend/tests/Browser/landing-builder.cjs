@@ -27,6 +27,9 @@ fs.mkdirSync(output, { recursive: true });
             assert.equal(await section.locator('.shop-builder-shot').count(), 2);
             assert.ok(!(await section.innerText()).includes('Развиваем общие настройки'));
             assert.equal(await page.locator('[data-owner-help-config]').count(), 0);
+            assert.deepEqual(await page.locator('.shop-operations-features h3').allTextContents(), ['Товарный учёт и склады','Личный кабинет покупателя','Импорт, экспорт и обмен с 1С']);
+            assert.match(await page.locator('#builder').innerText(), /email-уведомлений/);
+            assert.match(await page.locator('.shop-operations-features').innerText(), /существующих товаров/);
             const images = section.locator('.shop-builder-shot__image > img');
             for (const image of await images.all()) {
                 await image.scrollIntoViewIfNeeded();
@@ -37,6 +40,8 @@ fs.mkdirSync(output, { recursive: true });
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             assert.ok(await section.locator('h2,p,strong,figcaption').evaluateAll(nodes => nodes.every(node => node.clientWidth === 0 || node.scrollWidth <= node.clientWidth + 1)));
             await section.screenshot({ path: path.join(output, 'builder-' + width + '.png') });
+            assert.ok(await page.locator('.shop-operations-features h3,.shop-operations-features p').evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth + 1)));
+            await page.locator('.shop-operations-features').screenshot({ path: path.join(output, 'operations-' + width + '.png') });
             results.push({ width, status: response.status(), screenshotsLoaded: 2 });
         }
         const link = page.locator('#launch .shop-builder-shot__image').first();
