@@ -347,9 +347,12 @@ blockers and must not be postponed under that label.
 - [x] Validate the local service container after the accumulated DI changes.
 - [ ] Complete review/rerun of the remaining legacy regression scenarios and
   record their exact tested source revision before packaging.
-- [ ] Verify the current production Git reference, runtime manifest, file bytes
-  and migration state. `eec6ebfe9904d7b11ac94d1f48c5264024f0376e` is a historical
-  comparison base only, not a freshly verified deployment target.
+- [x] On 2026-12-04, verify the current production Git reference and runtime
+  manifest as `eec6ebfe9904d7b11ac94d1f48c5264024f0376e`; compare all 507 deployed
+  tracked runtime files byte-for-byte with that commit, with no drift. The only
+  omitted tracked file is `backend/config/services_test.yaml`, a test-only
+  configuration not deployed to production. Production has 39 migrations,
+  current `Version20261203020000`; the three new versions are absent.
 - [ ] Prepare a new multi-commit release inventory/script; reject unexpected
   paths/drift and preserve the platform homepage, SEO work, legal/private
   profiles, uploaded media, Sales and unrelated operational configuration.
@@ -367,6 +370,24 @@ be treated as an unchanged protected file by blindly reusing the earlier
 commerce-template deployment script. Review its exact changes against the live
 configuration before deployment. No production command is part of these local
 browser checks, and passing them does not mark the final production gate done.
+
+`ops/releases/visual-editor-files.txt` lists exactly 140 changed runtime paths.
+The reviewed DI difference adds only the section-library and media-folder
+repository bindings. `prepare-visual-editor.sh` verifies a Git bundle and its
+exact branch/commit, baseline reference/manifest, every changed path and existing
+file, all 507 baseline runtime files, protected files and the complete expected
+39-version schema history. It rejects new-file collisions and unexpected paths.
+It stages metadata only; it cannot install application files, run migrations,
+update the production reference or restart a service.
+
+The optional `--backup` mode creates an operator-private source archive, baseline
+Git bundle and PostgreSQL custom-format dump, plus checksums and restore/source
+catalogs. Archive listing is not a restore rehearsal. A separate isolated restore
+and migration rehearsal is required before deployment. The backup is a release
+rollback snapshot, not a full VPS/media disaster-recovery backup. Existing file
+URLs, uploads, private service profile, landing/brand assets and live database
+remain untouched by preparation. Re-run all drift/schema checks at apply time;
+a preparation pass is not permission to apply against a changed production base.
 
 ## Editing Sessions And Card Collections
 
