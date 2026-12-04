@@ -2,10 +2,11 @@
 
 ## Owner Help Integration Checkpoint
 
-Work branch: `firstAfterRuphp/owner-help-tours-20261204`. This help work is not
-the production runtime recorded in the release section below. Feature defaults
-are disabled; no new SiteWidget account/project/key or quota change was made.
-The only intended integration is the existing ShopsBox project, public key 14.
+Work branch: `firstAfterRuphp/owner-help-tours-20261204`. Published runtime:
+`fb950d3329c6fc8b67e5a8419408f0ac95bc633c`, at `2026-12-04T13:42:04Z`.
+Feature defaults remain disabled in source; production explicitly enables them.
+No new SiteWidget account/project/key or quota change was made. The integration
+uses the existing ShopsBox project, public key 14, with overview tour ID 5.
 The public landing retains feedback/support and SMS; owner instructions/tours
 are for the authorized workspace, not a second floating chat on the landing.
 
@@ -50,8 +51,8 @@ or stale updates. Credentials and history do not fall back to anonymous success.
 `SHOPSBOX_HELP_PUBLIC_KEY`, `SHOPSBOX_HELP_INTRO_TOUR_ID` and
 `SHOPSBOX_HELP_HISTORY_ENABLED` default to 0. `SHOPSBOX_HELP_TOKEN_FILE` defaults
 to `var/private/sitewidget-help-token`, outside Git/webroot. No actual credential
-is part of these sources. The account-capable SDK and provider deployment must
-be verified before enabling account history or promising cross-device resume.
+is part of these sources. The account-capable SDK and provider deployment were
+verified before production account history was enabled.
 An older cached SDK cannot silently fall back to anonymous progress.
 
 Account integration QA uses the real authorized owner UI with an intercepted
@@ -59,17 +60,55 @@ provider fixture at 390/1440px. It verifies server resume in a fresh browser,
 completion ACK/retry with the same event ID, explicit replay of completed tours,
 readable articles on receipt failure, stale-session rejection, canceled direct
 overview startup and capability fail-closed. No browser identity, URL query/hash,
-form values or contact details enter help requests. These are local checks; the
-provider migration/profile/credential and ShopsBox flags are not yet deployed.
+form values or contact details enter help requests. These local checks were
+followed by the production checks below.
 
 Checkpoint verification: 478 unit tests / 1423 assertions, container/Twig lint,
 unique visible anchors on all nine contexts, launcher failures/privacy and
 320/390/1440px checks. The reviewed content browser run completed 18 article
 views, 20 tours and 94 steps across desktop/mobile; before/after hashes of
 stores, pages, appearance revisions, media, products, variants and orders agree.
-These are local/fake-provider checks, not deployed account-history evidence.
+These initial checks used a local fixture provider.
 
-## Production Release 2026-12-04
+## Owner Help Production Release 2026-12-04
+
+- Installed the exact 31-file allowlist from `fb950d3` against `cdef7d2`.
+  All 589 deployed tracked runtime files match Git byte-for-byte, excluding the
+  deliberately absent test-only `config/services_test.yaml`. The production Git
+  reference and `var/deployed-release.json` agree. ShopsBox schema stays at 42
+  migrations; no commerce, merchant-page or appearance data writes were made.
+- Production flags use key14, actual overview ID5 and account history. The new
+  `.env.prod.local` contains only these three nonsecret flags. Existing
+  `.env.local`, public templates/SEO/brand assets, Sales code and private service
+  information retain their protected hashes. No standard widget or analytics
+  was added to the authorized workspace or canvas frames.
+- The real production kernel verified guest 401, unassigned-role 403, missing
+  CSRF rejection, strict query validation, all nine catalogs and account
+  snapshots, and the configured seven-step overview. Verification ran inside a
+  read-only ShopsBox database transaction without business or history events.
+  Authorized UI behavior was checked locally with the same pinned SDK; this
+  kernel verification is not a production browser login.
+- Production public browser checks passed at 390/1440px for platform, demo home
+  and catalog: own images loaded, no horizontal overflow or JavaScript errors,
+  no private help embed, guest help APIs rejected access, and the downloaded SDK
+  matches its pinned SHA256. Third-party scripts were blocked in this check.
+- SiteWidget partner release `8b31f64dfca7860ff3f9dcc28787bb78f6969c76`
+  installed only its 12 runtime paths and one explicit additive history
+  migration. Its real API checks cover nine catalogs, scoped credentials,
+  persistent resume, actor isolation, stale-state conflicts, article receipts
+  and idempotent retries. Synthetic history rows were removed by exact namespace.
+  Public before/after configuration is equal with support-only modules; existing
+  project count, plan, params, support and SMS settings are unchanged. No test
+  SMS or real chat messages were sent for this release.
+- Preflight and post-drain cutover source/database backups are retained under
+  `/root/shopsbox-help-fb950d3329c6` and downloaded with verified SHA256 to the
+  ignored local `backend/var/private/help-release/fb950d3329c6` directory.
+  Provider source/database/seed receipts are also backed up and downloaded by
+  the SiteWidget chat. Secrets, backups and production records are not in Git.
+  `deploy-owner-help.sh --rollback` restores only known source/flags and retains
+  provider history data. It never performs a broad database restore.
+
+## Visual Editor Production Release 2026-12-04
 
 Published runtime: `cdef7d205715846e87f3d7fd97edad09433cd4b7`, from
 `firstAfterRuphp/visual-editor-navigation-20261203`, at `2026-12-04T11:12:52Z`.
