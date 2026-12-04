@@ -32,14 +32,14 @@ if (in_array($args[0], ['stop', 'start'], true)) {
     $state['running'] = $args[0] === 'start'; $save(); exit;
 }
 if ($args[0] === 'compose') {
-    $require(str_contains($line, 'run --rm --no-deps -T') && in_array('shopsbox', $args, true) && !$state['running']);
+    $require(str_contains($line, 'run --rm --no-deps -T') && in_array('shopsbox', $args, true) && !$state['running'] && !in_array('--down', $args, true) && !in_array('--service-ports', $args, true));
     if (in_array('doctrine:migrations:migrate', $args, true)) { $state['versions'] = 42; $save(); $fail('migration'); }
     if (in_array('cache:clear', $args, true)) $fail('cache');
     echo "PASS mocked offline CLI\n"; exit;
 }
 if ($args[0] === 'exec') {
     if (in_array('pg_dump', $args, true)) { $require(!$state['running']); echo 'mock database dump'; exit; }
-    if (in_array('pg_restore', $args, true)) { stream_get_contents(STDIN); echo "mock archive catalog\n"; exit; }
+    if (in_array('pg_restore', $args, true)) { $require(in_array('--list', $args, true)); stream_get_contents(STDIN); echo "mock archive catalog\n"; exit; }
     if (in_array('psql', $args, true)) {
         if (str_contains($line, 'count(*)')) echo $state['versions'];
         else { echo file_get_contents('/qa/base-versions.txt'); if ($state['versions'] === 42) foreach (['20261203030000', '20261203040000', '20261203050000'] as $version) echo 'DoctrineMigrations\\Version'.$version."\n"; }

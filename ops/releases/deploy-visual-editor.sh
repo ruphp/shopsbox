@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+main_pid=$BASHPID
 umask 077
 stage=${1:?Stage required}
 commit=${2:?Commit required}
@@ -84,7 +85,7 @@ rollback_code() {
     test "$(public_status demo-store.shopsbox.ru /products)" = 503 || return 1
     docker stop --time 65 projects-shopsbox-1 >/dev/null || return 1
     if test -f "$backup/complete"; then
-        (cd "$backup" && sha256sum --check SHA256SUMS) || return 1
+        (cd "$backup" && sha256sum -c SHA256SUMS) || return 1
         known_runtime || return 1
         editor_restore_files "$root" "$backup" "$stage" || return 1
         cp "$backup/deployed-release.json" "$app/var/deployed-release.json" || return 1
@@ -94,7 +95,7 @@ rollback_code() {
     console cache:clear || return 1
     docker start projects-shopsbox-1 >/dev/null || return 1
     internal_health || return 1
-    (cd "$app" && sha256sum --check "$stage/protected.sha256") || return 1
+    (cd "$app" && sha256sum -c "$stage/protected.sha256") || return 1
     if test "$current" = "$commit"; then g update-ref refs/heads/production "$base" "$commit" || return 1; fi
     phase rolled-back || return 1
     printf '{"code":"%s","schema_retained":true,"at":"%s"}\n' "$base" "$(date -u +%FT%TZ)" > "$stage/rollback.json" || return 1
@@ -106,6 +107,7 @@ rollback_code() {
 failure() {
     local status=$?
     test "$status" != 0 || status=1
+    if test "$BASHPID" != "$main_pid"; then exit "$status"; fi
     if ! rollback_code; then touch "$flag"; echo "Recovery incomplete; maintenance retained. Inspect $stage" >&2; fi
     exit "$status"
 }
@@ -145,7 +147,7 @@ tar -czf "$backup/original-files.tar.gz" -C "$root" -T "$stage/existing.txt"
 docker exec projects-postgres-1 pg_dump -U postgres -d shopsbox -Fc > "$backup/shopsbox-before.dump"
 docker exec -i projects-postgres-1 pg_restore --list < "$backup/shopsbox-before.dump" > "$backup/restore-list.txt"
 test -s "$backup/restore-list.txt"
-(cd "$backup" && sha256sum original-files.tar.gz shopsbox-before.dump deployed-release.json existing.txt new.txt > SHA256SUMS && sha256sum --check SHA256SUMS)
+(cd "$backup" && sha256sum original-files.tar.gz shopsbox-before.dump deployed-release.json existing.txt new.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
 touch "$backup/complete"; phase backup-complete
 code_touched=1; phase installing
 editor_write_files "$root" "$stage/source" "$stage/runtime.txt"
@@ -161,7 +163,7 @@ docker start projects-shopsbox-1 >/dev/null; phase verifying
 php_verify "var/releases/editor-${commit:0:12}/verify.php"
 internal_health
 while IFS= read -r file; do cmp "$stage/source/$file" "$root/$file"; done < "$stage/runtime.txt"
-(cd "$app" && sha256sum --check "$stage/protected.sha256")
+(cd "$app" && sha256sum -c "$stage/protected.sha256")
 g update-ref refs/heads/production "$commit" "$base"
 printf '{"commit":"%s","baseline":"%s","published_at":"%s","schema_versions":42}\n' "$commit" "$base" "$(date -u +%FT%TZ)" > "$app/var/deployed-release.json"
 chmod 644 "$app/var/deployed-release.json"

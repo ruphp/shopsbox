@@ -7,7 +7,7 @@ root=/srv/apps/shopsbox
 repo=/srv/repos/shopsbox.git
 stage="/root/shopsbox-editor-${commit:0:12}"
 mkdir -p /qa /srv/repos "$root" "$stage" /mock-bin /etc/nginx/sites-available /etc/nginx/snippets
-git init --bare "$repo" >/dev/null
+git -c init.defaultBranch=production init --bare "$repo" >/dev/null
 g() { git --git-dir="$repo" "$@"; }
 g fetch /bundle/baseline.bundle refs/heads/production:refs/heads/production >/dev/null
 g archive "$base" | tar -x -C "$root"
@@ -24,7 +24,7 @@ export PATH="/mock-bin:$PATH"
 g fetch /bundle/release.bundle "refs/heads/firstAfterRuphp/visual-editor-navigation-20261203:refs/heads/test-candidate" >/dev/null
 g show "$commit:ops/releases/prepare-visual-editor.sh" > "$stage/prepare.sh"
 g show "$commit:ops/releases/deploy-visual-editor.sh" > "$stage/deploy.sh"
-bash "$stage/deploy.sh" "$stage" "$commit" --check > /qa/check.log 2>&1
+bash "$stage/deploy.sh" "$stage" "$commit" --check > /qa/check.log 2>&1 || { cat /qa/check.log; exit 1; }
 test ! -e "$root/backend/var/editor-maintenance.flag"
 test ! -e "$stage/cutover-phase"
 if test "${FAILURE:-none}" = none; then

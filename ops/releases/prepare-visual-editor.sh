@@ -86,11 +86,11 @@ if test "$mode" = --backup; then
     tar -tzf "$backup/original-files.tar.gz" > "$backup/source-list.txt"
     test -s "$backup/restore-list.txt" && test -s "$backup/source-list.txt"
     printf '{"base":"%s","candidate":"%s","created_at":"%s","schema_versions":39,"applied":false}\n' "$base" "$commit" "$(date -u +%FT%TZ)" > "$backup/metadata.json"
-    sha256sum --check "$stage/protected.sha256" > "$backup/protected-verified.txt"
+    sha256sum -c "$stage/protected.sha256" > "$backup/protected-verified.txt"
     test "$(g rev-parse refs/heads/production)" = "$base"
     cd "$backup"
     sha256sum production.bundle original-files.tar.gz shopsbox-before.dump metadata.json > SHA256SUMS
-    sha256sum --check SHA256SUMS
+    sha256sum -c SHA256SUMS
     cd "$stage"
     tar -czf release-backup.tar.gz backup
     sha256sum release-backup.tar.gz > release-backup.tar.gz.sha256
