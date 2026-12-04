@@ -281,8 +281,14 @@ The old all-fields-at-once browser scenarios need navigation-aware adaptations
 before the production release gate. `layout-builder.cjs` now uses the visible
 page tree, object tabs and media picker on the current isolated stand, preserving
 its real canvas drag, malicious/foreign/stale input, draft/publication, tenant
-isolation and responsive storefront checks. The remaining older scenarios,
-including the catalog-template scenario, still require an explicit review.
+isolation and responsive storefront checks. `catalog-templates.cjs` now uses
+the visible Templates menu, section/object tabs and product selector, with an
+explicit private draft checkpoint before switching from catalog to product.
+It retains mandatory components, first/all-page sections, scriptless HTML,
+undo/redo, draft/publication, fragment-only pagination, stable surrounding DOM,
+URL/canonical/history, stale/network fallback, category/host scoping, no-JS and
+320-1440px public checks. Both navigation-aware scenarios pass on the current
+isolated stand. The remaining older scenarios still require explicit review.
 The checkpoint deployment script is not the
 deployment path for this branch; its base, branch and runtime manifest must be
 updated after interface review. No code from the reference archive is bundled.
@@ -329,6 +335,38 @@ An initial local test pass is not production verification or release approval.
 New element types and broad automated accessibility auditing remain follow-ups;
 discovered accessibility/security regressions in current controls are release
 blockers and must not be postponed under that label.
+
+### Production Release Gates
+
+- [x] Adapt the original composed-layout browser scenario to visible navigation.
+- [x] Adapt catalog/product composition and pagination coverage without hidden
+  control interaction or bypassing unsaved-change protection.
+- [x] Verify the local migration state: 42 executed/available, no missing or new
+  versions; current version is `Version20261203050000`. This is local evidence,
+  not a production schema check.
+- [x] Validate the local service container after the accumulated DI changes.
+- [ ] Complete review/rerun of the remaining legacy regression scenarios and
+  record their exact tested source revision before packaging.
+- [ ] Verify the current production Git reference, runtime manifest, file bytes
+  and migration state. `eec6ebfe9904d7b11ac94d1f48c5264024f0376e` is a historical
+  comparison base only, not a freshly verified deployment target.
+- [ ] Prepare a new multi-commit release inventory/script; reject unexpected
+  paths/drift and preserve the platform homepage, SEO work, legal/private
+  profiles, uploaded media, Sales and unrelated operational configuration.
+- [ ] Back up source/database and rehearse upgrade/rollback with the three
+  additive migrations: `Version20261203030000` (page draft/public layout),
+  `Version20261203040000` (section library) and `Version20261203050000` (flat media
+  folders). Their `down` methods delete new stored data, so automatic migration
+  rollback after real writes is not an acceptable default recovery strategy.
+- [ ] Deploy the exact Git release with a maintenance/compatibility window for
+  code and schema, then verify access, current stores, drafts/publication,
+  catalog/cart/product flows, media URLs and mobile rendering on production.
+
+The branch also changes `config/services.yaml` for application wiring; it cannot
+be treated as an unchanged protected file by blindly reusing the earlier
+commerce-template deployment script. Review its exact changes against the live
+configuration before deployment. No production command is part of these local
+browser checks, and passing them does not mark the final production gate done.
 
 ## Editing Sessions And Card Collections
 

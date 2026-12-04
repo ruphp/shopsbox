@@ -13,7 +13,7 @@ async function run() {
     const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
     try {
         const c = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-        await c.addInitScript(id => { try { localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'); } catch {} }, fixture.a.store);
+        await c.addInitScript(id => { if (window === window.top) localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'); }, fixture.a.store);
         await c.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
         const p = await c.newPage(); const errors = []; p.on('pageerror', e => { errors.push(e.message); console.log('PAGE ERROR', e.message); }); p.on('dialog', d => d.accept());
         await p.goto(origin + '/auth/login'); if (await p.locator('[data-cookie-accept]').isVisible()) await p.locator('[data-cookie-accept]').click();
@@ -21,23 +21,37 @@ async function run() {
         await p.goto(origin + '/owner/store/appearance'); await settled(p);
         const initial = theme(fixture.a), foreign = theme(fixture.b);
         const frame = p.frameLocator('[data-appearance-frame]');
-        await p.locator('[data-preview-surface]').selectOption('catalog'); await settled(p);
+        const menu = p.locator('[data-navigation-screen]');
+        const tree = async () => { if (!await menu.isVisible()) await p.locator('[data-navigation-back]').click(); };
+        const surface = async name => {
+            if (await p.locator('[data-navigation-breadcrumbs]').isVisible()) await p.locator('[data-navigation-breadcrumbs]').getByRole('button', { name: 'ShopsBox', exact: true }).click();
+            await menu.getByRole('button', { name: 'Шаблоны', exact: true }).click();
+            await menu.getByRole('button', { name, exact: true }).click(); await settled(p);
+        };
+        const save = async action => {
+            await Promise.all([p.waitForEvent('domcontentloaded'), p.locator('button[name=appearance_action][value=' + action + ']').first().click()]);
+            assert.equal(new URL(p.url()).searchParams.get(action === 'draft' ? 'draft_saved' : 'published'), '1'); await settled(p);
+        };
+        await surface('Каталог');
         assert.equal(await frame.locator('[data-catalog-component] .product-card').count(), 12);
         assert.equal(await frame.locator('[data-catalog-component] [data-builder-action=hide]').count(), 0);
         await frame.locator('[data-catalog-component] h1').click();
         await p.locator('[name="commerce_templates[catalog][columns]"]').selectOption('3');
         await p.locator('[name="commerce_templates[catalog][image_ratio]"]').selectOption('square'); await settled(p);
-        const addSection = async (surface, label, placement, visibility = 'first') => {
-            await p.locator('[data-preview-surface]').selectOption(surface); await settled(p);
-            await p.locator('[data-block-library-open]').first().click(); await p.locator('[data-layout-add]').click(); await settled(p);
+        const addSection = async (pageType, label, placement, visibility = 'first') => {
+            assert.equal(await p.locator('[data-preview-surface]').inputValue(), pageType);
+            await tree(); await menu.getByRole('button', { name: 'Добавить блок', exact: true }).click();
+            await p.locator('[data-layout-add]').click(); await settled(p);
             const section = p.locator('[data-layout-section-editor]').last();
-            await section.locator('[data-layout-field=section-label]').fill(label);
-            await section.locator('[data-layout-field=placement]').selectOption(placement);
-            if (surface === 'catalog') await section.locator('[data-layout-field=visibility]').selectOption(visibility);
+            await section.locator('[data-layout-field=section-label]:visible').fill(label);
+            await p.locator('[data-navigation-node-tabs] [data-navigation-tab=advanced]').click();
+            await section.locator('[data-layout-field=placement]:visible').selectOption(placement);
+            if (pageType === 'catalog') await section.locator('[data-layout-field=visibility]:visible').selectOption(visibility);
             await settled(p); return section;
         };
         const addElement = async (section, column, type) => {
-            await section.locator('.layout-column-editor').nth(column).getByRole('button', { name: 'Добавить элемент', exact: true }).click();
+            const id = await section.getAttribute('data-layout-section-editor'); await tree();
+            await menu.locator('[data-navigation-section="layout:' + id + '"]').getByRole('button', { name: 'Добавить элемент в колонку ' + (column + 1), exact: true }).click();
             await p.locator('[data-layout-add-type=' + type + ']').click(); await settled(p);
         };
         const banner = await addSection('catalog', 'Первое предложение', 'before');
@@ -53,19 +67,24 @@ async function run() {
         await p.locator('[data-history-undo]').click(); await settled(p);
         assert.equal(await p.locator('[data-preview-surface]').inputValue(), 'catalog');
         await p.locator('[data-history-redo]').click(); await settled(p);
-        await p.locator('[data-preview-surface]').selectOption('product'); await p.locator('[data-preview-product]').selectOption('test-product'); await settled(p);
+        assert.equal(theme(fixture.a), initial, 'catalog preview/undo never saves');
+        await save('draft');
+        const catalogDraft = theme(fixture.a);
+        assert.equal(JSON.parse(catalogDraft).layout_document, undefined);
+        assert.equal(JSON.parse(catalogDraft).appearance_draft.layout_document.sections.length, 2);
+        await surface('Карточка товара'); await menu.getByRole('combobox', { name: 'Товар для шаблона', exact: true }).selectOption('test-product'); await settled(p);
         assert.equal(await frame.locator('[data-product-component] h1').count(), 1);
         assert.equal(await frame.locator('[data-product-component] [data-builder-action=hide]').count(), 0);
         await frame.locator('[data-product-component] h1').click();
         for (const [key, value] of [['layout', 'reverse'], ['description', 'below'], ['thumbnails', 'left']]) await p.locator('[name="commerce_templates[product][' + key + ']"]').selectOption(value);
         await settled(p);
         const extra = await addSection('product', 'О покупке', 'after'); await addElement(extra, 0, 'text'); await extra.locator('[data-layout-field=text]').fill('Дополнение страницы товара'); await settled(p);
-        assert.equal(theme(fixture.a), initial);
+        assert.equal(theme(fixture.a), catalogDraft, 'product preview never saves the draft');
         const payload = await p.locator('form.appearance-layout').evaluate(f => new URLSearchParams(new FormData(f)).toString());
         const foreignPreview = await c.request.post(origin + '/owner/store/appearance/canvas?surface=product&product=foreign-product', { data: payload, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); assert.equal(foreignPreview.status(), 404);
-        await p.locator('button[name=appearance_action][value=draft]').first().click(); await p.waitForURL(/draft_saved=1/); await settled(p);
+        await save('draft');
         assert.equal(JSON.parse(theme(fixture.a)).layout_document, undefined);
-        await p.locator('button[name=appearance_action][value=publish]').first().click(); await p.waitForURL(/published=1/); await settled(p);
+        await save('publish');
         const page = await c.newPage(); page.on('pageerror', e => errors.push(e.message));
         const base = '/s/' + fixture.a.slug + '/products';
         await page.goto(origin + base);
@@ -109,7 +128,7 @@ async function run() {
         const host = await c.request.get(origin + '/categories/' + fixture.a.category + '?page=2', { headers: { Host: fixture.a.slug + '.shopsbox.local', 'X-ShopsBox-Catalog': '1' } });
         assert.equal(host.status(), 200); assert.ok((await host.json()).canonical.endsWith('/categories/' + fixture.a.category + '?page=2'));
         const output = path.resolve(__dirname, '../../var/catalog-template-qa'); fs.mkdirSync(output, { recursive: true });
-        await p.locator('[data-preview-surface]').selectOption('catalog'); await settled(p);
+        await surface('Каталог');
         await frame.locator('[data-catalog-component] h1').click();
         await p.screenshot({ path: path.join(output, 'editor-1440.png') });
         await p.setViewportSize({ width: 390, height: 1000 });
