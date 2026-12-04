@@ -1,5 +1,5 @@
 (() => {
-    const content = new Set(['text', 'label', 'url', 'html', 'image_id', 'alt', 'block_id', 'section-label']);
+    const content = new Set(['text', 'label', 'url', 'html', 'image_id', 'alt', 'decorative', 'block_id', 'section-label']);
     const advanced = new Set(['destination', 'surface', 'placement', 'visibility']);
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};
     window.ShopsBoxEditor.objectFields = (body, tabs, selected) => {

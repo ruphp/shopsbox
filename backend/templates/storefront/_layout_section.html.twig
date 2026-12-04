@@ -19,7 +19,7 @@
                                 {% elseif element.type == 'text' and element.text %}
                                     <div class="layout-text size-{{ element.size }}"{% if element.color %} style="color:{{ element.color }}"{% endif %}>{{ element.text|nl2br }}</div>
                                 {% elseif element.type == 'image' and element.image_url %}
-                                    <img class="layout-image ratio-{{ element.ratio }} fit-{{ element.fit }}" src="{{ element.image_url }}" alt="{{ element.alt }}" loading="lazy" decoding="async">
+                                    <img class="layout-image ratio-{{ element.ratio }} fit-{{ element.fit }}" src="{{ element.image_url }}" alt="{{ element.decorative|default(false) ? '' : element.alt }}" loading="lazy" decoding="async">
                                 {% elseif element.type == 'button' and element.label %}
                                     <a class="{{ element.style == 'link' ? 'layout-link' : ('button' ~ (element.style == 'secondary' ? ' button-secondary' : '')) }}" href="{{ element.url ?: path(storefront_products_route, {storeSlug: storefront_route_slug}) }}"{% if element.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ element.label }}</a>
                                 {% elseif element.type == 'products' %}

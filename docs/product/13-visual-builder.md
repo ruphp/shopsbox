@@ -27,7 +27,8 @@
 - [x] Catalog/product templates with mandatory commerce components and optional
   composed sections above or below them.
 - [x] Additional-page template composition.
-- [ ] SEO/accessibility/responsive validation for new document structures.
+- [x] Read-only content preflight for composed layout elements.
+- [ ] Full SEO/accessibility/responsive auditing of document structures.
 
 ## Current boundary
 
@@ -45,6 +46,34 @@ consistency, including existing settings/publication paths using that repository
 
 Icons for editor tools are exported from bundled Lucide with its ISC license;
 storefront benefit icons and merchant images are unchanged.
+
+## Layout Content Preflight
+
+- A compact Check button/count opens an on-demand dialog. It scans the current
+  unsaved composed layout: home/catalog/product together for theme editing,
+  or the active informational page independently. Disabled sections are omitted.
+  It reports empty headings/text/images/button labels/HTML, missing image alt
+  and unsupported button-link syntax. Empty button URLs retain the catalog
+  fallback and are not errors. Built-in blocks and HTML-frame contents are not
+  inspected; this is not a complete SEO, accessibility or responsive audit.
+- Selecting a finding opens its surface, section ancestry, content tab and exact
+  field. Labels are rendered as text. Checks never save/publish, perform remote
+  link requests or block existing draft/publication actions. Server validation
+  remains authoritative. Counts update after ordinary edits, page structural
+  changes, section toggles, undo/redo and switching page/theme scopes.
+- Image elements have an optional boolean decorative flag. Their saved alt is
+  retained but disabled while decorative; preview and public output use empty
+  alt. Unchecking restores the saved description. Legacy documents omit the
+  false flag canonically. Theme/page/library share normalizer and renderer;
+  malformed flag types are rejected. No migration is needed.
+- Existing disabled theme layout sections now receive unchecked controls on
+  initial render instead of being re-created as enabled by the editor core.
+  This preserves their state through reopening, draft saving and publication.
+- Verification: 377 unit tests / 1173 assertions; pure scan tests and real
+  browser checks for theme/page isolation, no-write checks, field/surface focus,
+  hidden sections, escaped labels, decorative alt, undo/redo, advisory save and
+  publication, unchanged unsafe-link rejection and 320-1440px dialogs.
+  This stage is local/release-branch only; production is unchanged.
 
 ## Section/column stage
 

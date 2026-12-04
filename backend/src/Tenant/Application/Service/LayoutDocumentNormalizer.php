@@ -58,6 +58,8 @@ final class LayoutDocumentNormalizer
                             $value['alt'] = $this->text($element['alt'] ?? '', 180);
                             $value['ratio'] = $this->choice($element['ratio'] ?? 'auto', ['auto', 'square', 'landscape', 'portrait']);
                             $value['fit'] = $this->choice($element['fit'] ?? 'cover', ['cover', 'contain']);
+                            if (array_key_exists('decorative', $element) && !is_bool($element['decorative'])) $this->invalid('Некорректный признак декоративного изображения.');
+                            if (($element['decorative'] ?? false) === true) $value['decorative'] = true;
                         } elseif ($type === 'button') {
                             $value['label'] = $this->text($element['label'] ?? '', 60);
                             $value['url'] = $this->url($element['url'] ?? '');

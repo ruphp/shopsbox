@@ -67,6 +67,22 @@ final class LayoutDocumentNormalizerTest extends TestCase
         self::assertSame($heading['responsive'], $normalizer->normalize($document, [], [], true)['sections'][0]['rows'][0]['columns'][0]['elements'][0]['responsive']);
     }
 
+    public function testDecorativeImagesRetainAltAndDoNotChangeExistingDefaults(): void
+    {
+        $normalizer = new LayoutDocumentNormalizer();
+        $image = ['id' => 'element-image', 'type' => 'image', 'alt' => 'Saved description'];
+        $normalize = fn (array $element) => $normalizer->normalize($this->document([$element]), [], [])['sections'][0]['rows'][0]['columns'][0]['elements'][0];
+        $plain = $normalize($image);
+        self::assertArrayNotHasKey('decorative', $plain);
+        self::assertSame($plain, $normalize($image + ['decorative' => false]));
+        $decorative = $normalize($image + ['decorative' => true]);
+        self::assertTrue($decorative['decorative']);
+        self::assertSame('Saved description', $decorative['alt']);
+        self::assertSame($decorative, $normalize($decorative));
+        $page = $normalizer->normalize($this->document([$image + ['decorative' => true]]), [], [], true);
+        self::assertTrue($page['sections'][0]['rows'][0]['columns'][0]['elements'][0]['decorative']);
+    }
+
     #[DataProvider('invalidElements')]
     public function testInvalidElementsAreRejected(array $element): void
     {
@@ -83,6 +99,9 @@ final class LayoutDocumentNormalizerTest extends TestCase
         yield 'oversized text' => [['type' => 'text', 'text' => str_repeat('x', 4001)]];
         yield 'css injection' => [['type' => 'text', 'color' => 'red;display:none']];
         yield 'foreign media' => [['type' => 'image', 'image_id' => 'another-store']];
+        yield 'decorative string' => [['type' => 'image', 'decorative' => 'true']];
+        yield 'decorative integer' => [['type' => 'image', 'decorative' => 1]];
+        yield 'decorative null' => [['type' => 'image', 'decorative' => null]];
         yield 'missing products' => [['type' => 'products', 'block_id' => 'missing']];
         yield 'wrong columns type' => [['type' => 'products', 'block_id' => 'featured', 'columns' => '3']];
         yield 'responsive not object' => [['type' => 'text', 'responsive' => 'mobile']];

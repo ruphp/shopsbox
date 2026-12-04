@@ -1,0 +1,18 @@
+.appearance-preflight-open { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 32px; padding: 6px 0; border: 0; background: transparent; color: #06466d; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.appearance-preflight-open > img { display: block; width: 16px; height: 16px; }
+.appearance-preflight-open > span { margin-left: auto; font-weight: 700; }
+.appearance-preflight-open.has-issues > span { color: #9a5700; }
+.appearance-preflight-open:disabled { opacity: .5; cursor: default; }
+.merchant-builder-dialog.layout-preflight-dialog { width: min(720px, calc(100vw - 24px)); }
+.layout-preflight-dialog .icon-button { display: inline-flex; align-items: center; justify-content: center; padding: 0; flex: 0 0 30px; }
+.layout-preflight-dialog .icon-button img { display: block; }
+.layout-preflight-list { margin: 0; padding: 0; list-style: none; max-height: 55dvh; overflow-y: auto; }
+.layout-preflight-list li + li { border-top: 1px solid #d9e0e8; }
+.layout-preflight-list button, .layout-preflight-list li > div { display: grid; gap: 4px; width: 100%; padding: 12px 4px; border: 0; background: transparent; font: inherit; color: #10263d; text-align: left; overflow-wrap: anywhere; }
+.layout-preflight-list button { cursor: pointer; }
+.layout-preflight-list button:hover { background: #f1f7fa; }
+.layout-preflight-list strong { font-size: 14px; }
+.layout-preflight-list span { font-size: 12px; color: #596b7a; }
+.layout-preflight-list .is-error strong { color: #a32222; }
+.layout-preflight-dialog footer .button { display: inline-flex; gap: 6px; }
+.layout-preflight-dialog footer img { width: 16px; height: 16px; }

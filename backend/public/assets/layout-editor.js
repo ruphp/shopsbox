@@ -305,7 +305,12 @@
             choose.dataset.layoutField = 'image_id'; choose.dataset.layoutImageChoose = '';
             const remove = button('trash-2', 'Убрать изображение', () => { if (commit(() => { element.image_id = ''; element.image_url = ''; }, false)) refresh(); });
             picker.append(thumbnail, choose, remove); refresh(); body.append(picker);
-            body.append(textField('Описание изображения (alt)', element.alt, value => { element.alt = value; }, 180, false, 'alt'));
+            const alt = textField('Описание изображения (alt)', element.alt, value => { element.alt = value; }, 180, false, 'alt');
+            alt.querySelector('input').disabled = element.decorative === true; body.append(alt);
+            const decorative = checkField('Декоративное изображение', element.decorative === true, value => {
+                if (commit(() => { if (value) element.decorative = true; else delete element.decorative; }, false)) alt.querySelector('input').disabled = value;
+            });
+            decorative.querySelector('input').dataset.layoutField = 'decorative'; body.append(decorative);
             body.append(choiceField('Пропорции', element.ratio, [['auto', 'Исходные'], ['square', 'Квадрат'], ['landscape', 'Горизонтальные'], ['portrait', 'Вертикальные']], value => commit(() => { element.ratio = value; }, false), 'ratio'));
             body.append(choiceField('Заполнение', element.fit, [['cover', 'Заполнить'], ['contain', 'Вписать']], value => commit(() => { element.fit = value; }, false), 'fit'));
         } else if (element.type === 'button') {
