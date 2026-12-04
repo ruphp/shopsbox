@@ -26,8 +26,16 @@ const origin = 'http://127.0.0.1:18102';
         await page.locator('[data-navigation-section="layout:our-story"]').waitFor(); await ready();
         const frame = page.frameLocator('[data-appearance-frame]');
         await frame.locator('[data-layout-section="our-story"]').scrollIntoViewIfNeeded();
+        const plusButtons = page.locator('.navigation-tree-column > .icon-button:visible');
+        assert.ok(await plusButtons.count() >= 2, 'column add buttons visible in the screenshot');
+        for (const button of await plusButtons.all()) {
+            assert.ok(await button.evaluate(node => {
+                const box=node.getBoundingClientRect(),image=node.querySelector('img').getBoundingClientRect();
+                return Math.abs(box.x+box.width/2-image.x-image.width/2)<0.6 && Math.abs(box.y+box.height/2-image.y-image.height/2)<0.6;
+            }), 'plus icon centered horizontally and vertically');
+        }
         await page.mouse.move(1590, 990); await page.waitForTimeout(350);
-        await page.screenshot({ path: path.join(output, 'shopsbox-builder-structure-20261204.jpg'), type: 'jpeg', quality: 94 });
+        await page.screenshot({ path: path.join(output, 'shopsbox-builder-structure-20261205.jpg'), type: 'jpeg', quality: 94 });
         await page.reload(); await ready();
         await page.locator('[data-help="editor.menu.templates"]').click(); await page.locator('[data-help="editor.templates.catalog"]').click(); await ready();
         await page.locator('[data-navigation-back]').click(); await page.locator('[data-navigation-back]').click();
@@ -37,7 +45,7 @@ const origin = 'http://127.0.0.1:18102';
         await page.locator('[data-design-field="card_radius"] [data-design-value]').fill('12'); await ready();
         await frame.locator('[data-catalog-component]').scrollIntoViewIfNeeded();
         await page.mouse.move(1590, 990); await page.waitForTimeout(350);
-        await page.screenshot({ path: path.join(output, 'shopsbox-builder-style-20261204.jpg'), type: 'jpeg', quality: 94 });
+        await page.screenshot({ path: path.join(output, 'shopsbox-builder-style-20261205.jpg'), type: 'jpeg', quality: 94 });
         assert.deepEqual(errors, []);
         fs.mkdirSync(path.join(tree, 'backend/var/landing-builder-qa'), { recursive: true });
         fs.writeFileSync(path.join(tree, 'backend/var/landing-builder-qa/capture.json'), JSON.stringify({ viewport: [1600, 1000], source: 'real local editor, isolated demo fixture', personalData: false, errors }, null, 2));

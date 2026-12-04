@@ -41,7 +41,7 @@ fs.mkdirSync(output, { recursive: true });
         }
         const link = page.locator('#launch .shop-builder-shot__image').first();
         const popup = context.waitForEvent('page'); await link.click(); const imagePage = await popup; await imagePage.waitForLoadState('load');
-        assert.ok(imagePage.url().endsWith('shopsbox-builder-structure-20261204.jpg'));
+        assert.ok(imagePage.url().endsWith('shopsbox-builder-structure-20261205.jpg'));
         assert.equal(await imagePage.locator('img').evaluate(node => node.naturalWidth), 1600); await imagePage.close();
         assert.deepEqual(errors, []);
         fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ results, fullSizeLink: true, heroAndSeoPreserved: true, errors }, null, 2));
