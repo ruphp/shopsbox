@@ -17,6 +17,7 @@ final readonly class CartItemView
         public int $unitPriceMinor,
         public int $quantity,
         public int $lineTotalMinor,
+        public ?int $availableQuantity = null,
     ) {
     }
 }

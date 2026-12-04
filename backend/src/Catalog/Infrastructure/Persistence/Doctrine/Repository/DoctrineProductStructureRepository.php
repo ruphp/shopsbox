@@ -210,6 +210,8 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
 
     public function deleteVariant(string $storeId, string $productId, string $variantId): bool
     {
+        $used = $this->entityManager->getConnection()->fetchOne('SELECT 1 FROM stock_items i WHERE i.store_id=? AND i.product_id=? AND i.variant_key=? AND (EXISTS(SELECT 1 FROM stock_movements m WHERE m.item_id=i.id) OR EXISTS(SELECT 1 FROM stock_balances b WHERE b.item_id=i.id AND (b.on_hand>0 OR b.reserved>0)))', [$storeId,$productId,$variantId]);
+        if ($used) throw new \DomainException('У варианта есть складская история. Отключите его вместо удаления, чтобы сохранить учёт.');
         return $this->remove($this->variant($storeId, $productId, $variantId));
     }
 

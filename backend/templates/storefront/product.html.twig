@@ -74,11 +74,13 @@
                                     <option value="">Выберите вариант</option>
                                     {% for variant in product.variants %}
                                         <option value="{{ variant.id }}">
-                                            {{ variant.name }}{% if variant.priceAdjustment %} (+{{ variant.priceAdjustment|number_format(2, ',', ' ') }} {{ currency_symbol }}){% endif %}
+                                            {{ variant.name }}{% if variant.priceAdjustment %} (+{{ variant.priceAdjustment|number_format(2, ',', ' ') }} {{ currency_symbol }}){% endif %}{% set available = stock_available(store.id, product.id, variant.id) %}{% if available is not null %} · {{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}{% endif %}
                                         </option>
                                     {% endfor %}
                                 </select>
                             </div>
+                        {% else %}
+                            {% set available = stock_available(store.id, product.id) %}{% if available is not null %}<p>{{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}</p>{% endif %}
                         {% endif %}
                         <div class="product-field product-field-quantity">
                             <label for="quantity">Количество</label>

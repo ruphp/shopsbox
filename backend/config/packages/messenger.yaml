@@ -1,0 +1,26 @@
+framework:
+    messenger:
+        failure_transport: commerce_failed
+
+        transports:
+            commerce_notifications:
+                dsn: 'doctrine://default?queue_name=commerce_notifications&auto_setup=false'
+                options: {use_notify: false}
+                retry_strategy: {max_retries: 5, delay: 10000, multiplier: 3, max_delay: 900000}
+            commerce_heavy:
+                dsn: 'doctrine://default?queue_name=commerce_heavy&auto_setup=false'
+                options: {use_notify: false}
+                retry_strategy: {max_retries: 3, delay: 30000, multiplier: 3, max_delay: 900000}
+            commerce_failed: 'doctrine://default?queue_name=commerce_failed&auto_setup=false'
+
+        routing:
+            'App\Commerce\Notifications\DeliverEvent': commerce_notifications
+            'App\Commerce\Exchange\RunJob': commerce_heavy
+
+# when@test:
+#    framework:
+#        messenger:
+#            transports:
+#                # replace with your transport name here (e.g., my_transport: 'in-memory://')
+#                # For more Messenger testing tools, see https://github.com/zenstruck/messenger-test
+#                async: 'in-memory://'

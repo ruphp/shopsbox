@@ -1,7 +1,9 @@
 {% set ownerGroups = [
     {title: 'Продажи', links: [
         {route: 'owner_orders', label: 'Заказы'},
-        {route: 'owner_products', label: 'Товары'}
+        {route: 'owner_products', label: 'Товары'},
+        {route: 'owner_inventory', label: 'Товарный учёт'},
+        {route: 'owner_buyers', label: 'Покупатели'}
     ]},
     {title: 'Витрина', links: [
         {route: 'owner_store_appearance', label: 'Оформление'},
@@ -12,6 +14,8 @@
     {title: 'Настройки', links: [
         {route: 'owner_store_settings', label: 'Данные магазина'},
         {route: 'owner_delivery_settings', label: 'Доставка'},
+        {route: 'owner_notifications', label: 'Уведомления'},
+        {route: 'owner_exchange', label: 'Импорт и 1С'},
         {route: 'owner_service', label: 'Тариф и оплата'}
     ]}
 ] %}

@@ -43,6 +43,8 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
         private EntityManagerInterface $entityManager,
         private DeliverySettingsRepository $deliverySettings,
         private ?CheckoutShippingUseCase $shipping = null,
+        private ?\App\Commerce\Inventory\InventoryService $inventory = null,
+        private ?\App\Commerce\Notifications\NotificationEvents $notifications = null,
     )
     {
     }
@@ -121,6 +123,7 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
                 $unitPrice,
                 $line->quantity,
                 $lineTotal,
+                $this->inventory?->available($store->id(),$product->id(),$variant?->id()),
             );
             $total += $lineTotal;
         }
@@ -164,6 +167,8 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
 
             $order = $this->createSnapshot($id, $number, $input, $cart);
             $this->entityManager->flush();
+            $this->inventory?->reserve($id, $cart);
+            $this->notifications?->record($cart->store->id,'order_created','order:'.$id,$id);
 
             return $order;
         });
@@ -263,7 +268,10 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
                 throw new OwnerOrderNotFound('Заказ не найден.');
             }
 
-            return $order->changeStatus(Uuid::v7()->toRfc4122(), $expectedStatus, $targetStatus, $actor, $note);
+            $changed = $order->changeStatus(Uuid::v7()->toRfc4122(), $expectedStatus, $targetStatus, $actor, $note);
+            if ($changed) $this->inventory?->settle($storeId, $orderId, $targetStatus->value);
+            if ($changed) $this->notifications?->record($storeId,'order_status','status:'.$orderId.':'.$targetStatus->value,$orderId);
+            return $changed;
         });
     }
 

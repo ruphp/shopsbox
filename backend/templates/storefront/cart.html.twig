@@ -32,6 +32,7 @@
                                     <div>
                                         <h2><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: item.productSlug}) }}">{{ item.productName }}</a></h2>
                                         {% if item.variantName %}<p class="muted">{{ item.variantName }}</p>{% endif %}
+                                        {% if item.availableQuantity is not null %}<p class="muted">{{ item.availableQuantity > 0 ? 'Доступно: ' ~ item.availableQuantity : 'Нет в наличии' }}</p>{% endif %}
                                         <p>{{ (item.unitPriceMinor / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
                                     </div>
                                     <label>
@@ -80,6 +81,7 @@
                     <div class="checkout-total"><span>Доставка</span><strong data-delivery-price>{{ selectedDelivery.priceMinor is null ? 'По согласованию' : (selectedDelivery.priceMinor == 0 ? 'Бесплатно' : (selectedDelivery.priceMinor / 100)|number_format(2, ',', ' ') ~ ' ' ~ currency_symbol) }}</strong></div>
                     <div class="checkout-total"><span data-checkout-total-label>{{ selectedDelivery.priceMinor is null ? 'Товары без доставки' : 'Итого' }}</span><strong data-checkout-total>{{ ((cart.totalMinor + (selectedDelivery.priceMinor ?? 0)) / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>
                     {% if checkoutError %}<p class="form-error" role="alert">{{ checkoutError }}</p>{% endif %}
+                    {% if buyerPolicy.account_enabled %}<p><a href="{{ buyerAccountPath }}">{{ buyer ? 'Кабинет покупателя' : (buyerPolicy.guest_allowed ? 'Войти, чтобы сохранить заказ в истории' : 'Войти для оформления заказа') }}</a></p>{% endif %}
                     <form class="checkout-form" method="post" action="{{ path(storefront_checkout_route, {storeSlug: storefront_route_slug}) }}" data-checkout-delivery data-items-total="{{ cart.totalMinor }}" data-currency="{{ cart.currency }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}">
                         <input type="hidden" name="checkout_key" value="{{ checkoutKey }}">

@@ -88,6 +88,10 @@ async function run() {
         const doc = JSON.parse(await p.locator('[data-layout-document]').inputValue());
         assert.ok(doc.sections[0].rows[0].columns[1].elements.some(element => element.type === 'heading'), 'sidebar cross-column drag');
         await p.screenshot({ path: path.join(output, 'tree-1440.png') });
+        for (const plus of await menu.locator('.navigation-tree-column > .icon-button').all()) {
+            const centered = await plus.evaluate(button => { const b=button.getBoundingClientRect(),i=button.querySelector('img').getBoundingClientRect();return Math.abs((b.left+b.width/2)-(i.left+i.width/2))<0.6 && Math.abs((b.top+b.height/2)-(i.top+i.height/2))<0.6; });
+            assert.equal(centered,true,'add icon centered in both axes');
+        }
         await frame.locator('.layout-heading').click(); assert.equal(await p.locator('[data-navigation-title]').innerText(), 'Заголовок');
         await p.screenshot({ path: path.join(output, 'element-1440.png') });
         assert.equal(theme(fixture.a.store), before);

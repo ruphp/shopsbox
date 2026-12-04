@@ -34,6 +34,7 @@ final readonly class StorefrontCartController
         private CheckoutSession $checkoutSession,
         private ShowCheckoutConfirmationUseCase $showConfirmation,
         private CheckoutShippingUseCase $shipping,
+        private ?\App\Commerce\Buyer\BuyerAccounts $buyers = null,
     ) {
     }
 
@@ -173,6 +174,12 @@ final readonly class StorefrontCartController
         $customer['shippingOfferId'] = $offerId;
 
         try {
+            $buyerStore = $this->buyers?->store($storeSlug);
+            $buyer = $buyerStore ? $this->buyers->current($request,$buyerStore['id']) : null;
+            if ($buyerStore && !$this->buyers->settings($buyerStore['id'])['guest_allowed'] && $buyer === null) {
+                throw new InvalidCheckout('buyer','Для заказа нужно войти в кабинет покупателя.');
+            }
+            if ($buyer !== null) $customer['email'] = $buyer['email'];
             $order = $this->checkout->execute(new CheckoutInput(
                 $storeSlug,
                 $this->lineInputs($request, $storeSlug),
@@ -196,6 +203,7 @@ final readonly class StorefrontCartController
         }
 
         $currentCart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
+        if ($buyer !== null && $buyerStore !== null) $this->buyers->linkOrder($buyerStore['id'],$buyer['id'],$order->id);
         if ($currentCart !== null && hash_equals($signature, $currentCart->signature())) {
             $request->getSession()->remove($this->sessionKey($storeSlug));
         }
@@ -234,6 +242,11 @@ final readonly class StorefrontCartController
         }
 
         $deliveryOptions = $cart->deliverySettings->options($cart->totalMinor);
+        $buyer = $this->buyers?->current($request,$cart->store->id);
+        if ($buyer !== null) {
+            $customer += ['name'=>$buyer['name'],'email'=>$buyer['email'],'phone'=>$buyer['phone'],'deliveryAddress'=>$buyer['address']];
+            $customer['email']=$buyer['email'];
+        }
         $shipping = $this->shipping->view($cart, $this->checkoutSession->shippingHash($request->getSession(), $storeSlug));
         $visibleIds = $request->getSession()->get('shopsbox_shipping_offers_' . $storeSlug, []);
         foreach ($shipping['offers'] as $offer) {
@@ -256,6 +269,9 @@ final readonly class StorefrontCartController
             'cart' => $cart,
             'checkoutError' => $error,
             'customer' => $customer,
+            'buyer' => $buyer,
+            'buyerPolicy' => $this->buyers?->settings($cart->store->id) ?? ['account_enabled'=>false,'guest_allowed'=>true],
+            'buyerAccountPath' => preg_replace('~/cart$~','/account',$this->cartPath($request,$storeSlug)),
             'checkoutKey' => $this->checkoutSession->issue($request->getSession(), $storeSlug, $cart->signature()),
             'deliveryOptions' => $deliveryOptions,
             'selectedDelivery' => $selectedDelivery,

@@ -1,0 +1,10 @@
+<?php
+declare(strict_types=1);
+namespace App\Commerce\Buyer;
+use Twig\Extension\AbstractExtension;
+use Twig\TwigFunction;
+final class BuyerTwig extends AbstractExtension
+{
+    public function __construct(private readonly BuyerAccounts $buyers,private readonly \App\Commerce\Inventory\InventoryService $inventory) {}
+    public function getFunctions(): array { return [new TwigFunction('buyer_account_enabled',fn(string $store):bool=>(bool)$this->buyers->settings($store)['account_enabled']),new TwigFunction('stock_available',fn(string $store,string $product,?string $variant=null):?int=>$this->inventory->available($store,$product,$variant))]; }
+}

@@ -364,7 +364,8 @@ final readonly class OwnerProductController
         }
 
         if ($variantId !== null && $request->request->getBoolean('_delete')) {
-            $changed = $this->productStructureRepository->deleteVariant($settings->storeId, $productId, $variantId);
+            try { $changed = $this->productStructureRepository->deleteVariant($settings->storeId, $productId, $variantId); }
+            catch (\DomainException $e) { return $this->renderForm($settings, $product, $e->getMessage()); }
 
             return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants');
         }
