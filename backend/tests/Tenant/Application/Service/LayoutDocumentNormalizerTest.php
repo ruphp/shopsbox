@@ -240,4 +240,20 @@ final class LayoutDocumentNormalizerTest extends TestCase
         $this->expectException(InvalidTenantInput::class);
         (new LayoutDocumentNormalizer())->normalize($document, [], [], true);
     }
+
+    public function testCustomColumnSpansKeepContentAndResponsiveOverrides(): void
+    {
+        $normalizer = new LayoutDocumentNormalizer();
+        foreach ([[5, 7], [1, 11], [2, 3, 7], [1, 2, 4, 5]] as $spans) {
+            $document = $this->document();
+            $row = &$document['sections'][0]['rows'][0];
+            $row['columns'] = array_map(static fn (int $index, int $span): array => ['id' => 'column-'.$index, 'span' => $span, 'elements' => [['id' => 'text-'.$index, 'type' => 'text', 'text' => 'Column '.$index]]], array_keys($spans), $spans);
+            $row['responsive'] = ['tablet' => ['columns' => count($spans)], 'mobile' => ['columns' => 'inherit']];
+            $result = $normalizer->normalize($document, [], []);
+            self::assertSame($spans, array_column($result['sections'][0]['rows'][0]['columns'], 'span'));
+            self::assertSame($row['responsive'], $result['sections'][0]['rows'][0]['responsive']);
+            self::assertSame($result, $normalizer->normalize($result, [], []));
+            self::assertSame($spans, array_column($normalizer->normalize($document, [], [], true)['sections'][0]['rows'][0]['columns'], 'span'));
+        }
+    }
 }

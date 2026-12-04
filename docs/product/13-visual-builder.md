@@ -89,7 +89,8 @@ storefront benefit icons and merchant images are unchanged.
 - [x] Stale clients cannot silently discard a stored nonempty layout.
 - [x] Independent per-breakpoint element alignment, text size and spacing.
 - [x] Responsive row wrapping and gaps, without changing physical columns.
-- [ ] Custom column widths and additional element-specific controls.
+- [x] Custom column widths using the existing 12-share row model.
+- [ ] Further element-specific controls.
 - [x] Common style drill-down menu inspired by the supplied YOOtheme reference:
   one settings group at a time, Back navigation and wide actual canvas.
 - [x] Optional inherited design tokens: section/mobile spacing, gaps, card
@@ -255,7 +256,8 @@ and product composition work is local only until this interface is verified.
 - [x] Separate ready icon/avatar tabs in the ordinary media library.
 - [x] Inherited responsive element alignment, text size and vertical spacing.
 - [x] Responsive row wrapping/gaps with original column proportions or equal tracks.
-- [ ] Continue with custom column widths and further native elements.
+- [x] Custom column widths with balanced shares and preset recognition.
+- [ ] Further native elements and controls.
 
 Do not duplicate Joomla internals or import the supplied YOOtheme package into
 the application. The archive and official documentation are interaction and
@@ -479,6 +481,34 @@ navigation-aware adaptation of older browser suites remain separate gates.
   This migration and release remain local only; production is unchanged.
 
 ## Responsive Row Grids
+
+### Custom Column Proportions
+
+- Desktop row settings expose one numeric share per physical column, with the
+  percentage alongside it. Each column keeps at least one of the 12 shares.
+  Increasing a share takes available space from the nearest columns (right
+  before left when equally close); decreasing it gives space to the nearest
+  neighbor. The sum stays 12 and column/element identities and content stay put.
+- Existing equal/2:1 presets remain quick structural choices. Nonpreset spans
+  display Custom Proportions instead of incorrectly displaying One Column.
+  Numeric edits update that selector and sibling fields without replacing the
+  focused input, preserving ordinary keyboard Tab navigation. A single-column
+  row has no redundant width controls. Existing structural reduction/transfer
+  and responsive-count clamping rules are unchanged.
+- These are the existing validated v1 column spans, not arbitrary CSS or a new
+  document schema. No migration or renderer change is needed. Tablet/phone
+  original-proportion inheritance uses the saved spans; explicit equal-track
+  device grids override the visual proportions without deleting desktop values.
+- Shared controls work for home/catalog/product/page layouts and section-library
+  copies, with normal undo/redo and independent private draft/publication.
+  Verification covers every allowed share on each column of 2-4-column rows,
+  content retention, keyboard/invalid input, preset recognition, undo/redo,
+  reopening, library/catalog reuse, proportional/equal responsive output,
+  actual images, no-write preview, draft/public separation, no-JS output and
+  320-1440px screenshots. Unit suite: 378 tests / 1189 assertions.
+  This stage remains local/release-branch only; production is unchanged.
+
+### Device Grids
 
 - Rows retain their ordered physical columns and desktop spans. Optional tablet
   and phone settings choose how many existing columns appear per visual line,

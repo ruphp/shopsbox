@@ -229,8 +229,42 @@
                     if (!Object.keys(row.responsive).length) delete row.responsive;
                 }, false)) { render(); group.querySelector(`[data-layout-field="row-${key}"]`)?.focus(); }
             };
-            if (desktop) group.append(numberField('Расстояние между колонками', row.gap, 8, 32, 8, value => { row.gap = value; }, 'gap'));
-            else {
+            if (desktop) {
+                group.append(numberField('Расстояние между колонками', row.gap, 8, 32, 8, value => { row.gap = value; }, 'gap'));
+                if (row.columns.length > 1) {
+                    const widths = el('div', { class: 'layout-column-widths', 'data-column-widths': '' });
+                    const percentage = span => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(span / 12 * 100) + '%';
+                    widths.append(el('strong', {}, 'Пропорции (из 12)'));
+                    row.columns.forEach((column, index) => {
+                        const input = el('input', { type: 'number', min: 1, max: 13 - row.columns.length, step: 1, value: column.span, 'data-column-width': column.id, 'aria-label': 'Колонка ' + (index + 1) + ': долей из 12' });
+                        input.addEventListener('change', () => {
+                            if (input.value === '' || !input.checkValidity()) return;
+                            if (commit(() => {
+                                let delta = Number(input.value) - column.span;
+                                column.span = Number(input.value);
+                                // Balance against the nearest columns, preserving every column and its content.
+                                const neighbors = row.columns.map((_, candidate) => candidate).filter(candidate => candidate !== index).sort((a, b) => Math.abs(a - index) - Math.abs(b - index) || b - a);
+                                for (const candidate of neighbors) {
+                                    const neighbor = row.columns[candidate];
+                                    const transfer = delta > 0 ? Math.min(delta, neighbor.span - 1) : delta;
+                                    neighbor.span -= transfer; delta -= transfer;
+                                    if (delta === 0) break;
+                                }
+                            }, false)) {
+                                const preset = root.querySelector(`[data-layout-node="${row.id}"] [data-layout-field=preset]`);
+                                preset.value = Object.entries(presets).find(([, spans]) => spans.join(',') === row.columns.map(column => column.span).join(','))?.[0] || 'custom';
+                                widths.querySelectorAll('[data-column-width]').forEach((control, position) => {
+                                    control.value = row.columns[position].span; control.nextElementSibling.textContent = percentage(row.columns[position].span);
+                                });
+                            }
+                        });
+                        const label = el('label', { class: 'layout-column-width' });
+                        label.append(el('span', {}, 'Колонка ' + (index + 1)), input, el('output', {}, percentage(column.span)));
+                        widths.append(label);
+                    });
+                    group.append(widths);
+                }
+            } else {
                 const choices = [['', device === 'tablet' ? 'Как на компьютере' : 'Авто (1 в ряд)']];
                 if (device === 'mobile') choices.push(['inherit', 'Как на планшете']);
                 for (let count = 1; count <= row.columns.length; count++) choices.push([count, count + ' в ряд']);
@@ -402,18 +436,23 @@
                 rowTools.children[1].disabled = rowIndex === section.rows.length - 1;
                 rowTools.children[2].disabled = section.rows.length >= 6;
                 rowTools.children[3].disabled = section.rows.length === 1;
-                const currentPreset = Object.entries(presets).find(([, spans]) => spans.join(',') === row.columns.map(column => column.span).join(','))?.[0] || 'one';
-                rowBody.append(rowTools, choiceField('Состав строки', currentPreset, [['one', '1 колонка'], ['two', '2 колонки поровну'], ['wideLeft', '2 колонки (2:1)'], ['wideRight', '2 колонки (1:2)'], ['three', '3 колонки'], ['four', '4 колонки']], key => commit(() => {
-                    const spans = presets[key];
-                    const extra = row.columns.slice(spans.length).flatMap(column => column.elements);
-                    row.columns = spans.map((span, i) => row.columns[i] ? { ...row.columns[i], span } : newColumn(span));
-                    for (const settings of Object.values(row.responsive || {})) if (typeof settings.columns === 'number') settings.columns = Math.min(settings.columns, spans.length);
-                    for (const element of extra) {
-                        const destination = row.columns.find(column => column.elements.length < 12);
-                        if (!destination) throw new Error('Сначала переместите часть элементов в другую строку.');
-                        destination.elements.push(element);
-                    }
-                }), 'preset'), responsiveRowFields(row));
+                const currentPreset = Object.entries(presets).find(([, spans]) => spans.join(',') === row.columns.map(column => column.span).join(','))?.[0] || 'custom';
+                const composition = choiceField('Состав строки', currentPreset, [['one', '1 колонка'], ['two', '2 колонки поровну'], ['wideLeft', '2 колонки (2:1)'], ['wideRight', '2 колонки (1:2)'], ['three', '3 колонки'], ['four', '4 колонки'], ['custom', 'Свои пропорции']], key => {
+                    if (!presets[key]) return;
+                    commit(() => {
+                        const spans = presets[key];
+                        const extra = row.columns.slice(spans.length).flatMap(column => column.elements);
+                        row.columns = spans.map((span, i) => row.columns[i] ? { ...row.columns[i], span } : newColumn(span));
+                        for (const settings of Object.values(row.responsive || {})) if (typeof settings.columns === 'number') settings.columns = Math.min(settings.columns, spans.length);
+                        for (const element of extra) {
+                            const destination = row.columns.find(column => column.elements.length < 12);
+                            if (!destination) throw new Error('Сначала переместите часть элементов в другую строку.');
+                            destination.elements.push(element);
+                        }
+                    });
+                }, 'preset');
+                composition.querySelector('option[value=custom]').disabled = true;
+                rowBody.append(rowTools, composition, responsiveRowFields(row));
                 row.columns.forEach((column, columnIndex) => {
                     const columnEditor = el('section', { class: 'layout-column-editor', 'data-layout-node': column.id });
                     columnEditor.append(el('h4', {}, 'Колонка ' + (columnIndex + 1)), choiceField('Содержимое по высоте', column.align, [['top', 'Сверху'], ['center', 'По центру'], ['bottom', 'Снизу']], value => commit(() => { column.align = value; }, false), 'column-align'));
