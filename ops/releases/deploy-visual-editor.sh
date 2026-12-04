@@ -39,6 +39,17 @@ internal_health() {
 public_status() {
     curl -sS --connect-timeout 5 --max-time 30 --resolve "$1:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$1$2"
 }
+maintenance_health() {
+    local attempt primary storefront
+    for attempt in {1..8}; do
+        primary=$(public_status shopsbox.ru /) || primary=000
+        storefront=$(public_status demo-store.shopsbox.ru /products) || storefront=000
+        if test "$primary" = 503 && test "$storefront" = 503; then return 0; fi
+        sleep 1
+    done
+    echo "Maintenance not ready: platform=$primary storefront=$storefront" >&2
+    return 1
+}
 nginx_check() {
     test ! -L "$vhost" && test ! -L "$snippet"
     awk '$0 != " include /etc/nginx/snippets/shopsbox-editor-maintenance.conf;" {print}' "$vhost" > "$stage/nginx-unmanaged.conf"
@@ -138,8 +149,7 @@ test "$(docker inspect projects-shopsbox-1 --format '{{.State.Running}}')" = tru
 nginx_install
 trap failure ERR INT TERM
 touch "$flag"; phase maintenance
-test "$(public_status shopsbox.ru /)" = 503
-test "$(public_status demo-store.shopsbox.ru /products)" = 503
+maintenance_health
 docker stop --time 65 projects-shopsbox-1 >/dev/null; phase stopped
 mkdir -m 700 "$backup"
 cp "$stage/existing.txt" "$stage/new.txt" "$app/var/deployed-release.json" "$backup/"

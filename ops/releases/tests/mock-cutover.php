@@ -15,6 +15,10 @@ if ($kind === 'nginx') { $require($line === '-t'); exit; }
 if ($kind === 'systemctl') { $require($line === 'reload nginx'); exit; }
 if ($kind === 'curl') {
     $url = end($args); $internal = str_starts_with($url, 'http://127.0.0.1:8082');
+    if (!$internal && file_exists('/srv/apps/shopsbox/backend/var/editor-maintenance.flag') && getenv('FAILURE') === 'reload-delay') {
+        $state['reload_probes'] = ($state['reload_probes'] ?? 0) + 1; $save();
+        if ($state['reload_probes'] <= 2) { echo '200'; exit; }
+    }
     if ($internal && getenv('FAILURE') === 'health' && trim(file_get_contents(glob('/root/shopsbox-editor-*/cutover-phase')[0])) === 'verifying') { echo '500'; exit; }
     echo !$internal && file_exists('/srv/apps/shopsbox/backend/var/editor-maintenance.flag') ? '503' : ($state['running'] ? '200' : '502'); exit;
 }

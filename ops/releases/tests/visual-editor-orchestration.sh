@@ -27,10 +27,13 @@ g show "$commit:ops/releases/deploy-visual-editor.sh" > "$stage/deploy.sh"
 bash "$stage/deploy.sh" "$stage" "$commit" --check > /qa/check.log 2>&1 || { cat /qa/check.log; exit 1; }
 test ! -e "$root/backend/var/editor-maintenance.flag"
 test ! -e "$stage/cutover-phase"
-if test "${FAILURE:-none}" = none; then
+if test "${FAILURE:-none}" = none || test "${FAILURE:-none}" = reload-delay; then
     bash "$stage/deploy.sh" "$stage" "$commit" --apply > /qa/apply.log 2>&1 || { cat /qa/apply.log; exit 1; }
     test "$(g rev-parse refs/heads/production)" = "$commit"
     test "$(cat "$stage/cutover-phase")" = published
+    if test "${FAILURE:-none}" = reload-delay; then
+        php -r '$s=json_decode(file_get_contents("/qa/state.json"),true); if (($s["reload_probes"]??0)<4) exit(1);'
+    fi
     FAILURE=none bash "$stage/deploy.sh" "$stage" "$commit" --rollback > /qa/rollback.log 2>&1 || { cat /qa/rollback.log; exit 1; }
 else
     if bash "$stage/deploy.sh" "$stage" "$commit" --apply > /qa/apply.log 2>&1; then echo 'Failure was not injected' >&2; exit 1; fi
