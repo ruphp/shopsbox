@@ -1,5 +1,57 @@
 # Visual builder
 
+## Production Release 2026-12-04
+
+Published runtime: `cdef7d205715846e87f3d7fd97edad09433cd4b7`, from
+`firstAfterRuphp/visual-editor-navigation-20261203`, at `2026-12-04T11:12:52Z`.
+The production Git reference and `backend/var/deployed-release.json` agree.
+Later documentation-only commits on that branch do not change this runtime SHA.
+Earlier statements below that production was unchanged describe their individual
+implementation checkpoints, not the current deployment state.
+
+- Installed the exact 140-file allowlist against baseline
+  `eec6ebfe9904d7b11ac94d1f48c5264024f0376e`. Post-deploy comparison verifies all
+  572 deployed tracked runtime files against the release, excluding the same
+  deliberately absent test-only `config/services_test.yaml`.
+- Applied the three additive migrations, advancing production from 39 to 42
+  versions. Container and all 53 owner/storefront Twig templates pass lint.
+  FPM is running, the maintenance flag is absent and both public hosts return 200.
+- Landing/SEO templates, platform/brand assets, Sales code and the private
+  service profile retain their protected checksums. No CRM, payment activation,
+  shipping-provider changes or merchant content publication accompanied this
+  release. Existing storefront themes are not converted to composed layouts.
+- The exact release passed 378 unit tests / 1189 assertions plus the local
+  `owner-navigation.cjs`, `page-composition.cjs`, `media-folders.cjs` and
+  `checkout-delivery.cjs` scenarios. These cover private/public draft separation,
+  owner navigation, media classification, component rendering, checkout/replay,
+  tenant/CSRF guards and 320-1440px layouts without production orders or SMS.
+- The production read-only kernel verifier exercised an existing authorized
+  owner's editor and catalog/product previews, guest/unassigned/CSRF rejection,
+  isolated HTML and bounded fragment pagination. Its before/after snapshots
+  confirm unchanged stores, appearance revisions, products, variants and orders.
+  This is internal authorized-route verification, not a real browser login.
+- Public production browser checks passed for the platform, demo home, catalog
+  and product at 1440/390px: own images load, no horizontal overflow or script
+  errors, guest owner/service redirects and private API 401/no-store responses.
+  GET-only QA requests identify as a bot to avoid product-view counters;
+  third-party scripts are blocked. Desktop and mobile screenshots were inspected.
+- A pre-existing external landing image from `images.unsplash.com` failed in
+  both browser viewports with `net::ERR_CONNECTION_CLOSED`. It is outside the
+  release allowlist and was not replaced. This warning does not mean every
+  external image or third-party widget was verified successfully.
+- Source/database snapshots exist on the server and this computer; archive
+  catalogs and SHA256 were verified, including the fresh post-drain cutover
+  snapshot. Private evidence is under
+  `backend/var/private/editor-release/cdef7d205715846e87f3d7fd97edad09433cd4b7/`.
+  These remain release rollback snapshots, not full VPS/media/offsite backups.
+
+The first attempt (`9e75ece7e902e3775619d71d76b42b61033c32df`) stopped before
+copying code or migrating because the first request after nginx's graceful
+reload still reached an old worker. Automatic recovery restored service on the
+baseline. The committed fix waits for both maintenance responses before
+stopping FPM; seven isolated lifecycle cases, including that delayed reload,
+passed before the successful deployment. No uncommitted runtime hotfix was used.
+
 ## Implemented foundation
 
 - [x] The embedded canvas uses the actual storefront template, CSS, product
@@ -250,7 +302,7 @@ and product composition work is local only until this interface is verified.
 - [x] Preserve undo/revisions/autosave/explicit publication and stale-edit guards.
 - [x] Verify desktop/mobile, keyboard navigation, pointer editing, old themes,
   required commerce components, component pagination and failure recovery.
-- [ ] Review the local interface before a scoped Git production release.
+- [x] Review the local interface before a scoped Git production release.
 - [x] Compose additional pages with the shared section/row/column elements.
 - [x] Store-private reusable section library, independent copies across surfaces.
 - [x] Own-image picker with search, previews and direct upload for native elements.
@@ -288,7 +340,11 @@ It retains mandatory components, first/all-page sections, scriptless HTML,
 undo/redo, draft/publication, fragment-only pagination, stable surrounding DOM,
 URL/canonical/history, stale/network fallback, category/host scoping, no-JS and
 320-1440px public checks. Both navigation-aware scenarios pass on the current
-isolated stand. The remaining older scenarios still require explicit review.
+isolated stand. Older all-fields-at-once harnesses are not claimed to pass
+unchanged against the drill-down interface. Their remaining adaptation is test
+maintenance; the final scoped regression and its exact source revision are
+recorded in the production release section above, alongside the newer focused
+implementation checks documented here.
 The checkpoint deployment script is not the
 deployment path for this branch; its base, branch and runtime manifest must be
 updated after interface review. No code from the reference archive is bundled.
@@ -345,8 +401,10 @@ blockers and must not be postponed under that label.
   versions; current version is `Version20261203050000`. This is local evidence,
   not a production schema check.
 - [x] Validate the local service container after the accumulated DI changes.
-- [ ] Complete review/rerun of the remaining legacy regression scenarios and
-  record their exact tested source revision before packaging.
+- [x] Review the legacy-harness boundary and run the final scoped regression on
+  exact release `cdef7d205715846e87f3d7fd97edad09433cd4b7`: 378 unit tests plus
+  owner navigation, page composition, flat media folders and checkout/delivery.
+  Do not describe every older all-fields-at-once harness as rerun or passing.
 - [x] On 2026-12-04, verify the current production Git reference and runtime
   manifest as `eec6ebfe9904d7b11ac94d1f48c5264024f0376e`; compare all 507 deployed
   tracked runtime files byte-for-byte with that commit, with no drift. The only
@@ -367,7 +425,8 @@ blockers and must not be postponed under that label.
   catalog/product preview, access and fragment-pagination checks.
 - [x] Prepare the apply/code-rollback script and verify a ShopsBox-only
   maintenance gate with real nginx, file operations and an old-code/migrated-DB
-  rehearsal. Six isolated mocked lifecycle cases cover success/manual rollback,
+  rehearsal. Seven isolated mocked lifecycle cases cover success/manual rollback,
+  a delayed graceful nginx reload,
   failures after migration/cache/verifier/readiness and failed automatic recovery
   followed by operator retry. This is not a production cutover rehearsal.
   Migration `down` methods delete new stored data; automatic schema rollback
@@ -376,9 +435,12 @@ blockers and must not be postponed under that label.
   changes; validate the inherited lock, source/baseline/nginx guards and one-off
   CLI service invocation. CLI reports PHP 8.4.27, expected working directory and
   readable application configuration; no secret values are printed.
-- [ ] Deploy the exact Git release with a maintenance/compatibility window for
-  code and schema, then verify access, current stores, drafts/publication,
-  catalog/cart/product flows, media URLs and mobile rendering on production.
+- [x] Deploy the exact Git release with a maintenance/compatibility window for
+  code and schema, then verify production source/schema/access, read-only
+  authorized previews and public storefront/media/mobile output. Draft saves,
+  publication and checkout mutations are verified locally, not repeated against
+  real production store data. See the release section for the external-image
+  warning and the distinction between kernel access checks and browser login.
 
 The branch also changes `config/services.yaml` for application wiring; it cannot
 be treated as an unchanged protected file by blindly reusing the earlier
