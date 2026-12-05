@@ -20,6 +20,7 @@
                 {% endif %}
 
                 <form class="legal-note" method="post" action="{{ path('owner_store_settings_update') }}">
+                    <input type="hidden" name="_return_to" value="{{ returnTo|default('/owner') }}">
                     <h2 data-help="settings.main">Основное</h2>
                     <p>
                         <label for="store-name">Название магазина</label><br>
@@ -61,7 +62,8 @@
                     </p>
                     <p>
                         <label for="seller-inn">ИНН</label><br>
-                        <input id="seller-inn" name="seller_inn" type="text" value="{{ settings.sellerInn }}">
+                        <input id="seller-inn" name="seller_inn" type="text" value="{{ settings.sellerInn }}" inputmode="numeric" pattern="[0-9]{10}([0-9]{2})?" title="ИНН продавца должен содержать 10 или 12 цифр." aria-describedby="seller-inn-error">
+                        <span id="seller-inn-error" role="alert" hidden>ИНН продавца должен содержать 10 или 12 цифр.</span>
                     </p>
                     <p>
                         <label for="seller-legal-text">Юридическая информация для витрины</label><br>
@@ -82,4 +84,5 @@
                 </form>
         </div>
     </section>
+    <script src="/assets/store-settings.js?v=20261205-inn" defer></script>
 {% endblock %}

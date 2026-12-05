@@ -497,7 +497,7 @@
                             <dt>Email</dt><dd>{{ settings.contactEmail ?: 'Не указан' }}</dd>
                             <dt>Адрес</dt><dd>{{ [settings.contactCity, settings.contactAddress]|filter(value => value)|join(', ') ?: 'Не указан' }}</dd>
                         </dl>
-                        <a href="{{ path('owner_store_settings') }}" target="_blank" rel="noopener">Изменить контакты</a>
+                        <a href="{{ path('owner_store_settings', {return_to: '/owner/store/appearance'}) }}" target="_blank" rel="noopener">Изменить контакты</a>
                     </fieldset>
                     <fieldset class="appearance-group" data-config-section="footer" data-editor-panel="layout">
                         <legend>Подвал</legend>
