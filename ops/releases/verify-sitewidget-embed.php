@@ -19,11 +19,15 @@ $product = $db->fetchOne('SELECT id FROM products WHERE store_id=? ORDER BY id L
 if (!$product) throw new RuntimeException('Existing demo product unavailable.');
 $session = new Session(new MockArraySessionStorage()); $session->set('shopsbox_auth_email', $owner['email']);
 $rendered = [];
+$phoneGuard = 0;
 foreach (array_keys(OwnerHelpPages::TARGETS) as $canonical) {
     $path = $canonical === '/owner/products/edit' ? '/owner/products/'.$product : $canonical;
     $request = Request::create('https://shopsbox.ru'.$path); $request->setSession($session);
     $response = $kernel->handle($request);
-    if ($response->getStatusCode() !== 200) throw new RuntimeException('Owner GET failed: '.$canonical);
+    if ($canonical === '/owner/store/publication' && $response->getStatusCode() === 302 && $response->headers->get('Location') === '/auth/code?phone_required=1') {
+        ++$phoneGuard; $kernel->terminate($request, $response); continue;
+    }
+    if ($response->getStatusCode() !== 200) throw new RuntimeException('Owner GET failed: '.$canonical.' '.$response->getStatusCode());
     $html = $response->getContent();
     if (substr_count($html, 'data-sitewidget-embed') !== 1 || !str_contains($html, 'src="https://sitewidget.ru/widget.js"') || str_contains($html, '/assets/owner-help.js') || str_contains($html, '/assets/vendor/sitewidget-help-v1.js')) throw new RuntimeException('Provider tag missing or old runtime loaded: '.$canonical);
     if ($canonical === '/owner/store/appearance') {
@@ -40,4 +44,4 @@ foreach ([null, 'unassigned-widget-check@example.invalid'] as $actor) {
     if ($response->getStatusCode() !== ($actor === null ? 302 : 403)) throw new RuntimeException('Owner role guard failed.');
     $kernel->terminate($request, $response);
 }
-echo in_array('--render', $argv, true) ? json_encode($rendered, JSON_THROW_ON_ERROR) : "PASS 13 production owner contexts/provider tag/exact editor CSP and role guards; read-only\n";
+echo in_array('--render', $argv, true) ? json_encode($rendered, JSON_THROW_ON_ERROR) : 'PASS '.count($rendered).' production owner pages/provider tag/exact editor CSP; '.$phoneGuard." expected publication phone guard; read-only\n";

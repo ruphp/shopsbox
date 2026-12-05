@@ -96,7 +96,10 @@ function progress(catalog) {
                 await page.getByRole('heading',{name:article.title,exact:true}).waitFor();articleViews++;
                 await page.getByRole('button',{name:'Туры',exact:true}).click();
                 assert.ok((await page.locator('.native-widget').innerText()).includes(catalog.tours[0].title));
-                if(canonical==='/owner')await page.screenshot({path:path.join(output,'widget-'+width+'.png')});
+                if(canonical==='/owner'){
+                    await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-sitewidget-help-root]').shadowRoot.querySelector('.native-widget')).opacity==='1');
+                    await page.screenshot({path:path.join(output,'widget-'+width+'.png')});
+                }
                 await page.getByRole('button',{name:'Закрыть справку',exact:true}).click();
                 if(canonical==='/owner'&&width===1440) {
                     await page.getByRole('button',{name:'Обзор кабинета',exact:true}).click();
