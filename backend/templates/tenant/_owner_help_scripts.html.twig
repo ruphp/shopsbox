@@ -1,6 +1,4 @@
 {% set ownerHelpPath = owner_help.context(app.request.attributes.get('_route')|default('')) %}
 {% if owner_help.enabled and ownerHelpPath %}
-    <div class="owner-help-notice" data-owner-help-notice role="status" hidden><span data-owner-help-message></span><button type="button" class="icon-button" data-owner-help-dismiss title="Скрыть уведомление" aria-label="Скрыть уведомление"><img src="/assets/editor-icons/x.svg" alt=""></button></div>
-    <script src="/assets/vendor/sitewidget-help-v1.js?v=a24ac6dea563" defer referrerpolicy="no-referrer"></script>
-    <script src="/assets/owner-help.js?v=20261204-account" defer data-owner-help-config data-help-path="{{ ownerHelpPath }}" data-help-key="{{ owner_help.publicKey }}" data-help-paths="{{ owner_help.paths|json_encode|e('html_attr') }}"{% if owner_help.historyEnabled %} data-help-history="account" data-help-csrf="{{ csrf_token('owner-help-events') }}"{% endif %} referrerpolicy="no-referrer"></script>
+    <script src="https://sitewidget.ru/widget.js" defer crossorigin="anonymous" referrerpolicy="no-referrer" data-sitewidget-embed data-sitewidget-key="{{ owner_help.publicKey }}" data-sitewidget-path="{{ ownerHelpPath }}" data-sitewidget-paths="{{ owner_help.paths|json_encode|e('html_attr') }}"{% if owner_help.historyEnabled %} data-sitewidget-history="account" data-sitewidget-csrf="{{ csrf_token('owner-help-events') }}"{% endif %}></script>
 {% endif %}
