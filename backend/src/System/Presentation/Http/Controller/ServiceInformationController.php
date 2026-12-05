@@ -51,7 +51,7 @@ final readonly class ServiceInformationController
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('Vary', 'Cookie');
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' https://sitewidget.ru/static/lib.js; style-src 'self' 'unsafe-inline' https://sitewidget.ru/static/lib.css https://sitewidget.ru/custom/custom_14.css; img-src 'self' data: https://sitewidget.ru; connect-src 'self' https://sitewidget.ru/api/ wss://sitewidget.ru/ws-support; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
 
         return $response;
     }

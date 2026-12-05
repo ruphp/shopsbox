@@ -13,7 +13,7 @@ use Twig\TwigFunction;
 
 final class OwnerHelpEmbedTemplateTest extends TestCase
 {
-    public function testSingleProviderScriptReceivesOnlyCanonicalContext(): void
+    public function testSinglePublicEmbedWithoutSeparateHelpRuntime(): void
     {
         $html = $this->render('owner_product_edit', new OwnerHelpPages(14, 5, true));
         $dom = new \DOMDocument();
@@ -21,33 +21,40 @@ final class OwnerHelpEmbedTemplateTest extends TestCase
         $scripts = $dom->getElementsByTagName('script');
         self::assertCount(1, $scripts);
         $script = $scripts->item(0);
-        self::assertSame('https://sitewidget.ru/widget.js', $script->getAttribute('src'));
+        self::assertSame('/assets/sitewidget-embed.js?v=20261205-standard', $script->getAttribute('src'));
         self::assertTrue($script->hasAttribute('defer'));
-        self::assertTrue($script->hasAttribute('data-sitewidget-embed'));
-        self::assertSame('anonymous', $script->getAttribute('crossorigin'));
-        self::assertSame('no-referrer', $script->getAttribute('referrerpolicy'));
-        self::assertSame('14', $script->getAttribute('data-sitewidget-key'));
-        self::assertSame('/owner/products/edit', $script->getAttribute('data-sitewidget-path'));
-        self::assertSame(array_keys(OwnerHelpPages::TARGETS), json_decode($script->getAttribute('data-sitewidget-paths'), true, flags: JSON_THROW_ON_ERROR));
-        self::assertSame('account', $script->getAttribute('data-sitewidget-history'));
-        self::assertSame('csrf-test', $script->getAttribute('data-sitewidget-csrf'));
+        self::assertFalse($script->hasAttribute('data-sitewidget-csrf'));
         self::assertStringNotContainsString('owner-help.js', $html);
         self::assertStringNotContainsString('sitewidget-help-v1.js', $html);
+        self::assertStringNotContainsString('sitewidget.ru/widget.js', $html);
         self::assertStringNotContainsString('private-query', $html);
     }
 
-    public function testDisabledAndUnknownRoutesDoNotLoadWidget(): void
+    public function testDisabledFeatureDoesNotLoadWidgetButAllOwnerLayoutsCan(): void
     {
         self::assertStringNotContainsString('<script', $this->render('owner_dashboard', new OwnerHelpPages()));
-        self::assertStringNotContainsString('<script', $this->render('owner_store_appearance_canvas', new OwnerHelpPages(14, 5, true)));
+        foreach (['owner_dashboard', 'owner_orders', 'owner_service', 'owner_delivery_settings'] as $route) {
+            self::assertStringContainsString('/assets/sitewidget-embed.js', $this->render($route, new OwnerHelpPages(14, 5, true)));
+        }
     }
 
     public function testDisabledHistoryDoesNotExposeCsrfConfiguration(): void
     {
         $html = $this->render('owner_dashboard', new OwnerHelpPages(14, 5, false));
-        self::assertStringContainsString('data-sitewidget-embed', $html);
+        self::assertStringContainsString('/assets/sitewidget-embed.js', $html);
         self::assertStringNotContainsString('data-sitewidget-history', $html);
         self::assertStringNotContainsString('data-sitewidget-csrf', $html);
+    }
+
+    public function testBootstrapUsesExistingPublicContractAndCanvasIsUnchanged(): void
+    {
+        $root = dirname(__DIR__, 4);
+        $script = file_get_contents($root.'/public/assets/sitewidget-embed.js');
+        foreach (['https://sitewidget.ru/api', 'https://sitewidget.ru/static', 'https://sitewidget.ru/custom', 'wss://sitewidget.ru/ws-support', 'publicKey: 14', '_user: {id: null, role: null, name: null, email: null}', 'https://sitewidget.ru/static/lib.js'] as $value) self::assertStringContainsString($value, $script);
+        self::assertStringNotContainsString('SiteWidgetHelp', $script);
+        self::assertStringNotContainsString('/owner/help/', $script);
+        self::assertStringNotContainsString('owner_help_scripts', file_get_contents($root.'/templates/tenant/appearance_canvas.html.twig'));
+        self::assertStringContainsString('window.top !== window.self', $script);
     }
 
     private function render(string $route, OwnerHelpPages $help): string

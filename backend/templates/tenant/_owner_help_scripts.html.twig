@@ -1,4 +1,3 @@
-{% set ownerHelpPath = owner_help.context(app.request.attributes.get('_route')|default('')) %}
-{% if owner_help.enabled and ownerHelpPath %}
-    <script src="https://sitewidget.ru/widget.js" defer crossorigin="anonymous" referrerpolicy="no-referrer" data-sitewidget-embed data-sitewidget-key="{{ owner_help.publicKey }}" data-sitewidget-path="{{ ownerHelpPath }}" data-sitewidget-paths="{{ owner_help.paths|json_encode|e('html_attr') }}"{% if owner_help.historyEnabled %} data-sitewidget-history="account" data-sitewidget-csrf="{{ csrf_token('owner-help-events') }}"{% endif %}></script>
+{% if owner_help.enabled %}
+    <script src="/assets/sitewidget-embed.js?v=20261205-standard" defer></script>
 {% endif %}

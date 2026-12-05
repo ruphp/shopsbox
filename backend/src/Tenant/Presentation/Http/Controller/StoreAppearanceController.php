@@ -313,7 +313,7 @@ final readonly class StoreAppearanceController
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' https://sitewidget.ru/widget.js; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://sitewidget.ru/api/help/catalog; frame-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' https://sitewidget.ru/static/lib.js; style-src 'self' 'unsafe-inline' https://sitewidget.ru/static/lib.css https://sitewidget.ru/custom/custom_14.css; img-src 'self' https: data:; connect-src 'self' https://sitewidget.ru/api/ wss://sitewidget.ru/ws-support; frame-src 'self'; form-action 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
 
         return $response;
     }

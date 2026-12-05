@@ -1,2 +1,1 @@
-{% set ownerHelpPath = owner_help.context(app.request.attributes.get('_route')|default('')) %}
-{% if owner_help.enabled and ownerHelpPath %}<button type="button" class="owner-help-trigger {{ helpPlacement|default('') }}" data-owner-help-open title="Открыть помощь" aria-label="Открыть помощь">Помощь</button>{% endif %}
+{% if owner_help.enabled %}<button type="button" class="owner-help-trigger {{ helpPlacement|default('') }}" data-owner-help-open title="Открыть помощь" aria-label="Открыть помощь">Помощь</button>{% endif %}
