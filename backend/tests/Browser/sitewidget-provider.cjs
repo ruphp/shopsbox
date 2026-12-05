@@ -92,7 +92,7 @@ function progress(catalog) {
                 const launcher=page.getByRole('button',{name:'Открыть SiteWidget',exact:true}); await launcher.waitFor();
                 const box=await launcher.boundingBox();assert.ok(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=1001);
                 await launcher.click(); await page.getByRole('button',{name:'Инструкции',exact:true}).waitFor();
-                const article=catalog.articles[0];assert.ok(article);await page.getByRole('button',{name:article.title,exact:true}).click();
+                const article=catalog.articles[0];assert.ok(article);await page.getByRole('button',{name:article.title,exact:false}).click();
                 await page.getByRole('heading',{name:article.title,exact:true}).waitFor();articleViews++;
                 await page.getByRole('button',{name:'Туры',exact:true}).click();
                 assert.ok((await page.locator('.native-widget').innerText()).includes(catalog.tours[0].title));
