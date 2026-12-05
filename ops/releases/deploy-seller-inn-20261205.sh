@@ -46,7 +46,7 @@ g diff --name-only "$base" "$commit" -- backend/src backend/templates backend/co
 printf '%s\n' "${files[@]}" | cmp -s - "$stage/runtime.txt"
 g show "$commit:ops/releases/deploy-seller-inn-20261205.sh" | cmp -s - "${BASH_SOURCE[0]}"
 test ! -e "$root/${files[0]}"
-tree "$base" 631
+tree "$base" 632
 if test "$mode" = --check;then echo 'PASS exact five-file preflight';exit;fi
 if test "$mode" = --backup;then
     test ! -e "$stage/backup";mkdir -m700 "$stage/backup"
@@ -70,7 +70,7 @@ for path in "${files[@]}";do publish "$stage/candidate/$path" "$path";done
 docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php -l src/Tenant/Presentation/Http/Controller/StoreSettingsController.php
 console lint:twig templates/tenant
 console cache:clear
-tree "$commit" 632
+tree "$commit" 633
 sha256sum -c "$stage/backup/protected.sha256" >/dev/null
 for host in shopsbox.ru demo-store.shopsbox.ru;do test "$(curl -sS --connect-timeout 3 --max-time 20 --resolve "$host:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$host/")" = 200;done
 test "$(curl -sS --connect-timeout 3 --max-time 20 --resolve shopsbox.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shopsbox.ru/assets/store-settings.js)" = 200
