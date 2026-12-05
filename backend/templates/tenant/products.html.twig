@@ -16,9 +16,17 @@
         .owner-row__actions { flex: 0 0 auto; }
         .status-label { display: inline-flex; padding: 3px 8px; border-radius: 6px; background: var(--surface); font-size: 13px; font-weight: 700; }
         .owner-notice { margin: 0 0 20px; padding: 12px 14px; border-left: 4px solid #0a7a3d; background: #eef9f2; }
+        .owner-empty { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+        .owner-empty__copy { min-width: 0; }
+        .owner-empty h2 { margin: 0; }
+        .owner-empty p { margin: 8px 0 0; }
+        .owner-add-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 56px; width: 56px; height: 56px; border-color: #0077b6; }
+        .owner-add-icon img { display: block; width: 24px; height: 24px; }
+        .owner-list-actions { display: flex; justify-content: flex-end; padding-top: 24px; }
         @media (max-width: 640px) {
             .owner-heading, .owner-row { align-items: stretch; flex-direction: column; }
             .owner-heading .button, .owner-row__actions .button { width: 100%; }
+            .owner-list-actions .button { width: 100%; }
         }
     </style>
 {% endblock %}
@@ -37,9 +45,12 @@
             {% if notice %}<p class="owner-notice">Изменения сохранены.</p>{% endif %}
 
             {% if products is empty %}
-                <div class="legal-note">
-                    <h2>Каталог пока пуст</h2>
-                    <p>Добавьте первый товар, цену, описание и изображения.</p>
+                <div class="legal-note owner-empty">
+                    <div class="owner-empty__copy">
+                        <h2>Каталог пока пуст</h2>
+                        <p>Добавьте первый товар, цену, описание и изображения.</p>
+                    </div>
+                    <a class="icon-button owner-add-icon" href="{{ path('owner_product_new') }}" data-product-add-empty title="Добавить первый товар" aria-label="Добавить первый товар"><img src="/assets/editor-icons/plus.svg" alt=""></a>
                 </div>
             {% else %}
                 <div class="owner-list">
@@ -60,6 +71,9 @@
                             </div>
                         </article>
                     {% endfor %}
+                </div>
+                <div class="owner-list-actions">
+                    <a class="button" href="{{ path('owner_product_new') }}" data-product-add-bottom>Добавить товар</a>
                 </div>
             {% endif %}
         </div>
