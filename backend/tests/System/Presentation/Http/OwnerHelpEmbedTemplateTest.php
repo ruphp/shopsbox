@@ -60,6 +60,7 @@ final class OwnerHelpEmbedTemplateTest extends TestCase
     private function render(string $route, OwnerHelpPages $help): string
     {
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 4).'/templates'), ['strict_variables' => true]);
+        $twig->addFunction(new TwigFunction('owner_launch_progress', static fn () => null));
         $twig->addFunction(new TwigFunction('csrf_token', static function (string $id): string {
             self::assertSame('owner-help-events', $id);
             return 'csrf-test';

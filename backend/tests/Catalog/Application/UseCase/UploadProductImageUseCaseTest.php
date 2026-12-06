@@ -108,6 +108,11 @@ final class UploadProductImageUseCaseTest extends TestCase
 
 final class FakeUploadImageProductRepository implements ProductRepository
 {
+    public function countByStore(string $storeId): int
+    {
+        return count($this->listByStore($storeId));
+    }
+
     public function __construct(private readonly ProductView $product)
     {
     }

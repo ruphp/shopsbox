@@ -49,6 +49,16 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         return $product instanceof Product ? $this->map($product) : null;
     }
 
+    public function countByStore(string $storeId): int
+    {
+        return (int) $this->createQueryBuilder('product')
+            ->select('COUNT(product.id)')
+            ->where('IDENTITY(product.store) = :storeId')
+            ->setParameter('storeId', $storeId)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function existsByStoreAndSlug(string $storeId, string $slug, ?string $exceptProductId = null): bool
     {
         $queryBuilder = $this->createQueryBuilder('product')

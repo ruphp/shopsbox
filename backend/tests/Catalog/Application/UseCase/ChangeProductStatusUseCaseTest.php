@@ -88,6 +88,11 @@ final class FakeCatalogProductRepository implements ProductRepository
         ));
     }
 
+    public function countByStore(string $storeId): int
+    {
+        return count($this->listByStore($storeId));
+    }
+
     public function findByStore(string $storeId, string $productId): ?ProductView
     {
         foreach ($this->products as $product) {

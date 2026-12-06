@@ -14,6 +14,8 @@ interface ProductRepository
      */
     public function listByStore(string $storeId): array;
 
+    public function countByStore(string $storeId): int;
+
     public function findByStore(string $storeId, string $productId): ?ProductView;
 
     public function existsByStoreAndSlug(string $storeId, string $slug, ?string $exceptProductId = null): bool;

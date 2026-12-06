@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Tenant\Application\Service;
+
+use App\Tenant\Application\Dto\StoreLaunchProgress;
+use App\Tenant\Application\Dto\StoreSettingsView;
+use PHPUnit\Framework\TestCase;
+
+final class StoreLaunchProgressTest extends TestCase
+{
+    public function testDefaultStoreHasNoCompletedSteps(): void
+    {
+        $progress = StoreLaunchProgress::fromSettings($this->settings(), 0);
+        self::assertFalse($progress->detailsReady);
+        self::assertFalse($progress->catalogReady());
+        self::assertFalse($progress->appearanceReady);
+        self::assertFalse($progress->publicationReady);
+        self::assertSame(0, $progress->completedCount());
+    }
+
+    public function testDetailsRequireAllThreePersistedValuesButNotLegalOrDeliveryData(): void
+    {
+        foreach ([null, '', 'Описание'] as $description) {
+            foreach ([null, '', 'shop@example.test'] as $email) {
+                foreach ([null, '', '+70000000000'] as $phone) {
+                    $settings = $this->settings(description: $description, email: $email, phone: $phone);
+                    self::assertSame((bool) ($description && $email && $phone), StoreLaunchProgress::fromSettings($settings, 0)->detailsReady);
+                }
+            }
+        }
+    }
+
+    public function testAnyPersistedProductCountsWithoutPhotoOrPublicationRequirement(): void
+    {
+        self::assertTrue(StoreLaunchProgress::fromSettings($this->settings(), 1)->catalogReady());
+        self::assertSame(12, StoreLaunchProgress::fromSettings($this->settings(), 12)->productCount);
+    }
+
+    public function testAppearanceDraftDoesNotCountAsPublishedConfiguration(): void
+    {
+        foreach ([[], ['template' => 'classic', 'primary_color' => '#0077b6', 'sections' => ['hero', 'featured']], ['template' => '', 'primary_color' => '', 'sections' => []], ['appearance_draft' => ['configured' => true, 'template' => 'gifts', 'hero_title' => 'Draft']]] as $theme) {
+            self::assertFalse(StoreLaunchProgress::fromSettings($this->settings(theme: $theme), 0)->appearanceReady);
+        }
+    }
+
+    public function testOriginalRootAppearanceCriteriaRemainIndependent(): void
+    {
+        foreach ([['configured' => true], ['template' => 'gifts'], ['primary_color' => '#ff0000'], ['hero_title' => 'Title'], ['hero_text' => 'Text'], ['logo_image_id' => 'image'], ['hero_image_id' => 'image'], ['sections' => ['hero']]] as $theme) {
+            self::assertTrue(StoreLaunchProgress::fromSettings($this->settings(theme: $theme), 0)->appearanceReady);
+        }
+    }
+
+    public function testReviewSubmissionIsNotPublication(): void
+    {
+        foreach (['draft', 'pending_review', 'rejected', 'blocked', 'published'] as $status) {
+            self::assertSame($status === 'published', StoreLaunchProgress::fromSettings($this->settings(publication: $status), 0)->publicationReady);
+        }
+    }
+
+    public function testCompletedCountDoesNotForceSequentialCompletion(): void
+    {
+        $progress = StoreLaunchProgress::fromSettings($this->settings(theme: ['configured' => true], publication: 'published'), 1);
+        self::assertSame(3, $progress->completedCount());
+        self::assertFalse($progress->detailsReady);
+    }
+
+    public function testContextIsStableOpaqueAndStoreScoped(): void
+    {
+        $first = StoreLaunchProgress::fromSettings($this->settings(), 0);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $first->contextKey);
+        self::assertSame($first->contextKey, StoreLaunchProgress::fromSettings($this->settings(theme: ['configured' => true]), 10)->contextKey);
+        $other = new StoreSettingsView('tenant', 'other-store', 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', null, null, null);
+        self::assertNotSame($first->contextKey, StoreLaunchProgress::fromSettings($other, 0)->contextKey);
+    }
+
+    private function settings(?string $description = null, ?string $email = null, ?string $phone = null, array $theme = [], string $publication = 'draft'): StoreSettingsView
+    {
+        return new StoreSettingsView('tenant', 'store', 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', $description, $email, $phone, themeSettings: $theme, publicationStatus: $publication);
+    }
+}
