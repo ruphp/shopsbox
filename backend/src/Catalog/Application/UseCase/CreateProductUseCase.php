@@ -43,7 +43,7 @@ final readonly class CreateProductUseCase
         } catch (\InvalidArgumentException $exception) {
             throw InvalidProductInput::forField('weight', $exception->getMessage());
         }
-        try { $sku = ProductSku::fromInput($input->sku); }
+        try { $sku = ProductSku::fromInput($input->sku) ?? $this->productRepository->nextSku($input->storeId); }
         catch (\InvalidArgumentException $exception) { throw InvalidProductInput::forField('sku', $exception->getMessage()); }
         if ($this->productRepository->existsByStoreAndSku($input->storeId, $sku)) throw InvalidProductInput::forField('sku', 'Такой артикул товара уже используется в магазине.');
 

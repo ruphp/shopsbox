@@ -25,6 +25,9 @@
         .article-generate { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line) !important; border-radius: 6px; background: var(--surface); cursor: pointer; }
         .article-generate img { display: block; width: 18px; height: 18px; }
         .article-generate:disabled { opacity: .45; cursor: not-allowed; }
+        .article-generate[aria-busy="true"] img { animation: article-spin .8s linear infinite; }
+        @keyframes article-spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .article-generate[aria-busy="true"] img { animation: none; } }
         .owner-form button, .status-actions button, .image-actions button { border: 0; cursor: pointer; font: inherit; }
         .owner-side { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
         .owner-side h2 { margin-top: 0; font-size: 20px; }
@@ -48,7 +51,8 @@
         .structure-list { display: grid; gap: 12px; margin: 18px 0; }
         .structure-item { padding: 14px; border: 1px solid var(--line); border-radius: 8px; }
         .structure-row { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(180px, 1.4fr) auto; gap: 10px; align-items: end; }
-        .structure-row--variant { grid-template-columns: minmax(150px, 1fr) minmax(130px, .8fr) minmax(110px, .6fr); }
+        .structure-row--variant { grid-template-columns: minmax(150px, 1fr) minmax(130px, .8fr) minmax(110px, .6fr); align-items: start; }
+        .article-status-error { color: #b42318; }
         .structure-row .form-field { margin: 0; }
         .structure-actions { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
         .structure-actions button { border: 0; cursor: pointer; font: inherit; }
@@ -69,7 +73,7 @@
 {% endblock %}
 
 {% block owner_content %}
-    <section class="section">
+    <section class="section" data-product-articles data-article-endpoint="{{ path('owner_product_article_generate') }}" data-article-token="{{ csrf_token('owner_product_article_' ~ settings.storeId) }}" data-article-error="Не удалось создать артикул. Нажмите кнопку ещё раз или введите свой.">
         <div class="wrap">
             <a class="back-link" href="{{ path('owner_products') }}">← Назад к товарам</a>
             {% if error %}<p class="owner-error">{{ error }}</p>{% endif %}
@@ -93,12 +97,12 @@
                             <span class="field-hint" id="product-link-format">Окончание ссылки: латинские буквы, цифры и дефисы.</span>
                         </div>
                         <div class="form-field">
-                            <label for="product-sku">Артикул товара</label>
+                            <label for="product-sku">Артикул товара (SKU)</label>
                             <div class="article-input-row">
-                                <input id="product-sku" name="sku" value="{{ sku_value }}" maxlength="120" placeholder="Например, CHAY-250" data-article-auto="{{ editing ? 'false' : 'true' }}" aria-describedby="product-article-help">
+                                <input id="product-sku" name="sku" value="{{ sku_value }}" maxlength="120" placeholder="100001 или TEA-250" data-article-auto="{{ editing ? 'false' : 'true' }}" aria-describedby="product-article-help">
                                 <button class="article-generate" type="button" data-article-generate="product-sku" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button>
                             </div>
-                            <span class="field-hint" id="product-article-help">Можно ввести свой. Если оставить поле пустым, создадим артикул автоматически.</span>
+                            <span class="field-hint" id="product-article-help">Можно ввести свой код: 100001 или TEA-250. Подойдут латинские буквы, цифры, дефис и _. Пустое поле заполним числовым кодом автоматически.</span>
                         </div>
                         <div class="form-field">
                             <label for="product-price" data-help="product.price">Цена, ₽</label>
@@ -287,7 +291,7 @@
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                         <div class="structure-row structure-row--variant">
                                             <div class="form-field"><label for="variant-name-{{ variant.id }}">Название</label><input id="variant-name-{{ variant.id }}" name="name" value="{{ variant.name }}" maxlength="120" required></div>
-                                            <div class="form-field"><label for="variant-sku-{{ variant.id }}">Артикул</label><div class="article-input-row"><input id="variant-sku-{{ variant.id }}" name="sku" value="{{ variant.sku }}" maxlength="120" required><button class="article-generate" type="button" data-article-generate="variant-sku-{{ variant.id }}" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div></div>
+                                            <div class="form-field"><label for="variant-sku-{{ variant.id }}">Артикул (SKU)</label><div class="article-input-row"><input id="variant-sku-{{ variant.id }}" name="sku" value="{{ variant.sku }}" maxlength="120" placeholder="100001 или TEA-250" required><button class="article-generate" type="button" data-article-generate="variant-sku-{{ variant.id }}" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div><span class="field-hint">Цифры или латинские буквы, дефис и _. Например: 100001 или TEA-250.</span></div>
                                             <div class="form-field"><label for="variant-price-{{ variant.id }}">Наценка, ₽</label><input id="variant-price-{{ variant.id }}" name="price_adjustment" value="{{ variant.priceAdjustment }}" inputmode="decimal" placeholder="0"></div>
                                         </div>
                                         <div class="variant-options">
@@ -320,7 +324,7 @@
                                 <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                 <div class="structure-row structure-row--variant">
                                     <div class="form-field"><label for="new-variant-name">Название варианта</label><input id="new-variant-name" name="name" maxlength="120" placeholder="M / графит" required></div>
-                                    <div class="form-field"><label for="new-variant-sku">Артикул</label><div class="article-input-row"><input id="new-variant-sku" name="sku" maxlength="120" placeholder="Например, CHAY-250" data-article-auto="true" required><button class="article-generate" type="button" data-article-generate="new-variant-sku" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div></div>
+                                    <div class="form-field"><label for="new-variant-sku">Артикул (SKU)</label><div class="article-input-row"><input id="new-variant-sku" name="sku" maxlength="120" placeholder="100001 или TEA-250" data-article-auto="true" required><button class="article-generate" type="button" data-article-generate="new-variant-sku" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div><span class="field-hint">Цифры или латинские буквы, дефис и _. Например: 100001 или TEA-250.</span></div>
                                     <div class="form-field"><label for="new-variant-price">Наценка, ₽</label><input id="new-variant-price" name="price_adjustment" inputmode="decimal" placeholder="0"></div>
                                 </div>
                                 <div class="variant-options">
@@ -368,5 +372,5 @@
             </div>
         </div>
     </section>
-    <script src="/assets/product-form.js?v=20261206-article" defer></script>
+    <script src="/assets/product-form.js?v=20261206-numeric-article" defer></script>
 {% endblock %}

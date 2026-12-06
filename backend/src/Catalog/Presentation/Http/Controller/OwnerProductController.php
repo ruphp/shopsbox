@@ -8,6 +8,7 @@ use App\Catalog\Application\Contracts\CategoryRepository;
 use App\Catalog\Application\Contracts\EntityFlusher;
 use App\Catalog\Application\Contracts\ProductImageRepository;
 use App\Catalog\Application\Contracts\ProductStructureRepository;
+use App\Catalog\Application\Contracts\ProductRepository;
 use App\Catalog\Application\Contracts\UuidGenerator;
 use App\Catalog\Application\Dto\ChangeProductStatusInput;
 use App\Catalog\Application\Dto\CreateProductInput;
@@ -32,6 +33,7 @@ use App\FileStorage\Application\Contracts\StoreMediaLibraryRepository;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -58,6 +60,7 @@ final readonly class OwnerProductController
         private StoreMediaLibraryRepository $mediaLibraryRepository,
         private UuidGenerator $uuidGenerator,
         private CsrfTokenManagerInterface $csrfTokenManager,
+        private ProductRepository $productRepository,
     ) {
     }
 
@@ -85,6 +88,17 @@ final readonly class OwnerProductController
         }
 
         return $this->renderForm($settings);
+    }
+
+    #[Route('/article', name: 'owner_product_article_generate', methods: ['POST'])]
+    public function generateArticle(Request $request): Response
+    {
+        $settings=$this->settings($request);
+        if(!$settings instanceof StoreSettingsView) return $settings;
+        $headers=['Cache-Control'=>'private, no-store','X-Robots-Tag'=>'noindex, nofollow','Referrer-Policy'=>'no-referrer'];
+        if(!$this->validCsrf($request,'owner_product_article_'.$settings->storeId)) return new JsonResponse(['error'=>'invalid_token'],403,$headers);
+        try {return new JsonResponse(['article'=>$this->productRepository->nextSku($settings->storeId)],200,$headers);}
+        catch(InvalidArgumentException) {return new JsonResponse(['error'=>'article_unavailable'],422,$headers);}
     }
 
     #[Route('/new', name: 'owner_product_create', methods: ['POST'])]
@@ -379,9 +393,10 @@ final readonly class OwnerProductController
         $name = trim($request->request->getString('name'));
         $sku = trim($request->request->getString('sku'));
         $priceAdjustment = str_replace(',', '.', trim($request->request->getString('price_adjustment')));
-        if ($name === '' || $this->textLength($name) > 120 || $sku === '' || strlen($sku) > 120) {
+        if ($name === '' || $this->textLength($name) > 120 || strlen($sku) > 120) {
             return $this->renderForm($settings, $product, 'Укажите название варианта и артикул.');
         }
+        if($sku==='') $sku=$this->productRepository->nextSku($settings->storeId);
         if ($priceAdjustment !== '' && !preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/', $priceAdjustment)) {
             return $this->renderForm($settings, $product, 'Наценка должна быть числом, например 500 или -200.');
         }

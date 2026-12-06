@@ -165,6 +165,34 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         return (int)$query->getQuery()->getSingleScalarResult()>0;
     }
 
+    public function nextSku(string $storeId): string
+    {
+        $db=$this->entityManager->getConnection();
+        return $db->transactional(function () use($db,$storeId): string {
+            $db->executeStatement("SET LOCAL lock_timeout='5s'");
+            $db->executeStatement('INSERT INTO product_article_counters(store_id,last_value) VALUES (?,100000) ON CONFLICT (store_id) DO NOTHING',[$storeId]);
+            $last=(int)$db->fetchOne('SELECT last_value FROM product_article_counters WHERE store_id=? FOR UPDATE',[$storeId]);
+            $next=$last+1;
+            $taken=$db->fetchOne('SELECT 1 FROM products WHERE store_id=? AND sku=? UNION ALL SELECT 1 FROM product_variants WHERE store_id=? AND sku=? LIMIT 1',[$storeId,(string)$next,$storeId,(string)$next]);
+            if($taken) {
+                // Skip occupied numeric runs without renumbering existing articles.
+                $next=(int)$db->fetchOne(<<<'SQL'
+                    WITH occupied AS (
+                        SELECT CASE WHEN sku ~ '^[0-9]{1,18}$' THEN CAST(sku AS BIGINT) END AS n FROM products WHERE store_id=:store
+                        UNION
+                        SELECT CASE WHEN sku ~ '^[0-9]{1,18}$' THEN CAST(sku AS BIGINT) END AS n FROM product_variants WHERE store_id=:store
+                    ), ordered AS (
+                        SELECT n,LEAD(n) OVER (ORDER BY n) AS following FROM occupied WHERE n>=:candidate
+                    )
+                    SELECT MIN(n+1) FROM ordered WHERE following IS NULL OR following>n+1
+                    SQL,['store'=>$storeId,'candidate'=>$next]);
+            }
+            if($next<100001 || $next>999999999999999999) throw new \InvalidArgumentException('Не удалось выделить номер. Введите свой артикул.');
+            $db->executeStatement('UPDATE product_article_counters SET last_value=? WHERE store_id=?',[$next,$storeId]);
+            return (string)$next;
+        });
+    }
+
     private function map(Product $product): ProductView
     {
         return new ProductView(

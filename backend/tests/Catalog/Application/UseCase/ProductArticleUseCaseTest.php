@@ -18,11 +18,12 @@ final class ProductArticleUseCaseTest extends TestCase
     {
         $products=$this->createMock(ProductRepository::class);$categories=$this->createStub(CategoryRepository::class);$flush=$this->createMock(EntityFlusher::class);$ids=$this->createStub(UuidGenerator::class);
         $ids->method('generate')->willReturn(self::PRODUCT);
-        $products->expects(self::once())->method('existsByStoreAndSku')->with(self::STORE,self::callback(static fn($value)=>preg_match('/^ART-[A-F0-9]{16}$/D',$value)===1))->willReturn(false);
+        $products->expects(self::once())->method('nextSku')->with(self::STORE)->willReturn('100001');
+        $products->expects(self::once())->method('existsByStoreAndSku')->with(self::STORE,'100001')->willReturn(false);
         $products->expects(self::once())->method('persist')->willReturnCallback(fn(...$args)=>$this->view($args[10]));
         $flush->expects(self::once())->method('flush');
         $view=(new CreateProductUseCase($products,$categories,$flush,$ids))->execute(new CreateProductInput('11111111-1111-4111-8111-111111111111',self::STORE,'Товар','tovar',null,null));
-        self::assertMatchesRegularExpression('/^ART-[A-F0-9]{16}$/D',$view->sku);
+        self::assertSame('100001',$view->sku);
     }
     public function testDuplicateManualArticleDoesNotCreateProduct(): void
     {
@@ -35,6 +36,7 @@ final class ProductArticleUseCaseTest extends TestCase
     {
         $products=$this->createMock(ProductRepository::class);
         $products->expects(self::never())->method('existsByStoreAndSku');
+        $products->expects(self::never())->method('nextSku');
         $products->expects(self::once())->method('update')->with(self::STORE,self::PRODUCT,null,'Товар','tovar',null,'100.00',null,null)->willReturn($this->view('KEEP-ARTICLE'));
         $flush=$this->createMock(EntityFlusher::class);$flush->expects(self::once())->method('flush');
         $view=(new UpdateProductUseCase($products,$this->createStub(CategoryRepository::class),$flush))->execute(new UpdateProductInput(self::STORE,self::PRODUCT,'Товар','tovar',null,null,'100'));

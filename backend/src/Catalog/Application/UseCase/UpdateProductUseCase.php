@@ -62,7 +62,7 @@ final readonly class UpdateProductUseCase
             throw InvalidProductInput::forField('weight', $exception->getMessage());
         }
         try {
-            $sku = $input->sku === null ? null : ProductSku::fromInput($input->sku);
+            $sku = $input->sku === null ? null : (ProductSku::fromInput($input->sku) ?? $this->productRepository->nextSku($input->storeId));
         } catch (\InvalidArgumentException $exception) {
             throw InvalidProductInput::forField('sku', $exception->getMessage());
         }

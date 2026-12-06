@@ -28,34 +28,67 @@
     };
     initializeLink();
 
+    const articles = document.querySelector('[data-product-articles]');
+    const controllers = new Set();
+    globalThis.addEventListener?.('pagehide', () => { controllers.forEach(controller => controller.abort()); });
     document.querySelectorAll('[data-article-generate]').forEach(button => {
         const field = document.getElementById(button.dataset.articleGenerate);
         if (!field) return;
         let generated = null;
-        const supported = Boolean(globalThis.crypto?.getRandomValues);
+        let pending = false;
+        let revision = 0;
+        const supported = Boolean(articles?.dataset.articleEndpoint && articles?.dataset.articleToken);
+        const status = document.createElement('span');
+        status.className = 'field-hint article-status-error';
+        status.setAttribute('role', 'status');
+        status.hidden = true;
+        field.closest('.form-field')?.append(status);
         const synchronize = () => {
             const manual = field.value.trim() !== '' && field.value !== generated;
-            button.disabled = !supported || manual;
+            button.disabled = !supported || manual || pending;
+            button.setAttribute('aria-busy', String(pending));
             button.title = manual ? button.dataset.busyTitle : button.dataset.readyTitle;
         };
-        const generate = focus => {
-            if (!supported || (field.value.trim() !== '' && field.value !== generated)) return;
-            const used = new Set(Array.from(document.querySelectorAll('input[name="sku"]')).filter(input => input !== field).map(input => input.value.trim().toUpperCase()));
-            for (let attempt = 0; attempt < 16; attempt++) {
-                const bytes = new Uint8Array(8);
-                globalThis.crypto.getRandomValues(bytes);
-                const candidate = 'ART-' + Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('').toUpperCase();
-                if (used.has(candidate)) continue;
+        const generate = async focus => {
+            if (!supported || pending || (field.value.trim() !== '' && field.value !== generated)) return;
+            const expectedRevision = revision;
+            const expectedValue = field.value;
+            const controller = new AbortController();
+            controllers.add(controller);
+            pending = true;
+            status.hidden = true;
+            synchronize();
+            try {
+                const endpoint = new URL(articles.dataset.articleEndpoint, location.href);
+                if (endpoint.origin !== location.origin) throw new Error('Invalid article endpoint');
+                let candidate;
+                for (let attempt = 0; attempt < 16; attempt++) {
+                    const response = await fetch(endpoint, {method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store', signal: controller.signal, headers: {Accept: 'application/json'}, body: new URLSearchParams({_token: articles.dataset.articleToken})});
+                    if (!response.ok) throw new Error('Article generation failed');
+                    const data = await response.json();
+                    if (typeof data.article !== 'string' || !/^[1-9]\d{0,17}$/.test(data.article)) throw new Error('Invalid article response');
+                    if (revision !== expectedRevision || field.value !== expectedValue || controller.signal.aborted) return;
+                    const used = new Set(Array.from(document.querySelectorAll('input[name="sku"]')).filter(input => input !== field).map(input => input.value.trim()));
+                    if (!used.has(data.article)) { candidate = data.article; break; }
+                }
+                if (!candidate) throw new Error('Article collision');
                 generated = candidate;
                 field.value = candidate;
                 field.dispatchEvent(new Event('input', {bubbles: true}));
                 field.dispatchEvent(new Event('change', {bubbles: true}));
-                if (focus) { field.focus(); field.select(); }
-                break;
+                if (focus && (document.activeElement === button || document.activeElement === field)) { field.focus(); field.select(); }
+            } catch (error) {
+                if (error.name !== 'AbortError' && revision === expectedRevision) {
+                    status.textContent = articles.dataset.articleError;
+                    status.hidden = false;
+                }
+            } finally {
+                controllers.delete(controller);
+                pending = false;
+                synchronize();
             }
-            synchronize();
         };
-        field.addEventListener('input', synchronize);
+        field.addEventListener('input', () => { revision++; status.hidden = true; synchronize(); });
         field.addEventListener('change', synchronize);
         button.addEventListener('click', () => generate(true));
         if (field.dataset.articleAuto === 'true' && field.value.trim() === '') generate(false);

@@ -5,11 +5,10 @@ use App\Catalog\Domain\ProductSku;
 use PHPUnit\Framework\TestCase;
 final class ProductSkuTest extends TestCase
 {
-    public function testBlankGeneratesNewArticle(): void
+    public function testBlankRequiresStoreScopedAllocation(): void
     {
-        $first=ProductSku::fromInput(null);$second=ProductSku::fromInput('');
-        self::assertMatchesRegularExpression('/^ART-[A-F0-9]{16}$/D',$first);
-        self::assertNotSame($first,$second);
+        self::assertNull(ProductSku::fromInput(null));
+        self::assertNull(ProductSku::fromInput(''));
     }
     public function testManualArticleIsPreserved(): void { self::assertSame('CHAY-250',ProductSku::fromInput(' CHAY-250 ')); }
     public function testControlCharactersAreRejected(): void

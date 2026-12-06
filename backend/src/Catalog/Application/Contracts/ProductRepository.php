@@ -23,6 +23,8 @@ interface ProductRepository
 
     public function existsByStoreAndSku(string $storeId, string $sku, ?string $exceptProductId = null): bool;
 
+    public function nextSku(string $storeId): string;
+
     public function persist(
         string $id,
         string $tenantId,

@@ -6,7 +6,7 @@ const script = fs.readFileSync(path.resolve(__dirname, '../../public/assets/prod
 function form({name = '', link = '', auto = 'true'} = {}) {
     const field = value => ({value, handlers: {}, addEventListener(event, callback) {this.handlers[event] = callback;}});
     const title = field(name), slug = {...field(link), maxLength: 140, dataset: {productSlugAuto: auto}};
-    vm.runInNewContext(script, {document: {getElementById: id => id === 'product-name' ? title : slug, querySelectorAll: () => []}});
+    vm.runInNewContext(script, {document: {getElementById: id => id === 'product-name' ? title : slug, querySelector: () => null, querySelectorAll: () => []}});
     return {title, slug, rename(value) {title.value = value; title.handlers.input?.({});}, edit(value) {slug.value = value; slug.handlers.input?.({});}};
 }
 const generated = form();
@@ -31,26 +31,32 @@ const existing = form({name: 'Товар', link: 'existing-link', auto: 'false'}
 existing.rename('Переименованный товар');
 assert.equal(existing.slug.value, 'existing-link');
 console.log('PASS product link transliteration, accents, punctuation, max length, manual, restored and existing values');
-const article = {value: '', dataset: {articleAuto: 'true'}, handlers: {}, addEventListener(type, callback) {this.handlers[type] = callback;}, dispatchEvent(event) {this.handlers[event.type]?.(event);}, focus() {}, select() {}};
-const saved = {...article, value: 'SAVED-ARTICLE', dataset: {}, handlers: {}};
-const button = {dataset: {articleGenerate: 'article', readyTitle: 'Generate', busyTitle: 'Clear first'}, handlers: {}, addEventListener(type, callback) {this.handlers[type] = callback;}};
-const savedButton = {...button, dataset: {...button.dataset, articleGenerate: 'saved'}, handlers: {}};
-let counter = 0;
-vm.runInNewContext(script, {
-    document: {getElementById: id => ({article, saved}[id] || null), querySelectorAll: selector => selector === '[data-article-generate]' ? [button, savedButton] : [article, saved]},
-    crypto: {getRandomValues(bytes) {bytes.fill(++counter); return bytes;}},
-    Event: class {constructor(type) {this.type = type;}}
-});
-assert.match(article.value, /^ART-[A-F0-9]{16}$/);
-const initialArticle = article.value;
-button.handlers.click();
-assert.notEqual(article.value, initialArticle);
-assert.equal(saved.value, 'SAVED-ARTICLE');
-assert.equal(savedButton.disabled, true);
-article.value = 'MY-ARTICLE'; article.handlers.input();
-assert.equal(button.disabled, true);
-button.handlers.click();
-assert.equal(article.value, 'MY-ARTICLE');
-article.value = ''; article.handlers.input(); button.handlers.click();
-assert.match(article.value, /^ART-[A-F0-9]{16}$/);
-console.log('PASS article automatic generation, explicit regeneration and manual/saved protection');
+(async () => {
+    const article = {value: '', dataset: {articleAuto: 'true'}, handlers: {}, addEventListener(type, callback) {this.handlers[type] = callback;}, dispatchEvent(event) {this.handlers[event.type]?.(event);}, focus() {}, select() {}, closest() {return {append() {}};}};
+    const saved = {...article, value: 'SAVED-ARTICLE', dataset: {}, handlers: {}};
+    const button = {dataset: {articleGenerate: 'article', readyTitle: 'Generate', busyTitle: 'Clear first'}, handlers: {}, addEventListener(type, callback) {this.handlers[type] = callback;}, setAttribute() {}};
+    const savedButton = {...button, dataset: {...button.dataset, articleGenerate: 'saved'}, handlers: {}};
+    let counter = 100000, release;
+    const root = {dataset: {articleEndpoint: '/owner/products/article', articleToken: 'test-csrf', articleError: 'Try again'}};
+    vm.runInNewContext(script, {
+        document: {getElementById: id => ({article, saved}[id] || null), querySelector: () => root, querySelectorAll: selector => selector === '[data-article-generate]' ? [button, savedButton] : [article, saved], createElement: () => ({setAttribute() {}})},
+        location: {href: 'https://shopsbox.test/owner/products/new', origin: 'https://shopsbox.test'}, URL, URLSearchParams, AbortController,
+        fetch: async (url, options) => {
+            assert.equal(options.method, 'POST');assert.equal(options.body.get('_token'), 'test-csrf');
+            if (release === 'delay') await new Promise(resolve => {release = resolve;});
+            return {ok: true, json: async () => ({article: String(++counter)})};
+        }, Event: class {constructor(type) {this.type = type;}}
+    });
+    await new Promise(setImmediate);
+    assert.equal(article.value, '100001');
+    await button.handlers.click();
+    assert.equal(article.value, '100002');
+    assert.equal(saved.value, 'SAVED-ARTICLE');assert.equal(savedButton.disabled, true);
+    article.value = 'TEA-250'; article.handlers.input();
+    assert.equal(button.disabled, true);await button.handlers.click();assert.equal(article.value, 'TEA-250');
+    article.value = ''; article.handlers.input();release = 'delay';
+    const pending = button.handlers.click();
+    article.value = 'MANUAL-DURING-REQUEST';article.handlers.input();release();await pending;
+    assert.equal(article.value, 'MANUAL-DURING-REQUEST', 'Late response must never overwrite user input');
+    console.log('PASS numeric allocation request, CSRF, regeneration, manual/saved protection and late-response race');
+})().catch(error => {console.error(error);process.exitCode=1;});

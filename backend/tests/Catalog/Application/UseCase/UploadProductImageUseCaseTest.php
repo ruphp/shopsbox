@@ -108,6 +108,7 @@ final class UploadProductImageUseCaseTest extends TestCase
 
 final class FakeUploadImageProductRepository implements ProductRepository
 {
+    public function nextSku(string $storeId): string { return '100001'; }
     public function existsByStoreAndSku(string $storeId, string $sku, ?string $exceptProductId = null): bool { return false; }
     public function countByStore(string $storeId): int
     {
