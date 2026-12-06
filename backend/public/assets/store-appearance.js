@@ -458,7 +458,7 @@
     editor.querySelectorAll('[name="primary_color"]').forEach((input) => input.addEventListener('change', updateColor));
     editor.querySelectorAll('[data-global-style]').forEach((input) => input.addEventListener('change', updateGlobalStyle));
     editor.querySelectorAll('[name="logo_image_id"]').forEach((input) => input.addEventListener('change', updateLogo));
-    showStoreNameWithLogo.addEventListener('change', updateLogo);
+    showStoreNameWithLogo?.addEventListener('change', updateLogo);
     sectionOptions.addEventListener('change', (event) => {
         if (event.target.matches('.section-position')) {
             const control = event.target.closest('[data-section-control]');

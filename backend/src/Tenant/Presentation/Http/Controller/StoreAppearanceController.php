@@ -139,7 +139,8 @@ final readonly class StoreAppearanceController
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
+        $assetSource = $request->getSchemeAndHttpHost().'/assets/';
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self' {$assetSource}; style-src 'self' 'unsafe-inline' {$assetSource}; img-src 'self' https: data:; font-src 'self' {$assetSource}; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
 
         return $response;
     }
