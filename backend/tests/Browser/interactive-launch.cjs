@@ -22,6 +22,7 @@ const [tour] = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
 assert.equal(tour.id, 6);
 const stepIds = {details: 24, products: 25, appearance: 26, publication: 27};
 assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepIds));
+assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'products', 'appearance', 'publication'].map(key => `[data-help="overview.${key}"]`));
 (async () => {
     const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true});
     const results = [];
@@ -41,7 +42,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
                     if (url.pathname.startsWith('/custom/')) return route.fulfill({contentType: 'text/css', body: ''});
                     let body = [];
                     if (url.pathname === '/api/configuration') body = {domain: ['shopsbox.ru'], modules: ['onboarding'], position: 'right', run: true, theme: 'dark', type_tickets: 0, text_contacts: ''};
-                    if (['/api/onboardings', '/api/tooltip'].includes(url.pathname)) body = [tour];
+                    if (['/api/onboardings', '/api/tooltip'].includes(url.pathname)) body = url.searchParams.get('pathname') === '/owner' ? [tour] : [];
                     if (url.pathname === '/api/onboarding_log') {logs.push(Object.fromEntries(url.searchParams)); body = {ok: true};}
                     return route.fulfill({contentType: 'application/json', headers: {'Access-Control-Allow-Origin': '*'}, body: JSON.stringify(body)});
                 }
@@ -69,6 +70,11 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
             page.on('pageerror', error => {errors.push({message: error.message, stack: error.stack}); fs.writeFileSync(path.join(output, 'page-errors.json'), JSON.stringify(errors, null, 2));});
             const popup = step => page.locator('[data-sitewidget-onboarding-step="' + stepIds[step] + '"]');
             const state = key => page.locator('[data-onboarding="store-launch"]').getAttribute('data-launch-' + key);
+            const noPopup = async () => {
+                await page.waitForFunction(() => Boolean(window.SiteWidget?.api));
+                await page.waitForTimeout(400);
+                assert.equal(await page.locator('[data-sitewidget-onboarding-step]').count(), 0, 'Navigation tour stays in overview, not inside working sections');
+            };
             const fill = async (selector, value) => {const field = page.locator(selector); await field.click(); await field.fill(value);};
             await page.goto(backend + '/auth/login');
             const cookie = page.locator('[data-cookie-accept]');
@@ -84,7 +90,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
             assert.equal(await page.getByText('Далее', {exact: true}).count(), 0);
             await page.locator('[data-help="overview.details"]').getByRole('link', {name: 'Заполнить данные', exact: true}).click();
             await page.waitForURL(origin + '/owner/store/settings');
-            await popup('details').waitFor({state: 'visible'});
+            await noPopup();
             await fill('#store-description', 'LOCAL_OWNER_DESCRIPTION_NOT_FOR_WIDGET');
             await fill('#store-email', 'local-owner-only@example.test');
             await fill('#store-phone', '+70000000000');
@@ -96,13 +102,13 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
             console.log('PASS saved details', width);
             await page.locator('[data-help="overview.products"]').getByRole('link', {name: 'Перейти к товарам', exact: true}).click();
             await page.waitForURL(origin + '/owner/products');
-            await popup('products').waitFor({state: 'visible'});
+            await noPopup();
             await page.goBack({waitUntil: 'domcontentloaded'});
             await popup('products').waitFor({state: 'visible'});
             await popup('products').locator('button').first().click();
             await page.reload();
             await popup('products').waitFor({state: 'visible'});
-            await popup('products').getByRole('button', {name: 'Не проходить тур по сайту', exact: true}).click();
+            await popup('products').getByRole('button', {name: `Не проходить тур - ${tour.title}`, exact: true}).click();
             await page.reload();
             await page.waitForFunction(() => Boolean(window.SiteWidget?.api));
             await page.waitForTimeout(500);
@@ -112,14 +118,13 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
             await popup('products').waitFor({state: 'visible'});
             await page.locator('[data-help="overview.products"]').getByRole('link', {name: 'Перейти к товарам', exact: true}).click();
             await page.waitForURL(origin + '/owner/products');
-            await popup('products').waitFor({state: 'visible'});
+            await noPopup();
             await page.locator('[data-help="products.create"]').click();
             await page.waitForURL(origin + '/owner/products/new');
-            await popup('products').waitFor({state: 'visible'});
+            await noPopup();
             await page.locator('#product-name').click();
-            await popup('products').waitFor({state: 'hidden'});
             await page.goBack({waitUntil: 'domcontentloaded'});
-            await popup('products').waitFor({state: 'visible'});
+            await noPopup();
             await page.goBack({waitUntil: 'domcontentloaded'});
             await popup('products').waitFor({state: 'visible'});
             assert.equal(await state('products'), 'pending');
@@ -127,7 +132,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
             await page.waitForURL(origin + '/owner/products');
             await page.locator('[data-help="products.create"]').click();
             await page.waitForURL(origin + '/owner/products/new');
-            await popup('products').waitFor({state: 'visible'});
+            await noPopup();
             await fill('#product-name', 'LOCAL_PRODUCT_NOT_FOR_WIDGET');
             await fill('#product-slug', 'local-product');
             await fill('#product-price', '1000');
@@ -145,7 +150,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
             assert.ok(appearancePopup.y + appearancePopup.height <= appearanceTarget.y || appearancePopup.y >= appearanceTarget.y + appearanceTarget.height || appearancePopup.x + appearancePopup.width <= appearanceTarget.x || appearancePopup.x >= appearanceTarget.x + appearanceTarget.width, 'Appearance card does not cover its action target');
             await page.locator('[data-help="overview.appearance"]').getByRole('link', {name: 'Настроить вид', exact: true}).click();
             await page.waitForURL(origin + '/owner/store/appearance');
-            await popup('appearance').waitFor({state: 'visible'});
+            await noPopup();
             await page.getByRole('button', {name: 'Опубликовать', exact: true}).click();
             await page.waitForURL(origin + '/owner/store/appearance?published=1');
             assert.equal(await state('appearance'), 'done');
@@ -154,7 +159,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
             await popup('publication').waitFor({state: 'visible'});
             await page.locator('[data-help="overview.publication"]').getByRole('link', {name: 'Настроить публикацию', exact: true}).click();
             await page.waitForURL(origin + '/owner/store/publication');
-            await popup('publication').waitFor({state: 'visible'});
+            await noPopup();
             await fill('#owner-name', 'Local QA owner');
             await fill('#publication-email', 'local-owner-only@example.test');
             await fill('#publication-phone', '+70000000000');
@@ -162,7 +167,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepId
             await page.getByRole('button', {name: 'Отправить на публикацию', exact: true}).click();
             await page.getByText('Заявка на публикацию сохранена.', {exact: true}).waitFor();
             assert.equal(await state('publication'), 'pending');
-            await popup('publication').waitFor({state: 'visible'});
+            await noPopup();
             assert.equal(logs.filter(row => row.is_end === '1').length, 0, 'Review request is not completion');
             console.log('PASS pending publication', width);
             await page.screenshot({path: path.join(output, 'interactive-real-forms-' + width + '.png')});
