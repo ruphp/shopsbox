@@ -1,0 +1,162 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const {execFileSync} = require('node:child_process');
+const {chromium} = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
+const assetDir = process.argv[2], jsHash = process.argv[3], cssHash = process.argv[4];
+if (!assetDir || !/^[a-f0-9]{64}$/.test(jsHash || '') || !/^[a-f0-9]{64}$/.test(cssHash || '')) throw new Error('Verified ordinary SDK directory and both SHA256 values required');
+const assets = {};
+for (const [name, hash] of [['lib.js', jsHash], ['lib.css', cssHash]]) {
+    assets[name] = fs.readFileSync(path.join(assetDir, name));
+    assert.equal(crypto.createHash('sha256').update(assets[name]).digest('hex'), hash);
+}
+const docker = 'C:/Program Files/Docker/Docker/resources/bin/docker.exe';
+const compose = ['compose', '-p', 'shopsbox-catalog-verify', '-f', 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/catalog-preview.compose.yaml', 'exec', '-T', 'backend'];
+const localPhp = args => execFileSync(docker, [...compose, 'php', ...args], {encoding: 'utf8', maxBuffer: 3000000});
+const origin = 'https://shopsbox.ru', backend = 'http://127.0.0.1:18102', provider = 'https://sitewidget.ru';
+const output = path.resolve(__dirname, '../../var/interactive-launch');
+fs.mkdirSync(output, {recursive: true});
+const fixturePath = process.env.SITEWIDGET_TEST_TOUR_FIXTURE || 'C:/Users/perms/Documents/Smguide/outputs/interactive-onboarding-20261206/bad1dcb7f3d577d00cacc4bdafcee69d912b3002615bd07ad911eb65c8720be8/first-steps.fixture.json';
+const [tour] = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+assert.equal(tour.id, 6);
+const stepIds = {details: 24, products: 25, appearance: 26, publication: 27};
+assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepIds));
+(async () => {
+    const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true});
+    const results = [];
+    let debugPage;
+    try {
+        for (const width of process.argv[5] ? [Number(process.argv[5])] : [1440, 390, 320]) {
+            console.log('Checking actual launch forms', width);
+            const fixture = JSON.parse(localPhp(['tests/Support/interactive-launch-fixture.php']));
+            const context = await browser.newContext({viewport: {width, height: 1000}});
+            const errors = [], requests = [], logs = [], hostRequests = [];
+            await context.route('**/*', async route => {
+                const request = route.request(), url = new URL(request.url());
+                if (url.origin === provider) {
+                    requests.push(url.toString() + (request.postData() || ''));
+                    if (url.pathname === '/static/lib.js') return route.fulfill({contentType: 'application/javascript', body: assets['lib.js']});
+                    if (url.pathname === '/static/lib.css') return route.fulfill({contentType: 'text/css', body: assets['lib.css']});
+                    if (url.pathname.startsWith('/custom/')) return route.fulfill({contentType: 'text/css', body: ''});
+                    let body = [];
+                    if (url.pathname === '/api/configuration') body = {domain: ['shopsbox.ru'], modules: ['onboarding'], position: 'right', run: true, theme: 'dark', type_tickets: 0, text_contacts: ''};
+                    if (['/api/onboardings', '/api/tooltip'].includes(url.pathname)) body = [tour];
+                    if (url.pathname === '/api/onboarding_log') {logs.push(Object.fromEntries(url.searchParams)); body = {ok: true};}
+                    return route.fulfill({contentType: 'application/json', headers: {'Access-Control-Allow-Origin': '*'}, body: JSON.stringify(body)});
+                }
+                if (url.origin === origin) {
+                    const originalHeaders = await request.allHeaders();
+                    const response = await route.fetch({url: backend + url.pathname + url.search, headers: {...originalHeaders, cookie: originalHeaders.cookie || ''}, maxRedirects: 0});
+                    const headers = {...response.headers()};
+                    hostRequests.push({method: request.method(), path: url.pathname, cookiePresent: Boolean(originalHeaders.cookie), status: response.status(), location: headers.location || null});
+                    fs.writeFileSync(path.join(output, 'host-trace.json'), JSON.stringify(hostRequests, null, 2));
+                    if (headers.location?.startsWith(backend)) headers.location = headers.location.replace(backend, origin);
+                    if ([302, 303].includes(response.status()) && headers.location) {
+                        // A fresh navigation remains intercepted instead of following a redirect to production.
+                        const destination = new URL(headers.location, origin);
+                        assert.equal(destination.origin, origin);
+                        const escaped = destination.toString().replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+                        return route.fulfill({status: 200, contentType: 'text/html', body: '<!doctype html><meta http-equiv="refresh" content="0;url=' + escaped + '">'});
+                    }
+                    return route.fulfill({response, headers});
+                }
+                if (url.origin === backend) return route.continue();
+                return route.abort();
+            });
+            const page = await context.newPage();
+            debugPage = page;
+            page.on('pageerror', error => {errors.push({message: error.message, stack: error.stack}); fs.writeFileSync(path.join(output, 'page-errors.json'), JSON.stringify(errors, null, 2));});
+            const popup = step => page.locator('[data-sitewidget-onboarding-step="' + stepIds[step] + '"]');
+            const state = key => page.locator('[data-onboarding="store-launch"]').getAttribute('data-launch-' + key);
+            const fill = async (selector, value) => {const field = page.locator(selector); await field.click(); await field.fill(value);};
+            await page.goto(backend + '/auth/login');
+            const cookie = page.locator('[data-cookie-accept]');
+            if (await cookie.isVisible()) await cookie.click();
+            await page.locator('[name=email]').fill(fixture.a.email);
+            await page.locator('[name=password]').fill('Workflow-local-2026!');
+            await page.getByRole('button', {name: 'Войти', exact: true}).click();
+            await page.waitForURL(backend + '/owner');
+            await context.addCookies((await context.cookies(backend)).map(value => ({...value, domain: 'shopsbox.ru', secure: true})));
+            await page.goto(origin + '/owner');
+            if (await cookie.isVisible()) await cookie.click();
+            await popup('details').waitFor({state: 'visible'});
+            assert.equal(await page.getByText('Далее', {exact: true}).count(), 0);
+            await page.locator('[data-help="overview.details"]').getByRole('link', {name: 'Заполнить данные', exact: true}).click();
+            await page.waitForURL(origin + '/owner/store/settings');
+            await popup('details').waitFor({state: 'visible'});
+            await fill('#store-description', 'LOCAL_OWNER_DESCRIPTION_NOT_FOR_WIDGET');
+            await fill('#store-email', 'local-owner-only@example.test');
+            await fill('#store-phone', '+70000000000');
+            assert.equal(await state('details'), 'pending', 'Input alone cannot complete a step');
+            await page.getByRole('button', {name: 'Сохранить', exact: true}).click();
+            await page.waitForURL(origin + '/owner');
+            await popup('products').waitFor({state: 'visible'});
+            assert.equal(await state('details'), 'done');
+            console.log('PASS saved details', width);
+            await page.locator('[data-help="overview.products"]').getByRole('link', {name: 'Перейти к товарам', exact: true}).click();
+            await page.waitForURL(origin + '/owner/products');
+            await popup('products').waitFor({state: 'visible'});
+            await page.locator('[data-help="products.create"]').click();
+            await page.waitForURL(origin + '/owner/products/new');
+            await popup('products').waitFor({state: 'visible'});
+            await fill('#product-name', 'LOCAL_PRODUCT_NOT_FOR_WIDGET');
+            await fill('#product-slug', 'local-product');
+            await fill('#product-price', '1000');
+            assert.equal(await state('products'), 'pending');
+            await page.getByRole('button', {name: 'Создать товар', exact: true}).click();
+            await page.waitForURL(url => /^\/owner\/products\/[a-f0-9-]+$/.test(url.pathname));
+            assert.equal(await state('products'), 'done', 'Saved draft product without image counts');
+            console.log('PASS saved product', width);
+            await page.goto(origin + '/owner');
+            await popup('appearance').waitFor({state: 'visible'});
+            await page.locator('[data-help="overview.appearance"]').getByRole('link', {name: 'Настроить вид', exact: true}).click();
+            await page.waitForURL(origin + '/owner/store/appearance');
+            await popup('appearance').waitFor({state: 'visible'});
+            await page.getByRole('button', {name: 'Опубликовать', exact: true}).click();
+            await page.waitForURL(origin + '/owner/store/appearance?published=1');
+            assert.equal(await state('appearance'), 'done');
+            console.log('PASS published appearance', width);
+            await page.goto(origin + '/owner');
+            await popup('publication').waitFor({state: 'visible'});
+            await page.locator('[data-help="overview.publication"]').getByRole('link', {name: 'Настроить публикацию', exact: true}).click();
+            await page.waitForURL(origin + '/owner/store/publication');
+            await popup('publication').waitFor({state: 'visible'});
+            await fill('#owner-name', 'Local QA owner');
+            await fill('#publication-email', 'local-owner-only@example.test');
+            await fill('#publication-phone', '+70000000000');
+            await page.locator('[name=terms]').check();
+            await page.getByRole('button', {name: 'Отправить на публикацию', exact: true}).click();
+            await page.getByText('Заявка на публикацию сохранена.', {exact: true}).waitFor();
+            assert.equal(await state('publication'), 'pending');
+            await popup('publication').waitFor({state: 'visible'});
+            assert.equal(logs.filter(row => row.is_end === '1').length, 0, 'Review request is not completion');
+            console.log('PASS pending publication', width);
+            await page.screenshot({path: path.join(output, 'interactive-real-forms-' + width + '.png')});
+            localPhp(['tests/Support/interactive-launch-approve.php', fixture.a.store]);
+            await page.goto(origin + '/owner');
+            await page.waitForFunction(() => Boolean(window.SiteWidget?.api));
+            await page.waitForTimeout(500);
+            assert.equal(await state('publication'), 'done');
+            assert.equal(await page.locator('[data-sitewidget-onboarding-step]').count(), 0);
+            assert.equal(logs.filter(row => row.is_end === '1').length, 1, 'Actual published state completes the tour once');
+            await page.reload();
+            await page.waitForFunction(() => Boolean(window.SiteWidget?.api));
+            await page.waitForTimeout(500);
+            assert.equal(logs.filter(row => row.is_end === '1').length, 1, 'Reload must not duplicate completion');
+            assert.equal(await page.locator('[data-onboarding="store-launch"]').count(), 1);
+            assert.ok(requests.every(value => !value.includes('LOCAL_OWNER_DESCRIPTION_NOT_FOR_WIDGET') && !value.includes('LOCAL_PRODUCT_NOT_FOR_WIDGET') && !value.includes('local-owner-only@example.test')), 'Form values must not be sent to the widget');
+            assert.deepEqual(errors, []);
+            results.push({width, actualForms: ['settings', 'product', 'appearance', 'publication'], pendingReviewNotCompleted: true, localModerationResultCompletedOnce: true, formValuesNotSent: true, errors});
+            await context.close();
+        }
+        fs.writeFileSync(path.join(output, 'real-forms-result.json'), JSON.stringify({results, jsHash, cssHash, source: 'Real isolated local backend forms and verified standard SDK with API fixture; no production writes'}, null, 2));
+        console.log('PASS actual interactive launch forms at ' + results.map(result => result.width).join('/') + '; no production writes');
+    } catch (error) {
+        if (debugPage && !debugPage.isClosed()) {
+            await debugPage.screenshot({path: path.join(output, 'real-forms-failure.png')});
+            fs.writeFileSync(path.join(output, 'real-forms-failure-url.txt'), debugPage.url());
+        }
+        throw error;
+    } finally {await browser.close();}
+})().catch(error => {console.error(error); process.exitCode = 1;});
