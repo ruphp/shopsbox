@@ -110,6 +110,7 @@ final readonly class OwnerProductController
                 $request->request->getString('price'),
                 $request->request->getString('weight'),
                 $request->request->getString('weight_unit', 'g'),
+                $request->request->getString('sku'),
             ));
         } catch (InvalidProductInput $exception) {
             return $this->renderForm($settings, null, $this->productError($exception), $request);
@@ -161,6 +162,7 @@ final readonly class OwnerProductController
                 $request->request->getString('price'),
                 $request->request->has('weight') ? $request->request->getString('weight') : null,
                 $request->request->getString('weight_unit', 'g'),
+                $request->request->has('sku') ? $request->request->getString('sku') : null,
             ));
         } catch (InvalidProductInput $exception) {
             return $this->renderForm($settings, $product, $this->productError($exception), $request);
@@ -378,7 +380,7 @@ final readonly class OwnerProductController
         $sku = trim($request->request->getString('sku'));
         $priceAdjustment = str_replace(',', '.', trim($request->request->getString('price_adjustment')));
         if ($name === '' || $this->textLength($name) > 120 || $sku === '' || strlen($sku) > 120) {
-            return $this->renderForm($settings, $product, 'Укажите название варианта и SKU.');
+            return $this->renderForm($settings, $product, 'Укажите название варианта и артикул.');
         }
         if ($priceAdjustment !== '' && !preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/', $priceAdjustment)) {
             return $this->renderForm($settings, $product, 'Наценка должна быть числом, например 500 или -200.');
@@ -580,6 +582,7 @@ final readonly class OwnerProductController
             'category_id' => 'Выбранная категория не принадлежит этому магазину.',
             'price' => 'Укажите цену числом, не более двух знаков после запятой.',
             'weight' => $exception->getMessage(),
+            'sku' => $exception->getMessage(),
             default => 'Проверьте заполненные поля.',
         };
     }

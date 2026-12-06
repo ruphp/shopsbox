@@ -89,6 +89,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         ProductStatus $status,
         string $price,
         ?ProductWeight $weight = null,
+        ?string $sku = null,
     ): ProductView {
         $tenant = $this->entityManager->getReference(Tenant::class, $tenantId);
         $store = $this->entityManager->getReference(Store::class, $storeId);
@@ -100,6 +101,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
 
         $product = new Product($id, $tenant, $store, $category, $name, $slug, $description, $status, $price);
         if ($weight !== null) $product->changeWeight($weight);
+        if ($sku !== null) $product->changeSku($sku);
         $this->entityManager->persist($product);
 
         return $this->map($product);
@@ -114,6 +116,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         ?string $description,
         string $price,
         ?ProductWeight $weight = null,
+        ?string $sku = null,
     ): ?ProductView {
         $product = $this->findEntityByStore($storeId, $productId);
         if (!$product instanceof Product) {
@@ -127,6 +130,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
 
         $product->updateDetails($category, $name, $slug, $description, $price);
         if ($weight !== null) $product->changeWeight($weight);
+        if ($sku !== null) $product->changeSku($sku);
 
         return $this->map($product);
     }
@@ -154,6 +158,13 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             ->getOneOrNullResult();
     }
 
+    public function existsByStoreAndSku(string $storeId, string $sku, ?string $exceptProductId = null): bool
+    {
+        $query=$this->createQueryBuilder('product')->select('COUNT(product.id)')->where('IDENTITY(product.store)=:store')->andWhere('product.sku=:sku')->setParameter('store',$storeId)->setParameter('sku',$sku);
+        if($exceptProductId!==null) $query->andWhere('product.id!=:except')->setParameter('except',$exceptProductId);
+        return (int)$query->getQuery()->getSingleScalarResult()>0;
+    }
+
     private function map(Product $product): ProductView
     {
         return new ProductView(
@@ -170,6 +181,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             $product->price(),
             $product->weight(),
             $product->weightUnit(),
+            $product->sku(),
         );
     }
 }

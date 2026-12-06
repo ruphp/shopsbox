@@ -320,7 +320,7 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
             $query->andWhere('variant.id != :exceptId')->setParameter('exceptId', $exceptId);
         }
         if ((int) $query->getQuery()->getSingleScalarResult() > 0) {
-            throw new InvalidArgumentException('Такой SKU уже используется у этого товара.');
+            throw new InvalidArgumentException('Такой артикул уже используется у одного из вариантов этого товара.');
         }
     }
 

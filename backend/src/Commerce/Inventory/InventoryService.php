@@ -17,12 +17,12 @@ final readonly class InventoryService
     {
         return $this->db->fetchAllAssociative(<<<'SQL'
             SELECT p.id AS product_id, COALESCE(CAST(v.id AS text),'') AS variant_key, p.name,
-                v.name AS variant_name, COALESCE(v.sku,'') AS sku, i.id AS item_id, COALESCE(i.tracked,FALSE) AS tracked,
+                v.name AS variant_name, COALESCE(v.sku,p.sku,'') AS sku, i.id AS item_id, COALESCE(i.tracked,FALSE) AS tracked,
                 COALESCE(SUM(b.on_hand),0) AS on_hand, COALESCE(SUM(b.reserved),0) AS reserved
             FROM products p LEFT JOIN product_variants v ON v.product_id=p.id AND (v.active=TRUE OR EXISTS(SELECT 1 FROM stock_items old WHERE old.store_id=p.store_id AND old.product_id=p.id AND old.variant_key=CAST(v.id AS text)))
             LEFT JOIN stock_items i ON i.store_id=p.store_id AND i.product_id=p.id AND i.variant_key=COALESCE(CAST(v.id AS text),'')
             LEFT JOIN stock_balances b ON b.item_id=i.id
-            WHERE p.store_id=:store AND p.name ILIKE :search
+            WHERE p.store_id=:store AND (p.name ILIKE :search OR p.sku ILIKE :search OR v.sku ILIKE :search)
             GROUP BY p.id,v.id,i.id ORDER BY p.name,p.id,v.name,v.id LIMIT 51 OFFSET :offset
             SQL, ['store' => $store, 'search' => '%'.mb_substr($search, 0, 100).'%', 'offset' => (max(1, $page)-1)*50], ['offset' => \Doctrine\DBAL\ParameterType::INTEGER]);
     }

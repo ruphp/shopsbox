@@ -21,6 +21,8 @@ interface ProductRepository
 
     public function existsByStoreAndSlug(string $storeId, string $slug, ?string $exceptProductId = null): bool;
 
+    public function existsByStoreAndSku(string $storeId, string $sku, ?string $exceptProductId = null): bool;
+
     public function persist(
         string $id,
         string $tenantId,
@@ -32,6 +34,7 @@ interface ProductRepository
         ProductStatus $status,
         string $price,
         ?ProductWeight $weight = null,
+        ?string $sku = null,
     ): ProductView;
 
     public function update(
@@ -43,6 +46,7 @@ interface ProductRepository
         ?string $description,
         string $price,
         ?ProductWeight $weight = null,
+        ?string $sku = null,
     ): ?ProductView;
 
     public function changeStatus(string $storeId, string $productId, ProductStatus $status): ?ProductView;

@@ -8,6 +8,7 @@
 {% set description_value = form.description|default(editing ? product.description : '') %}
 {% set weight_value = form.weight is defined ? form.weight : (editing ? product.weight : '') %}
 {% set weight_unit = form.weight_unit|default(editing ? product.weightUnit : 'g') %}
+{% set sku_value = form.sku is defined ? form.sku : (editing ? product.sku : '') %}
 
 {% block title %}{{ editing ? 'Редактирование товара' : 'Новый товар' }} | ShopsBox{% endblock %}
 
@@ -20,6 +21,10 @@
         .owner-form textarea { width: 100%; min-height: 150px; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
         .owner-form__actions, .status-actions, .image-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
         .product-weight-fields { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; }
+        .article-input-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
+        .article-generate { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line) !important; border-radius: 6px; background: var(--surface); cursor: pointer; }
+        .article-generate img { display: block; width: 18px; height: 18px; }
+        .article-generate:disabled { opacity: .45; cursor: not-allowed; }
         .owner-form button, .status-actions button, .image-actions button { border: 0; cursor: pointer; font: inherit; }
         .owner-side { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
         .owner-side h2 { margin-top: 0; font-size: 20px; }
@@ -86,6 +91,14 @@
                             <span class="field-hint" id="product-link-help">{{ editing ? 'Это часть ссылки на страницу товара. Её можно изменить.' : 'Заполнится автоматически после ввода названия. При желании можно изменить.' }}</span>
                             <input id="product-slug" name="slug" value="{{ slug_value }}" maxlength="140" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="Например, ivan-chay" aria-describedby="product-link-help product-link-format" data-product-slug-auto="{{ editing ? 'false' : 'true' }}" required>
                             <span class="field-hint" id="product-link-format">Окончание ссылки: латинские буквы, цифры и дефисы.</span>
+                        </div>
+                        <div class="form-field">
+                            <label for="product-sku">Артикул товара</label>
+                            <div class="article-input-row">
+                                <input id="product-sku" name="sku" value="{{ sku_value }}" maxlength="120" placeholder="Например, CHAY-250" data-article-auto="{{ editing ? 'false' : 'true' }}" aria-describedby="product-article-help">
+                                <button class="article-generate" type="button" data-article-generate="product-sku" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button>
+                            </div>
+                            <span class="field-hint" id="product-article-help">Можно ввести свой. Если оставить поле пустым, создадим артикул автоматически.</span>
                         </div>
                         <div class="form-field">
                             <label for="product-price" data-help="product.price">Цена, ₽</label>
@@ -218,7 +231,7 @@
 
                         <section class="structure-section" id="options">
                             <h2 data-help="product.options">Опции товара</h2>
-                            <p class="muted">Управляемые поля, из которых собираются варианты: размер, цвет, комплектация. Сами опции не задают цену и SKU.</p>
+                            <p class="muted">Управляемые поля, из которых собираются варианты: размер, цвет, комплектация. Сами опции не задают цену и артикул.</p>
                             <div class="structure-list">
                                 {% for group in structure.optionGroups %}
                                     <article class="structure-item">
@@ -267,14 +280,14 @@
 
                         <section class="structure-section" id="variants">
                             <h2 data-help="product.variants">Варианты</h2>
-                            <p class="muted">Конкретные сочетания значений опций. Здесь задаются SKU, наценка и доступность. Например: «L / красный», SKU RED-L, наценка 300 ₽.</p>
+                            <p class="muted">Конкретные сочетания значений опций. Здесь задаются артикул, наценка и доступность. Например: «L / красный», артикул RED-L, наценка 300 ₽.</p>
                             <div class="structure-list">
                                 {% for variant in structure.variants %}
                                     <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                         <div class="structure-row structure-row--variant">
                                             <div class="form-field"><label for="variant-name-{{ variant.id }}">Название</label><input id="variant-name-{{ variant.id }}" name="name" value="{{ variant.name }}" maxlength="120" required></div>
-                                            <div class="form-field"><label for="variant-sku-{{ variant.id }}">SKU</label><input id="variant-sku-{{ variant.id }}" name="sku" value="{{ variant.sku }}" maxlength="120" required></div>
+                                            <div class="form-field"><label for="variant-sku-{{ variant.id }}">Артикул</label><div class="article-input-row"><input id="variant-sku-{{ variant.id }}" name="sku" value="{{ variant.sku }}" maxlength="120" required><button class="article-generate" type="button" data-article-generate="variant-sku-{{ variant.id }}" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div></div>
                                             <div class="form-field"><label for="variant-price-{{ variant.id }}">Наценка, ₽</label><input id="variant-price-{{ variant.id }}" name="price_adjustment" value="{{ variant.priceAdjustment }}" inputmode="decimal" placeholder="0"></div>
                                         </div>
                                         <div class="variant-options">
@@ -307,7 +320,7 @@
                                 <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                 <div class="structure-row structure-row--variant">
                                     <div class="form-field"><label for="new-variant-name">Название варианта</label><input id="new-variant-name" name="name" maxlength="120" placeholder="M / графит" required></div>
-                                    <div class="form-field"><label for="new-variant-sku">SKU</label><input id="new-variant-sku" name="sku" maxlength="120" placeholder="HOODIE-M-GR" required></div>
+                                    <div class="form-field"><label for="new-variant-sku">Артикул</label><div class="article-input-row"><input id="new-variant-sku" name="sku" maxlength="120" placeholder="Например, CHAY-250" data-article-auto="true" required><button class="article-generate" type="button" data-article-generate="new-variant-sku" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div></div>
                                     <div class="form-field"><label for="new-variant-price">Наценка, ₽</label><input id="new-variant-price" name="price_adjustment" inputmode="decimal" placeholder="0"></div>
                                 </div>
                                 <div class="variant-options">
@@ -355,5 +368,5 @@
             </div>
         </div>
     </section>
-    <script src="/assets/product-form.js?v=20261206-link" defer></script>
+    <script src="/assets/product-form.js?v=20261206-article" defer></script>
 {% endblock %}

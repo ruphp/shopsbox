@@ -13,6 +13,7 @@ use App\Catalog\Application\Dto\ProductView;
 use App\Catalog\Application\Exception\InvalidProductInput;
 use App\Catalog\Domain\ProductStatus;
 use App\Catalog\Domain\ProductWeight;
+use App\Catalog\Domain\ProductSku;
 
 final readonly class CreateProductUseCase
 {
@@ -42,6 +43,9 @@ final readonly class CreateProductUseCase
         } catch (\InvalidArgumentException $exception) {
             throw InvalidProductInput::forField('weight', $exception->getMessage());
         }
+        try { $sku = ProductSku::fromInput($input->sku); }
+        catch (\InvalidArgumentException $exception) { throw InvalidProductInput::forField('sku', $exception->getMessage()); }
+        if ($this->productRepository->existsByStoreAndSku($input->storeId, $sku)) throw InvalidProductInput::forField('sku', 'Такой артикул товара уже используется в магазине.');
 
         if ($this->productRepository->existsByStoreAndSlug($input->storeId, $input->slug)) {
             throw InvalidProductInput::forField('slug', 'Товар с таким адресом уже есть в магазине.');
@@ -58,6 +62,7 @@ final readonly class CreateProductUseCase
             $status,
             $price,
             $weight,
+            $sku,
         );
         $this->entityFlusher->flush();
 

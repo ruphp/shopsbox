@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: DoctrineProductRepository::class)]
 #[ORM\Table(name: 'products')]
 #[ORM\UniqueConstraint(name: 'uniq_products_store_slug', columns: ['store_id', 'slug'])]
+#[ORM\UniqueConstraint(name: 'uniq_products_store_sku', columns: ['store_id', 'sku'])]
 #[ORM\Index(name: 'idx_products_tenant', columns: ['tenant_id'])]
 #[ORM\Index(name: 'idx_products_store', columns: ['store_id'])]
 #[ORM\Index(name: 'idx_products_category', columns: ['category_id'])]
@@ -44,6 +45,9 @@ class Product
 
     #[ORM\Column(length: 140)]
     private string $slug;
+
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $sku = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description;
@@ -141,6 +145,14 @@ class Product
     public function slug(): string
     {
         return $this->slug;
+    }
+
+    public function sku(): ?string { return $this->sku; }
+
+    public function changeSku(string $sku): void
+    {
+        $this->sku = $sku;
+        $this->updatedAt = new DateTimeImmutable();
     }
 
     public function description(): ?string

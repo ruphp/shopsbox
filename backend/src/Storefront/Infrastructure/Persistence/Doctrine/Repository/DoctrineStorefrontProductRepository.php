@@ -229,6 +229,7 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         );
         $weight = \App\Catalog\Domain\ProductWeight::fromInput($product->weight(), $product->weightUnit());
         if ($weight->value !== null) array_unshift($views, new StorefrontProductAttributeView('Вес товара', $weight->label()));
+        if ($product->sku() !== null) array_unshift($views, new StorefrontProductAttributeView('Артикул товара', $product->sku()));
         return $views;
     }
 

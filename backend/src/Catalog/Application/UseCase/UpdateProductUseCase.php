@@ -12,6 +12,7 @@ use App\Catalog\Application\Dto\UpdateProductInput;
 use App\Catalog\Application\Exception\InvalidProductInput;
 use App\Catalog\Application\Exception\ProductNotFound;
 use App\Catalog\Domain\ProductWeight;
+use App\Catalog\Domain\ProductSku;
 
 final readonly class UpdateProductUseCase
 {
@@ -60,6 +61,12 @@ final readonly class UpdateProductUseCase
         } catch (\InvalidArgumentException $exception) {
             throw InvalidProductInput::forField('weight', $exception->getMessage());
         }
+        try {
+            $sku = $input->sku === null ? null : ProductSku::fromInput($input->sku);
+        } catch (\InvalidArgumentException $exception) {
+            throw InvalidProductInput::forField('sku', $exception->getMessage());
+        }
+        if ($sku !== null && $this->productRepository->existsByStoreAndSku($input->storeId, $sku, $input->productId)) throw InvalidProductInput::forField('sku', 'Такой артикул товара уже используется в магазине.');
 
         $product = $this->productRepository->update(
             $input->storeId,
@@ -70,6 +77,7 @@ final readonly class UpdateProductUseCase
             $this->normalizeDescription($input->description),
             $price,
             $weight,
+            $sku,
         );
         if (!$product instanceof ProductView) {
             throw ProductNotFound::byId($input->productId);

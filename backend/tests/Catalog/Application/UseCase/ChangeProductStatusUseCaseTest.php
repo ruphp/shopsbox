@@ -93,6 +93,12 @@ final class FakeCatalogProductRepository implements ProductRepository
         return count($this->listByStore($storeId));
     }
 
+    public function existsByStoreAndSku(string $storeId, string $sku, ?string $exceptProductId = null): bool
+    {
+        foreach($this->listByStore($storeId) as $product) if($product->id!==$exceptProductId && $product->sku===$sku) return true;
+        return false;
+    }
+
     public function findByStore(string $storeId, string $productId): ?ProductView
     {
         foreach ($this->products as $product) {
@@ -126,6 +132,7 @@ final class FakeCatalogProductRepository implements ProductRepository
         ProductStatus $status,
         string $price,
         ?\App\Catalog\Domain\ProductWeight $weight = null,
+        ?string $sku = null,
     ): ProductView {
         $product = new ProductView(
             $id,
@@ -153,6 +160,7 @@ final class FakeCatalogProductRepository implements ProductRepository
         ?string $description,
         string $price,
         ?\App\Catalog\Domain\ProductWeight $weight = null,
+        ?string $sku = null,
     ): ?ProductView {
         $product = $this->findByStore($storeId, $productId);
         if (!$product instanceof ProductView) {

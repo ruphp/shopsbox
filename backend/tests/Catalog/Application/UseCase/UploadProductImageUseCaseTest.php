@@ -108,6 +108,7 @@ final class UploadProductImageUseCaseTest extends TestCase
 
 final class FakeUploadImageProductRepository implements ProductRepository
 {
+    public function existsByStoreAndSku(string $storeId, string $sku, ?string $exceptProductId = null): bool { return false; }
     public function countByStore(string $storeId): int
     {
         return count($this->listByStore($storeId));
@@ -147,6 +148,7 @@ final class FakeUploadImageProductRepository implements ProductRepository
         ProductStatus $status,
         string $price,
         ?\App\Catalog\Domain\ProductWeight $weight = null,
+        ?string $sku = null,
     ): ProductView {
         throw new RuntimeException('Not used in this test.');
     }
@@ -160,6 +162,7 @@ final class FakeUploadImageProductRepository implements ProductRepository
         ?string $description,
         string $price,
         ?\App\Catalog\Domain\ProductWeight $weight = null,
+        ?string $sku = null,
     ): ?ProductView {
         throw new RuntimeException('Not used in this test.');
     }
