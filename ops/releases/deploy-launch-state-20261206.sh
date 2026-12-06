@@ -10,6 +10,7 @@ case "$mode" in --check|--backup|--apply|--rollback) ;; *) exit 1;; esac
 root=/srv/apps/shopsbox app=/srv/apps/shopsbox/backend repo=/srv/repos/shopsbox.git
 flag="$app/var/editor-maintenance.flag"
 files=(backend/src/Catalog/Application/Contracts/ProductRepository.php backend/src/Catalog/Infrastructure/Persistence/Doctrine/Repository/DoctrineProductRepository.php backend/src/Tenant/Application/Dto/StoreLaunchProgress.php backend/src/Tenant/Presentation/Http/Controller/OwnerDashboardController.php backend/src/Tenant/Presentation/Twig/StoreLaunchExtension.php backend/templates/tenant/_owner_help_scripts.html.twig backend/templates/tenant/_owner_launch_state.html.twig backend/templates/tenant/owner_dashboard.html.twig)
+autoload_files=(backend/vendor/composer/autoload_classmap.php backend/vendor/composer/autoload_static.php)
 g() { git --git-dir="$repo" "$@"; }
 console() { docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php bin/console "$@" --env=prod --no-debug --no-interaction; }
 tree() {
@@ -21,6 +22,29 @@ tree() {
     test "$count" = "$2";echo "PASS $count exact runtime files"
 }
 publish() { local tmp;tmp=$(mktemp "$(dirname "$root/$2")/.launch-state.XXXXXXXX");install -m644 "$1" "$tmp";mv -fT "$tmp" "$root/$2"; }
+prepare_autoload() {
+    local image path relative
+    test -d "$app/vendor" && test ! -L "$app/vendor"
+    if test ! -f "$stage/autoload-ready.sha256";then
+        test ! -e "$stage/project";mkdir -m700 "$stage/project"
+        g archive "$commit" backend/src backend/composer.json backend/composer.lock backend/symfony.lock | tar -x -C "$stage/project"
+        cp -a "$app/vendor" "$stage/project/backend/vendor"
+        g show "$commit:ops/releases/verify-launch-autoload.php" > "$stage/verify-autoload.php"
+        image=$(docker inspect --format '{{.Image}}' projects-shopsbox-1)
+        docker run --rm --network none --entrypoint php -e COMPOSER_ALLOW_SUPERUSER=1 --mount "type=bind,source=$stage/project,target=/var/www/shopsbox" -w /var/www/shopsbox/backend "$image" /usr/local/bin/composer dump-autoload --classmap-authoritative --no-dev --no-scripts --no-plugins --no-interaction
+        docker run --rm --network none --entrypoint php --mount "type=bind,source=$stage/project,target=/var/www/shopsbox,readonly" --mount "type=bind,source=$app/vendor,target=/baseline/vendor,readonly" --mount "type=bind,source=$stage/verify-autoload.php,target=/verify.php,readonly" -w /var/www/shopsbox/backend "$image" /verify.php /baseline /var/www/shopsbox/backend
+        : > "$stage/autoload-diff.txt"
+        for path in "$app/vendor/composer/"*.php "$app/vendor/composer/"*.json "$app/vendor/autoload.php" "$app/vendor/autoload_runtime.php";do
+            relative=${path#"$app/"}
+            if ! cmp -s "$path" "$stage/project/backend/$relative";then printf 'backend/%s\n' "$relative" >> "$stage/autoload-diff.txt";fi
+        done
+        printf '%s\n' "${autoload_files[@]}" | cmp -s - "$stage/autoload-diff.txt"
+        sha256sum "$app/vendor/autoload.php" "$app/vendor/autoload_runtime.php" "$app/vendor/composer/"*.php "$app/vendor/composer/"*.json > "$stage/autoload-before.sha256"
+        for path in "${autoload_files[@]}";do sha256sum "$stage/project/$path";done > "$stage/autoload-ready.sha256"
+    fi
+    sha256sum -c "$stage/autoload-before.sha256" >/dev/null
+    sha256sum -c "$stage/autoload-ready.sha256" >/dev/null
+}
 close_gate() { if test -f "$flag" && test "$(cat "$flag")" = "$commit";then rm -- "$flag";else return 1;fi; }
 rollback() {
     trap - ERR INT TERM
@@ -28,7 +52,7 @@ rollback() {
     current=$(g rev-parse refs/heads/production);test "$current" = "$base" || test "$current" = "$commit" || return 1
     if test ! -e "$flag";then printf '%s\n' "$commit" > "$flag";fi
     test "$(cat "$flag")" = "$commit" || return 1
-    for path in "${files[@]}";do
+    for path in "${files[@]}" "${autoload_files[@]}";do
         if test -f "$stage/backup/$path";then
             cmp -s "$root/$path" "$stage/candidate/$path" || cmp -s "$root/$path" "$stage/backup/$path" || return 1
             publish "$stage/backup/$path" "$path" || return 1
@@ -50,10 +74,11 @@ g diff --name-only "$base" "$commit" -- backend/src backend/templates backend/co
 printf '%s\n' "${files[@]}" | cmp -s - "$stage/runtime.txt"
 g show "$commit:ops/releases/deploy-launch-state-20261206.sh" | cmp -s - "${BASH_SOURCE[0]}"
 tree "$base" 636
+prepare_autoload
 if test "$mode" = --check;then echo 'PASS exact eight-file inert launch state preflight';exit;fi
 if test "$mode" = --backup;then
     test ! -e "$stage/backup";mkdir -m700 "$stage/backup"
-    for path in "${files[@]}";do if test -f "$root/$path";then mkdir -p "$stage/backup/$(dirname "$path")";cp -p "$root/$path" "$stage/backup/$path";fi;done
+    for path in "${files[@]}" "${autoload_files[@]}";do if test -f "$root/$path";then mkdir -p "$stage/backup/$(dirname "$path")";cp -p "$root/$path" "$stage/backup/$path";fi;done
     cp "$app/var/deployed-release.json" "$stage/backup/deployed-release.json"
     sha256sum "$app/.env.local" "$app/.env.prod.local" "$app/var/private/sitewidget-help-token" "$app/var/private/service-information.json" > "$stage/backup/protected.sha256"
     (cd "$stage/backup";find . -type f -exec sha256sum {} \; > "$stage/backup.sha256")
@@ -64,9 +89,10 @@ test -f "$stage/backup-download-verified"
 (cd "$stage/backup";sha256sum -c "$stage/backup.sha256")
 sha256sum -c "$stage/backup/protected.sha256" >/dev/null
 for path in "${files[@]}";do mkdir -p "$stage/candidate/$(dirname "$path")";g show "$commit:$path" > "$stage/candidate/$path";done
+for path in "${autoload_files[@]}";do mkdir -p "$stage/candidate/$(dirname "$path")";cp "$stage/project/$path" "$stage/candidate/$path";done
 trap failure ERR INT TERM
 printf '%s\n' "$commit" > "$flag"
-for path in "${files[@]}";do publish "$stage/candidate/$path" "$path";done
+for path in "${files[@]}" "${autoload_files[@]}";do publish "$stage/candidate/$path" "$path";done
 for path in "${files[@]}";do if [[ "$path" = *.php ]];then docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php -l "${path#backend/}";fi;done
 console cache:clear
 console lint:twig templates/tenant
