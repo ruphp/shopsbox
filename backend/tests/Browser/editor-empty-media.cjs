@@ -6,7 +6,7 @@ const out = path.resolve(__dirname, '../../var/interactive-launch');
 fs.mkdirSync(out, {recursive: true});
 (async () => {
     const browserName = process.env.SHOPSBOX_TEST_BROWSER === 'firefox' ? 'firefox' : 'chrome';
-    const browser = browserName === 'firefox' ? await firefox.launch({headless: true}) : await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true});
+    const browser = browserName === 'firefox' ? await firefox.launch({headless: true, executablePath: process.env.SHOPSBOX_FIREFOX_EXECUTABLE}) : await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true});
     try {
         const results = [];
         for (const width of [1440, 390, 320]) {
@@ -28,9 +28,10 @@ fs.mkdirSync(out, {recursive: true});
             const canvas = await page.locator('[data-appearance-frame]').evaluate(frame => {
                 const doc = frame.contentDocument;
                 const toolbar = doc.querySelector('.builder-section-tools'), button = toolbar.querySelector('button');
-                return {stylesLoaded: [...doc.querySelectorAll('link[rel=stylesheet]')].every(link => Boolean(link.sheet)), toolbarPosition: doc.defaultView.getComputedStyle(toolbar).position, buttonWidth: doc.defaultView.getComputedStyle(button).width, buttonHeight: doc.defaultView.getComputedStyle(button).height, closeVisible: doc.querySelector('.chrome-menu-close').checkVisibility({checkOpacity: true, checkVisibilityCSS: true}), widgetCount: doc.querySelectorAll('#smartius-widget,script[src*="sitewidget"]').length};
+                return {stylesLoaded: [...doc.querySelectorAll('link[rel=stylesheet]')].every(link => Boolean(link.sheet)), sortableType: typeof doc.defaultView.Sortable, toolbarPosition: doc.defaultView.getComputedStyle(toolbar).position, buttonWidth: doc.defaultView.getComputedStyle(button).width, buttonHeight: doc.defaultView.getComputedStyle(button).height, closeVisible: doc.querySelector('.chrome-menu-close').checkVisibility({checkOpacity: true, checkVisibilityCSS: true}), widgetCount: doc.querySelectorAll('#smartius-widget,script[src*="sitewidget"]').length};
             });
             assert.equal(canvas.stylesLoaded, true);
+            assert.equal(canvas.sortableType, 'function');
             assert.equal(canvas.toolbarPosition, 'absolute');
             assert.equal(canvas.buttonWidth, '30px');
             assert.equal(canvas.buttonHeight, '30px');
