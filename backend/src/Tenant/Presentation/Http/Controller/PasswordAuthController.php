@@ -15,6 +15,7 @@ use App\Tenant\Application\UseCase\RequestAuthCodeUseCase;
 use App\Tenant\Application\UseCase\ResetPasswordUseCase;
 use App\Tenant\Application\UseCase\VerifyAuthCodeUseCase;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -45,22 +46,36 @@ final readonly class PasswordAuthController
             return new RedirectResponse('/owner');
         }
 
-        return new Response($this->twig->render('tenant/password_login.html.twig'));
+        return $this->loginResponse();
+    }
+
+    #[Route('/auth/login/csrf', name: 'auth_login_csrf', methods: ['GET'])]
+    public function loginToken(): Response
+    {
+        return new JsonResponse(['token' => $this->csrfTokenManager->getToken('password_login')->getValue()], Response::HTTP_OK, [
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Vary' => 'Cookie',
+        ]);
     }
 
     #[Route('/auth/login', name: 'auth_login_submit', methods: ['POST'])]
     public function loginSubmit(Request $request): Response
     {
-        $this->requireValidToken($request, 'password_login');
         $email = (string) $request->request->get('email', '');
+        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('password_login', $request->request->getString('_token')))) {
+            return $this->loginResponse([
+                'email' => $email,
+                'error' => 'Форма входа устарела. Попробуйте войти ещё раз.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
 
         try {
             $user = $this->login->execute(new PasswordLoginInput($email, (string) $request->request->get('password', '')));
         } catch (InvalidPasswordInput $exception) {
-            return new Response($this->twig->render('tenant/password_login.html.twig', [
+            return $this->loginResponse([
                 'email' => $email,
                 'error' => $exception->getMessage(),
-            ]), Response::HTTP_UNPROCESSABLE_ENTITY);
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $request->getSession()->migrate(true);
@@ -198,6 +213,14 @@ final readonly class PasswordAuthController
         }
 
         return $email;
+    }
+
+    private function loginResponse(array $parameters = [], int $status = Response::HTTP_OK): Response
+    {
+        return new Response($this->twig->render('tenant/password_login.html.twig', $parameters), $status, [
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Vary' => 'Cookie',
+        ]);
     }
 
     private function requireValidToken(Request $request, string $id): void
