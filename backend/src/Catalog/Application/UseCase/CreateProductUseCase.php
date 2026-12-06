@@ -12,6 +12,7 @@ use App\Catalog\Application\Dto\CreateProductInput;
 use App\Catalog\Application\Dto\ProductView;
 use App\Catalog\Application\Exception\InvalidProductInput;
 use App\Catalog\Domain\ProductStatus;
+use App\Catalog\Domain\ProductWeight;
 
 final readonly class CreateProductUseCase
 {
@@ -36,6 +37,11 @@ final readonly class CreateProductUseCase
         $this->validateSlug($input->slug);
         $this->validateCategory($input->storeId, $input->categoryId);
         $price = $this->normalizePrice($input->price);
+        try {
+            $weight = ProductWeight::fromInput($input->weight, $input->weightUnit);
+        } catch (\InvalidArgumentException $exception) {
+            throw InvalidProductInput::forField('weight', $exception->getMessage());
+        }
 
         if ($this->productRepository->existsByStoreAndSlug($input->storeId, $input->slug)) {
             throw InvalidProductInput::forField('slug', 'Товар с таким адресом уже есть в магазине.');
@@ -51,6 +57,7 @@ final readonly class CreateProductUseCase
             $this->normalizeDescription($input->description),
             $status,
             $price,
+            $weight,
         );
         $this->entityFlusher->flush();
 

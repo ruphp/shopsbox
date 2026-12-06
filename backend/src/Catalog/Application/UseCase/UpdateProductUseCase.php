@@ -11,6 +11,7 @@ use App\Catalog\Application\Dto\ProductView;
 use App\Catalog\Application\Dto\UpdateProductInput;
 use App\Catalog\Application\Exception\InvalidProductInput;
 use App\Catalog\Application\Exception\ProductNotFound;
+use App\Catalog\Domain\ProductWeight;
 
 final readonly class UpdateProductUseCase
 {
@@ -54,6 +55,11 @@ final readonly class UpdateProductUseCase
         }
 
         $price = $this->normalizePrice($input->price);
+        try {
+            $weight = $input->weight === null ? null : ProductWeight::fromInput($input->weight, $input->weightUnit);
+        } catch (\InvalidArgumentException $exception) {
+            throw InvalidProductInput::forField('weight', $exception->getMessage());
+        }
 
         $product = $this->productRepository->update(
             $input->storeId,
@@ -63,6 +69,7 @@ final readonly class UpdateProductUseCase
             $input->slug,
             $this->normalizeDescription($input->description),
             $price,
+            $weight,
         );
         if (!$product instanceof ProductView) {
             throw ProductNotFound::byId($input->productId);

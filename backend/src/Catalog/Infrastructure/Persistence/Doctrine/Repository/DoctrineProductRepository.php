@@ -7,6 +7,7 @@ namespace App\Catalog\Infrastructure\Persistence\Doctrine\Repository;
 use App\Catalog\Application\Contracts\ProductRepository;
 use App\Catalog\Application\Dto\ProductView;
 use App\Catalog\Domain\ProductStatus;
+use App\Catalog\Domain\ProductWeight;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Category;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Product;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store;
@@ -87,6 +88,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         ?string $description,
         ProductStatus $status,
         string $price,
+        ?ProductWeight $weight = null,
     ): ProductView {
         $tenant = $this->entityManager->getReference(Tenant::class, $tenantId);
         $store = $this->entityManager->getReference(Store::class, $storeId);
@@ -97,6 +99,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         }
 
         $product = new Product($id, $tenant, $store, $category, $name, $slug, $description, $status, $price);
+        if ($weight !== null) $product->changeWeight($weight);
         $this->entityManager->persist($product);
 
         return $this->map($product);
@@ -110,6 +113,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         string $slug,
         ?string $description,
         string $price,
+        ?ProductWeight $weight = null,
     ): ?ProductView {
         $product = $this->findEntityByStore($storeId, $productId);
         if (!$product instanceof Product) {
@@ -122,6 +126,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         }
 
         $product->updateDetails($category, $name, $slug, $description, $price);
+        if ($weight !== null) $product->changeWeight($weight);
 
         return $this->map($product);
     }
@@ -163,6 +168,8 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             $product->createdAt()->format(DATE_ATOM),
             $product->updatedAt()->format(DATE_ATOM),
             $product->price(),
+            $product->weight(),
+            $product->weightUnit(),
         );
     }
 }

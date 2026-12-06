@@ -108,6 +108,8 @@ final readonly class OwnerProductController
                 $this->nullable($request->request->getString('description')),
                 'draft',
                 $request->request->getString('price'),
+                $request->request->getString('weight'),
+                $request->request->getString('weight_unit', 'g'),
             ));
         } catch (InvalidProductInput $exception) {
             return $this->renderForm($settings, null, $this->productError($exception), $request);
@@ -157,6 +159,8 @@ final readonly class OwnerProductController
                 $this->nullable($request->request->getString('category_id')),
                 $this->nullable($request->request->getString('description')),
                 $request->request->getString('price'),
+                $request->request->has('weight') ? $request->request->getString('weight') : null,
+                $request->request->getString('weight_unit', 'g'),
             ));
         } catch (InvalidProductInput $exception) {
             return $this->renderForm($settings, $product, $this->productError($exception), $request);
@@ -575,6 +579,7 @@ final readonly class OwnerProductController
                 : 'В ссылке на товар используйте только латинские буквы в нижнем регистре, цифры и дефисы.',
             'category_id' => 'Выбранная категория не принадлежит этому магазину.',
             'price' => 'Укажите цену числом, не более двух знаков после запятой.',
+            'weight' => $exception->getMessage(),
             default => 'Проверьте заполненные поля.',
         };
     }

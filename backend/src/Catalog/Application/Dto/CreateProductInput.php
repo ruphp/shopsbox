@@ -15,6 +15,8 @@ final readonly class CreateProductInput
         public ?string $description,
         public string $status = 'draft',
         public string $price = '0.00',
+        public ?string $weight = null,
+        public string $weightUnit = 'g',
     ) {
     }
 }

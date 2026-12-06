@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog\Infrastructure\Persistence\Doctrine\Entity;
 
 use App\Catalog\Domain\ProductStatus;
+use App\Catalog\Domain\ProductWeight;
 use App\Catalog\Domain\ProductPublicationStatus;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductRepository;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store;
@@ -49,6 +50,12 @@ class Product
 
     #[ORM\Column(type: 'decimal', precision: 12, scale: 2)]
     private string $price;
+
+    #[ORM\Column(name: 'weight_value', type: 'decimal', precision: 12, scale: 3, nullable: true)]
+    private ?string $weight = null;
+
+    #[ORM\Column(name: 'weight_unit', length: 2, options: ['default' => 'g'])]
+    private string $weightUnit = 'g';
 
     #[ORM\Column(length: 32, enumType: ProductStatus::class)]
     private ProductStatus $status;
@@ -144,6 +151,17 @@ class Product
     public function price(): string
     {
         return $this->price;
+    }
+
+    public function weight(): ?string { return $this->weight; }
+
+    public function weightUnit(): string { return $this->weightUnit; }
+
+    public function changeWeight(ProductWeight $weight): void
+    {
+        $this->weight = $weight->value;
+        $this->weightUnit = $weight->unit;
+        $this->updatedAt = new DateTimeImmutable();
     }
 
     public function status(): ProductStatus

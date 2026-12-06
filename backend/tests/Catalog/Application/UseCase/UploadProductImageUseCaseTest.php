@@ -146,6 +146,7 @@ final class FakeUploadImageProductRepository implements ProductRepository
         ?string $description,
         ProductStatus $status,
         string $price,
+        ?\App\Catalog\Domain\ProductWeight $weight = null,
     ): ProductView {
         throw new RuntimeException('Not used in this test.');
     }
@@ -158,6 +159,7 @@ final class FakeUploadImageProductRepository implements ProductRepository
         string $slug,
         ?string $description,
         string $price,
+        ?\App\Catalog\Domain\ProductWeight $weight = null,
     ): ?ProductView {
         throw new RuntimeException('Not used in this test.');
     }

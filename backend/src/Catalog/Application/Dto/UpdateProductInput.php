@@ -14,6 +14,8 @@ final readonly class UpdateProductInput
         public ?string $categoryId,
         public ?string $description,
         public string $price = '0.00',
+        public ?string $weight = null,
+        public string $weightUnit = 'g',
     ) {
     }
 }

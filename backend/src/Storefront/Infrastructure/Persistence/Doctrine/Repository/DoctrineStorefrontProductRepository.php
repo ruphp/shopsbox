@@ -223,10 +223,13 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             ->getQuery()
             ->getResult();
 
-        return array_map(
+        $views = array_map(
             fn (ProductAttribute $attribute): StorefrontProductAttributeView => new StorefrontProductAttributeView($attribute->name(), $attribute->value()),
             $attributes,
         );
+        $weight = \App\Catalog\Domain\ProductWeight::fromInput($product->weight(), $product->weightUnit());
+        if ($weight->value !== null) array_unshift($views, new StorefrontProductAttributeView('Вес товара', $weight->label()));
+        return $views;
     }
 
     /**

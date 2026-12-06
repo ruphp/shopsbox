@@ -125,6 +125,7 @@ final class FakeCatalogProductRepository implements ProductRepository
         ?string $description,
         ProductStatus $status,
         string $price,
+        ?\App\Catalog\Domain\ProductWeight $weight = null,
     ): ProductView {
         $product = new ProductView(
             $id,
@@ -151,6 +152,7 @@ final class FakeCatalogProductRepository implements ProductRepository
         string $slug,
         ?string $description,
         string $price,
+        ?\App\Catalog\Domain\ProductWeight $weight = null,
     ): ?ProductView {
         $product = $this->findByStore($storeId, $productId);
         if (!$product instanceof ProductView) {

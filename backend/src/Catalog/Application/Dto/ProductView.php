@@ -18,6 +18,8 @@ final readonly class ProductView
         public string $createdAt,
         public string $updatedAt,
         public string $price = '0.00',
+        public ?string $weight = null,
+        public string $weightUnit = 'g',
     ) {
     }
 }

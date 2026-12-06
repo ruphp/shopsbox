@@ -6,6 +6,8 @@
 {% set price_value = form.price|default(editing ? product.price : '') %}
 {% set category_value = form.category_id|default(editing ? product.categoryId : '') %}
 {% set description_value = form.description|default(editing ? product.description : '') %}
+{% set weight_value = form.weight is defined ? form.weight : (editing ? product.weight : '') %}
+{% set weight_unit = form.weight_unit|default(editing ? product.weightUnit : 'g') %}
 
 {% block title %}{{ editing ? 'Редактирование товара' : 'Новый товар' }} | ShopsBox{% endblock %}
 
@@ -17,6 +19,7 @@
         .owner-form-layout h1 { margin-top: 0; }
         .owner-form textarea { width: 100%; min-height: 150px; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
         .owner-form__actions, .status-actions, .image-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .product-weight-fields { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; }
         .owner-form button, .status-actions button, .image-actions button { border: 0; cursor: pointer; font: inherit; }
         .owner-side { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
         .owner-side h2 { margin-top: 0; font-size: 20px; }
@@ -102,6 +105,17 @@
                         <div class="form-field">
                             <label for="product-description" data-help="product.description">Описание</label>
                             <textarea id="product-description" name="description">{{ description_value }}</textarea>
+                        </div>
+                        <div class="form-field">
+                            <label for="product-weight">Вес товара</label>
+                            <div class="product-weight-fields">
+                                <input id="product-weight" name="weight" value="{{ weight_value }}" inputmode="decimal" maxlength="13" placeholder="Необязательно" aria-describedby="product-weight-help">
+                                <select name="weight_unit" aria-label="Единица веса товара">
+                                    <option value="g"{{ weight_unit == 'g' ? ' selected' : '' }}>г</option>
+                                    <option value="kg"{{ weight_unit == 'kg' ? ' selected' : '' }}>кг</option>
+                                </select>
+                            </div>
+                            <span class="field-hint" id="product-weight-help">Без упаковки. Можно заполнить позже. Вес с упаковкой для доставки указывается отдельно.</span>
                         </div>
                         <div class="owner-form__actions">
                             <button class="button" type="submit">{{ editing ? 'Сохранить' : 'Создать товар' }}</button>
