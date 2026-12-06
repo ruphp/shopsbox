@@ -79,14 +79,16 @@
                             <input id="product-name" name="name" value="{{ name_value }}" maxlength="180" required>
                         </div>
                         <div class="form-field">
-                            <label for="product-slug" data-help="product.address">Адрес товара</label>
-                            <input id="product-slug" name="slug" value="{{ slug_value }}" maxlength="140" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required>
-                            <span class="field-hint">Строчные латинские буквы, цифры и дефисы.</span>
+                            <label for="product-slug" data-help="product.address">Ссылка на товар</label>
+                            <span class="field-hint" id="product-link-help">{{ editing ? 'Это часть ссылки на страницу товара. Её можно изменить.' : 'Заполнится автоматически после ввода названия. При желании можно изменить.' }}</span>
+                            <input id="product-slug" name="slug" value="{{ slug_value }}" maxlength="140" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="Например, ivan-chay" aria-describedby="product-link-help product-link-format" data-product-slug-auto="{{ editing ? 'false' : 'true' }}" required>
+                            <span class="field-hint" id="product-link-format">Окончание ссылки: латинские буквы, цифры и дефисы.</span>
                         </div>
                         <div class="form-field">
                             <label for="product-price" data-help="product.price">Цена, ₽</label>
                             <input id="product-price" name="price" value="{{ price_value }}" inputmode="decimal" required>
                         </div>
+                        {% if editing or categories is not empty %}
                         <div class="form-field">
                             <label for="product-category" data-help="product.category">Категория</label>
                             <select id="product-category" name="category_id">
@@ -96,6 +98,7 @@
                                 {% endfor %}
                             </select>
                         </div>
+                        {% endif %}
                         <div class="form-field">
                             <label for="product-description" data-help="product.description">Описание</label>
                             <textarea id="product-description" name="description">{{ description_value }}</textarea>
@@ -338,4 +341,5 @@
             </div>
         </div>
     </section>
+    <script src="/assets/product-form.js?v=20261206-link" defer></script>
 {% endblock %}
