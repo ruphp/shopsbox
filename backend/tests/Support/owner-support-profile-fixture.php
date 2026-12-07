@@ -8,6 +8,8 @@ $aUser=$em->find(App\Tenant\Infrastructure\Persistence\Doctrine\Entity\User::cla
 $secondSlug='support-'.bin2hex(random_bytes(6));
 $second=new App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store(Symfony\Component\Uid\Uuid::v7()->toRfc4122(),$aStore->tenant(),'Second store',$secondSlug,$secondSlug.'.example.test','draft','RUB','UTC');
 $em->persist($second);$em->persist(new App\Tenant\Infrastructure\Persistence\Doctrine\Entity\UserRoleAssignment(Symfony\Component\Uid\Uuid::v7()->toRfc4122(),$aUser,$role,$aStore->tenant(),$second));$em->flush();
+$db->executeStatement("UPDATE stores SET created_at='2001-01-01 00:00:00' WHERE id=?",[$owners['a']['store']]);
+$db->executeStatement("UPDATE stores SET created_at='2002-01-01 00:00:00' WHERE id=?",[$second->id()]);
 $render=static function(?string $email,string $url)use($kernel,$em,$db):array{
     $em->clear();$session=new Symfony\Component\HttpFoundation\Session\Session(new Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage());if($email!==null)$session->set('shopsbox_auth_email',$email);
     $request=Symfony\Component\HttpFoundation\Request::create('https://shopsbox.ru'.$url);$request->setSession($session);

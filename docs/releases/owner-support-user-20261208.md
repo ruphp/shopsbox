@@ -14,4 +14,14 @@ Local full PHPUnit: 596 tests/2104 assertions. VM cases cover ready-before-load,
 
 Actual local SSR with an HTTPS-downloaded and SHA-verified SDK passed Chrome 320/390/1440 and Firefox390: standard UUID and contacts, UUID-bearing refreshed catalog query, A -> B -> A, two real stores for one owner, separate support visitors/history, no repeated known-contact prompts, XSS protection, public/guest exclusion and unsupported-SDK fail-closed. All provider HTTP/WS requests are intercepted; no real messages or UUID mappings are written by QA.
 
-Production source/database backup, actual read-only SSR verification and final live results are recorded after guarded publication.
+The actual local first-publication flow passed Chrome390 and Firefox390 at height700: server ACK, one quick question, support ACK/close, one claim, invitation and the existing six-step guide. Invalid/duplicate submits, repeated ready events and reload did not repeat the question. All provider writes were intercepted.
+
+## Production Receipt
+
+Published runtime: `b7a954f1e6132d0d662c9ddad3949c27784caca3`. Source/database backup was downloaded and SHA-256 verified before apply: `5ef5d067f95d6fda83bfe194b9dd33e89f08652d26c5b6ae42ec01175b62ec1c`.
+
+Guarded apply passed exact 693-file baseline and candidate manifests, 54 unchanged migrations, unchanged complete vendor/protected-configuration hashes and unchanged business/merchant-page/launch-state snapshots. Read-only verification checked 14 actual owner/public/preview responses, real persisted UUID and verified contacts, private/no-store/Vary and public/preview exclusion. Both workers resumed and maintenance was off.
+
+Actual production SSR plus byte-verified HTTPS host bootstrap and SHA-verified HTTPS SDK passed Chrome320/390/1440 and Firefox390: A -> B -> A across three real owner contexts, public/logout exclusion and own-history restoration, standard UUID and catalog refresh, no duplicate `supportUser`, known contacts not requested again and unsupported cached SDK fail-closed. The two-store/same-owner case is separately covered by real local SSR and SQL-backed tests, not claimed as a production account mutation. All provider HTTP/WS requests were intercepted; no production message, contact, UUID mapping or intro progress was created by QA.
+
+Independent final HTTPS checks returned 200 for the platform root, tea storefront, tea `/cookies` and demo storefront. The prior cookie/cart/UI runtime is preserved. Test-only followups make the isolated two-store fixture ordering deterministic when database timestamps tie and allow legitimately missing production contact fields without weakening known-field checks.

@@ -48,6 +48,7 @@ async function contextFor(browser,{width,old=false}={}){
   return route.abort();
  });
  const page=await c.newPage();page.on('pageerror',error=>errors.push(error.message));
+ if(process.env.LIVE_HOST==='1'){const response=await c.request.get(host+'/assets/sitewidget-embed.js');assert.equal(response.status(),200);assert.equal(crypto.createHash('sha256').update(await response.body()).digest('hex'),crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'../../public/assets/sitewidget-embed.js'))).digest('hex'));}
  return{context:c,page,starts,requests,chats,errors,hashes,close:async()=>{await c.unrouteAll({behavior:'wait'});await c.close();}};
 }
 (async()=>{
@@ -63,16 +64,17 @@ async function contextFor(browser,{width,old=false}={}){
    for(const key of ['a','b']){
     await go(key);await open();await t.page.getByText('Private '+fixture.pages[key].profile.email,{exact:true}).waitFor();
     const sent=t.starts.at(-1),profile=fixture.pages[key].profile;assert.equal(sent.visitor_email,profile.email);assert.equal(sent.visitor_name,profile.name);assert.equal(sent.visitor_phone,profile.phone);
-    assert.equal(await t.page.locator('[data-sitewidget-contact-step]').count(),0);
+    for(const field of ['name','email','phone'])if(profile[field])assert.equal(await t.page.locator('[data-sitewidget-contact-step="'+field+'"]').count(),0,'Known contact must not be requested again');
    }
    assert.notEqual(t.starts[0].visitor_id,t.starts[1].visitor_id);
    await go('a');await t.page.getByText('Private '+fixture.pages.a.profile.email,{exact:true}).waitFor();assert.equal(await t.page.getByText('Private '+fixture.pages.b.profile.email,{exact:true}).count(),0);assert.equal(t.starts.length,2);
    await go('c');await open();await t.page.getByText('Private '+fixture.pages.c.profile.email,{exact:true}).waitFor();assert.equal(t.starts.length,3);assert.notEqual(t.starts[0].visitor_id,t.starts[2].visitor_id);
    const scopes=['a','b','c'].map(key=>fixture.pages[key].profile.context);assert.ok(t.requests.every(request=>scopes.every(scope=>!`${request.query}${request.body}`.includes(scope))));
    assert.ok(t.requests.some(request=>request.path==='/api/onboardings'&&new URLSearchParams(request.query).get('userId')===fixture.pages.c.profile.id),'Catalog must refresh with the persisted UUID');
+   await t.page.goto(host+'/?profile=public');assert.equal(await t.page.locator('[data-owner-support-profile]').count(),0);assert.equal(await t.page.evaluate(()=>window.SiteWidget?._user?.id??null),null);for(const key of ['a','b','c'])assert.equal((await t.page.content()).includes(fixture.pages[key].profile.email),false);await go('a');await t.page.getByText('Private '+fixture.pages.a.profile.email,{exact:true}).waitFor();assert.equal(t.starts.length,3);
    assert.ok(t.hashes.length>=4);assert.ok(t.hashes.every(hash=>hash===expectedSDK));assert.deepEqual(t.errors,[]);
    await t.page.screenshot({path:path.join(output,'known-contacts-'+width+'.png')});await t.close();
-   console.log('PASS actual host SSR/bootstrap + verified SDKd511, _user UUID and catalog refresh, no duplicate profile, A/B/A, same-owner two stores, three contacts, no prompts/XSS/context leak',engine,width,live?'HTTPS-downloaded':'local immutable');
+   console.log('PASS actual host SSR/bootstrap + verified SDKd511, _user UUID and catalog refresh, no duplicate profile, A/B/A, logout/public exclusion, known contacts, no prompts/XSS/context leak',process.env.OWNER_SUPPORT_FIXTURE?'production owner contexts':'same-owner two stores',engine,width,live?'HTTPS-downloaded':'local immutable');
   }
   const old=await contextFor(browser,{old:true});await old.page.goto(host+'/owner/products?profile=a');await old.page.waitForFunction(()=>!!window.SiteWidget?.api);assert.equal(old.starts.length,0);assert.ok(!old.requests.some(request=>request.body));assert.equal(await old.page.evaluate(()=>window.SiteWidget._user.id),null);assert.equal(await old.page.evaluate(()=>window.SiteWidget._user.email),null);assert.equal(await old.page.evaluate(()=>Object.hasOwn(window.SiteWidget,'supportUser')),false);await old.close();
   const anon=await contextFor(browser);for(const key of ['guest','public']){await anon.page.goto(host+'/?profile='+key,{waitUntil:'domcontentloaded'});assert.equal(await anon.page.locator('[data-owner-support-profile]').count(),0);assert.equal(await anon.page.evaluate(()=>window.SiteWidget?.supportUser),undefined);}assert.equal(anon.starts.length,0);await anon.close();
