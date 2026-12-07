@@ -32,7 +32,7 @@ final readonly class MerchantPageDraft
 
     public function requirePublishable(): void
     {
-        if (preg_match('/\[\[[A-Z_]+\]\]/', $this->body)) throw new InvalidArgumentException('Заполните отмеченные поля шаблона перед публикацией.');
+        if ($this->slug === 'privacy' && preg_match('/\[\[[A-Z_]+\]\]/', $this->body)) throw new InvalidArgumentException('Заполните отмеченные поля шаблона перед публикацией.');
         if (trim($this->body) === '' && (isset(self::REQUIRED[$this->slug]) || !$this->hasLayoutContent())) {
             throw new InvalidArgumentException('Перед публикацией заполните текст страницы.');
         }
