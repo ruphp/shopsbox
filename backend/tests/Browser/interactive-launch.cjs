@@ -225,6 +225,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             assert.ok(requests.every(value => !value.includes('LOCAL_OWNER_DESCRIPTION_NOT_FOR_WIDGET') && !value.includes('LOCAL_PRODUCT_NOT_FOR_WIDGET') && !value.includes('local-owner-only@example.test')), 'Form values must not be sent to the widget');
             assert.deepEqual(errors, []);
             results.push({width, actualForms: ['settings', 'product', 'appearance', 'publication'], submittedActionCompleted: true, duplicateSubmissionBlocked: true, localModerationDoesNotDuplicateCompletion: true, formValuesNotSent: true, errors});
+            await context.unrouteAll({behavior: 'wait'});
             await context.close();
         }
         fs.writeFileSync(path.join(output, 'real-forms-result.json'), JSON.stringify({results, jsHash, cssHash, source: 'Real isolated local backend forms and verified standard SDK with API fixture; no production writes'}, null, 2));
