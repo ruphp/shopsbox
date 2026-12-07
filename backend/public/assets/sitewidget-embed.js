@@ -19,12 +19,12 @@
     let publicationSettled = !publication;
     const activateIntro = async () => {
         const api = window.SiteWidget.api;
-        if (!intro || introAttempted || !publicationSettled || !api?.capabilities?.beforeStep || typeof api.on !== 'function' || typeof api.getTooltipById !== 'function') return;
+        if (!intro || introAttempted || !publicationSettled || !api?.capabilities?.beforeStep || !api?.capabilities?.onboardingInvitation || typeof api.on !== 'function' || typeof api.getTooltipById !== 'function') return;
         if (!Number.isSafeInteger(introId) || introId < 1 || Number(intro.dataset.ownerOverviewIntro) !== introId || intro.dataset.introUrl !== '/owner/overview-intro/claim') return;
         introAttempted = true;
         try {
             const response = await fetch(intro.dataset.introUrl, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({_token: intro.dataset.introToken})});
-            if (response.ok && (await response.json()).claimed === true) api.getTooltipById(introId);
+            if (response.ok && (await response.json()).claimed === true) api.getTooltipById(introId, {trigger: 'automatic'});
         } catch (_) { /* A later page visit can retry if the claim never reached the server. */ }
     };
     let publicationActivated = false;

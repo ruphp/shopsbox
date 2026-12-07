@@ -8,6 +8,8 @@ const live=process.env.SITEWIDGET_LIVE_ASSETS==='1';
 const required=process.env.SITEWIDGET_REQUIRED_CONTACTS==='1';
 const withIntro=process.env.SHOPSBOX_TEST_OVERVIEW==='1';
 const overviewFixture=withIntro?JSON.parse(fs.readFileSync(process.env.SITEWIDGET_OVERVIEW_FIXTURE||path.join(dir,'existing5-navigation-v3.fixture.json'),'utf8')):[];
+const withInvitation=withIntro&&overviewFixture[0]?.invitation_enabled===true;
+const declineInvitation=process.env.SHOPSBOX_INVITATION_ACTION==='decline';
 const launchFixture=withIntro?JSON.parse(fs.readFileSync('C:/Users/perms/Documents/Smguide/outputs/interactive-onboarding-20261206/overview-only.fixture.json','utf8')):[];
 (async()=>{
     const ff=process.env.SHOPSBOX_BROWSER==='firefox';const browser=await(ff?firefox:chromium).launch({executablePath:ff?path.resolve(__dirname,'../../var/firefox-1495-qa/firefox/firefox.exe'):'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
@@ -58,14 +60,16 @@ const launchFixture=withIntro?JSON.parse(fs.readFileSync('C:/Users/perms/Documen
         await p.waitForFunction(()=>localStorage.getItem('@sg/support-conversation-14')==='123');
         assert.equal(starts.length,1);assert.equal(starts[0].entry_point_id,7);assert.equal(starts[0].message,question);assert.equal(sends.length,0);
         assert.equal(await p.getByText('Данные для сохранения диалога',{exact:true}).count(),0);
+        const finishOverview=async()=>{for(const step of overviewFixture[0].data[0].content){const card=p.locator('[data-sitewidget-onboarding-step="'+step.id+'"]');await card.waitFor({state:'visible'});const a=await card.boundingBox(),b=await p.locator(step.selector).boundingBox();assert.ok(a&&b&&a.y>=0&&a.y+a.height<=height);assert.ok(a.y+a.height<=b.y||a.y>=b.y+b.height||a.x+a.width<=b.x||a.x>=b.x+b.width,'Overview tour does not cover target '+step.id);await card.getByRole('button').filter({hasText:/Далее|Завершить|Готово/}).first().click();}await p.waitForTimeout(200);assert.equal(await p.locator('[data-sitewidget-onboarding-step]').count(),0);};
         if(withIntro){
-            const first=p.locator('[data-sitewidget-onboarding-step="17"]');await first.waitFor({state:'visible'});assert.equal((await p.evaluate(()=>window.__introOrder))[0],'sent','Server-acknowledged question precedes tour');
-            for(const step of overviewFixture[0].data[0].content){const card=p.locator('[data-sitewidget-onboarding-step="'+step.id+'"]');await card.waitFor({state:'visible'});const a=await card.boundingBox(),b=await p.locator(step.selector).boundingBox();assert.ok(a&&b&&a.y>=0&&a.y+a.height<=height);assert.ok(a.y+a.height<=b.y||a.y>=b.y+b.height||a.x+a.width<=b.x||a.x>=b.x+b.width,'First-flash tour does not cover target '+step.id);await card.getByRole('button').filter({hasText:/Далее|Завершить|Готово/}).first().click();}
-            await p.waitForTimeout(200);assert.equal(await p.locator('[data-sitewidget-onboarding-step]').count(),0);
+            assert.equal((await p.evaluate(()=>window.__introOrder))[0],'sent','Server-acknowledged question precedes tour');
+            if(withInvitation){await p.getByText(overviewFixture[0].invitation_text,{exact:true}).waitFor();assert.equal(await p.locator('[data-sitewidget-onboarding-step]').count(),0);await p.getByRole('button',{name:declineInvitation?'Не сейчас':'Начать',exact:true}).click();}
+            if(!declineInvitation)await finishOverview();else assert.equal(await p.locator('[data-sitewidget-onboarding-step]').count(),0);
         }
         await p.evaluate(()=>{document.dispatchEvent(new Event('smartiusready'));document.dispatchEvent(new Event('smartiusready'));});await p.waitForTimeout(300);assert.equal(starts.length,1);assert.equal(sends.length,0);
         await p.reload();await p.waitForFunction(()=>Boolean(window.SiteWidget?.api?.openSupportEntryPoint));await p.waitForTimeout(500);assert.equal(await p.locator('[data-publication-support-activation]').count(),0);assert.equal(starts.length,1);assert.equal(sends.length,0);
         if(withIntro){assert.equal(await p.locator('[data-owner-overview-intro]').count(),0);assert.equal(await p.locator('.launch-guide').count(),0);await p.getByRole('heading',{name:'Показатели магазина',exact:true}).waitFor();assert.equal(await p.locator('[data-sitewidget-onboarding-step]').count(),0);}
+        if(withInvitation&&declineInvitation){assert.equal(await p.getByText(overviewFixture[0].invitation_text,{exact:true}).count(),0);await p.locator('[data-owner-help-tour="5"]').click();await finishOverview();assert.equal(await p.getByText(overviewFixture[0].invitation_text,{exact:true}).count(),0);}
         const duplicate=await c.request.post(backend+'/owner/store/publication',{headers:{cookie:(await c.cookies(origin)).map(v=>v.name+'='+v.value).join('; ')},form:{_token:token,owner_name:'Duplicate'}});assert.equal(duplicate.status(),409);
         await p.reload();await p.waitForTimeout(500);assert.equal(starts.length,1);assert.equal(sends.length,0);
         assert.ok(!JSON.stringify(starts).includes('local-only@example.test'),'Host form contacts are not copied to chat');assert.deepEqual(errors,[]);
