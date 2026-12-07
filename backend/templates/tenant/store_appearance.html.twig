@@ -21,6 +21,13 @@
 {% endblock %}
 
 {% block owner_content %}
+    {% set storefrontIsPublic = settings.publicationStatus == 'published' and settings.status == 'active' %}
+    {% set storefrontViewUrl = path(storefrontIsPublic ? 'storefront_home' : 'owner_preview_storefront_home', {storeSlug: settings.slug}) %}
+    {% set appearancePublishedNotice = storefrontIsPublic
+        ? 'Оформление обновлено на сайте. Изменения уже видны покупателям.'
+        : (settings.publicationStatus == 'pending_review'
+            ? 'Оформление применено в предпросмотре. Магазин ещё на проверке и пока недоступен покупателям.'
+            : 'Оформление применено в предпросмотре. Публичная витрина пока недоступна покупателям.') %}
     {% set theme = appearanceTheme|default(settings.themeSettings) %}
     {% set template = theme.template|default('classic') %}
     {% set primaryColor = theme.primary_color|default('#0077b6') %}
@@ -113,17 +120,17 @@
                 </div>
                 <div class="appearance-heading-actions">
                     {% if hasAppearanceDraft|default(false) %}<a class="button" href="{{ path('owner_store_appearance_preview') }}">Предпросмотр черновика</a>{% endif %}
-                    <a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: settings.slug}) }}">Открыть опубликованную витрину</a>
+                    <a class="button button-secondary" href="{{ storefrontViewUrl }}">{{ storefrontIsPublic ? 'Открыть витрину' : 'Предпросмотр магазина' }}</a>
                 </div>
             </header>
 
             {% set editorNotices = [
                 {id: 'error', show: error is defined, text: error|default(''), kind: 'is-error'},
-                {id: 'revision', show: openedRevision|default(false), text: 'Открыта сохранённая версия. Витрина не изменится до публикации.', kind: ''},
-                {id: 'saved', show: draftSaved|default(false), text: 'Черновик сохранён. Покупатели пока видят прежнее оформление.', kind: 'is-success'},
-                {id: 'published', show: published|default(false), text: 'Оформление опубликовано и уже применяется на витрине.', kind: 'is-success'},
+                {id: 'revision', show: openedRevision|default(false), text: 'Открыта сохранённая версия. Текущее оформление не изменится, пока вы не нажмёте «Опубликовать».', kind: ''},
+                {id: 'saved', show: draftSaved|default(false), text: 'Черновик сохранён. Изменения ещё не применены к оформлению.', kind: 'is-success'},
+                {id: 'published', show: published|default(false), text: appearancePublishedNotice, kind: 'is-success'},
                 {id: 'missing', show: previewMissing|default(false), text: 'Сначала сохраните оформление как черновик.', kind: 'is-error'},
-                {id: 'draft', show: hasAppearanceDraft|default(false) and not draftSaved|default(false), text: 'Открыт сохранённый черновик. Изменения попадут на витрину только после публикации.', kind: ''}
+                {id: 'draft', show: hasAppearanceDraft|default(false) and not draftSaved|default(false), text: 'Открыт сохранённый черновик. Он ещё не применён к оформлению.', kind: ''}
             ] %}
             <div class="appearance-notices">
                 {% for notice in editorNotices %}{% if notice.show %}
@@ -140,7 +147,7 @@
 
                 <div class="appearance-controls">
                     <header class="navigation-header" data-help="editor.tools">
-                        <div class="navigation-topline"><a href="{{ path('owner_dashboard') }}">Закрыть</a>{% include 'tenant/_owner_help_button.html.twig' %}<a href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener" class="icon-button" title="Открыть витрину" aria-label="Открыть витрину"><img src="/assets/editor-icons/external-link.svg" alt=""></a></div>
+                        <div class="navigation-topline"><a href="{{ path('owner_dashboard') }}">Закрыть</a>{% include 'tenant/_owner_help_button.html.twig' %}<a href="{{ storefrontViewUrl }}" target="_blank" rel="noopener" class="icon-button" title="{{ storefrontIsPublic ? 'Открыть витрину' : 'Предпросмотр магазина' }}" aria-label="{{ storefrontIsPublic ? 'Открыть витрину' : 'Предпросмотр магазина' }}"><img src="/assets/editor-icons/external-link.svg" alt=""></a></div>
                         <button type="button" class="navigation-back" data-navigation-back><img src="/assets/editor-icons/arrow-left.svg" alt="">Назад</button>
                         <h2 data-navigation-title>ShopsBox</h2>
                         <nav class="navigation-breadcrumbs" data-navigation-breadcrumbs aria-label="Путь к объекту" hidden></nav>
@@ -156,7 +163,7 @@
                                 <span>{{ hasAppearanceDraft|default(false) ? 'Покупатели не увидят его до публикации.' : 'Сохраните черновик или сразу опубликуйте оформление.' }}</span>
                             </div>
                             <button class="button button-secondary" type="submit" name="appearance_action" value="draft">Сохранить</button>
-                            <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать</button>
+                            <button class="button" type="submit" name="appearance_action" value="publish" title="Опубликовать оформление">Опубликовать</button>
                         </div>
                     </div>
                     <div class="appearance-history-tools" data-help="editor.history">

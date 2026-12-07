@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'../..'),dir=process.argv[2],sha=process.argv[
 for(const[name,hash]of[['lib.js',sha],['lib.css',cssSha]]){assets[name]=fs.readFileSync(path.join(dir,name));assert.equal(crypto.createHash('sha256').update(assets[name]).digest('hex'),hash);}
 const fixture=JSON.parse(fs.readFileSync(process.env.SITEWIDGET_OVERVIEW_FIXTURE || path.join(dir,'existing5-navigation-v2.fixture.json'),'utf8'));
 const compose=['compose','-p','shopsbox-catalog-verify','-f','C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/catalog-preview.compose.yaml','exec','-T','backend','php'];
-const owner=JSON.parse(execFileSync('C:/Program Files/Docker/Docker/resources/bin/docker.exe',[...compose,'tests/Support/checkout-fixture.php'],{encoding:'utf8'})).a;
+const generated=JSON.parse(execFileSync('C:/Program Files/Docker/Docker/resources/bin/docker.exe',[...compose,process.env.SHOPSBOX_OWNER_FIXTURE_SCRIPT||'tests/Support/checkout-fixture.php'],{encoding:'utf8'})),owner=generated.a||generated;
 const origin='https://shopsbox.ru',backend='http://127.0.0.1:18102',provider='https://sitewidget.ru',out=path.join(root,'var/owner-before-step');fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const ff=process.env.SHOPSBOX_BROWSER==='firefox',browser=await(ff?firefox:chromium).launch({executablePath:ff?path.join(root,'var/firefox-1495-qa/firefox/firefox.exe'):'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
@@ -18,7 +18,7 @@ const origin='https://shopsbox.ru',backend='http://127.0.0.1:18102',provider='ht
     if(u.pathname==='/api/onboarding_log')body={ok:true};
     return route.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(body)});
    }
-   if(u.origin===origin){const response=await route.fetch({url:backend+u.pathname+u.search,headers:await req.allHeaders(),maxRedirects:0});return route.fulfill({response});}
+   if(u.origin===origin){if(u.pathname==='/owner/overview-intro/claim')return route.fulfill({contentType:'application/json',body:'{"claimed":false}'});const response=await route.fetch({url:backend+u.pathname+u.search,headers:await req.allHeaders(),maxRedirects:0});return route.fulfill({response});}
    return route.abort();
   });
   const token=(await(await c.request.get(backend+'/auth/login/csrf')).json()).token;await c.request.post(backend+'/auth/login',{form:{email:owner.email,password:'Workflow-local-2026!',_token:token},maxRedirects:0});await c.addCookies((await c.cookies(backend)).map(v=>({...v,domain:'shopsbox.ru',secure:true})));
