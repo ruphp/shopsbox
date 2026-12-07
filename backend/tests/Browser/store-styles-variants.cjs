@@ -24,6 +24,10 @@ async function run() {
         await p.getByRole('button', { name: 'Войти', exact: true }).click(); await p.waitForURL(origin + '/owner');
         const output = path.resolve(__dirname, '../../var/styles-variants-qa'); fs.mkdirSync(output, { recursive: true });
         if (!variantOnly) {
+        const saveStyleDraft = async () => {
+            await Promise.all([p.waitForEvent('domcontentloaded'),p.locator('button[name=appearance_action][value=draft]').first().click()]);
+            await settled(p);
+        };
         await p.goto(origin + '/owner/store/appearance'); await settled(p);
         const before = stored();
         await p.locator('[data-navigation-screen]').getByRole('button', {name:'Стиль', exact:true}).click();
@@ -37,6 +41,7 @@ async function run() {
         await p.waitForFunction(() => {const card=document.querySelector('[data-appearance-frame]')?.contentDocument?.querySelector('.product-card');return card && getComputedStyle(card).borderRadius==='24px';});
         assert.equal(await frame.locator('.product-card').first().evaluate(e => getComputedStyle(e).borderRadius), '24px');
         assert.equal(stored(), before);
+        await saveStyleDraft();
         await p.locator('[data-navigation-back]').click();
         await p.locator('[data-navigation-screen]').getByRole('button', { name: 'Отступы и сетка', exact: false }).click();
         const spacing = p.locator('[data-design-field=section_space]'); await spacing.locator('[data-design-inherit]').uncheck(); await spacing.locator('[data-design-value]').fill('64');
@@ -47,11 +52,13 @@ async function run() {
         await p.waitForFunction(() => { const el = document.querySelector('[data-appearance-frame]')?.contentDocument?.querySelector('.product-card-body'); return el && getComputedStyle(el).paddingTop === '32px'; });
         const payload = await form(p.locator('form.appearance-layout'));
         assert.equal((await context.request.post(origin + '/owner/store/appearance/canvas', { form: { ...payload, 'design_tokens[card_radius]': '999' } })).status(), 422);
+        await saveStyleDraft();
         await p.locator('[data-navigation-back]').click();
         await p.locator('[data-navigation-screen]').getByRole('button', { name: 'Цвета', exact: false }).click();
         await p.locator('[data-design-field=heading_color] [data-design-inherit]').uncheck();
         await p.locator('[data-design-field=heading_color] [data-design-value]').fill('#186c51'); await settled(p);
         await p.screenshot({ path: path.join(output, 'style-colors-desktop.png'), fullPage: true });
+        await saveStyleDraft();
         await p.locator('[data-navigation-back]').click();
         await p.screenshot({ path: path.join(output, 'style-menu-desktop.png'), fullPage: true });
         await p.locator('button[name=appearance_action][value=draft]').first().click(); await p.waitForURL(/draft_saved=1/); await settled(p);
