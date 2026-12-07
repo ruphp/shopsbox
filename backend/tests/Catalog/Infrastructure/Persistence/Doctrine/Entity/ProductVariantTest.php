@@ -80,6 +80,25 @@ final class ProductVariantTest extends TestCase
         self::assertSame(\App\Catalog\Domain\ProductPricingMode::INDIVIDUAL,$variant->product()->pricingMode());
     }
 
+    public function testVisibilityChangePreservesVariantDetailsAndInheritedPrice(): void
+    {
+        foreach ([false, true] as $shared) {
+            $variant = $this->variant('300.00');
+            $variant->updateGallery(['media_ids' => ['photo']]);
+            if ($shared) {
+                $variant->product()->changePricingMode(\App\Catalog\Domain\ProductPricingMode::SHARED);
+                $variant->useCommonPrice();
+            }
+            $details = [$variant->name(), $variant->sku(), $variant->ownPrice(), $variant->priceAdjustment(), $variant->gallerySettings()];
+            $variant->setActive(false);
+            self::assertFalse($variant->active());
+            $variant->setActive(false);
+            self::assertSame($details, [$variant->name(), $variant->sku(), $variant->ownPrice(), $variant->priceAdjustment(), $variant->gallerySettings()]);
+            $variant->setActive(true);
+            self::assertTrue($variant->active());
+        }
+    }
+
     private function variant(string $adjustment): ProductVariant
     {
         $tenant = new Tenant('11111111-1111-4111-8111-111111111111', 'Test', 'active', 'test@example.test');

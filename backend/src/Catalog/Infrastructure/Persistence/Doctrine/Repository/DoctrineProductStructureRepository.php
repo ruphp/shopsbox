@@ -286,6 +286,18 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
         });
     }
 
+    public function setVariantActive(string $storeId, string $productId, string $variantId, bool $active): bool
+    {
+        return $this->flushTransaction(function () use ($storeId, $productId, $variantId, $active): bool {
+            $product = $this->product($storeId, $productId);
+            $this->entityManager->refresh($product, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            $variant = $this->variant($storeId, $productId, $variantId);
+            if (!$variant instanceof ProductVariant) return false;
+            $variant->setActive($active);
+            return true;
+        });
+    }
+
     public function deleteVariant(string $storeId, string $productId, string $variantId): bool
     {
         return $this->flushTransaction(function () use ($storeId,$productId,$variantId): bool {

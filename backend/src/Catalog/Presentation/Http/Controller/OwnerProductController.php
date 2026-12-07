@@ -461,6 +461,20 @@ final readonly class OwnerProductController
         return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants', $variantPage);
     }
 
+    #[Route('/{productId}/variants/{variantId}/visibility', name: 'owner_product_variant_visibility', methods: ['POST'], priority: 20)]
+    public function variantVisibility(Request $request, string $productId, string $variantId): Response
+    {
+        $context = $this->structureContext($request, $productId);
+        if ($context instanceof Response) return $context;
+        [$settings] = $context;
+        if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) return new JsonResponse(['error' => 'Форма устарела. Обновите страницу.'], 403);
+        if (!\Symfony\Component\Uid\Uuid::isValid($variantId)) return new JsonResponse(['error' => 'Вариант не найден.'], 404);
+        $value = $request->request->get('active');
+        if (!in_array($value, ['0', '1'], true)) return new JsonResponse(['error' => 'Некорректный статус варианта.'], 422);
+        if (!$this->productStructureRepository->setVariantActive($settings->storeId, $productId, $variantId, $value === '1')) return new JsonResponse(['error' => 'Вариант не найден.'], 404);
+        return new JsonResponse(['variantId' => $variantId, 'active' => $value === '1']);
+    }
+
     #[Route('/{productId}/variants/save-all', name: 'owner_product_variants_save_all', methods: ['POST'], priority: 20)]
     public function saveVariants(Request $request, string $productId): Response
     {

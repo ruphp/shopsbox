@@ -1,0 +1,7 @@
+backend/public/assets/editor-icons/eye.svg
+backend/public/assets/product-form.js
+backend/src/Catalog/Application/Contracts/ProductStructureRepository.php
+backend/src/Catalog/Infrastructure/Persistence/Doctrine/Entity/ProductVariant.php
+backend/src/Catalog/Infrastructure/Persistence/Doctrine/Repository/DoctrineProductStructureRepository.php
+backend/src/Catalog/Presentation/Http/Controller/OwnerProductController.php
+backend/templates/tenant/product_form.html.twig

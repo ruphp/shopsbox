@@ -143,6 +143,13 @@ class ProductVariant
         return $this->active;
     }
 
+    public function setActive(bool $active): void
+    {
+        if ($this->active === $active) return;
+        $this->active = $active;
+        $this->updatedAt = new DateTimeImmutable();
+    }
+
     public function gallerySettings(): array { return $this->gallerySettings; }
 
     public function updateGallery(array $settings): void

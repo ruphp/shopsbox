@@ -3,10 +3,39 @@
         const toggle = editor.querySelector('[data-variant-active-toggle]');
         const field = editor.querySelector('form[data-variant-id] input[name=active]');
         if (!toggle || !field) return;
-        toggle.closest('label').addEventListener('click', event => event.stopPropagation());
+        const form = field.form;
+        const error = editor.querySelector('[data-variant-visibility-error]');
+        let active = field.checked;
+        let pending = false;
+        const render = () => {
+            field.checked = active;
+            toggle.setAttribute('aria-pressed', String(active));
+            toggle.title = active ? 'Опубликован - скрыть вариант' : 'Скрыт - опубликовать вариант';
+            toggle.setAttribute('aria-label', (active ? 'Опубликован: ' : 'Скрыт: ') + form.elements.name.value);
+        };
+        const save = async next => {
+            if (pending) return;
+            pending = true; toggle.disabled = true; field.disabled = true;
+            toggle.setAttribute('aria-busy', 'true'); error.hidden = true;
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
+            try {
+                const response = await fetch(toggle.dataset.visibilityUrl, {method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store', signal: controller.signal, headers: {Accept: 'application/json'}, body: new URLSearchParams({_token: form.elements._token.value, active: next ? '1' : '0'})});
+                const result = await response.json();
+                if (!response.ok || result.variantId !== form.dataset.variantId || result.active !== next) throw new Error(result.error || 'Не удалось сохранить статус. Повторите попытку.');
+                active = result.active;
+            } catch (failure) {
+                error.textContent = failure.name === 'AbortError' || failure instanceof SyntaxError || failure instanceof TypeError ? 'Нет подтверждения от сервера. Повторите попытку.' : failure.message;
+                error.hidden = false;
+            } finally {
+                clearTimeout(timeout); render(); pending = false; toggle.disabled = false; field.disabled = false; toggle.removeAttribute('aria-busy');
+            }
+        };
+        toggle.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); save(!active); });
         toggle.addEventListener('keydown', event => event.stopPropagation());
-        toggle.addEventListener('change', () => { field.checked = toggle.checked; field.dispatchEvent(new Event('change', {bubbles: true})); });
-        field.addEventListener('change', () => { toggle.checked = field.checked; });
+        field.addEventListener('change', () => save(field.checked));
+        form.addEventListener('submit', event => { if (pending) event.preventDefault(); });
+        toggle.disabled = false; render();
     });
     'use strict';
 
@@ -48,55 +77,6 @@
             url.searchParams.delete('notice');
             url.searchParams.delete('generated');
             history.replaceState(history.state, '', url);
-        });
-    }
-    const batchForm = document.querySelector('[data-save-variants]');
-    if (batchForm) {
-        const button = batchForm.querySelector('button[type=submit]');
-        const error = batchForm.querySelector('[data-variants-save-error]');
-        button.hidden = false;
-        batchForm.addEventListener('submit', async event => {
-            event.preventDefault();
-            if (button.disabled) return;
-            error.hidden = true;
-            const forms = Array.from(document.querySelectorAll('form[data-variant-id]'));
-            const variants = {};
-            for (const form of forms) {
-                if (!form.checkValidity()) {
-                    form.closest('[data-existing-variant]').open = true;
-                    form.reportValidity();
-                    return;
-                }
-                const data = new FormData(form);
-                const values = {name: data.get('name'), sku: data.get('sku'), active: data.has('active'), use_common_price: data.has('use_common_price'), option_values: Array.from(data.entries()).filter(([name]) => name.startsWith('option_values[')).map(([, value]) => value), gallery_present: data.has('gallery_present'), gallery_media_ids: data.getAll('gallery_media_ids[]')};
-                if (data.has('price')) values.price = data.get('price');
-                variants[form.dataset.variantId] = values;
-            }
-            const controls = Array.from(document.querySelectorAll('[data-existing-variant] input, [data-existing-variant] select, [data-existing-variant] textarea, [data-existing-variant] button')).map(node => [node, node.disabled]);
-            controls.forEach(([node]) => { node.disabled = true; });
-            button.disabled = true;
-            button.setAttribute('aria-busy', 'true');
-            try {
-                const response = await fetch(batchForm.action, {method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify({_token: batchForm.elements._token.value, variants})});
-                const result = await response.json();
-                if (!response.ok) {
-                    error.textContent = result.error || 'Не удалось сохранить варианты. Изменения остались в форме.';
-                    error.hidden = false;
-                    const failed = forms.find(form => form.dataset.variantId === result.variantId);
-                    if (failed) { const editor = failed.closest('[data-existing-variant]'); editor.open = true; editor.querySelector('summary').focus(); editor.scrollIntoView({block: 'center'}); }
-                    return;
-                }
-                const target = new URL(result.redirect, location.href);
-                if (target.origin !== location.origin) throw new Error('Invalid redirect');
-                location.assign(target.href);
-            } catch {
-                error.textContent = 'Не удалось получить ответ сервера. Изменения остались в форме. Проверьте соединение и повторите сохранение.';
-                error.hidden = false;
-            } finally {
-                controls.forEach(([node, disabled]) => { node.disabled = disabled; });
-                button.disabled = false;
-                button.removeAttribute('aria-busy');
-            }
         });
     }
     const pricingMode = document.querySelector('[data-product-pricing-mode]');

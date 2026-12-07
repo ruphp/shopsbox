@@ -40,8 +40,7 @@
         .product-notice { position: fixed; top: 20px; right: 24px; z-index: 1200; width: min(560px, calc(100% - 48px)); max-height: calc(100dvh - 100px); overflow: auto; box-sizing: border-box; margin: 0; padding: 14px 48px 14px 16px; border-radius: 6px; box-shadow: 0 4px 18px #00000014; }
         .product-notice__close { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
         .product-notice__close img { width: 18px; height: 18px; }
-        .product-notice__close[hidden], .variants-save-button[hidden] { display: none; }
-        .variants-save-button[aria-busy="true"] { opacity: .65; cursor: progress; }
+        .product-notice__close[hidden] { display: none; }
         .gallery-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 18px 0; }
         .gallery-item { padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
         .gallery-item img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--surface); }
@@ -100,14 +99,19 @@
         [data-variant-creation]:has([data-variant-creation-method][value="automatic"]:checked) [data-variant-create-manual] { display: none; }
         [data-variant-creation]:has([data-variant-creation-method][value="automatic"]:checked) [data-variant-create-automatic] { display: grid; }
         .variant-editor { border: 1px solid var(--line); border-radius: 8px; min-width: 0; container-type: inline-size; }
-        .variant-editor > summary { display: grid; grid-template-columns: 22px 44px minmax(0, 1.3fr) minmax(0, 1fr) minmax(90px, .7fr) 18px; gap: 12px; padding: 16px; cursor: pointer; list-style: none; align-items: center; }
+        .variant-editor > summary { display: grid; grid-template-columns: 36px 44px minmax(0, 1.3fr) minmax(0, 1fr) minmax(90px, .7fr) 18px; gap: 12px; padding: 16px; cursor: pointer; list-style: none; align-items: center; }
         .variant-editor > summary::-webkit-details-marker { display: none; }
         .variant-editor > summary span { min-width: 0; overflow-wrap: anywhere; }
         .variant-editor > summary small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
         .variant-editor > summary strong { font-size: 15px; font-weight: 600; }
         .variant-editor > summary .variant-chevron { width: 18px; height: 18px; transform: rotate(90deg); }
-        .variant-editor__active { display: grid; place-items: center; width: 22px; min-height: 44px; cursor: pointer; }
-        .variant-editor__active input { width: 18px; height: 18px; margin: 0; }
+        .variant-editor__active { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 4px; cursor: pointer; color: #87939f; background: transparent; }
+        .variant-editor__active[aria-pressed="true"] { color: #11833a; background: #e7f7ec; }
+        .variant-editor__active:focus-visible { outline: 2px solid #0077b6; outline-offset: 2px; }
+        .variant-editor__active:disabled { opacity: .6; cursor: wait; }
+        .variant-editor__active span { display: block; width: 24px; height: 24px; background: currentColor; mask: url('/assets/editor-icons/eye-off.svg') center / contain no-repeat; }
+        .variant-editor__active[aria-pressed="true"] span { mask-image: url('/assets/editor-icons/eye.svg'); }
+        .variant-editor__visibility-error { grid-column: 1 / -1; color: #b42318; font-size: 13px; }
         .variant-editor__photo { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #fff; }
         .variant-editor__photo img { width: 100%; height: 100%; object-fit: cover; }
         .variant-editor__photo.is-placeholder img { width: 24px; height: 24px; opacity: .45; }
@@ -120,7 +124,7 @@
         @media (max-width: 560px) {
             .structure-row, .structure-row--variant, .option-value-form { grid-template-columns: 1fr; }
             .structure-actions .button { flex: 1; }
-            .variant-editor > summary { grid-template-columns: 22px 40px minmax(0, 1fr) 18px; gap: 8px; padding: 12px; }
+            .variant-editor > summary { grid-template-columns: 36px 40px minmax(0, 1fr) 18px; gap: 8px; padding: 12px; }
             .variant-editor__active { grid-column: 1; grid-row: 1 / 4; }
             .variant-editor__photo { grid-column: 2; grid-row: 1 / 4; width: 40px; height: 40px; }
             .variant-editor__name, .variant-editor__sku, .variant-editor__price { grid-column: 3; }
@@ -359,12 +363,13 @@
                                         {% set variantThumbnail = null %}
                                         {% for mediaId in variant.gallerySettings.media_ids|default([]) %}{% for file in mediaFiles %}{% if variantThumbnail is null and file.id == mediaId %}{% set variantThumbnail = file.publicUrl %}{% endif %}{% endfor %}{% endfor %}
                                         <summary>
-                                            <label class="variant-editor__active" title="Доступен покупателям"><input type="checkbox" data-variant-active-toggle aria-label="Доступен покупателям: {{ variant.name }}" {{ variant.active ? 'checked' : '' }}></label>
+                                            <button type="button" class="variant-editor__active" data-variant-active-toggle data-visibility-url="{{ path('owner_product_variant_visibility', {productId: product.id, variantId: variant.id}) }}" aria-pressed="{{ variant.active ? 'true' : 'false' }}" aria-label="{{ variant.active ? 'Опубликован' : 'Скрыт' }}: {{ variant.name }}" title="{{ variant.active ? 'Опубликован - скрыть вариант' : 'Скрыт - опубликовать вариант' }}" disabled><span aria-hidden="true"></span></button>
                                             <span class="variant-editor__photo{{ variantThumbnail ? '' : ' is-placeholder' }}"><img src="{{ variantThumbnail ?: '/assets/editor-icons/camera-off.svg' }}" alt="{{ variantThumbnail ? 'Фото варианта ' ~ variant.name : 'Нет фотографии' }}" loading="lazy"></span>
                                             <span class="variant-editor__name"><small>Название</small><strong>{{ variant.name }}</strong></span>
                                             <span class="variant-editor__sku"><small>Артикул (SKU)</small><strong>{{ variant.sku }}</strong></span>
                                             <span class="variant-editor__price"><small>Цена</small><strong>{{ variant.price|number_format(2, ',', ' ') }} ₽</strong></span>
                                             <img class="variant-chevron" src="/assets/editor-icons/chevron-right.svg" alt="">
+                                            <span class="variant-editor__visibility-error" data-variant-visibility-error role="alert" hidden></span>
                                         </summary>
                                     <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" data-variant-price-form data-variant-id="{{ variant.id }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
@@ -386,7 +391,7 @@
                                                 </fieldset>
                                             {% endfor %}
                                         </div>
-                                        <label class="active-check"><input type="checkbox" name="active" value="1" {{ variant.active ? 'checked' : '' }}> Доступен покупателям</label>
+                                        <label class="active-check"><input type="checkbox" name="active" value="1" {{ variant.active ? 'checked' : '' }}> Опубликован</label>
                                         {% include 'tenant/_variant_gallery_fields.html.twig' %}
                                         <div class="structure-actions">
                                             <button class="button" type="submit">Сохранить вариант</button>
@@ -404,13 +409,6 @@
                                 {% endfor %}
                             </div>
                             {% include 'tenant/_variant_pagination.html.twig' %}
-                            {% if structure.variants is not empty %}
-                                <form action="{{ path('owner_product_variants_save_all', {productId: product.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" method="post" data-save-variants>
-                                    <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
-                                    <button class="button variants-save-button" type="submit" hidden>Сохранить все варианты выше</button>
-                                    <p class="owner-error" role="alert" data-variants-save-error hidden></p>
-                                </form>
-                            {% endif %}
                             <div class="variant-creation" id="variant-creation" data-variant-creation>
                                 <h3>Добавить варианты</h3>
                                 {% if product.pricingMode != 'simple' %}
@@ -490,5 +488,5 @@
             </div>
         </div>
     </section>
-    <script src="/assets/product-form.js?v=20261208-variant-summary" defer></script>
+    <script src="/assets/product-form.js?v=20261208-variant-visibility" defer></script>
 {% endblock %}
