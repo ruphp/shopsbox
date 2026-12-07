@@ -823,6 +823,7 @@
 }
 
 .storefront-hero-description { margin: 0 0 18px; overflow-wrap: anywhere; }
+.storefront-technical-bar { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
 .storefront-cookie-banner { color: var(--cookie-text); background: var(--cookie-surface); border-color: var(--cookie-border); max-height: calc(100dvh - 32px); overflow-y: auto; align-items: center; gap: 18px; }
 .storefront-cookie-banner p { color: inherit; min-width: 0; overflow-wrap: anywhere; }
 .storefront-cookie-banner a { color: inherit; text-decoration: underline; }
