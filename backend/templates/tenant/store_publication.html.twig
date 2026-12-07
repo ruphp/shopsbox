@@ -1,92 +1,52 @@
 {% extends 'tenant/_owner_layout.html.twig' %}
-
 {% block title %}Публикация магазина | ShopsBox{% endblock %}
-{% block meta_description %}Публикация магазина на поддомене ShopsBox.{% endblock %}
-
+{% block meta_description %}Статус публикации и заявка на проверку магазина.{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/owner-publication.css?v=20261207">{% endblock %}
 {% block owner_content %}
-    {% set pending = settings.publicationStatus == 'pending_review' %}
-    {% set launch = owner_launch_progress() %}
-    {% set statuses = {'draft': 'Не отправлена', 'pending_review': 'На проверке', 'published': 'Опубликован', 'rejected': 'Нужны исправления', 'blocked': 'Публикация остановлена'} %}
-    <section class="section">
-        <div class="wrap">
-            <p class="eyebrow">Кабинет владельца</p>
-            <h1>Публикация магазина</h1>
-            <p class="muted">Публичный поддомен включается только после заполнения обязательных данных и принятия ответственности.</p>
-
-            {% if error is defined %}
-                <p class="legal-note" role="alert">{{ error }}</p>
-            {% endif %}
-
-            {% if pending %}
-                {% if supportActivation|default(null) %}<span hidden data-publication-support-activation="{{ supportActivation }}" data-support-entry-id="7"></span>{% endif %}
-                <div class="legal-note" role="status">
-                    <h2>Заявка отправлена на проверку</h2>
-                    <p>Дождитесь решения модератора. Пока идёт проверка, изменить или повторно отправить заявку нельзя.</p>
-                    <p>Если понадобятся исправления, здесь появится комментарий модератора и форма снова станет доступна.</p>
-                </div>
-            {% endif %}
-
-            <div class="grid" data-help="publication.status">
-                <article class="product">
-                    <h2>{{ statuses[settings.publicationStatus]|default('Статус уточняется') }}</h2>
-                    <p class="muted">Текущий статус публикации</p>
-                </article>
-                <article class="product">
-                    <h2>{{ settings.publicSubdomain ?: 'Не выбран' }}</h2>
-                    <p class="muted">Будущий поддомен: {{ settings.publicSubdomain ? settings.publicSubdomain ~ '.shopsbox.ru' : 'укажите ниже' }}</p>
-                </article>
-            </div>
-
-            {% include 'tenant/_publication_review_result.html.twig' %}
-
-            {% if pending %}
-                <section class="legal-note" aria-labelledby="submitted-details-title">
-                    <h2 id="submitted-details-title">Данные отправленной заявки</h2>
-                    <dl>
-                        <dt>ФИО владельца</dt><dd>{{ settings.publicationOwnerName }}</dd>
-                        <dt>Email для связи</dt><dd>{{ settings.publicationEmail }}</dd>
-                        <dt>Телефон</dt><dd>{{ settings.publicationPhone }}</dd>
-                        <dt>Адрес магазина</dt><dd>{{ settings.publicSubdomain }}.shopsbox.ru</dd>
-                    </dl>
-                </section>
-                <a class="button button-secondary" href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a>
-            {% else %}
-            {% if not launch.catalogReady %}
-                <div class="legal-note" role="status">
-                    <strong>Сначала опубликуйте хотя бы один товар</strong>
-                    <p>Создано карточек: {{ launch.productCount }}. Опубликовано: {{ launch.publishedProductCount }}. Черновики и товары в архиве не учитываются.</p>
-                    <p>Откройте карточку товара и нажмите «Опубликовать», затем вернитесь к заявке.</p>
-                    <a class="button" href="{{ path('owner_products') }}">Перейти к товарам</a>
-                </div>
-            {% endif %}
-            <form class="legal-note" method="post" action="{{ path('owner_store_publication_update') }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('store_publication') }}">
-                <p>
-                    <label for="owner-name">ФИО владельца</label><br>
-                    <input id="owner-name" name="owner_name" type="text" value="{{ settings.publicationOwnerName ?: '' }}" required>
-                </p>
-                <p>
-                    <label for="publication-email">Email для связи</label><br>
-                    <input id="publication-email" name="publication_email" type="email" value="{{ settings.publicationEmail ?: settings.contactEmail }}" required>
-                </p>
-                <p>
-                    <label for="publication-phone">Телефон</label><br>
-                    <input id="publication-phone" name="publication_phone" type="text" value="{{ settings.publicationPhone ?: settings.contactPhone }}" required>
-                </p>
-                <p>
-                    <label for="public-subdomain">Имя поддомена</label><br>
-                    <input id="public-subdomain" name="public_subdomain" type="text" value="{{ settings.publicSubdomain ?: settings.slug }}" required>
-                </p>
-                <p class="muted">Разрешены латинские буквы, цифры и дефис. Длина от 3 до 40 символов.</p>
-                <p>
-                    <label>
-                        <input type="checkbox" name="terms" value="1" required>
-                        Я подтверждаю ответственность за товары, изображения и тексты магазина.
-                    </label>
-                </p>
-                <button class="button" type="submit" {{ not launch.catalogReady ? 'disabled' : '' }}>Отправить на публикацию</button>
-            </form>
-            {% endif %}
-        </div>
+{% set pending = settings.publicationStatus == 'pending_review' %}
+{% set published = settings.publicationStatus == 'published' %}
+{% set launch = owner_launch_progress() %}
+{% set statuses = {'draft': 'Не отправлена', 'pending_review': 'На проверке', 'published': 'Опубликован', 'rejected': 'Нужны исправления', 'blocked': 'Публикация остановлена'} %}
+<section class="section"><div class="wrap publication-page">
+    <header class="publication-heading"><p class="eyebrow">Кабинет владельца</p><h1>Публикация магазина</h1></header>
+    {% if error is defined %}<div class="publication-error" role="alert">{{ error }}</div>{% endif %}
+    {% if pending and supportActivation|default(null) %}<span hidden data-publication-support-activation="{{ supportActivation }}" data-support-entry-id="7"></span>{% endif %}
+    <section class="publication-status-banner is-{{ settings.publicationStatus }}" data-help="publication.status" aria-labelledby="publication-status-title" role="status">
+        <div class="publication-status-top"><span class="publication-caption">Статус публикации</span><span class="publication-status-badge"><span aria-hidden="true"></span>{{ statuses[settings.publicationStatus]|default('Статус уточняется') }}</span></div>
+        {% if pending %}
+            <h2 id="publication-status-title">Заявка отправлена на проверку</h2><p>Дождитесь решения модератора. Пока идёт проверка, изменить или повторно отправить заявку нельзя.</p><p class="publication-next">Если понадобятся исправления, здесь появится комментарий модератора.</p>
+        {% elseif published %}
+            <h2 id="publication-status-title">Магазин опубликован</h2><p>Витрина доступна покупателям по адресу магазина.</p>
+        {% elseif settings.publicationStatus == 'rejected' %}
+            <h2 id="publication-status-title">Исправьте заявку и отправьте повторно</h2><p>Замечания модератора указаны ниже. После исправления данных отправьте магазин на проверку ещё раз.</p>
+        {% elseif settings.publicationStatus == 'blocked' %}
+            <h2 id="publication-status-title">Публикация магазина остановлена</h2><p>Посмотрите комментарий модератора ниже.</p>
+        {% else %}
+            <h2 id="publication-status-title">Подготовьте магазин к публикации</h2><p>Заполните данные заявки и отправьте магазин на проверку. Покупатели увидят витрину после одобрения.</p>
+        {% endif %}
     </section>
+    {% include 'tenant/_publication_review_result.html.twig' %}
+    <section class="publication-info" aria-labelledby="publication-address-title"><h2 id="publication-address-title">Адрес магазина</h2>
+        {% if settings.publicSubdomain %}<p class="publication-address">{% if published and settings.status == 'active' %}<a href="https://{{ settings.publicSubdomain }}.shopsbox.ru/" target="_blank" rel="noopener">{{ settings.publicSubdomain }}.shopsbox.ru<img src="/assets/editor-icons/external-link.svg" alt=""></a>{% else %}{{ settings.publicSubdomain }}.shopsbox.ru{% endif %}</p><p class="muted">{{ published ? 'Публичная витрина магазина.' : 'Витрина станет доступна по этому адресу после одобрения заявки.' }}</p>{% else %}<p class="muted">Выберите адрес в заявке ниже.</p>{% endif %}
+    </section>
+    {% if pending %}
+        <section class="publication-info" aria-labelledby="submitted-details-title"><h2 id="submitted-details-title">Данные отправленной заявки</h2><dl class="publication-details"><div><dt>ФИО владельца</dt><dd>{{ settings.publicationOwnerName }}</dd></div><div><dt>Email для связи</dt><dd>{{ settings.publicationEmail }}</dd></div><div><dt>Телефон</dt><dd>{{ settings.publicationPhone }}</dd></div></dl></section>
+        <footer class="publication-actions"><a class="button button-secondary" href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></footer>
+    {% else %}
+        {% if not launch.catalogReady %}<aside class="publication-prerequisite" role="status"><strong>Сначала опубликуйте хотя бы один товар</strong><p>Создано карточек: {{ launch.productCount }}. Опубликовано: {{ launch.publishedProductCount }}. Черновики и товары в архиве не учитываются.</p><a href="{{ path('owner_products') }}">Перейти к товарам</a></aside>{% endif %}
+        <section class="publication-info" aria-labelledby="publication-form-title"><h2 id="publication-form-title">Данные заявки</h2>
+            <form class="publication-form" method="post" action="{{ path('owner_store_publication_update') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('store_publication') }}">
+                <div class="publication-fields">
+                    <div><label for="owner-name">ФИО владельца</label><input id="owner-name" name="owner_name" type="text" value="{{ settings.publicationOwnerName ?: '' }}" required></div>
+                    <div><label for="publication-email">Email для связи</label><input id="publication-email" name="publication_email" type="email" value="{{ settings.publicationEmail ?: settings.contactEmail }}" required></div>
+                    <div><label for="publication-phone">Телефон</label><input id="publication-phone" name="publication_phone" type="text" value="{{ settings.publicationPhone ?: settings.contactPhone }}" required></div>
+                    <div><label for="public-subdomain">Адрес магазина</label><div class="publication-domain-field"><input id="public-subdomain" name="public_subdomain" type="text" value="{{ settings.publicSubdomain ?: settings.slug }}" aria-describedby="publication-domain-help" required><span>.shopsbox.ru</span></div><p class="muted publication-field-note" id="publication-domain-help">Латинские буквы, цифры и дефис. От 3 до 40 символов.</p></div>
+                </div>
+                <label class="publication-terms"><input type="checkbox" name="terms" value="1" required><span>Я подтверждаю ответственность за товары, изображения и тексты магазина.</span></label>
+                <div class="publication-actions"><button class="button" type="submit" {{ not launch.catalogReady ? 'disabled' : '' }}>Отправить на публикацию</button><a href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></div>
+            </form>
+        </section>
+    {% endif %}
+</div></section>
 {% endblock %}
