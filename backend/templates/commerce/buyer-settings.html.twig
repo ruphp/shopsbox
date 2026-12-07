@@ -1,9 +1,5 @@
-{% extends 'commerce/_layout.html.twig' %}
+{% extends 'commerce/_buyer_layout.html.twig' %}
 {% block title %}Покупатели | ShopsBox{% endblock %}
-{% block commerce_content %}
-<h1 data-help="buyer-settings.heading">Покупатели</h1>
-<form method="post" class="commerce-form commerce-section"><input type="hidden" name="_token" value="{{ csrf_token('commerce_write') }}">
-<div class="commerce-events"><label data-help="buyer-settings.account"><input type="checkbox" name="account_enabled" value="1"{% if policy.account_enabled %} checked{% endif %}>Кабинет покупателя</label><label data-help="buyer-settings.guest-orders"><input type="checkbox" name="guest_allowed" value="1"{% if policy.guest_allowed %} checked{% endif %}>Заказы без регистрации</label></div>
-<p data-help="buyer-settings.email-login">Вход в кабинет покупателя - по коду из письма. Заказы, оформленные после входа, сохраняются в его истории.</p><button class="button">Сохранить</button></form>
-<section class="commerce-section"><h2>Зарегистрированные покупатели</h2><div class="commerce-table-wrap"><table><thead><tr><th>Покупатель</th><th>Email</th><th>Заказы</th><th>Регистрация</th></tr></thead><tbody>{% for buyer in buyers %}<tr><td>{{ buyer.name ?: 'Не указано' }}</td><td>{{ buyer.email }}</td><td>{{ buyer.orders }}</td><td>{{ buyer.created_at|date('d.m.Y',settings.timezone) }}</td></tr>{% else %}<tr><td colspan="4">Покупателей пока нет.</td></tr>{% endfor %}</tbody></table></div></section>
+{% block buyer_content %}
+<section aria-labelledby="registered-buyers"><h2 id="registered-buyers">Зарегистрированные покупатели</h2><div class="commerce-table-wrap"><table><thead><tr><th>Покупатель</th><th>Email</th><th>Заказы</th><th>Регистрация</th></tr></thead><tbody>{% for buyer in buyers %}<tr><td>{{ buyer.name ?: 'Не указано' }}</td><td>{{ buyer.email }}</td><td>{{ buyer.orders }}</td><td>{{ buyer.created_at|date('d.m.Y',settings.timezone) }}</td></tr>{% else %}<tr><td colspan="4">Зарегистрированных покупателей пока нет.</td></tr>{% endfor %}</tbody></table></div></section>
 {% endblock %}

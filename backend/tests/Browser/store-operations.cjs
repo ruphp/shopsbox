@@ -22,7 +22,7 @@ async function run(){
   await p.goto(origin+'/owner/inventory');assert.match(await p.locator('[role=alert]').innerText(),/не найден/);
   const out=path.resolve(__dirname,'../../var/store-operations-qa');fs.mkdirSync(out,{recursive:true});
   for(const width of [1440,390,320]){await p.setViewportSize({width,height:1000});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.screenshot({path:path.join(out,'inventory-'+width+'.png'),fullPage:true});}
-  await p.goto(origin+'/owner/buyers');await p.locator('[name=account_enabled]').check();await p.locator('[name=guest_allowed]').uncheck();await p.getByRole('button',{name:'Сохранить',exact:true}).click();await p.waitForURL('**/owner/buyers');
+  await p.goto(origin+'/owner/buyers/settings');await p.locator('[name=checkout_mode][value=required]').check();await p.getByRole('button',{name:'Сохранить настройки',exact:true}).click();await p.waitForURL('**/owner/buyers/settings');
   const buyerCtx=await browser.newContext({viewport:{width:390,height:950}});await buyerCtx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   const b=await buyerCtx.newPage();const shop='/s/'+fixture.a.slug;
   await b.goto(origin+shop+'/products/test-product');if(await b.locator('[data-cookie-accept]').isVisible())await b.locator('[data-cookie-accept]').click();const addToken=await b.locator('.add-to-cart [name=_token]').inputValue();

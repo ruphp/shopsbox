@@ -1,0 +1,15 @@
+{% extends 'commerce/_buyer_layout.html.twig' %}
+{% block title %}Настройки покупателей | ShopsBox{% endblock %}
+{% set mode = not policy.account_enabled ? 'guest' : (policy.guest_allowed ? 'optional' : 'required') %}
+{% block buyer_content %}
+<form method="post" action="{{ path('owner_buyer_settings') }}" class="commerce-form buyer-policy">
+<input type="hidden" name="_token" value="{{ csrf_token('commerce_write') }}">
+<fieldset data-help="buyer-settings.account"><legend>Как покупатели оформляют заказы</legend>
+<label class="buyer-mode" data-help="buyer-settings.guest-orders"><input type="radio" name="checkout_mode" value="guest"{{ mode == 'guest' ? ' checked' : '' }} required><strong>Без входа</strong><span>Только гостевые заказы, без кабинета покупателя.</span></label>
+<label class="buyer-mode"><input type="radio" name="checkout_mode" value="optional"{{ mode == 'optional' ? ' checked' : '' }} required><strong>Вход по желанию</strong><span>Можно заказать гостем или войти и сохранить заказ в истории.</span></label>
+<label class="buyer-mode"><input type="radio" name="checkout_mode" value="required"{{ mode == 'required' ? ' checked' : '' }} required><strong>Вход обязателен</strong><span>Перед оформлением заказа покупателю нужно войти в кабинет.</span></label>
+</fieldset>
+<p class="commerce-muted" data-help="buyer-settings.email-login">Вход в кабинет - по коду из письма на email, без пароля.</p>
+<button class="button" type="submit">Сохранить настройки</button>
+</form>
+{% endblock %}
