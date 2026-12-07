@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const source=fs.readFileSync(path.join(__dirname,'../../public/assets/sitewidget-embed.js'),'utf8');
 function run({marker=true,nonce='a'.repeat(32),id='7',storage=new Map(),blockedStorage=false}={}){
     const events={},calls=[],window={};window.top=window.self=window;
-    const document={querySelectorAll:()=>[],querySelector:()=>marker?{dataset:{publicationSupportActivation:nonce,supportEntryId:id}}:null,addEventListener:(name,fn)=>events[name]=fn,createElement:()=>({}),head:{appendChild:()=>{}}};
+    const document={querySelectorAll:()=>[],querySelector:selector=>selector==='[data-publication-support-activation]'&&marker?{dataset:{publicationSupportActivation:nonce,supportEntryId:id}}:null,addEventListener:(name,fn)=>events[name]=fn,createElement:()=>({}),head:{appendChild:()=>{}}};
     vm.runInNewContext(source,{window,document,Number,sessionStorage:{getItem:k=>{if(blockedStorage)throw Error('blocked');return storage.get(k);},setItem:(k,v)=>storage.set(k,v)}});
     return{ready(api={openSupportEntryPoint:id=>calls.push(id)}){window.SiteWidget.api=api;events.smartiusready();},calls,storage};
 }

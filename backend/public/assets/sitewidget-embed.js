@@ -11,6 +11,8 @@
     };
     const buttons = document.querySelectorAll('[data-owner-help-open]');
     const publication = document.querySelector('[data-publication-support-activation]');
+    const introId = Number(document.currentScript?.dataset.ownerIntroTour || [...buttons].find(button => button.dataset.ownerHelpTour)?.dataset.ownerHelpTour);
+    let introHookInstalled = false;
     let publicationActivated = false;
     const activatePublication = () => {
         if (!publication || publicationActivated) return;
@@ -28,7 +30,15 @@
     };
     buttons.forEach(button => { button.disabled = true; });
     document.addEventListener('smartiusready', () => {
-        buttons.forEach(button => { button.disabled = false; });
+        const api = window.SiteWidget.api;
+        if (!introHookInstalled && Number.isSafeInteger(introId) && introId > 0 && api?.capabilities?.beforeStep && typeof api.on === 'function') {
+            api.on('beforeStep', ({tourId, selector, signal}) => {
+                if (tourId !== introId) return;
+                return window.ShopsBoxOwnerNavigation?.prepareTourTarget(selector, signal) ?? false;
+            });
+            introHookInstalled = true;
+        }
+        buttons.forEach(button => { button.disabled = button.hasAttribute('data-owner-navigation-tour') && !api?.capabilities?.beforeStep; });
         activatePublication();
     });
     buttons.forEach(button => button.addEventListener('click', () => {

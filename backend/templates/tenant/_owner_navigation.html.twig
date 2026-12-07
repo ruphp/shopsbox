@@ -1,17 +1,17 @@
 {% set ownerGroups = [
-    {title: 'Продажи', links: [
+    {title: 'Продажи', anchor: 'sales', links: [
         {route: 'owner_orders', label: 'Заказы'},
         {route: 'owner_products', label: 'Товары'},
         {route: 'owner_inventory', label: 'Товарный учёт'},
         {route: 'owner_buyers', label: 'Покупатели'}
     ]},
-    {title: 'Витрина', links: [
+    {title: 'Витрина', anchor: 'storefront', links: [
         {route: 'owner_store_appearance', label: 'Оформление'},
         {route: 'owner_merchant_pages', label: 'Страницы магазина'},
         {route: 'owner_media_library', label: 'Медиатека'},
         {route: 'owner_store_publication', label: 'Публикация'}
     ]},
-    {title: 'Настройки', links: [
+    {title: 'Настройки', anchor: 'settings', links: [
         {route: 'owner_store_settings', label: 'Данные магазина'},
         {route: 'owner_delivery_settings', label: 'Доставка'},
         {route: 'owner_notifications', label: 'Уведомления'},
@@ -20,14 +20,14 @@
     ]}
 ] %}
 <aside class="owner-sidebar" id="owner-menu" aria-label="Меню кабинета" data-owner-sidebar>
-    <div class="owner-sidebar-heading">
+    <div class="owner-sidebar-heading" data-help="owner.nav.heading">
         <a class="owner-sidebar-brand" href="{{ path('owner_dashboard') }}"><strong>ShopsBox</strong><span>Кабинет магазина</span></a>
         <button class="icon-button" type="button" aria-label="Закрыть меню кабинета" title="Закрыть меню кабинета" data-owner-menu-close><img src="/assets/editor-icons/x.svg" alt=""></button>
     </div>
     <nav class="owner-navigation" aria-label="Навигация кабинета" data-owner-help-navigation>
-        <a class="owner-nav-link" href="{{ path('owner_dashboard') }}"{% if app.request.pathInfo == path('owner_dashboard') %} aria-current="page"{% endif %}>Обзор</a>
+        <a class="owner-nav-link" href="{{ path('owner_dashboard') }}" data-help="owner.nav.home"{% if app.request.pathInfo == path('owner_dashboard') %} aria-current="page"{% endif %}>Обзор</a>
         {% for group in ownerGroups %}
-            <section class="owner-nav-group" aria-labelledby="owner-group-{{ loop.index }}">
+            <section class="owner-nav-group" aria-labelledby="owner-group-{{ loop.index }}" data-help="owner.nav.{{ group.anchor }}">
                 <h2 id="owner-group-{{ loop.index }}">{{ group.title }}</h2>
                 {% for link in group.links %}
                     {% set url = path(link.route) %}
@@ -36,7 +36,7 @@
             </section>
         {% endfor %}
     </nav>
-    <div class="owner-sidebar-footer">
+    <div class="owner-sidebar-footer" data-help="owner.nav.help">
         {% include 'tenant/_owner_help_button.html.twig' %}
         {% if settings is defined %}<a class="owner-storefront-link" href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener">Открыть витрину<img src="/assets/editor-icons/external-link.svg" alt=""></a>{% endif %}
         <form method="post" action="{{ path('auth_logout') }}" data-owner-logout><input type="hidden" name="_token" value="{{ csrf_token('logout') }}"><button type="submit">Выйти</button></form>
