@@ -48,9 +48,14 @@ final readonly class StorePublicationController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
+        $activation = $request->getSession()->remove('shopsbox_publication_support_activation');
+        if (!is_array($activation) || ($activation['store'] ?? null) !== $settings->storeId || $settings->publicationStatus !== 'pending_review') {
+            $activation = null;
+        }
         return new Response($this->twig->render('tenant/store_publication.html.twig', [
             'settings' => $settings,
-        ]));
+            'supportActivation' => $activation['id'] ?? null,
+        ]), Response::HTTP_OK, ['Cache-Control' => 'private, no-store, max-age=0']);
     }
 
     #[Route('', name: 'owner_store_publication_update', methods: ['POST'])]
@@ -68,18 +73,19 @@ final readonly class StorePublicationController
         }
 
         try {
-            $this->updateStorePublication->execute($this->form->fromRequest($request, $ownerEmail));
+            $settings = $this->updateStorePublication->execute($this->form->fromRequest($request, $ownerEmail));
         } catch (InvalidTenantInput $exception) {
             $settings = $this->showStoreSettings->execute($ownerEmail);
 
             return new Response($this->twig->render('tenant/store_publication.html.twig', [
                 'settings' => $settings,
                 'error' => $exception->getMessage(),
-            ]), $exception->field === 'publication_status' ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY);
+            ]), $exception->field === 'publication_status' ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY, ['Cache-Control' => 'private, no-store, max-age=0']);
         } catch (StoreSettingsAccessDenied $exception) {
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
+        $request->getSession()->set('shopsbox_publication_support_activation', ['store' => $settings->storeId, 'id' => bin2hex(random_bytes(16))]);
         return new RedirectResponse('/owner/store/publication', Response::HTTP_SEE_OTHER);
     }
 

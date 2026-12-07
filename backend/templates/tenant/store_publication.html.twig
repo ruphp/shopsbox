@@ -18,6 +18,7 @@
             {% endif %}
 
             {% if pending %}
+                {% if supportActivation|default(null) %}<span hidden data-publication-support-activation="{{ supportActivation }}" data-support-entry-id="7"></span>{% endif %}
                 <div class="legal-note" role="status">
                     <h2>Заявка отправлена на проверку</h2>
                     <p>Дождитесь решения модератора. Пока идёт проверка, изменить или повторно отправить заявку нельзя.</p>

@@ -182,6 +182,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             const publicationToken = await page.locator('form[action="/owner/store/publication"] input[name=_token]').inputValue();
             await page.getByRole('button', {name: 'Отправить на публикацию', exact: true}).click();
             await page.getByRole('heading', {name: 'Заявка отправлена на проверку', exact: true}).waitFor();
+            assert.equal(await page.locator('[data-publication-support-activation]').count(), 1, 'Successful submission gets one server-issued activation');
             assert.equal(await page.locator('form[action="/owner/store/publication"]').count(), 0);
             const duplicate = await context.request.post(backend + '/owner/store/publication', {
                 headers: {cookie: (await context.cookies(origin)).map(cookie => cookie.name + '=' + cookie.value).join('; ')},
@@ -190,6 +191,8 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             assert.equal(duplicate.status(), 409, 'Stale form must not replace the pending request');
             assert.equal(await state('publication'), 'done');
             await noPopup();
+            await page.reload();
+            assert.equal(await page.locator('[data-publication-support-activation]').count(), 0, 'Reload cannot replay the support activation');
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pending form must fit the viewport');
             await page.screenshot({path: path.join(output, 'publication-pending-' + width + '.png'), fullPage: true});
             await page.goto(origin + '/owner');

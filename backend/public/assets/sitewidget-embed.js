@@ -10,9 +10,26 @@
         _user: {id: null, role: null, name: null, email: null}
     };
     const buttons = document.querySelectorAll('[data-owner-help-open]');
+    const publication = document.querySelector('[data-publication-support-activation]');
+    let publicationActivated = false;
+    const activatePublication = () => {
+        if (!publication || publicationActivated) return;
+        const id = Number(publication.dataset.supportEntryId);
+        const activation = publication.dataset.publicationSupportActivation;
+        const api = window.SiteWidget.api;
+        if (!/^[a-f0-9]{32}$/.test(activation || '') || !Number.isSafeInteger(id) || id < 1 || typeof api?.openSupportEntryPoint !== 'function') return;
+        const key = 'shopsbox:publication-support:' + activation;
+        try {
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem(key, '1');
+        } catch (_) { /* The one-time server marker and in-memory guard still prevent page replay. */ }
+        publicationActivated = true;
+        api.openSupportEntryPoint(id);
+    };
     buttons.forEach(button => { button.disabled = true; });
     document.addEventListener('smartiusready', () => {
         buttons.forEach(button => { button.disabled = false; });
+        activatePublication();
     });
     buttons.forEach(button => button.addEventListener('click', () => {
         const api = window.SiteWidget.api;
