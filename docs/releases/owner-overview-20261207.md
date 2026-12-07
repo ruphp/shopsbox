@@ -59,3 +59,19 @@ The first attempted host application was automatically rolled back because an ol
 `61f14ee85feccfa98a81244d57b077dc2531237d910047908c5e0e1f6e8014a4`.
 
 The full local submission chain passed Chrome 320/1440 for invitation acceptance and Firefox 390 for decline, reload and subsequent direct manual launch. The complete PHP suite remains green at 556 tests and 1777 assertions. All support POSTs were intercepted during browser QA.
+
+## Owner UI Follow-up
+
+Runtime `265f05ea956ec64a7835792a30179d419a3bb140` changes six existing template/style files. No schema, credentials, store publication decisions, widget code or viewing history are changed.
+
+- Quick links now belong to a full-width "Быстрые действия" section with its own heading and icons, outside the Catalog column. The existing `overview.work` tour target remains unique and now includes the section heading.
+- Shared owner commerce controls have a minimum 44px height, readable inherited typography, padding and visible focus. The inventory search has room for a product name or article number. The same styles cover operation forms, warehouse/supplier forms, exchange and notifications. Native checkboxes/radio buttons are excluded from text-field sizing.
+- Appearance notices distinguish applying design from approving store publication. Pending stores explicitly remain under moderation and unavailable to customers; published active stores state that the design update is visible to customers. Unpublished stores link to the private owner preview rather than labelling it a published storefront.
+
+The source backup was downloaded and verified before application:
+
+`1e67e57393b52dbc8a0dc0a0077452a8b42f22ffb73bc90f44c3272076b9ce26`.
+
+Local browser checks passed Chrome 1440/390/320 and Firefox 390, including all shared forms and draft/pending/published/blocked appearance notices. Tour placement with the moved `overview.work` section passed at 320px width and 700px height. PHP remains at 556 tests and 1777 assertions. Production read-only verification covered nine owner pages across three owner contexts; all 659 runtime files match and maintenance is off.
+
+The provider subsequently published SDK `5d09cefd09a0c431ee358780cfbdb149be996d2e61bf752dfc84289bde73340b` for a cross-page manual-invocation edge case, without changing the host API contract. Its live Firefox invitation/manual six-step check passed. Step 22 copy now describes the actual metrics and period selection without the obsolete four-step explanation.
