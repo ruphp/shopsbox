@@ -1,12 +1,12 @@
 {% extends 'base.html.twig' %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/storefront.css?v=20261207-style-presets">
+    <link rel="stylesheet" href="/assets/storefront.css?v=20261207-dark-hero">
     <link rel="stylesheet" href="/assets/storefront-collections.css?v=20261203">
     <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261202">
     <link rel="stylesheet" href="/assets/store-chrome.css?v={{ appearanceCanvas|default(false) ? '20261206-editor' : '20261203' }}">
-    <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-card-variants">
-    {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261203a">{% endif %}
+    <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-dark-hero">
+    {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261207-dark-hero">{% endif %}
     {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261203-row-grid">{% endif %}
 {% endblock %}
 
@@ -28,7 +28,7 @@
     {% set storefront_logo = storefront_theme.logo_image_url|default('') %}
     {% set show_store_name_with_logo = storefront_theme.show_store_name_with_logo|default(false) %}
     {% set design = storefront_theme.design_tokens|default({}) %}
-    <div class="storefront-shell font-{{ storefront_theme.font_family|default('system') }} width-{{ storefront_theme.content_width|default('standard') }} background-{{ storefront_theme.page_background|default('white') }} corners-{{ storefront_theme.corner_style|default('soft') }} spacing-{{ storefront_theme.section_spacing|default('standard') }} cards-{{ storefront_theme.card_style|default('outlined') }}{% for key, value in design %} design-{{ key }}{% endfor %}" style="--storefront-accent: {{ storefront_theme.primary_color|default('#0077b6') }};{% for key, value in design %}{% if key != 'card_shadow' %}--design-{{ key|replace({'_':'-'}) }}:{{ key == 'line_height' ? value / 100 : value }}{{ key ends with '_color' or key == 'line_height' ? '' : 'px' }};{% endif %}{% endfor %}" data-card-shadow="{{ design.card_shadow|default('') }}">
+    <div class="storefront-shell scheme-{{ storefront_theme.color_scheme|default('light') }} font-{{ storefront_theme.font_family|default('system') }} width-{{ storefront_theme.content_width|default('standard') }} background-{{ storefront_theme.page_background|default('white') }} corners-{{ storefront_theme.corner_style|default('soft') }} spacing-{{ storefront_theme.section_spacing|default('standard') }} cards-{{ storefront_theme.card_style|default('outlined') }}{% for key, value in design %} design-{{ key }}{% endfor %}" style="--storefront-accent: {{ storefront_theme.primary_color|default('#0077b6') }};--storefront-button-text:{{ storefront_theme.button_text_color|default('#ffffff') }};--storefront-button-icon-filter:{{ storefront_theme.button_text_color|default('#ffffff') == '#101518' ? 'brightness(0)' : 'brightness(0) invert(1)' }};{% for key, value in design %}{% if key != 'card_shadow' %}--design-{{ key|replace({'_':'-'}) }}:{{ key == 'line_height' ? value / 100 : value }}{{ key ends with '_color' or key == 'line_height' ? '' : 'px' }};{% endif %}{% endfor %}" data-card-shadow="{{ design.card_shadow|default('') }}">
     {% if moderationPreview|default(false) %}
         <div class="storefront-preview-bar"><div class="wrap"><div><strong>Предпросмотр для модератора</strong><span>Витрина показывает опубликованные товары. Черновики доступны отдельно в карточке проверки. Оформление заказа отключено.</span></div><a href="{{ path('moderator_store_review', {storeId: store.id}) }}">Вернуться к проверке</a></div></div>
     {% endif %}
@@ -52,5 +52,5 @@
     {% include 'storefront/_chrome_footer.html.twig' %}
     </div>
     <script src="/assets/store-chrome.js?v=20261203" defer></script>
-    <script src="/assets/storefront-purchase.js?v=20261207-card-variants" defer></script>
+    <script src="/assets/storefront-purchase.js?v=20261207-editor-cart" defer></script>
 {% endblock %}

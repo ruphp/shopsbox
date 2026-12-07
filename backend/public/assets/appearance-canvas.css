@@ -1,4 +1,4 @@
-.is-builder-section { position: relative; }
+.is-builder-section:not(.storefront-header) { position: relative; }
 .is-builder-section:hover,
 .is-builder-section.is-builder-selected { outline: 2px solid #0077b6; outline-offset: -2px; }
 .builder-section-tools {

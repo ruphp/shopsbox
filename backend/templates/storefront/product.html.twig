@@ -67,8 +67,10 @@
                     <p class="product-price" data-variant-price aria-live="polite">{% if product.hasVariants and product.variants is empty %}Нет доступных вариантов{% elseif variantPrices %}{{ min(variantPrices) != max(variantPrices) ? 'от ' : '' }}{{ min(variantPrices)|number_format(2, ',', ' ') }} {{ currency_symbol }}{% else %}{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}{% endif %}</p>
 
                     {% if not (product.hasVariants and product.variants is empty) %}
-                    <form class="add-to-cart" method="post" action="{{ readOnlyPreview|default(false) ? '#' : path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('cart_add') }}">
+                    {% set productPurchaseReadOnly = readOnlyPreview|default(false) or appearancePreview|default(false) %}
+                    {% set productPurchaseEditor = appearanceCanvas|default(false) %}
+                    <form class="add-to-cart" method="post" action="{{ productPurchaseReadOnly ? '#' : path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}" data-purchase-preview="{{ productPurchaseReadOnly ? '1' : '0' }}">
+                        {% if not productPurchaseReadOnly %}<input type="hidden" name="_token" value="{{ csrf_token('cart_add') }}">{% endif %}
                         <input type="hidden" name="product_id" value="{{ product.id }}">
                         {% if product.variants is not empty %}
                             <div class="product-field product-field-variant" data-variant-picker data-picker-mode="{{ productTemplate.variant_picker }}">
@@ -108,7 +110,7 @@
                             <label for="quantity">Количество</label>
                             <input id="quantity" name="quantity" type="number" min="1" max="99" value="1" required>
                         </div>
-                        <button class="button" type="submit" {{ readOnlyPreview|default(false) ? 'disabled' : '' }}>{{ readOnlyPreview|default(false) ? 'Заказ в режиме проверки недоступен' : 'Добавить в корзину' }}</button>
+                        <button class="button" type="{{ productPurchaseEditor ? 'button' : 'submit' }}" aria-disabled="{{ productPurchaseReadOnly ? 'true' : 'false' }}"{% if productPurchaseReadOnly %} title="Оформление заказа в предпросмотре отключено"{% endif %} {{ productPurchaseReadOnly and not productPurchaseEditor ? 'disabled' : '' }}>{{ productPurchaseReadOnly and not productPurchaseEditor ? 'Заказ в режиме проверки недоступен' : 'Добавить в корзину' }}</button>
                     </form>
                     {% endif %}
 

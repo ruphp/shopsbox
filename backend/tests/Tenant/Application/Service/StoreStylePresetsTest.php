@@ -9,14 +9,15 @@ use PHPUnit\Framework\TestCase;
 
 final class StoreStylePresetsTest extends TestCase
 {
-    public function testTenDistinctValidatedPresetsAndBannerAssets(): void
+    public function testFourteenDistinctValidatedPresetsAndBannerAssets(): void
     {
-        $all=StoreStylePresets::all();self::assertCount(10,$all);self::assertCount(10,array_unique(array_column($all,'primary_color')));
+        $all=StoreStylePresets::all();self::assertCount(14,$all);self::assertCount(14,array_unique(array_column($all,'primary_color')));self::assertCount(4,array_filter($all,static fn($preset)=>$preset['color_scheme']==='dark'));
         foreach($all as $id=>$preset){self::assertSame($id,$preset['id']);self::assertSame($preset['design_tokens'],(new StoreDesignTokens())->normalize($preset['design_tokens']));$path=dirname(__DIR__,4).'/public'.$preset['banner_url'];self::assertFileExists($path);[$w,$h]=getimagesize($path);self::assertSame($w,$h*3);self::assertLessThan(250000,filesize($path));}
     }
-    public function testAllAccentColorsHaveReadableWhiteButtons(): void
+    public function testAllAccentColorsHaveReadableButtonText(): void
     {
-        foreach(StoreStylePresets::all() as $preset){$c=sscanf($preset['primary_color'],'#%02x%02x%02x');$v=array_map(static function($x){$s=$x/255;return $s<=0.04045?$s/12.92:(($s+0.055)/1.055)**2.4;},$c);$l=.2126*$v[0]+.7152*$v[1]+.0722*$v[2];self::assertGreaterThanOrEqual(4.5,1.05/($l+.05),$preset['name']);}
+        $luminance=static function(string $color):float{$c=sscanf($color,'#%02x%02x%02x');$v=array_map(static function($x){$s=$x/255;return $s<=0.04045?$s/12.92:(($s+0.055)/1.055)**2.4;},$c);return .2126*$v[0]+.7152*$v[1]+.0722*$v[2];};
+        foreach(StoreStylePresets::all() as $preset){foreach([[$preset['primary_color'],$preset['button_text_color']],[$preset['design_tokens']['page_color'],$preset['design_tokens']['text_color']],[$preset['design_tokens']['surface_color'],$preset['design_tokens']['muted_color']]] as [$background,$text]){$a=$luminance($background);$b=$luminance($text);self::assertGreaterThanOrEqual(4.5,(max($a,$b)+.05)/(min($a,$b)+.05),$preset['name']);}}
     }
     public function testStarterAppearanceDoesNotCompleteTheAppearanceStep(): void
     {

@@ -40,10 +40,11 @@
         </label>
     </div>
     <label class="appearance-field">
-        <span>Описание</span>
-        <textarea name="hero_slides[{{ index }}][text]" data-slide-field="text" rows="3" maxlength="500">{{ slide.text|default('') }}</textarea>
+        <span>Описание (поддерживает HTML)</span>
+        <textarea name="hero_slides[{{ index }}][text]" data-slide-field="text" rows="3" maxlength="5000">{{ slide.text|default('') }}</textarea>
     </label>
 
+    <div class="appearance-slide-settings-group" role="group" aria-label="Основная кнопка">
     <div class="appearance-field-row">
         <label class="appearance-field">
             <span>Основная кнопка</span>
@@ -51,9 +52,19 @@
         </label>
         <label class="appearance-field">
             <span>Ссылка основной кнопки</span>
-            <input name="hero_slides[{{ index }}][button_url]" data-slide-field="button_url" type="text" maxlength="500" value="{{ slide.button_url|default('') }}" placeholder="Пусто — открыть каталог">
+            <input name="hero_slides[{{ index }}][button_url]" data-slide-field="button_url" type="text" maxlength="500" value="{{ slide.button_url|default('') }}" placeholder="Пусто - открыть каталог">
         </label>
     </div>
+    <label class="appearance-field">
+        <span>Оформление основной кнопки</span>
+        <select name="hero_slides[{{ index }}][button_style]" data-slide-field="button_style">
+            {% for value, label in {'accent': 'Цветная', 'light': 'Светлая', 'outline': 'Контурная'} %}
+                <option value="{{ value }}" {{ slide.button_style|default('accent') == value ? 'selected' : '' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    </div>
+    <div class="appearance-slide-settings-group" role="group" aria-label="Вторая кнопка">
     <div class="appearance-field-row">
         <label class="appearance-field">
             <span>Вторая кнопка</span>
@@ -64,10 +75,13 @@
             <input name="hero_slides[{{ index }}][secondary_url]" data-slide-field="secondary_url" type="text" maxlength="500" value="{{ slide.secondary_url|default('') }}" placeholder="https:// или /страница">
         </label>
     </div>
+    </div>
 
+    <div class="appearance-slide-settings-group" role="group" aria-label="Текст и фон баннера">
+    <h3 class="appearance-settings-heading">Текст и фон баннера</h3>
     <div class="appearance-field-row">
         <label class="appearance-field">
-            <span>Выравнивание</span>
+            <span>Выравнивание текста</span>
             <select name="hero_slides[{{ index }}][alignment]" data-slide-field="alignment">
                 {% for value, label in {'left': 'Слева', 'center': 'По центру', 'right': 'Справа'} %}
                     <option value="{{ value }}" {{ slide.alignment|default('left') == value ? 'selected' : '' }}>{{ label }}</option>
@@ -75,7 +89,7 @@
             </select>
         </label>
         <label class="appearance-field">
-            <span>Текст по высоте</span>
+            <span>Положение текста по высоте</span>
             <select name="hero_slides[{{ index }}][vertical_alignment]" data-slide-field="vertical_alignment">
                 {% for value, label in {'top': 'Сверху', 'center': 'По центру', 'bottom': 'Снизу'} %}
                     <option value="{{ value }}" {{ slide.vertical_alignment|default('center') == value ? 'selected' : '' }}>{{ label }}</option>
@@ -85,16 +99,16 @@
     </div>
     <div class="appearance-field-row">
         <label class="appearance-field">
-            <span>Ширина текста</span>
-            <select name="hero_slides[{{ index }}][content_width]" data-slide-field="content_width">
+            <span>Ширина блока текста</span>
+            <select name="hero_slides[{{ index }}][content_width]" data-slide-field="content_width" title="Максимальная ширина на широком экране. На телефоне используется вся доступная ширина.">
                 {% for value, label in {'narrow': 'Узкая', 'medium': 'Средняя', 'wide': 'Широкая'} %}
                     <option value="{{ value }}" {{ slide.content_width|default('medium') == value ? 'selected' : '' }}>{{ label }}</option>
                 {% endfor %}
             </select>
         </label>
         <label class="appearance-field">
-            <span>Фокус изображения</span>
-            <select name="hero_slides[{{ index }}][image_position]" data-slide-field="image_position">
+            <span>Положение изображения</span>
+            <select name="hero_slides[{{ index }}][image_position]" data-slide-field="image_position" title="Сдвиг виден, когда изображение обрезается по краям">
                 {% for value, label in {'left': 'Слева', 'center': 'По центру', 'right': 'Справа'} %}
                     <option value="{{ value }}" {{ slide.image_position|default('center') == value ? 'selected' : '' }}>{{ label }}</option>
                 {% endfor %}
@@ -121,15 +135,7 @@
     </div>
     <div class="appearance-field-row">
         <label class="appearance-field">
-            <span>Оформление основной кнопки</span>
-            <select name="hero_slides[{{ index }}][button_style]" data-slide-field="button_style">
-                {% for value, label in {'accent': 'Цветная', 'light': 'Светлая', 'outline': 'Контурная'} %}
-                    <option value="{{ value }}" {{ slide.button_style|default('accent') == value ? 'selected' : '' }}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </label>
-        <label class="appearance-field">
-            <span>Порядок содержимого</span>
+            <span>Порядок текста и кнопок</span>
             <select name="hero_slides[{{ index }}][content_order]" data-slide-field="content_order">
                 <option value="text-first" {{ slide.content_order|default('text-first') == 'text-first' ? 'selected' : '' }}>Описание, затем кнопки</option>
                 <option value="buttons-first" {{ slide.content_order|default('text-first') == 'buttons-first' ? 'selected' : '' }}>Кнопки, затем описание</option>
@@ -144,5 +150,6 @@
             {% endfor %}
         </select>
     </label>
+    </div>
     </div>
 </article>

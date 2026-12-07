@@ -2,13 +2,16 @@
     <legend>Готовые оформления</legend>
     <input type="hidden" name="style_preset" value="{{ theme.style_preset|default('') }}" data-style-preset-value>
     <script type="application/json" data-style-presets>{{ stylePresets|json_encode(15)|raw }}</script>
+    {% for scheme, label in {light:'Светлые', dark:'Тёмные'} %}
+    <h3 class="style-preset-heading">{{ label }}</h3>
     <div class="style-preset-grid">
-    {% for preset in stylePresets %}
+    {% for preset in stylePresets|filter(preset => preset.color_scheme == scheme) %}
         <button type="button" class="style-preset" data-style-preset="{{ preset.id }}" aria-pressed="{{ theme.style_preset|default('') == preset.id ? 'true' : 'false' }}">
             <span class="style-preset-art"><img src="{{ preset.banner_url }}" alt="" loading="lazy"><span class="style-preset-samples" aria-hidden="true"><i style="background:{{ preset.primary_color }}"></i><i style="background:{{ preset.design_tokens.surface_color }}"></i><i style="background:{{ preset.design_tokens.text_color }}"></i></span></span>
             <strong>{{ preset.name }}</strong>
         </button>
     {% endfor %}
     </div>
+    {% endfor %}
     <a href="{{ path('owner_media_library', {type:'banners'}) }}" target="_blank" rel="noopener">Баннеры в медиатеке</a>
 </fieldset>

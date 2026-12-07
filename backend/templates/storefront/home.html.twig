@@ -56,7 +56,7 @@
                                     <div class="storefront-hero-content">
                                         {% if slide.eyebrow|default('') %}<p class="storefront-hero-eyebrow">{{ slide.eyebrow }}</p>{% endif %}
                                         {% if loop.first %}<h1>{{ slide.title }}</h1>{% else %}<h2>{{ slide.title }}</h2>{% endif %}
-                                        {% if slide.text|default('') %}<p>{{ slide.text }}</p>{% endif %}
+                                        {% if slide.text|default('') %}<div class="storefront-hero-description">{{ slide.text|sanitize_html('app.hero') }}</div>{% endif %}
                                         {% if slide.button_label|default('') or slide.secondary_label|default('') %}
                                             <div class="storefront-hero-actions">
                                                 {% if slide.button_label|default('') %}<a class="button" href="{{ primary_url }}">{{ slide.button_label }}</a>{% endif %}

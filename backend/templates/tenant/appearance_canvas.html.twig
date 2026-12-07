@@ -1,7 +1,7 @@
 {% extends canvasTemplate|default('storefront/home.html.twig') %}
 
 {% block external_head %}
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' {{ app.request.schemeAndHttpHost }}/assets/; style-src 'self' 'unsafe-inline' {{ app.request.schemeAndHttpHost }}/assets/; img-src 'self' https: data:; font-src 'self' {{ app.request.schemeAndHttpHost }}/assets/; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' {{ app.request.schemeAndHttpHost }}/assets/; style-src 'self' 'unsafe-inline' {{ app.request.schemeAndHttpHost }}/assets/; img-src 'self' {{ app.request.schemeAndHttpHost }} https: data:; font-src 'self' {{ app.request.schemeAndHttpHost }}/assets/; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
     <meta name="referrer" content="no-referrer">
 {% endblock %}
 {% block external_scripts %}{% endblock %}
@@ -9,7 +9,7 @@
 {% block structured_data %}{% endblock %}
 {% block stylesheets %}
     {{ parent() }}
-    <link rel="stylesheet" href="/assets/appearance-canvas.css?v=20261206-editor">
+    <link rel="stylesheet" href="/assets/appearance-canvas.css?v=20261208-sticky">
     <link rel="stylesheet" href="/assets/layout-canvas.css?v=20261206-editor">
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
 {% endblock %}

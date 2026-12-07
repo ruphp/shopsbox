@@ -249,6 +249,8 @@ final class UpdateStoreAppearanceUseCaseTest extends TestCase
                     'show_store_name_with_logo' => true,
                     'hero_image_id' => 'hero-id',
                     'hero_image_url' => '/media/hero.jpg',
+                    'color_scheme' => 'light',
+                    'button_text_color' => '#ffffff',
                 ]),
             )
             ->willReturn($current);

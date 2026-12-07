@@ -29,6 +29,24 @@
 .storefront-shell[data-card-shadow=medium] .product-card { box-shadow: 0 8px 24px #10263d24; }
 .storefront-shell.design-header_padding .storefront-header-row { padding-block: var(--design-header-padding); }
 .storefront-shell.design-footer_padding > .footer { padding-block: var(--design-footer-padding); }
+.storefront-shell.scheme-dark { color-scheme: dark; }
+.storefront-shell.scheme-dark :is(.storefront-header, .storefront-footer) { background: var(--chrome-bg, var(--storefront-page-bg)); color: var(--chrome-text, var(--ink)); }
+.storefront-shell.scheme-dark :is(input:not([type=checkbox]):not([type=radio]), select, textarea, .purchase-adjust, .card-variant-button, .card-variant-options button, .variant-choice, .option-values button, .option-values span, .variant-row, .product-carousel-arrow, .category-nav a, .checkout-panel, .cart-shipping) { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.storefront-shell.scheme-dark :is(.product-media, .product-detail-media, .cart-image, .empty-state) { background: var(--surface); }
+.storefront-shell.scheme-dark :is(.product-price, [data-card-price]) { color: var(--ink); }
+.storefront-shell.scheme-dark .button { color: var(--storefront-button-text, #101518); }
+.storefront-shell.scheme-dark .button.button-secondary { color: var(--storefront-accent); background: transparent; border-color: currentColor; }
+.storefront-shell.scheme-dark :is(.category-nav a.is-active, .catalog-pagination [aria-current]) { background: var(--storefront-accent); color: var(--storefront-button-text, #101518); }
+.storefront-shell.scheme-dark :is(.purchase-adjust, .card-variant-button, .chrome-menu-close) img { filter: brightness(0) invert(1); }
+.storefront-shell.scheme-dark .storefront-header :is(.responsive-menu-toggle, .chrome-menu-close) { background: var(--surface); }
+.storefront-shell.scheme-dark .storefront-header .responsive-menu { background: var(--chrome-bg, var(--storefront-page-bg)); }
+.storefront-shell.scheme-dark :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+.storefront-shell.scheme-dark .storefront-category-grid a:not(.has-image) { background: var(--surface); }
+.storefront-shell.scheme-dark .commerce-workspace :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea), .storefront-shell.scheme-dark .commerce-table-wrap table { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.storefront-shell.scheme-dark .commerce-workspace :is(.commerce-section, fieldset, th, td) { border-color: var(--line); }
+.storefront-shell.scheme-dark .commerce-muted, .storefront-shell.scheme-dark .commerce-table-wrap small { color: var(--muted); }
+.storefront-shell.scheme-dark .commerce-notice { background: #153227; color: var(--ink); border-color: #427861; }
+.storefront-shell.scheme-dark .commerce-error { background: #3a1c21; color: var(--ink); border-color: #925560; }
 @media (max-width: 720px) {
     .storefront-shell.design-mobile_section_space { --storefront-section-space: var(--design-mobile-section-space); }
     .storefront-shell.design-grid_gap .storefront-product-grid { --design-cols: 2; }

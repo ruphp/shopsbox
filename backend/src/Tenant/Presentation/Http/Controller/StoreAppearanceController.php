@@ -143,7 +143,8 @@ final readonly class StoreAppearanceController
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $assetSource = $request->getSchemeAndHttpHost().'/assets/';
-        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self' {$assetSource}; style-src 'self' 'unsafe-inline' {$assetSource}; img-src 'self' https: data:; font-src 'self' {$assetSource}; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
+        $imageSource = $request->getSchemeAndHttpHost();
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self' {$assetSource}; style-src 'self' 'unsafe-inline' {$assetSource}; img-src 'self' {$imageSource} https: data:; font-src 'self' {$assetSource}; frame-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
 
         return $response;
     }

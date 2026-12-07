@@ -1,0 +1,28 @@
+framework:
+    html_sanitizer:
+        sanitizers:
+            app.hero:
+                drop_elements: ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template', 'form']
+                allow_elements:
+                    b: []
+                    strong: []
+                    i: []
+                    em: []
+                    u: []
+                    s: []
+                    br: []
+                    p: []
+                    div: []
+                    span: []
+                    ul: []
+                    ol: []
+                    li: []
+                    h2: []
+                    h3: []
+                    small: []
+                    sub: []
+                    sup: []
+                    a: ['href', 'title']
+                allowed_link_schemes: ['http', 'https', 'mailto', 'tel']
+                allow_relative_links: true
+                max_input_length: 20000

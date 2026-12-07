@@ -78,8 +78,8 @@ final readonly class UpdateStoreAppearanceUseCase
         if (mb_strlen($heroTitle) > 120) {
             throw InvalidTenantInput::forField('hero_title', 'Заголовок баннера должен быть не длиннее 120 символов.');
         }
-        if (mb_strlen($heroText) > 500) {
-            throw InvalidTenantInput::forField('hero_text', 'Текст баннера должен быть не длиннее 500 символов.');
+        if (mb_strlen($heroText) > 5000) {
+            throw InvalidTenantInput::forField('hero_text', 'Текст баннера должен быть не длиннее 5000 символов.');
         }
 
         $heroEyebrow = trim($input->heroEyebrow);
@@ -389,6 +389,8 @@ final readonly class UpdateStoreAppearanceUseCase
             $themeSettings['layout_document'] = $layout;
         }
         if ($input->designTokens !== null || array_key_exists('design_tokens', $currentAppearance)) $themeSettings['design_tokens'] = $designTokens;
+        $themeSettings['color_scheme'] = StoreDesignTokens::colorScheme($designTokens['page_color'] ?? '#ffffff');
+        $themeSettings['button_text_color'] = StoreDesignTokens::buttonTextColor($primaryColor);
         if ($input->chrome !== null || array_key_exists('chrome', $currentAppearance)) {
             $themeSettings['chrome'] = (new \App\Tenant\Application\Service\StoreChromeNormalizer())->normalize(
                 $input->chrome ?? $currentAppearance['chrome'],
@@ -601,7 +603,7 @@ final readonly class UpdateStoreAppearanceUseCase
         if ($title === '' || mb_strlen($title) > 120) {
             throw InvalidTenantInput::forField('hero_slides', sprintf('Укажите заголовок слайда %d, до 120 символов.', $number));
         }
-        if (mb_strlen($eyebrow) > 60 || mb_strlen($text) > 500) {
+        if (mb_strlen($eyebrow) > 60 || mb_strlen($text) > 5000) {
             throw InvalidTenantInput::forField('hero_slides', sprintf('Слишком длинный текст слайда %d.', $number));
         }
         if (mb_strlen($buttonLabel) > 40 || mb_strlen($secondaryLabel) > 40) {

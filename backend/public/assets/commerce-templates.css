@@ -21,8 +21,8 @@
 .card-purchase button { padding: 4px; border: 1px solid var(--line); gap: 4px; }
 .card-purchase img, .card-variant-button img { width: 18px; height: 18px; display: block; flex: 0 0 18px; }
 .purchase-adjust { background: #fff; color: var(--ink); }
-.card-purchase .purchase-submit { background: var(--storefront-accent, #0077b6); color: #fff; border-color: transparent; }
-.purchase-submit img { filter: brightness(0) invert(1); }
+.card-purchase .purchase-submit { background: var(--storefront-accent, #0077b6); color: var(--storefront-button-text, #fff); border-color: transparent; }
+.purchase-submit img { filter: var(--storefront-button-icon-filter, brightness(0) invert(1)); }
 .card-purchase button:disabled { cursor: default; opacity: .45; }
 .card-purchase button:focus-visible, .card-variant-button:focus-visible { outline: 2px solid var(--storefront-accent, #0077b6); outline-offset: 2px; }
 .purchase-separate .card-purchase-controls { grid-template-columns: minmax(26px, 1fr) minmax(18px, .6fr) minmax(26px, 1fr) 36px; gap: 2px; }

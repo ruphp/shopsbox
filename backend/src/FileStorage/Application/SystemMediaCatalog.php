@@ -8,7 +8,7 @@ final class SystemMediaCatalog
 {
     public function banners(): array
     {
-        $names=['sage'=>'Светлый зелёный','forest'=>'Лесной','rose'=>'Светлый красный','burgundy'=>'Бордовый','sky'=>'Небесный','graphite'=>'Графитовый','lilac'=>'Лавандовый','teal'=>'Морской','sun'=>'Солнечный','mono'=>'Монохромный'];
+        $names=['sage'=>'Светлый зелёный','forest'=>'Лесной','rose'=>'Светлый красный','burgundy'=>'Бордовый','sky'=>'Небесный','graphite'=>'Графитовый','lilac'=>'Лавандовый','teal'=>'Морской','sun'=>'Солнечный','mono'=>'Монохромный','mint-night'=>'Графит и мята','violet-night'=>'Фиолетовый неон','blue-night'=>'Ночной синий','pine-night'=>'Тёмная хвоя'];
         $items=[];foreach($names as $key=>$label)$items[]=['key'=>$key,'label'=>$label,'url'=>'/assets/system-media/banners/'.$key.'.jpg'];
         return $items;
     }

@@ -1,5 +1,6 @@
 {% set header = storefront_theme.chrome.header|default(null) %}
-<header class="header storefront-header responsive-header {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if header.text_color %}--chrome-text:{{ header.text_color }};{% endif %}"{% endif %}>
+{% set headerText = header ? (header.text_color ?: (header.background ? store_contrast_text(header.background) : '')) : '' %}
+<header class="header storefront-header responsive-header {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
     <div class="wrap nav storefront-header-row responsive-header-row">
         <a class="brand" href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">
             {% if storefront_logo %}<img class="storefront-logo" src="{{ storefront_logo }}" alt="{{ header.brand_text|default('') ?: store.name }}">{% endif %}

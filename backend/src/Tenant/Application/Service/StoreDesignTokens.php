@@ -61,6 +61,24 @@ final class StoreDesignTokens
         return $result;
     }
 
+    public static function colorScheme(string $color): string
+    {
+        return self::luminance($color) < 0.179 ? 'dark' : 'light';
+    }
+
+    public static function buttonTextColor(string $color): string
+    {
+        $luminance = self::luminance($color);
+        return ($luminance + 0.05) / (self::luminance('#101518') + 0.05) > 1.05 / ($luminance + 0.05) ? '#101518' : '#ffffff';
+    }
+
+    private static function luminance(string $color): float
+    {
+        if (!preg_match('/^#[a-f0-9]{6}$/iD', $color)) return 1.0;
+        $channels = array_map(static function (int $value): float { $s = $value / 255; return $s <= 0.04045 ? $s / 12.92 : (($s + 0.055) / 1.055) ** 2.4; }, sscanf($color, '#%02x%02x%02x'));
+        return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+    }
+
     private function invalid(string $label): never
     {
         throw InvalidTenantInput::forField('design_tokens', 'Проверьте настройку: ' . $label . '.');

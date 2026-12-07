@@ -61,7 +61,8 @@
                 const image = slide.querySelector('[data-slide-field=image_id]');
                 image.value = preset.banner_id;
                 slide.querySelector('[data-slide-field=overlay]').value = '0';
-                slide.querySelector('[data-slide-field=text_tone]').value = 'dark';
+                slide.querySelector('[data-slide-field=text_tone]').value = preset.color_scheme === 'dark' ? 'light' : 'dark';
+                if (!slide.classList.contains('is-active')) slide.querySelector('[data-slide-select]')?.click();
                 image.dispatchEvent(new Event('change', {bubbles: true}));
             }
             select(preset.id);
