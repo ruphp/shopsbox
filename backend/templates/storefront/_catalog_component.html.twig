@@ -20,6 +20,7 @@
                             {% if catalog.show_description %}<p class="muted catalog-card-description">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
                             <p class="product-price product-price-small">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
                             {% if catalog.show_variants and product.variants is not empty %}<p class="product-note">Вариантов: {{ product.variants|length }}</p>{% endif %}
+                            {% include 'storefront/_card_purchase.html.twig' with {purchaseMode: catalog.purchase_controls} %}
                         </div>
                     </article>
                 {% endfor %}

@@ -1,5 +1,11 @@
 # Visual builder
 
+## Product Principle: Configurable Constructor
+
+ShopsBox is a constructor for different merchants, not a single shop styled to the platform owner's personal preferences. A visual preference should normally become a supported configuration option with a reasonable default, not the only mandatory layout. Preserve existing explicit merchant choices. Keep defaults usable without setup, and keep controls understandable to nontechnical owners.
+
+For product lists this includes image ratio/fit and purchase controls: compact quantity-and-cart, separate quantity and cart, cart button only, or no purchase controls. Selecting a quantity is not a cart mutation; the visitor explicitly presses the cart button. Products with variants lead to variant selection. Private previews never place orders.
+
 ## Landing Constructor Refresh 2026-12-04
 
 Current published runtime: `030b129b79810aee586b0c9f20e8854067487ed2`, at

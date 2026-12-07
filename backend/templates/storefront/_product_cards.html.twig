@@ -1,11 +1,12 @@
 {% set block_layout = displayLayout|default(product_block.layout) %}
 {% set block_columns = displayColumns|default(product_block.columns) %}
+{% set cardSettings = constant('App\\Tenant\\Application\\Service\\CommerceTemplateSettings::DEFAULTS').catalog|merge(store.themeSettings.commerce_templates.catalog|default({})) %}
 {% if product_block.products is empty %}
     <p class="muted">Пока нет опубликованных товаров.</p>
 {% else %}
     <div class="storefront-product-block {{ block_layout == 'carousel' ? 'is-carousel' : '' }}"{% if block_layout == 'carousel' %} data-product-carousel data-autoplay="{{ product_block.autoplay ? '1' : '0' }}" data-interval="{{ product_block.interval * 1000 }}"{% endif %}>
         {% if block_layout == 'carousel' %}<button type="button" class="product-carousel-arrow is-prev" data-carousel-prev aria-label="Показать предыдущие товары">‹</button>{% endif %}
-        <div class="product-grid storefront-product-grid columns-{{ block_columns }} {{ layoutProduct|default(false) ? 'layout-product-grid' : '' }}"{% if block_layout == 'carousel' %} data-carousel-track tabindex="0"{% endif %}>
+        <div class="product-grid storefront-product-grid columns-{{ block_columns }} ratio-{{ cardSettings.image_ratio }} fit-{{ cardSettings.image_fit }} {{ layoutProduct|default(false) ? 'layout-product-grid' : '' }}"{% if block_layout == 'carousel' %} data-carousel-track tabindex="0"{% endif %}>
         {% for product in product_block.products %}
             <article class="product-card">
                 <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">
@@ -19,6 +20,7 @@
                     <h3><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">{{ product.name }}</a></h3>
                     {% if product_block.showDescription %}<p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
                     <p class="product-price product-price-small">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
+                    {% include 'storefront/_card_purchase.html.twig' with {purchaseMode: cardSettings.purchase_controls} %}
                 </div>
             </article>
         {% endfor %}

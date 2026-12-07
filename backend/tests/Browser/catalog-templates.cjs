@@ -38,6 +38,11 @@ async function run() {
         await frame.locator('[data-catalog-component] h1').click();
         await p.locator('[name="commerce_templates[catalog][columns]"]').selectOption('3');
         await p.locator('[name="commerce_templates[catalog][image_ratio]"]').selectOption('square'); await settled(p);
+        for (const mode of ['separate', 'button', 'none', 'compact']) {
+            await p.locator('[name="commerce_templates[catalog][purchase_controls]"]').selectOption(mode); await settled(p);
+            assert.equal(await frame.locator('[data-catalog-component] [data-card-purchase]').count() > 0, mode !== 'none');
+            if (mode !== 'none') assert.ok(await frame.locator('[data-catalog-component] .purchase-submit').first().isDisabled(), 'Editor preview cannot order');
+        }
         const addSection = async (pageType, label, placement, visibility = 'first') => {
             assert.equal(await p.locator('[data-preview-surface]').inputValue(), pageType);
             await tree(); await menu.getByRole('button', { name: 'Добавить блок', exact: true }).click();
@@ -95,6 +100,9 @@ async function run() {
         await page.getByRole('link', { name: 'Страница 2', exact: true }).click();
         const fragment = await (await responsePromise).json(); assert.ok(!fragment.html.includes('data-template-visibility')); assert.ok(!fragment.html.includes('storefront-header'));
         await page.waitForFunction(() => document.querySelector('[data-catalog-component]').dataset.catalogPage === '2');
+        const fragmentPurchase = page.locator('[data-card-purchase]').first();
+        await fragmentPurchase.locator('[data-quantity-adjust="1"]').click();
+        assert.equal(await fragmentPurchase.locator('input[name=quantity]').inputValue(), '2', 'Delegated quantity controls survive AJAX catalog replacement');
         assert.equal(await page.evaluate(() => window.__header === document.querySelector('.storefront-header') && window.__banner === document.querySelector('[data-template-visibility=first]') && window.__catalogDoc === document), true);
         assert.equal(await page.locator('[data-template-visibility=first]').isVisible(), false);
         assert.equal(await page.locator('[data-template-visibility=all]').isVisible(), true);

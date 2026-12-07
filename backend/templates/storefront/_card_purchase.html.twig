@@ -1,0 +1,19 @@
+{% set purchaseMode = purchaseMode|default(constant('App\\Tenant\\Application\\Service\\CommerceTemplateSettings::DEFAULTS').catalog.purchase_controls) %}
+{% if purchaseMode != 'none' %}
+    {% set purchaseReadOnly = readOnlyPreview|default(false) or appearancePreview|default(false) %}
+    {% if product.variants is not empty %}
+        <a class="card-variant-button" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}"><img src="/assets/editor-icons/shopping-bag.svg" alt="">Выбрать вариант</a>
+    {% else %}
+        {% set available = stock_available(store.id, product.id) %}
+        {% set soldOut = available is not null and available < 1 %}
+        {% set quantityMax = available is null ? 99 : min(99, max(1, available)) %}
+        <form class="card-purchase purchase-{{ purchaseMode }}" method="post" action="{{ purchaseReadOnly ? '#' : path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}" data-card-purchase data-product-name="{{ product.name }}" data-quantity-max="{{ quantityMax }}">
+            {% if not purchaseReadOnly %}<input type="hidden" name="_token" value="{{ csrf_token('cart_add') }}">{% endif %}
+            <input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="quantity" value="1">
+            {% if purchaseMode != 'button' %}<button class="purchase-adjust" type="button" data-quantity-adjust="-1" aria-label="Уменьшить количество" title="Уменьшить количество" disabled><img src="/assets/editor-icons/minus.svg" alt=""></button>{% endif %}
+            {% if purchaseMode == 'separate' %}<output class="purchase-value" data-purchase-value aria-label="Количество" aria-live="polite">1</output>{% endif %}
+            <button class="purchase-submit" type="submit" aria-label="Добавить 1 шт. товара «{{ product.name }}» в корзину" title="{{ purchaseReadOnly ? 'Оформление заказа в предпросмотре отключено' : (soldOut ? 'Нет в наличии' : 'Добавить в корзину') }}" {{ purchaseReadOnly or soldOut ? 'disabled' : '' }}><img src="/assets/editor-icons/shopping-bag.svg" alt="">{% if purchaseMode == 'compact' %}<span data-purchase-value aria-live="polite">1</span>{% elseif purchaseMode == 'button' %}<span>{{ soldOut ? 'Нет в наличии' : 'В корзину' }}</span>{% endif %}</button>
+            {% if purchaseMode != 'button' %}<button class="purchase-adjust" type="button" data-quantity-adjust="1" aria-label="Увеличить количество" title="Увеличить количество" {{ soldOut or quantityMax < 2 ? 'disabled' : '' }}><img src="/assets/editor-icons/plus.svg" alt=""></button>{% endif %}
+        </form>
+    {% endif %}
+{% endif %}

@@ -9,7 +9,7 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 final class CommerceTemplateSettings
 {
     public const DEFAULTS = [
-        'catalog' => ['columns' => 4, 'mobile_columns' => 1, 'per_page' => 12, 'image_ratio' => 'landscape', 'image_fit' => 'cover', 'show_description' => true, 'show_category' => true, 'show_variants' => true],
+        'catalog' => ['columns' => 4, 'mobile_columns' => 1, 'per_page' => 12, 'image_ratio' => 'square', 'image_fit' => 'cover', 'purchase_controls' => 'compact', 'show_description' => true, 'show_category' => true, 'show_variants' => true],
         'product' => ['layout' => 'balanced', 'image_ratio' => 'square', 'thumbnails' => 'below', 'description' => 'summary', 'attributes' => 'summary'],
     ];
 
@@ -29,6 +29,7 @@ final class CommerceTemplateSettings
                 $allowed = match ($key) {
                     'columns' => [2, 3, 4, 5], 'mobile_columns' => [1, 2], 'per_page' => [12, 24, 36],
                     'image_ratio' => ['square', 'landscape', 'portrait'], 'image_fit' => ['cover', 'contain'],
+                    'purchase_controls' => ['compact', 'separate', 'button', 'none'],
                     'layout' => ['balanced', 'wide', 'reverse'], 'thumbnails' => ['below', 'left'],
                     'description', 'attributes' => ['summary', 'below'],
                 };

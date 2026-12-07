@@ -20,7 +20,7 @@ final readonly class CatalogResponse
         $route = $request->attributes->get('_route', '');
         $prefix = str_starts_with($route, 'local_host_') ? 'local_host_' : (str_starts_with($route, 'host_') ? 'host_' : '');
         $context = ['view' => $view, 'store' => $view->store, 'page_title' => $view->selectedCategory?->name ?? 'Товары', 'storefront_route_slug' => $request->attributes->get('storefront_host_slug', $view->store->slug), 'currency_symbol' => $view->store->currency === 'RUB' ? '₽' : $view->store->currency];
-        foreach (['products', 'product', 'category'] as $name) $context['storefront_'.$name.'_route'] = $prefix.'storefront_'.$name;
+        foreach (['products', 'product', 'category', 'cart_add'] as $name) $context['storefront_'.$name.'_route'] = $prefix.'storefront_'.$name;
         $template = $this->twig->load('storefront/products.html.twig');
         return new JsonResponse([
             'html' => $this->twig->render('storefront/_catalog_component.html.twig', $context),
