@@ -1,4 +1,6 @@
 {% if owner_help.enabled %}
     {% include 'tenant/_owner_launch_state.html.twig' %}
-    <script src="/assets/sitewidget-embed.js?v=20261207-overview-invitation" data-owner-intro-tour="{{ owner_help.introTourId }}" defer></script>
+    {% set support_profile = owner_support_profile() %}
+    {% if support_profile %}<script type="application/json" data-owner-support-profile>{{ support_profile|json_encode(15)|raw }}</script>{% endif %}
+    <script src="/assets/sitewidget-embed.js?v=20261207-support-context" data-owner-intro-tour="{{ owner_help.introTourId }}" defer></script>
 {% endif %}

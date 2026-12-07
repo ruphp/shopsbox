@@ -21,7 +21,7 @@ final class OwnerHelpEmbedTemplateTest extends TestCase
         $scripts = $dom->getElementsByTagName('script');
         self::assertCount(1, $scripts);
         $script = $scripts->item(0);
-        self::assertSame('/assets/sitewidget-embed.js?v=20261207-overview-invitation', $script->getAttribute('src'));
+        self::assertSame('/assets/sitewidget-embed.js?v=20261207-support-context', $script->getAttribute('src'));
         self::assertTrue($script->hasAttribute('defer'));
         self::assertSame('5', $script->getAttribute('data-owner-intro-tour'));
         self::assertFalse($script->hasAttribute('data-sitewidget-csrf'));
@@ -58,10 +58,24 @@ final class OwnerHelpEmbedTemplateTest extends TestCase
         self::assertStringContainsString('window.top !== window.self', $script);
     }
 
-    private function render(string $route, OwnerHelpPages $help): string
+    public function testPrivateProfileIsJsonEncodedWithoutExecutableMarkupOrLegacyIdentity(): void
+    {
+        $profile=['context'=>str_repeat('a',64),'email'=>'owner@example.test','name'=>'</script><script>alert(1)</script>','phone'=>'+79991234567'];
+        $html=$this->render('owner_dashboard',new OwnerHelpPages(14,5,false),$profile);
+        self::assertStringNotContainsString('<script>alert(1)</script>',$html);
+        $dom=new \DOMDocument();$dom->loadHTML($html);$xp=new \DOMXPath($dom);
+        $node=$xp->query('//script[@data-owner-support-profile]')->item(0);
+        self::assertNotNull($node);
+        self::assertSame('application/json',$node->getAttribute('type'));
+        self::assertSame($profile,json_decode($node->textContent,true,512,JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('is_uuid',$html);
+    }
+
+    private function render(string $route, OwnerHelpPages $help, ?array $profile=null): string
     {
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 4).'/templates'), ['strict_variables' => true]);
         $twig->addFunction(new TwigFunction('owner_launch_progress', static fn () => null));
+        $twig->addFunction(new TwigFunction('owner_support_profile', static fn () => $profile));
         $twig->addFunction(new TwigFunction('csrf_token', static function (string $id): string {
             self::assertSame('owner-help-events', $id);
             return 'csrf-test';

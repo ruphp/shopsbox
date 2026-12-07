@@ -9,6 +9,21 @@
         publicKey: 14,
         _user: {id: null, role: null, name: null, email: null}
     };
+    const profileNode = document.querySelector('[data-owner-support-profile]');
+    let supportProfile = null;
+    try {
+        const profile = JSON.parse(profileNode?.textContent || 'null');
+        if (profile && /^[a-f0-9]{64}$/.test(profile.context) && typeof profile.email === 'string') {
+            supportProfile = profile;
+            window.SiteWidget.supportContext = profile.context;
+            window.SiteWidget.supportUser = {
+                id: null,
+                name: typeof profile.name === 'string' ? profile.name : null,
+                email: profile.email,
+                phone: typeof profile.phone === 'string' ? profile.phone : null
+            };
+        }
+    } catch (_) { /* An invalid private bootstrap must never activate an unscoped question. */ }
     const buttons = document.querySelectorAll('[data-owner-help-open]');
     const publication = document.querySelector('[data-publication-support-activation]');
     const introId = Number(document.currentScript?.dataset.ownerIntroTour || [...buttons].find(button => button.dataset.ownerHelpTour)?.dataset.ownerHelpTour);
@@ -33,6 +48,7 @@
         const id = Number(publication.dataset.supportEntryId);
         const activation = publication.dataset.publicationSupportActivation;
         const api = window.SiteWidget.api;
+        if (profileNode && (!supportProfile || api?.capabilities?.supportContextIsolation !== true)) return;
         if (!/^[a-f0-9]{32}$/.test(activation || '') || !Number.isSafeInteger(id) || id < 1 || typeof api?.openSupportEntryPoint !== 'function') return;
         const key = 'shopsbox:publication-support:' + activation;
         try {
@@ -75,7 +91,7 @@
     }));
 
     const script = document.createElement('script');
-    script.src = 'https://sitewidget.ru/static/lib.js';
+    script.src = 'https://sitewidget.ru/static/lib.js?v=support-context-167ce8a43e2d';
     script.referrerPolicy = 'no-referrer';
     document.head.appendChild(script);
 })();
