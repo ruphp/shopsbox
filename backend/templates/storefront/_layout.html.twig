@@ -12,7 +12,8 @@
 
 {% block body %}
     {% set current_route = app.request.attributes.get('_route')|default('') %}
-    {% set route_prefix = moderationPreview|default(false) ? 'moderator_' : (current_route starts with 'local_host_' ? 'local_host_' : (current_route starts with 'host_' ? 'host_' : '')) %}
+    {% set readOnlyPreview = moderationPreview|default(false) or ownerPreview|default(false) %}
+    {% set route_prefix = ownerPreview|default(false) ? 'owner_preview_' : (moderationPreview|default(false) ? 'moderator_' : (current_route starts with 'local_host_' ? 'local_host_' : (current_route starts with 'host_' ? 'host_' : ''))) %}
     {% set storefront_route_slug = moderationPreview|default(false) ? store.id : app.request.attributes.get('storefront_host_slug', store.slug) %}
     {% set storefront_home_route = route_prefix ~ 'storefront_home' %}
     {% set storefront_products_route = route_prefix ~ 'storefront_products' %}
@@ -30,6 +31,9 @@
     <div class="storefront-shell font-{{ storefront_theme.font_family|default('system') }} width-{{ storefront_theme.content_width|default('standard') }} background-{{ storefront_theme.page_background|default('white') }} corners-{{ storefront_theme.corner_style|default('soft') }} spacing-{{ storefront_theme.section_spacing|default('standard') }} cards-{{ storefront_theme.card_style|default('outlined') }}{% for key, value in design %} design-{{ key }}{% endfor %}" style="--storefront-accent: {{ storefront_theme.primary_color|default('#0077b6') }};{% for key, value in design %}{% if key != 'card_shadow' %}--design-{{ key|replace({'_':'-'}) }}:{{ key == 'line_height' ? value / 100 : value }}{{ key ends with '_color' or key == 'line_height' ? '' : 'px' }};{% endif %}{% endfor %}" data-card-shadow="{{ design.card_shadow|default('') }}">
     {% if moderationPreview|default(false) %}
         <div class="storefront-preview-bar"><div class="wrap"><div><strong>Предпросмотр для модератора</strong><span>Витрина показывает опубликованные товары. Черновики доступны отдельно в карточке проверки. Оформление заказа отключено.</span></div><a href="{{ path('moderator_store_review', {storeId: store.id}) }}">Вернуться к проверке</a></div></div>
+    {% endif %}
+    {% if ownerPreview|default(false) %}
+        <div class="storefront-preview-bar"><div class="wrap"><div><strong>Предпросмотр владельца</strong><span>Пока магазин не одобрен, эта витрина видна только вам и модератору. Здесь показаны опубликованные товары. Оформление заказа отключено.</span></div><a href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></div></div>
     {% endif %}
     {% if appearancePreview|default(false) and not appearanceCanvas|default(false) %}
         <div class="storefront-preview-bar">

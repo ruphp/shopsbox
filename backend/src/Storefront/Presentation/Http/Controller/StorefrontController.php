@@ -27,21 +27,65 @@ final readonly class StorefrontController
         private ShowStorefrontProductUseCase $showProduct,
         private ProductViewSessionRecorder $productViewRecorder,
         private \App\Storefront\Presentation\Http\CatalogResponse $catalogResponse,
+        private \App\Tenant\Application\UseCase\ShowStoreSettingsUseCase $ownerSettings,
+        private \App\Storefront\Application\Contracts\StorefrontProductRepository $previewProducts,
+        private \App\Tenant\Application\Contracts\MerchantPagesRepository $pages,
     ) {
     }
 
     #[Route('', name: 'storefront_home', methods: ['GET'])]
-    public function home(string $storeSlug): Response
+    public function home(string $storeSlug, Request $request): Response
     {
         try {
             $view = $this->showHome->execute($storeSlug);
         } catch (StorefrontStoreNotFound $exception) {
+            $email = $request->hasSession() ? $request->getSession()->get('shopsbox_auth_email') : null;
+            if (is_string($email) && $email !== '') {
+                try {
+                    if ($this->ownerSettings->execute($email)->slug === $storeSlug) return new \Symfony\Component\HttpFoundation\RedirectResponse('/s/'.rawurlencode($storeSlug).'/preview', 303, ['Cache-Control'=>'private, no-store']);
+                } catch (\App\Tenant\Application\Exception\StoreSettingsAccessDenied) {}
+            }
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
 
         return new Response($this->twig->render('storefront/home.html.twig', [
             'view' => $view,
         ]));
+    }
+
+    #[Route('/preview', name: 'owner_preview_storefront_home', methods: ['GET'])]
+    #[Route('/preview/products', name: 'owner_preview_storefront_products', methods: ['GET'])]
+    #[Route('/preview/products/{productSlug}', name: 'owner_preview_storefront_product', methods: ['GET'])]
+    #[Route('/preview/categories/{categorySlug}', name: 'owner_preview_storefront_category', methods: ['GET'])]
+    #[Route('/preview/pages/{pageSlug}', name: 'owner_preview_storefront_page', methods: ['GET'])]
+    public function ownerPreview(Request $request, string $storeSlug, ?string $productSlug = null, ?string $categorySlug = null, ?string $pageSlug = null): Response
+    {
+        $email = $request->getSession()->get('shopsbox_auth_email');
+        if (!is_string($email) || $email === '') return new \Symfony\Component\HttpFoundation\RedirectResponse('/auth/login', 302, ['Cache-Control'=>'private, no-store']);
+        try { $settings = $this->ownerSettings->execute($email); }
+        catch (\App\Tenant\Application\Exception\StoreSettingsAccessDenied) { throw new NotFoundHttpException('Предпросмотр недоступен.'); }
+        if ($settings->slug !== $storeSlug) throw new NotFoundHttpException('Предпросмотр недоступен.');
+        $store = new \App\Storefront\Application\Dto\StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->domain, $settings->themeSettings, $settings->defaultCurrency, $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress);
+        $links = [];
+        foreach ($this->pages->listForOwner($email, $store->id) as $page) if ($page['published_title'] !== null) $links[] = ['slug'=>$page['slug'], 'title'=>$page['published_title']];
+        $extra = [];
+        if ($productSlug !== null) {
+            $product = $this->previewProducts->findActiveByStoreAndSlug($store->id, $productSlug);
+            if ($product === null) throw new NotFoundHttpException('Товар не найден.');
+            $view = new \App\Storefront\Application\Dto\StorefrontProductPageView($store, $product);$template='storefront/product.html.twig';
+        } elseif ($pageSlug !== null) {
+            $page = $this->pages->findForOwner($email, $store->id, $pageSlug);
+            if ($page === null || $page['published_title'] === null) throw new NotFoundHttpException('Страница не найдена.');
+            $view = null;$template='storefront/merchant_page.html.twig';
+            $extra=['page'=>['title'=>$page['published_title'],'body'=>$page['published_body'],'layout'=>$page['published_layout']], 'canonicalPath'=>$request->getPathInfo()];
+        } elseif ($request->attributes->get('_route') !== 'owner_preview_storefront_home') {
+            try { $view=$this->listProducts->forStore($store,$categorySlug,\App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request)); }
+            catch (StorefrontCategoryNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) { throw new NotFoundHttpException($exception->getMessage(),$exception); }
+            $template='storefront/products.html.twig';
+        } else { $view=$this->showHome->forStore($store);$template='storefront/home.html.twig'; }
+        return new Response($this->twig->render('tenant/storefront_preview.html.twig',$extra+['view'=>$view,'store'=>$store,'previewTemplate'=>$template,'ownerPreview'=>true,'moderationPageLinks'=>$links]),200,[
+            'Cache-Control'=>'private, no-store, max-age=0','X-Robots-Tag'=>'noindex, nofollow, noarchive','Referrer-Policy'=>'no-referrer','Content-Security-Policy'=>"form-action 'none'; frame-ancestors 'self'; base-uri 'self'",
+        ]);
     }
 
     #[Route('/products', name: 'storefront_products', methods: ['GET'])]

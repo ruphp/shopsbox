@@ -14,7 +14,7 @@
     <section class="publication-status-banner is-{{ settings.publicationStatus }}" data-help="publication.status" aria-labelledby="publication-status-title" role="status">
         <div class="publication-status-top"><span class="publication-caption">Статус публикации</span><span class="publication-status-badge"><span aria-hidden="true"></span>{{ statuses[settings.publicationStatus]|default('Статус уточняется') }}</span></div>
         {% if pending %}
-            <h2 id="publication-status-title">Заявка отправлена на проверку</h2><p>Дождитесь решения модератора. Пока идёт проверка, изменить или повторно отправить заявку нельзя.</p><p class="publication-next">Если понадобятся исправления, здесь появится комментарий модератора.</p>
+            <h2 id="publication-status-title">Заявка отправлена на проверку</h2><p>Дождитесь решения модератора. Пока идёт проверка, изменить или повторно отправить заявку нельзя.</p><p class="publication-next">Пока идёт проверка, витрина доступна только вам в кабинете и модератору.</p><a class="button button-secondary" href="{{ path('owner_preview_storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener">Посмотреть витрину</a>
         {% elseif published %}
             <h2 id="publication-status-title">Магазин опубликован</h2><p>Витрина доступна покупателям по адресу магазина.</p>
         {% elseif settings.publicationStatus == 'rejected' %}
