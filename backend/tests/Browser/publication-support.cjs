@@ -5,6 +5,7 @@ const assets={};for(const[name,sha]of[['lib.js',hash],['lib.css',cssHash]]){asse
 const docker='C:/Program Files/Docker/Docker/resources/bin/docker.exe',compose=['compose','-p','shopsbox-catalog-verify','-f','C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/catalog-preview.compose.yaml','exec','-T','backend','php'];
 const origin='https://shopsbox.ru',backend='http://127.0.0.1:18102',provider='https://sitewidget.ru',question='Я отправил магазин на проверку. Когда ждать публикацию?';
 const live=process.env.SITEWIDGET_LIVE_ASSETS==='1';
+const required=process.env.SITEWIDGET_REQUIRED_CONTACTS==='1';
 (async()=>{
     const ff=process.env.SHOPSBOX_BROWSER==='firefox';const browser=await(ff?firefox:chromium).launch({executablePath:ff?path.resolve(__dirname,'../../var/firefox-1495-qa/firefox/firefox.exe'):'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
     try{for(const width of process.argv[4]?[Number(process.argv[4])]:ff?[390]:[1440,390,320]){
@@ -17,7 +18,7 @@ const live=process.env.SITEWIDGET_LIVE_ASSETS==='1';
                 if(['/static/lib.js','/static/lib.css'].includes(u.pathname))return live?route.continue():route.fulfill({contentType:u.pathname.endsWith('.js')?'application/javascript':'text/css',body:assets[path.basename(u.pathname)]});
                 let body=[];
                 if(u.pathname==='/api/configuration')body={domain:['shopsbox.ru'],modules:['support'],position:'right',run:true,theme:'dark',type_tickets:0,text_contacts:''};
-                if(u.pathname==='/api/support/state')body={enabled:true,title:'Поддержка',welcome_message:'Чем помочь?',offline_message:'Недоступно',timezone:'UTC',working_hours:'Круглосуточно',keep_widget_open_when_online:false,auto_open_snooze_minutes:30,visitor_form:{ask_name:false,ask_email:false,ask_phone:false},auto_reply:'',polling_interval_seconds:60,limits:{operators:1,entry_points:5,operator_replies_per_day:100,operator_replies_remaining_today:100},entry_points:[{id:7,title:question,description:'Уточните магазин',response_type:'question',priority:1,enabled:true,sort_order:1}]};
+                if(u.pathname==='/api/support/state')body={enabled:true,title:'Поддержка',welcome_message:'Чем помочь?',offline_message:'Недоступно',timezone:'UTC',working_hours:'Круглосуточно',keep_widget_open_when_online:false,auto_open_snooze_minutes:30,visitor_form:{ask_name:required,ask_email:required,ask_phone:required},auto_reply:'',polling_interval_seconds:60,limits:{operators:1,entry_points:5,operator_replies_per_day:100,operator_replies_remaining_today:100},entry_points:[{id:7,title:question,description:'Уточните магазин',response_type:'question',priority:1,enabled:true,sort_order:1}]};
                 if(u.pathname==='/api/support/conversation/start'){starts.push(req.postDataJSON());body={conversation:{id:123,public_key:14,visitor_id:String(starts[0].visitor_id),status:'open',created_at:'2026-12-07T10:00:00Z',entry_point_id:7,entry_point_title:question,entry_point_response_type:'question',priority:1}};}
                 if(u.pathname==='/api/support/message/send'){sends.push(req.postDataJSON());body={message:{id:2,conversation_id:123,public_key:14,sender_type:'visitor',body:question}};}
                 if(u.pathname==='/api/support/messages')body={messages:starts.length?[{id:1,conversation_id:123,public_key:14,sender_type:'visitor',sender_id:'visitor',body:question,created_at:'2026-12-07T10:00:00Z'}]:[]};
@@ -40,6 +41,11 @@ const live=process.env.SITEWIDGET_LIVE_ASSETS==='1';
         const token=await p.locator('main input[name=_token]').inputValue();
         const invalid=await c.request.post(backend+'/owner/store/publication',{headers:{cookie:(await c.cookies(origin)).map(v=>v.name+'='+v.value).join('; ')},form:{_token:'invalid',owner_name:'Local owner'}});assert.equal(invalid.status(),403);assert.equal(starts.length,0);
         await p.getByRole('button',{name:'Отправить на публикацию',exact:true}).click();await p.getByRole('heading',{name:'Заявка отправлена на проверку',exact:true}).waitFor();
+        if(required){
+            const modal=p.getByText('Данные для сохранения диалога',{exact:true}).locator('..');await modal.waitFor({state:'visible'});
+            assert.equal(starts.length,0,'Required project contacts must block send until provided');
+            await modal.locator('input:not([type=email]):not([type=tel])').fill('QA visitor');await modal.locator('input[type=email]').fill('visitor@example.test');await modal.locator('input[type=tel]').fill('+79991234567');await modal.getByRole('button',{name:'Начать',exact:true}).click();
+        }
         await p.waitForFunction(()=>localStorage.getItem('@sg/support-conversation-14')==='123');
         assert.equal(starts.length,1);assert.equal(starts[0].entry_point_id,7);assert.equal(starts[0].message,question);assert.equal(sends.length,0);
         assert.equal(await p.getByText('Данные для сохранения диалога',{exact:true}).count(),0);
@@ -48,6 +54,6 @@ const live=process.env.SITEWIDGET_LIVE_ASSETS==='1';
         const duplicate=await c.request.post(backend+'/owner/store/publication',{headers:{cookie:(await c.cookies(origin)).map(v=>v.name+'='+v.value).join('; ')},form:{_token:token,owner_name:'Duplicate'}});assert.equal(duplicate.status(),409);
         await p.reload();await p.waitForTimeout(500);assert.equal(starts.length,1);assert.equal(sends.length,0);
         assert.ok(!JSON.stringify(starts).includes('local-only@example.test'),'Host form contacts are not copied to chat');assert.deepEqual(errors,[]);
-        await c.unrouteAll({behavior:'wait'});await c.close();console.log('PASS actual host submission -> quick question once; invalid/duplicate/reload do not send; no required contact prompt; all support POSTs intercepted',width,ff?'Firefox':'Chrome');
+        await c.unrouteAll({behavior:'wait'});await c.close();console.log('PASS actual host submission -> quick question once; invalid/duplicate/reload do not send; project contact rules respected; all support POSTs intercepted',width,ff?'Firefox':'Chrome',required?'required contacts':'optional contacts');
     }}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
