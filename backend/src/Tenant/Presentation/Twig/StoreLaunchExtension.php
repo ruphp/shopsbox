@@ -46,7 +46,7 @@ final class StoreLaunchExtension extends AbstractExtension
         try {
             // Read persisted settings, never the submitted or preview form DTO.
             $settings = $this->settings->execute($email);
-            $progress = StoreLaunchProgress::fromSettings($settings, $this->products->countByStore($settings->storeId));
+            $progress = StoreLaunchProgress::fromSettings($settings, $this->products->countByStore($settings->storeId), $this->products->countPublishedByStore($settings->storeId));
         } catch (StoreSettingsAccessDenied) {
             $progress = null;
         }

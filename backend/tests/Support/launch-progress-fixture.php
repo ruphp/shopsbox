@@ -63,9 +63,12 @@ try {
         $em->clear();
         $assert($em->getRepository(Product::class)->countByStore($owners['a']['store']) === 1, 'Product status changed launch count');
     }
-    $state = array_replace($pending, ['details' => 'done', 'products' => 'done']);
+    $state = array_replace($pending, ['details' => 'done']);
     $render('/owner', $state, 'catalog');
     $render('/owner/products/'.$owners['a']['product'], $state, 'catalog');
+    $db->executeStatement("UPDATE products SET status='active',publication_status='published' WHERE store_id=?", [$owners['a']['store']]);
+    $em->clear();
+    $state['products'] = 'done';
     $db->executeStatement("UPDATE stores SET theme_settings=? WHERE id=?", [json_encode(['appearance_draft' => ['configured' => true, 'hero_title' => 'Unsaved draft']], JSON_THROW_ON_ERROR), $owners['a']['store']]);
     $em->clear();
     $render('/owner/store/appearance', $state, 'draft');

@@ -88,6 +88,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             await page.goto(origin + '/owner');
             if (await cookie.isVisible()) await cookie.click();
             await popup('details').waitFor({state: 'visible'});
+            assert.equal(await page.locator('[data-help="overview.products"] .launch-step-title span').evaluate(node => getComputedStyle(node).color), 'rgb(180, 35, 24)', 'Unfinished status is clearly red');
             assert.equal(await page.getByText('Далее', {exact: true}).count(), 0);
             await page.locator('[data-help="overview.details"]').getByRole('link', {name: 'Заполнить данные', exact: true}).click();
             await page.waitForURL(origin + '/owner/store/settings');
@@ -140,7 +141,20 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             assert.equal(await state('products'), 'pending');
             await page.getByRole('button', {name: 'Создать товар', exact: true}).click();
             await page.waitForURL(url => /^\/owner\/products\/[a-f0-9-]+$/.test(url.pathname));
-            assert.equal(await state('products'), 'done', 'Saved draft product without image counts');
+            assert.equal(await state('products'), 'pending', 'Saved draft product does not complete publication readiness');
+            const createdProductUrl = page.url();
+            await page.goto(origin + '/owner/store/publication');
+            assert.equal(await page.getByRole('button', {name: 'Отправить на публикацию', exact: true}).isDisabled(), true);
+            const draftToken = await page.locator('form[action="/owner/store/publication"] input[name=_token]').inputValue();
+            const blocked = await context.request.post(backend + '/owner/store/publication', {
+                headers: {cookie: (await context.cookies(origin)).map(cookie => cookie.name + '=' + cookie.value).join('; ')},
+                form: {_token: draftToken, owner_name: 'Local owner', publication_email: 'owner@example.test', publication_phone: '+70000000000', public_subdomain: fixture.a.slug, terms: '1'},
+            });
+            assert.equal(blocked.status(), 422, 'Server rejects submission with only a draft product');
+            await page.goto(createdProductUrl);
+            await page.getByRole('button', {name: 'Опубликовать', exact: true}).click();
+            await page.waitForURL(url => /^\/owner\/products\/[a-f0-9-]+$/.test(url.pathname) && url.searchParams.get('notice') === 'status');
+            assert.equal(await state('products'), 'done', 'Only a published active product completes this step');
             console.log('PASS saved product', width);
             await page.goto(origin + '/owner');
             await popup('appearance').waitFor({state: 'visible'});
@@ -185,6 +199,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             assert.equal(logs.filter(row => row.is_end === '1').length, 1, 'Submitting the request completes the owner action, not actual publication');
             await page.getByText('4 из 4', {exact: true}).waitFor();
             await page.getByText('Заявка у модератора. Дождитесь решения, повторная отправка не нужна.', {exact: true}).waitFor();
+            assert.equal(await page.locator('[data-help="overview.publication"] .launch-step-title span').evaluate(node => getComputedStyle(node).color), 'rgb(128, 84, 0)', 'Awaiting moderation is not a red failure');
             console.log('PASS pending publication', width);
             await page.screenshot({path: path.join(output, 'interactive-real-forms-' + width + '.png')});
             localPhp(['tests/Support/interactive-launch-approve.php', fixture.a.store]);

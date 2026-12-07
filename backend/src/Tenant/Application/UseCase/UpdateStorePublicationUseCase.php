@@ -12,6 +12,7 @@ use App\Tenant\Application\Dto\UpdateStorePublicationInput;
 use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use Doctrine\DBAL\Connection;
+use App\Catalog\Application\Contracts\ProductRepository;
 
 final readonly class UpdateStorePublicationUseCase
 {
@@ -25,6 +26,7 @@ final readonly class UpdateStorePublicationUseCase
         private ModerationNotificationRepository $moderationNotifications,
         private EntityFlusher $entityFlusher,
         private Connection $connection,
+        private ProductRepository $products,
     ) {
     }
 
@@ -41,6 +43,9 @@ final readonly class UpdateStorePublicationUseCase
         }
         if ($current->publicationStatus === 'pending_review') {
             throw InvalidTenantInput::forField('publication_status', 'Заявка уже отправлена на проверку. Изменить её можно после решения модератора.');
+        }
+        if ($this->products->countPublishedByStore($current->storeId) < 1) {
+            throw InvalidTenantInput::forField('products', 'Сначала опубликуйте хотя бы один товар. Откройте его карточку и нажмите «Опубликовать». Черновики и товары в архиве не учитываются.');
         }
 
         $ownerName = trim($input->ownerName);

@@ -32,9 +32,10 @@ final class StoreLaunchProgressTest extends TestCase
         }
     }
 
-    public function testAnyPersistedProductCountsWithoutPhotoOrPublicationRequirement(): void
+    public function testOnlyPublishedActiveProductsCompleteCatalogStep(): void
     {
-        self::assertTrue(StoreLaunchProgress::fromSettings($this->settings(), 1)->catalogReady());
+        self::assertFalse(StoreLaunchProgress::fromSettings($this->settings(), 1, 0)->catalogReady());
+        self::assertTrue(StoreLaunchProgress::fromSettings($this->settings(), 1, 1)->catalogReady());
         self::assertSame(12, StoreLaunchProgress::fromSettings($this->settings(), 12)->productCount);
     }
 
@@ -64,7 +65,7 @@ final class StoreLaunchProgressTest extends TestCase
 
     public function testCompletedCountDoesNotForceSequentialCompletion(): void
     {
-        $progress = StoreLaunchProgress::fromSettings($this->settings(theme: ['configured' => true], publication: 'published'), 1);
+        $progress = StoreLaunchProgress::fromSettings($this->settings(theme: ['configured' => true], publication: 'published'), 1, 1);
         self::assertSame(3, $progress->completedCount());
         self::assertFalse($progress->detailsReady);
     }

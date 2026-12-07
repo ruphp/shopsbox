@@ -12,6 +12,7 @@ use App\Tenant\Application\Dto\UpdateStorePublicationInput;
 use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\UseCase\UpdateStorePublicationUseCase;
 use Doctrine\DBAL\Connection;
+use App\Catalog\Application\Contracts\ProductRepository;
 use PHPUnit\Framework\TestCase;
 
 final class UpdateStorePublicationUseCaseTest extends TestCase
@@ -27,7 +28,9 @@ final class UpdateStorePublicationUseCaseTest extends TestCase
         $flusher->expects(self::never())->method('flush');
         $this->expectException(InvalidTenantInput::class);
         $this->expectExceptionMessage('Заявка уже отправлена на проверку.');
-        (new UpdateStorePublicationUseCase($repository, $notifications, $flusher, $this->connection()))->execute($this->input());
+        $products = $this->createMock(ProductRepository::class);
+        $products->expects(self::never())->method('countPublishedByStore');
+        (new UpdateStorePublicationUseCase($repository, $notifications, $flusher, $this->connection(), $products))->execute($this->input());
     }
 
     public function testRejectedRequestCanBeCorrectedAndSubmitted(): void
@@ -39,8 +42,26 @@ final class UpdateStorePublicationUseCaseTest extends TestCase
         $notifications->expects(self::once())->method('createIfMissing')->with('store', 'store', 'store_publication');
         $flusher = $this->createMock(EntityFlusher::class);
         $flusher->expects(self::once())->method('flush');
-        $result = (new UpdateStorePublicationUseCase($repository, $notifications, $flusher, $this->connection()))->execute($this->input());
+        $products = $this->createMock(ProductRepository::class);
+        $products->expects(self::once())->method('countPublishedByStore')->with('store')->willReturn(1);
+        $result = (new UpdateStorePublicationUseCase($repository, $notifications, $flusher, $this->connection(), $products))->execute($this->input());
         self::assertSame('pending_review', $result->publicationStatus);
+    }
+
+    public function testDraftProductsCannotBypassPublicationRequirement(): void
+    {
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings('draft'));
+        $repository->expects(self::never())->method('updatePublicationForOwnerEmail');
+        $products = $this->createMock(ProductRepository::class);
+        $products->expects(self::once())->method('countPublishedByStore')->with('store')->willReturn(0);
+        $notifications = $this->createMock(ModerationNotificationRepository::class);
+        $notifications->expects(self::never())->method('createIfMissing');
+        $flusher = $this->createMock(EntityFlusher::class);
+        $flusher->expects(self::never())->method('flush');
+        $this->expectException(InvalidTenantInput::class);
+        $this->expectExceptionMessage('Сначала опубликуйте хотя бы один товар.');
+        (new UpdateStorePublicationUseCase($repository, $notifications, $flusher, $this->connection(), $products))->execute($this->input());
     }
 
     private function connection(): Connection

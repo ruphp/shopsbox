@@ -10,7 +10,7 @@
                     {% if footer.show_domain %}<span>{{ store.domain }}</span>{% endif %}
                 </div>
             {% endif %}
-            {% set footerLinks = store_navigation_links(store.id, storefront_route_slug, route_prefix, footer.links) %}
+            {% set footerLinks = store_navigation_links(store.id, storefront_route_slug, route_prefix, footer.links, moderationPageLinks|default([])) %}
             {% if footerLinks is not empty %}<nav class="chrome-footer-menu" aria-label="Меню подвала">{% for link in footerLinks %}<a href="{{ link.href }}"{% if link.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ link.label }}</a>{% endfor %}</nav>{% endif %}
             {% if footer.show_contacts %}
                 <address class="chrome-footer-contacts">
@@ -24,6 +24,6 @@
     {% else %}
         <div class="wrap nav"><span>{{ store.name }}</span><span>{{ store.domain }}</span></div>
     {% endif %}
-    {% set merchant_links = merchant_page_links(store.id, store.slug, route_prefix != '') %}
-    {% if merchant_links is not empty %}<nav class="wrap merchant-footer-links" aria-label="Информация о магазине">{% for link in merchant_links %}<a href="{{ link.path }}">{{ link.title }}</a>{% endfor %}</nav>{% endif %}
+    {% set merchant_links = moderationPreview|default(false) ? moderationPageLinks : merchant_page_links(store.id, store.slug, route_prefix != '') %}
+    {% if merchant_links is not empty %}<nav class="wrap merchant-footer-links" aria-label="Информация о магазине">{% for link in merchant_links %}<a href="{{ moderationPreview|default(false) ? path('moderator_storefront_page', {storeSlug: store.id, pageSlug: link.slug}) : link.path }}">{{ link.title }}</a>{% endfor %}</nav>{% endif %}
 </footer>

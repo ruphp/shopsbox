@@ -78,6 +78,17 @@ final readonly class DoctrineMerchantPagesRepository implements MerchantPagesRep
         return $row === false ? null : $this->hydrate($row);
     }
 
+    public function publishedForModeration(string $storeId, string $slug): ?array
+    {
+        $row = $this->db->fetchAssociative('SELECT slug,published_title AS title,published_body AS body,published_layout AS layout,published_at FROM store_merchant_pages WHERE store_id=? AND slug=? AND published_title IS NOT NULL', [$storeId, $slug]);
+        return $row === false ? null : $this->hydrate($row);
+    }
+
+    public function linksForModeration(string $storeId): array
+    {
+        return $this->db->fetchAllAssociative('SELECT slug,published_title AS title FROM store_merchant_pages WHERE store_id=? AND published_title IS NOT NULL ORDER BY slug', [$storeId]);
+    }
+
     private function hydrate(array $page): array
     {
         foreach (['draft_layout', 'published_layout', 'layout'] as $key) if (isset($page[$key]) && is_string($page[$key])) $page[$key] = json_decode($page[$key], true, 16, JSON_THROW_ON_ERROR);

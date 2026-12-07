@@ -348,7 +348,8 @@
                 {% if editing %}
                     <aside class="owner-side">
                         <h2>Публикация</h2>
-                        <p>Сейчас: <strong>{{ product.status == 'active' ? 'опубликован' : (product.status == 'archived' ? 'в архиве' : 'черновик') }}</strong></p>
+                        <p>Сейчас: <strong>{{ product.status == 'archived' ? 'в архиве' : (product.status == 'active' and product.publicationStatus == 'published' ? 'опубликован' : {'pending_review': 'на проверке', 'rejected': 'нужны исправления', 'blocked': 'публикация остановлена'}[product.publicationStatus]|default('черновик')) }}</strong></p>
+                        {% if product.status == 'draft' %}<p>Карточка сохранена, но ещё не опубликована. Нажмите «Опубликовать», чтобы товар появился на витрине.</p>{% endif %}
                         {% if product.status != 'archived' %}
                             <form class="status-actions" method="post" action="{{ path('owner_product_status', {productId: product.id, status: product.status == 'active' ? 'draft' : 'active'}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('owner_product_status_' ~ product.id) }}">
@@ -359,7 +360,7 @@
                                 <button class="button button-danger" type="submit">Перенести в архив</button>
                             </form>
                         {% endif %}
-                        {% if product.status == 'active' %}
+                        {% if product.status == 'active' and product.publicationStatus == 'published' %}
                             <p style="margin-bottom: 0"><a href="{{ path('storefront_product', {storeSlug: settings.slug, productSlug: product.slug}) }}">Открыть на витрине</a></p>
                         {% endif %}
                         <nav class="owner-side__links" aria-label="Разделы товара">

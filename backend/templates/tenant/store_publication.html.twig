@@ -5,6 +5,7 @@
 
 {% block owner_content %}
     {% set pending = settings.publicationStatus == 'pending_review' %}
+    {% set launch = owner_launch_progress() %}
     {% set statuses = {'draft': 'Не отправлена', 'pending_review': 'На проверке', 'published': 'Опубликован', 'rejected': 'Нужны исправления', 'blocked': 'Публикация остановлена'} %}
     <section class="section">
         <div class="wrap">
@@ -51,6 +52,14 @@
                 </section>
                 <a class="button button-secondary" href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a>
             {% else %}
+            {% if not launch.catalogReady %}
+                <div class="legal-note" role="status">
+                    <strong>Сначала опубликуйте хотя бы один товар</strong>
+                    <p>Создано карточек: {{ launch.productCount }}. Опубликовано: {{ launch.publishedProductCount }}. Черновики и товары в архиве не учитываются.</p>
+                    <p>Откройте карточку товара и нажмите «Опубликовать», затем вернитесь к заявке.</p>
+                    <a class="button" href="{{ path('owner_products') }}">Перейти к товарам</a>
+                </div>
+            {% endif %}
             <form class="legal-note" method="post" action="{{ path('owner_store_publication_update') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('store_publication') }}">
                 <p>
@@ -76,7 +85,7 @@
                         Я подтверждаю ответственность за товары, изображения и тексты магазина.
                     </label>
                 </p>
-                <button class="button" type="submit">Отправить на публикацию</button>
+                <button class="button" type="submit" {{ not launch.catalogReady ? 'disabled' : '' }}>Отправить на публикацию</button>
             </form>
             {% endif %}
         </div>

@@ -15,12 +15,12 @@ final class StoreNavigationExtension extends AbstractExtension
 {
     public function __construct(private readonly CategoryRepository $categories, private readonly MerchantPagesRepository $pages, private readonly UrlGeneratorInterface $router) {}
     public function getFunctions(): array { return [new TwigFunction('store_navigation_links', $this->links(...))]; }
-    public function links(string $storeId, string $slug, string $prefix, array $links): array
+    public function links(string $storeId, string $slug, string $prefix, array $links, array $previewPages = []): array
     {
         if ($links === []) return [];
         $categories = [];
         if (array_filter($links, static fn (array $link): bool => $link['type'] === 'category')) foreach ($this->categories->listByStore($storeId) as $category) $categories[] = $category->slug;
-        $pages = array_filter($links, static fn (array $link): bool => $link['type'] === 'page') ? array_column($this->pages->publicLinks($storeId), 'slug') : [];
+        $pages = $prefix === 'moderator_' ? array_column($previewPages, 'slug') : (array_filter($links, static fn (array $link): bool => $link['type'] === 'page') ? array_column($this->pages->publicLinks($storeId), 'slug') : []);
         $result = [];
         foreach ($links as $link) {
             $type = $link['type']; $target = $link['target'];
@@ -30,7 +30,7 @@ final class StoreNavigationExtension extends AbstractExtension
                 'home' => $this->router->generate($prefix.'storefront_home', ['storeSlug' => $slug]),
                 'catalog' => $this->router->generate($prefix.'storefront_products', ['storeSlug' => $slug]),
                 'category' => $this->router->generate($prefix.'storefront_category', ['storeSlug' => $slug, 'categorySlug' => $target]),
-                'page' => MerchantPageDraft::publicPath($target, $slug, $prefix !== ''),
+                'page' => $prefix === 'moderator_' ? $this->router->generate('moderator_storefront_page', ['storeSlug' => $slug, 'pageSlug' => $target]) : MerchantPageDraft::publicPath($target, $slug, $prefix !== ''),
                 'url' => $prefix === '' && str_starts_with($target, '/') && !str_starts_with($target, '/s/') ? '/s/'.rawurlencode($slug).$target : $target,
             };
             $result[] = ['label' => $link['label'], 'href' => $href, 'new_tab' => $link['new_tab']];

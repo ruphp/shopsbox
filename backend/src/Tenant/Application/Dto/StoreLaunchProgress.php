@@ -9,6 +9,7 @@ final readonly class StoreLaunchProgress
     private function __construct(
         public bool $detailsReady,
         public int $productCount,
+        public int $publishedProductCount,
         public bool $appearanceReady,
         public bool $publicationReady,
         public bool $publicationSubmitted,
@@ -16,13 +17,14 @@ final readonly class StoreLaunchProgress
     ) {
     }
 
-    public static function fromSettings(StoreSettingsView $settings, int $productCount): self
+    public static function fromSettings(StoreSettingsView $settings, int $productCount, int $publishedProductCount = 0): self
     {
         $theme = $settings->themeSettings;
 
         return new self(
             (bool) ($settings->publicDescription && $settings->contactEmail && $settings->contactPhone),
             max(0, $productCount),
+            max(0, min($productCount, $publishedProductCount)),
             (bool) (($theme['configured'] ?? false)
                 || self::themeValue($theme, 'template', 'classic') !== 'classic'
                 || self::themeValue($theme, 'primary_color', '#0077b6') !== '#0077b6'
@@ -39,7 +41,7 @@ final readonly class StoreLaunchProgress
 
     public function catalogReady(): bool
     {
-        return $this->productCount > 0;
+        return $this->publishedProductCount > 0;
     }
 
     public function completedCount(): int

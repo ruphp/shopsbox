@@ -21,6 +21,7 @@ final readonly class ProductView
         public ?string $weight = null,
         public string $weightUnit = 'g',
         public ?string $sku = null,
+        public string $publicationStatus = 'draft',
     ) {
     }
 }

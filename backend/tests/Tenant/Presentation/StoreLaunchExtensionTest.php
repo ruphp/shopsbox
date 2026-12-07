@@ -40,6 +40,7 @@ final class StoreLaunchExtensionTest extends TestCase
         $stores->expects(self::exactly(2))->method('findSettingsByOwnerEmail')->willReturnCallback(fn (string $email) => $this->settings($email === 'first@example.test' ? 'first' : 'second'));
         $products = $this->createMock(ProductRepository::class);
         $products->expects(self::exactly(2))->method('countByStore')->willReturnMap([['first', 3], ['second', 0]]);
+        $products->expects(self::exactly(2))->method('countPublishedByStore')->willReturnMap([['first', 1], ['second', 0]]);
         $products->expects(self::never())->method('listByStore');
         $extension = new StoreLaunchExtension($requests, new ShowStoreSettingsUseCase($stores), $products);
         $first = $extension->progress();
@@ -83,6 +84,7 @@ final class StoreLaunchExtensionTest extends TestCase
         $stores->method('findSettingsByOwnerEmail')->willReturn($this->settings('private-store-id'));
         $products = $this->createStub(ProductRepository::class);
         $products->method('countByStore')->willReturn(1);
+        $products->method('countPublishedByStore')->willReturn(1);
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 3).'/templates'), ['strict_variables' => true]);
         $twig->addExtension(new StoreLaunchExtension($requests, new ShowStoreSettingsUseCase($stores), $products));
         $html = $twig->render('tenant/_owner_launch_state.html.twig');

@@ -53,6 +53,8 @@
                     <a class="icon-button owner-add-icon" href="{{ path('owner_product_new') }}" data-product-add-empty title="Добавить первый товар" aria-label="Добавить первый товар"><img src="/assets/editor-icons/plus.svg" alt=""></a>
                 </div>
             {% else %}
+                {% set publishedCount = products|filter(item => item.status == 'active' and item.publicationStatus == 'published')|length %}
+                <p class="legal-note">Создано карточек: {{ products|length }}. Опубликовано: {{ publishedCount }}. Черновики не видны покупателям. Чтобы показать товар на витрине, откройте его карточку и нажмите «Опубликовать».</p>
                 <div class="owner-list">
                     {% for item in products %}
                         <article class="owner-row">
@@ -60,11 +62,11 @@
                                 <h2><a href="{{ path('owner_product_edit', {productId: item.id}) }}">{{ item.name }}</a></h2>
                                 <p class="owner-row__meta">
                                     {{ item.price|number_format(2, ',', ' ') }} ₽ ·
-                                    <span class="status-label">{{ item.status == 'active' ? 'Опубликован' : (item.status == 'archived' ? 'В архиве' : 'Черновик') }}</span>
+                                    <span class="status-label">{{ item.status == 'archived' ? 'В архиве' : (item.status == 'active' and item.publicationStatus == 'published' ? 'Опубликован' : {'pending_review': 'На проверке', 'rejected': 'Нужны исправления', 'blocked': 'Публикация остановлена'}[item.publicationStatus]|default('Черновик')) }}</span>
                                 </p>
                             </div>
                             <div class="owner-row__actions">
-                                {% if item.status == 'active' %}
+                                {% if item.status == 'active' and item.publicationStatus == 'published' %}
                                     <a class="button button-secondary" href="{{ path('storefront_product', {storeSlug: settings.slug, productSlug: item.slug}) }}">На витрине</a>
                                 {% endif %}
                                 <a class="button" href="{{ path('owner_product_edit', {productId: item.id}) }}">Редактировать</a>

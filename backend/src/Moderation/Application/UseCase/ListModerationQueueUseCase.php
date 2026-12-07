@@ -20,4 +20,9 @@ final readonly class ListModerationQueueUseCase
             $this->repository->pendingStores(),
         );
     }
+
+    public function store(string $storeId, int $page = 1): ?\App\Moderation\Application\Dto\ModerationStoreView
+    {
+        return $this->repository->storeForReview($storeId, $page);
+    }
 }

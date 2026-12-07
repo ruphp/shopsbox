@@ -158,13 +158,18 @@
 }
 
 .launch-step-title span {
-    color: var(--muted);
+    color: #b42318;
     font-size: 13px;
-    white-space: nowrap;
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .launch-step.is-done .launch-step-title span {
     color: #168252;
+}
+
+.launch-step.is-done[data-publication-review] .launch-step-title span {
+    color: #805400;
 }
 
 .launch-preview-link {

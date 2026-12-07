@@ -67,6 +67,44 @@ final readonly class DoctrineModerationQueueRepository implements ModerationQueu
         ), $stores);
     }
 
+    public function storeForReview(string $storeId, int $page = 1): ?ModerationStoreView
+    {
+        $store = $this->entityManager->find(Store::class, $storeId);
+        if (!$store instanceof Store || $page < 1 || $page > 100000) return null;
+        $query = $this->entityManager->createQueryBuilder()->select('product')->from(Product::class, 'product')
+            ->where('product.store = :store')->andWhere('product.tenant = :tenant')
+            ->setParameter('store', $store)->setParameter('tenant', $store->tenant());
+        $count = clone $query;
+        $total = (int) $count->select('COUNT(product.id)')->getQuery()->getSingleScalarResult();
+        $published = clone $query;
+        $publishedCount = (int) $published->select('COUNT(product.id)')->andWhere('product.status = :active')->andWhere('product.publicationStatus = :published')
+            ->setParameter('active', \App\Catalog\Domain\ProductStatus::ACTIVE)->setParameter('published', ProductPublicationStatus::PUBLISHED)->getQuery()->getSingleScalarResult();
+        if ($page > max(1, (int) ceil($total / 50))) return null;
+        $products = $query->orderBy('product.createdAt', 'DESC')->addOrderBy('product.id', 'DESC')
+            ->setFirstResult(($page - 1) * 50)->setMaxResults(50)->getQuery()->getResult();
+        return new ModerationStoreView(
+            $store->id(), $store->name(), $store->publicSubdomain(), $store->publicationStatus(),
+            'Публикация магазина на поддомене ShopsBox.', $store->publicationReviewReason(),
+            $store->publicationTermsAcceptedAt()?->format('d.m.Y H:i'),
+            [
+                'owner_name' => $store->publicationOwnerName(), 'email' => $store->publicationEmail(), 'phone' => $store->publicationPhone(),
+                'description' => $store->publicDescription(), 'contact_email' => $store->contactEmail(), 'contact_phone' => $store->contactPhone(),
+                'city' => $store->contactCity(), 'address' => $store->contactAddress(), 'legal_name' => $store->sellerLegalName(),
+                'inn' => $store->sellerInn(), 'legal_text' => $store->sellerLegalText(), 'delivery' => $store->deliveryText(), 'payment' => $store->paymentText(),
+                'published_count' => $publishedCount,
+            ],
+            array_map(static fn (Product $product): array => [
+                'id' => $product->id(), 'name' => $product->name(), 'slug' => $product->slug(), 'price' => $product->price(),
+                'status' => $product->status()->value, 'publicationStatus' => $product->publicationStatus()->value, 'sku' => $product->sku(),
+            ], $products),
+            $total, $page,
+            new \App\Storefront\Application\Dto\StorefrontStoreView(
+                $store->id(), $store->tenant()->id(), $store->name(), $store->slug(), $store->publicDomain(),
+                $store->themeSettings(), $store->defaultCurrency(), $store->contactEmail(), $store->contactPhone(), $store->contactCity(), $store->contactAddress(),
+            ),
+        );
+    }
+
     public function reviewProduct(string $productId, string $decision, string $reason, ?string $reviewedBy): bool
     {
         $product = $this->entityManager->find(Product::class, $productId);
@@ -89,6 +127,12 @@ final readonly class DoctrineModerationQueueRepository implements ModerationQueu
         $store = $this->entityManager->find(Store::class, $storeId);
         if (!$store instanceof Store) {
             return false;
+        }
+        if ($decision === 'approve') {
+            $published = (int) $this->entityManager->createQueryBuilder()->select('COUNT(product.id)')->from(Product::class, 'product')
+                ->where('product.store = :store')->andWhere('product.status = :active')->andWhere('product.publicationStatus = :published')
+                ->setParameter('store', $store)->setParameter('active', \App\Catalog\Domain\ProductStatus::ACTIVE)->setParameter('published', ProductPublicationStatus::PUBLISHED)->getQuery()->getSingleScalarResult();
+            if ($published < 1) throw new \RuntimeException('В магазине нет опубликованных товаров. Попросите владельца опубликовать хотя бы один товар.');
         }
 
         match ($decision) {

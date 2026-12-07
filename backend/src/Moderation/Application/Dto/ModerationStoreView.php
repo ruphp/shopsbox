@@ -14,6 +14,11 @@ final readonly class ModerationStoreView
         public string $reason,
         public ?string $reviewReason,
         public ?string $submittedAt,
+        public array $details = [],
+        public array $products = [],
+        public int $productCount = 0,
+        public int $productPage = 1,
+        public ?\App\Storefront\Application\Dto\StorefrontStoreView $previewStore = null,
     ) {
     }
 }

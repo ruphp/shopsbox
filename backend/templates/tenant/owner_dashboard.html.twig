@@ -103,9 +103,9 @@
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
                                 <h3>Добавьте товары</h3>
-                                <span>{{ catalogReady ? productCount ~ ' шт.' : 'Не начато' }}</span>
+                                <span>{{ catalogReady ? 'Опубликовано: ' ~ launch.publishedProductCount : 'Нет опубликованных товаров' }}</span>
                             </div>
-                            <p>Создайте карточки, загрузите фотографии, добавьте характеристики и варианты.</p>
+                            <p>Создано: {{ productCount }}. Опубликовано: {{ launch.publishedProductCount }}. {{ catalogReady ? 'Товары готовы к показу.' : 'В карточке товара нажмите «Опубликовать».' }}</p>
                         </div>
                         <a class="button {{ not detailsReady ? 'button-secondary' : '' }}" href="{{ path('owner_products') }}">Перейти к товарам</a>
                     </li>
@@ -123,7 +123,7 @@
                         <a class="button {{ not (detailsReady and catalogReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_appearance') }}">Настроить вид</a>
                     </li>
 
-                    <li class="launch-step {{ publicationSubmitted ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.publication">
+                    <li class="launch-step {{ publicationSubmitted ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.publication"{{ settings.publicationStatus == 'pending_review' ? ' data-publication-review' : '' }}>
                         <span class="launch-step-number">{{ publicationSubmitted ? '✓' : '4' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">

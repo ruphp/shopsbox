@@ -19,6 +19,8 @@ interface ModerationQueueRepository
      */
     public function pendingStores(): array;
 
+    public function storeForReview(string $storeId, int $page = 1): ?ModerationStoreView;
+
     public function reviewProduct(string $productId, string $decision, string $reason, ?string $reviewedBy): bool;
 
     public function reviewStore(string $storeId, string $decision, string $reason, ?string $reviewedBy): bool;

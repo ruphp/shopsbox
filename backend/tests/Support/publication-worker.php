@@ -16,6 +16,7 @@ $useCase = new App\Tenant\Application\UseCase\UpdateStorePublicationUseCase(
     new App\Moderation\Infrastructure\Persistence\Doctrine\Repository\DoctrineModerationNotificationRepository($em),
     new App\Tenant\Infrastructure\Adapters\DoctrineEntityFlusher($em),
     $em->getConnection(),
+    $em->getRepository(App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Product::class),
 );
 try {
     $useCase->execute(new App\Tenant\Application\Dto\UpdateStorePublicationInput($email, $argv[2], $email, '+70000000000', $argv[3], true));

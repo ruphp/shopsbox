@@ -60,6 +60,16 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             ->getSingleScalarResult();
     }
 
+    public function countPublishedByStore(string $storeId): int
+    {
+        return (int) $this->createQueryBuilder('product')->select('COUNT(product.id)')
+            ->where('IDENTITY(product.store) = :storeId')
+            ->andWhere('product.status = :status')->andWhere('product.publicationStatus = :publication')
+            ->setParameter('storeId', $storeId)->setParameter('status', ProductStatus::ACTIVE)
+            ->setParameter('publication', \App\Catalog\Domain\ProductPublicationStatus::PUBLISHED)
+            ->getQuery()->getSingleScalarResult();
+    }
+
     public function existsByStoreAndSlug(string $storeId, string $slug, ?string $exceptProductId = null): bool
     {
         $queryBuilder = $this->createQueryBuilder('product')
@@ -210,6 +220,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             $product->weight(),
             $product->weightUnit(),
             $product->sku(),
+            $product->publicationStatus()->value,
         );
     }
 }

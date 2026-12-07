@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+{% block title %}Проверка магазина {{ store.name }} | ShopsBox{% endblock %}
+{% block meta_robots %}noindex, nofollow, noarchive{% endblock %}
+{% block external_head %}{% endblock %}
+{% block external_scripts %}{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="/assets/moderation-review.css?v=20261207">{% endblock %}
+{% block body %}
+{% set publicationLabels = {'draft': 'Черновик', 'pending_review': 'На проверке', 'published': 'Опубликован', 'rejected': 'Нужны исправления', 'blocked': 'Публикация остановлена'} %}
+<main class="main"><section class="section"><div class="wrap">
+    <p><a href="{{ path('moderator_queue') }}">Назад к очереди проверки</a></p>
+    <header class="review-header"><div><p class="eyebrow">Проверка магазина</p><h1>{{ store.name }}</h1><p>{{ publicationLabels[store.status]|default(store.status) }}{% if store.submittedAt %} - заявка от {{ store.submittedAt }}{% endif %}</p></div><a class="button" href="{{ path('moderator_storefront_home', {storeSlug: store.id}) }}" target="_blank" rel="noopener noreferrer">Предпросмотр витрины</a></header>
+    <section class="review-section"><h2>Заявка и продавец</h2><dl class="review-fields">
+        {% for label, value in {'Владелец': store.details.owner_name, 'Email по заявке': store.details.email, 'Телефон по заявке': store.details.phone, 'Адрес магазина': store.publicSubdomain ? store.publicSubdomain ~ '.shopsbox.ru' : null, 'Наименование продавца': store.details.legal_name, 'ИНН': store.details.inn} %}<div><dt>{{ label }}</dt><dd>{{ value ?: 'Не указано' }}</dd></div>{% endfor %}
+    </dl><p>{{ store.submittedAt ? 'Ответственность за товары, изображения и тексты подтверждена при отправке заявки.' : 'Подтверждение ответственности не найдено.' }}</p>{% if store.reviewReason %}<p>Последний комментарий модератора: {{ store.reviewReason }}</p>{% endif %}</section>
+    <section class="review-section"><h2>Информация для покупателей</h2><dl class="review-fields">
+        {% for label, value in {'Описание магазина': store.details.description, 'Email магазина': store.details.contact_email, 'Телефон магазина': store.details.contact_phone, 'Город': store.details.city, 'Адрес': store.details.address, 'Сведения о продавце': store.details.legal_text, 'Доставка': store.details.delivery, 'Оплата': store.details.payment} %}<div><dt>{{ label }}</dt><dd>{{ value ?: 'Не указано' }}</dd></div>{% endfor %}
+    </dl></section>
+    <section class="review-section"><h2>Товары магазина: {{ store.productCount }}</h2><p>Опубликовано: {{ store.details.published_count }}. Здесь показаны все карточки, в том числе черновики и архив. В предпросмотре самой витрины видны только опубликованные активные товары.</p>
+    {% if not store.details.published_count %}<p role="status"><strong>Нет опубликованных товаров.</strong> Перед одобрением магазина владелец должен опубликовать хотя бы один товар.</p>{% endif %}
+    {% if store.products %}<div class="review-table-wrap"><table class="review-table"><thead><tr><th>Товар</th><th>Артикул</th><th>Цена</th><th>Состояние</th><th>Просмотр</th></tr></thead><tbody>
+        {% for product in store.products %}<tr><td data-label="Товар">{{ product.name }}</td><td data-label="Артикул">{{ product.sku ?: 'Не указан' }}</td><td data-label="Цена">{{ product.price|number_format(2, ',', ' ') }} {{ store.previewStore.currency == 'RUB' ? '₽' : store.previewStore.currency }}</td><td data-label="Состояние">{{ product.status == 'archived' ? 'В архиве' : (product.status == 'draft' ? 'Черновик' : publicationLabels[product.publicationStatus]|default(product.publicationStatus)) }}</td><td data-label="Просмотр"><a href="{{ path('moderator_storefront_product', {storeSlug: store.id, productSlug: product.slug}) }}" target="_blank" rel="noopener noreferrer">Посмотреть товар</a></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p>Товаров пока нет.</p>{% endif %}
+    {% set pages = max(1, (store.productCount / 50)|round(0, 'ceil')) %}
+    {% if pages > 1 %}<nav class="review-pages" aria-label="Страницы товаров">{% if store.productPage > 1 %}<a href="{{ path('moderator_store_review', {storeId: store.id, page: store.productPage - 1}) }}">Назад</a>{% endif %}<span>Страница {{ store.productPage }} из {{ pages }}</span>{% if store.productPage < pages %}<a href="{{ path('moderator_store_review', {storeId: store.id, page: store.productPage + 1}) }}">Далее</a>{% endif %}</nav>{% endif %}
+    </section>
+    {% if store.status == 'pending_review' %}<section class="review-section"><h2>Решение по магазину</h2><form method="post" action="{{ path('moderator_review', {type: 'store', id: store.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('platform_write') }}"><p><label for="review-reason">Комментарий владельцу при отказе или блокировке</label></p><p><input id="review-reason" name="reason" type="text" placeholder="Что нужно исправить"></p><div class="review-actions"><button class="button" name="decision" value="approve" type="submit" {{ not store.details.published_count ? 'disabled' : '' }}>Одобрить магазин</button><button class="button button-secondary" name="decision" value="reject" type="submit">Вернуть на исправление</button><button class="button button-secondary" name="decision" value="block" type="submit">Заблокировать</button></div></form></section>{% endif %}
+</div></section></main>
+{% endblock %}

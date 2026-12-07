@@ -32,12 +32,13 @@
                     <p class="legal-note">{{ error }}</p>
                 {% endif %}
 
-                <h2>Товары</h2>
+                <h2>Товары, отправленные на проверку</h2>
                 {% for product in queue.products %}
                     <article class="legal-note">
                         <h3>{{ product.name }}</h3>
                         <p>{{ product.storeName }} / {{ product.slug }}</p>
                         <p>Причина: {{ product.reason }}</p>
+                        <p><a class="button button-secondary" href="{{ path('moderator_storefront_product', {storeSlug: product.storeId, productSlug: product.slug}) }}" target="_blank" rel="noopener noreferrer">Посмотреть товар</a></p>
                         {% if product.reviewReason %}
                             <p>Последняя причина: {{ product.reviewReason }}</p>
                         {% endif %}
@@ -52,7 +53,7 @@
                         </form>
                     </article>
                 {% else %}
-                    <p class="legal-note">Товаров на проверке нет.</p>
+                    <p class="legal-note">Отдельных заявок на проверку товаров нет. Все товары магазина, включая черновики, доступны в его карточке проверки ниже.</p>
                 {% endfor %}
 
                 <h2>Магазины</h2>
@@ -61,6 +62,7 @@
                         <h3>{{ store.name }}</h3>
                         <p>Поддомен: {{ store.publicSubdomain ?: 'не указан' }}</p>
                         <p>Причина: {{ store.reason }}</p>
+                        <p><a class="button" href="{{ path('moderator_store_review', {storeId: store.id}) }}">Проверить магазин и товары</a> <a class="button button-secondary" href="{{ path('moderator_storefront_home', {storeSlug: store.id}) }}" target="_blank" rel="noopener noreferrer">Предпросмотр витрины</a></p>
                         {% if store.reviewReason %}
                             <p>Последняя причина: {{ store.reviewReason }}</p>
                         {% endif %}

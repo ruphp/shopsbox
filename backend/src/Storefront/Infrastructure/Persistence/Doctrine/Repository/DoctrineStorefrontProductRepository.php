@@ -149,6 +149,16 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             ->execute();
     }
 
+    public function findForModerationByStoreAndSlug(string $storeId, string $productSlug): ?StorefrontProductView
+    {
+        $product = $this->entityManager->createQueryBuilder()->select('product')->from(Product::class, 'product')
+            ->where('IDENTITY(product.store) = :store')->andWhere('product.slug = :slug')
+            ->setParameter('store', $storeId)->setParameter('slug', $productSlug)
+            ->getQuery()
+            ->getOneOrNullResult();
+        return $product instanceof Product ? $this->map($product) : null;
+    }
+
     private function activeProductsQuery(string $storeId): \Doctrine\ORM\QueryBuilder
     {
         return $this->entityManager->createQueryBuilder()
