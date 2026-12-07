@@ -53,6 +53,7 @@ async function save(context, form) {
                 await save(context, page.locator('form.owner-form'));
                 await page.goto(edit);
                 const variant = () => page.locator('form[action$="/variants/' + fixture.variant + '"]');
+                await variant().locator('xpath=ancestor::details').locator(':scope > summary').click();
                 const choices = variant().locator('.variant-options input');
                 assert.equal(await choices.first().getAttribute('type'), 'radio');
                 assert.equal(await variant().locator('.variant-options input:checked').count(), 1);
@@ -87,6 +88,7 @@ async function save(context, form) {
                 assert.match(await page.locator('[data-variant-price]').innerText(), /120,00/);
                 await page.goto(edit);
                 const other = page.locator('form[action$="/variants/' + fixture.gift + '"]');
+                await other.locator('xpath=ancestor::details').locator(':scope > summary').click();
                 await other.locator('[name=price]').fill('0');
                 await save(context, other);
                 await page.goto(edit);
@@ -110,6 +112,7 @@ async function save(context, form) {
                         await page.reload();
                     }
                     const length = variant().locator('fieldset').filter({has: page.locator('legend', {hasText: 'Длина'})});
+                    await variant().locator('xpath=ancestor::details').locator(':scope > summary').click();
                     await length.getByLabel('10 см', {exact: true}).check();
                     assert.equal(await variant().locator('.variant-options input:checked').count(), 2, 'One value per property, not one for entire variant');
                     await length.getByLabel('15 см', {exact: true}).check();
@@ -120,6 +123,7 @@ async function save(context, form) {
                     await native.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
                     const nativePage = await native.newPage();
                     await nativePage.goto(edit);
+                    await nativePage.locator('form[action$="/variants/' + fixture.variant + '"]').locator('xpath=ancestor::details').locator(':scope > summary').click();
                     const nativeLength = nativePage.locator('form[action$="/variants/' + fixture.variant + '"] fieldset').filter({has: nativePage.locator('legend', {hasText: 'Длина'})});
                     assert.equal(await nativeLength.getByLabel('15 см', {exact: true}).isChecked(), true);
                     await nativeLength.getByLabel('10 см', {exact: true}).check();

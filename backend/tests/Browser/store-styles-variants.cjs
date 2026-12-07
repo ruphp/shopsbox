@@ -88,6 +88,7 @@ async function run() {
         for (const [mode, expectedCount, expectedFirst] of [['automatic', 2, 'starter-kit-1.jpg']]) {
             await p.goto(origin + '/owner/products/' + fixture.a.product);
             const form = p.locator('form[action$="/variants/' + fixture.a.variant + '"]');
+            await form.locator('xpath=ancestor::details').locator(':scope > summary').click();
             await form.locator('.variant-gallery-settings summary').click();
             assert.equal(await form.locator('[name=gallery_mode]').count(), 0);
             assert.equal(await form.locator('[name=gallery_in_general]').count(), 0);
