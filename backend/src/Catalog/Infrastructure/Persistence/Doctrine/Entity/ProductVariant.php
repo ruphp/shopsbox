@@ -129,7 +129,7 @@ class ProductVariant
     public function setPrice(string $price): void
     {
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $price)) {
-            throw new \InvalidArgumentException('Цена исполнения должна быть неотрицательным числом, не более двух знаков после запятой.');
+            throw new \InvalidArgumentException('Цена варианта должна быть неотрицательным числом, не более двух знаков после запятой.');
         }
         $minor = self::toMinor($price);
         $this->price = self::fromMinor($minor);

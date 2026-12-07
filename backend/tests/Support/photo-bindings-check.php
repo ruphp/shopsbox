@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+ob_start();require __DIR__.'/variant-gallery-fixture.php';$fixture=json_decode(ob_get_clean(),true,512,JSON_THROW_ON_ERROR);
+$a=$fixture['a'];$db=$em->getConnection();$checks=0;
+$ok=static function(bool $value,string $label)use(&$checks):void{if(!$value)throw new RuntimeException($label);$checks++;};
+$file=$a['photos'][0];$before=(int)$db->fetchOne('SELECT COUNT(*) FROM media_files WHERE store_id=?',[$a['store']]);
+$structure=new App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductStructureRepository($em);
+$images=new App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductImageRepository($em);
+$library=new App\FileStorage\Infrastructure\Persistence\Doctrine\Repository\DoctrineStoreMediaLibraryRepository($em);
+$images->persist(Symfony\Component\Uid\Uuid::v7()->toRfc4122(),$a['product'],$file);
+$structure->updateVariantGallery($a['store'],$a['product'],$a['gift'],['mode'=>'replace','include_in_general'=>false,'media_ids'=>[$file]]);$em->flush();
+$ok((int)$db->fetchOne('SELECT COUNT(*) FROM media_files WHERE store_id=?',[$a['store']])===$before,'one file reused by product and two variants without duplication');
+$ok($library->deleteIfUnused($a['store'],$file)===null,'bound media cannot be removed');
+$ok($library->findByStore($fixture['b']['store'],$file)===null,'foreign store cannot access binding file');
+$view=$structure->view($a['store'],$a['product']);
+foreach($view->variants as $variant)$ok($variant['gallerySettings']['media_ids']===[$file],'variant scope stores stable media ID');
+$image=$images->listByStoreAndProduct($a['store'],$a['product']);
+foreach($image as $item)$images->delete($a['store'],$a['product'],$item->id);
+$em->flush();
+$ok($library->deleteIfUnused($a['store'],$file)===null,'removing product image link preserves variant binding');
+$structure->updateVariantGallery($a['store'],$a['product'],$a['variant'],['mode'=>'replace','include_in_general'=>false,'media_ids'=>[]]);$em->flush();
+$ok($library->deleteIfUnused($a['store'],$file)===null,'removing one variant binding preserves other variant');
+$structure->updateVariantGallery($a['store'],$a['product'],$a['gift'],['mode'=>'replace','include_in_general'=>false,'media_ids'=>[]]);$em->flush();
+$ok($library->findByStore($a['store'],$file)!==null,'unbinding all targets does not delete physical media record');
+echo json_encode(['checks'=>$checks,'allPassed'=>true],JSON_THROW_ON_ERROR)."\n";

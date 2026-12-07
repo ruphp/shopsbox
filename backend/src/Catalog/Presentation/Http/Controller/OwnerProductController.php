@@ -472,9 +472,9 @@ final readonly class OwnerProductController
         if ($variant === null) return new Response('Вариант не найден.', Response::HTTP_NOT_FOUND);
         $gallery = $variant['gallerySettings'];
         $ids = $gallery['media_ids'] ?? [];
-        if (count($ids) >= 12) return $this->renderForm($settings, $product, 'У комплектации может быть не больше 12 фотографий.');
+        if (count($ids) >= 12) return $this->renderForm($settings, $product, 'У варианта может быть не больше 12 фотографий.');
         $file = $request->files->get('image');
-        if (!$file instanceof UploadedFile || !$file->isValid()) return $this->renderForm($settings, $product, 'Выберите фотографию комплектации.');
+        if (!$file instanceof UploadedFile || !$file->isValid()) return $this->renderForm($settings, $product, 'Выберите фотографию варианта.');
         try {
             $contents = file_get_contents($file->getPathname());
             $saved = $this->uploadStoreMediaFile->execute((string) $request->getSession()->get('shopsbox_auth_email'), $file->getClientOriginalName(), (string) $file->getMimeType(), $file->getSize(), is_string($contents) ? $contents : '');

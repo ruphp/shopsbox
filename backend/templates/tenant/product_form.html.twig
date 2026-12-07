@@ -246,7 +246,7 @@
 
                         <section class="structure-section" id="options">
                             <h2 data-help="product.options">Свойства вариантов</h2>
-                            <p class="muted">Например, свойство «Длина» со значениями «10 см» и «15 см». Вариант - конкретное сочетание значений свойств.</p>
+                            <p class="muted">Например, «Цвет» со значениями «Чёрный» и «Белый», «Размер» со значениями «M» и «L». Вариант - конкретное сочетание, например «Белая, L». Цена задаётся варианту, а не отдельному цвету или размеру.</p>
                             <div class="structure-list">
                                 {% for group in structure.optionGroups %}
                                     <article class="structure-item">
@@ -295,7 +295,7 @@
 
                         <section class="structure-section" id="variants">
                             <h2 data-help="product.variants">Варианты товара</h2>
-                            <p class="muted">У каждого варианта свой артикул и складской остаток. Покупатель выбирает один вариант, например «10 см». В режиме общей цены можно указать свою цену для отдельного варианта.</p>
+                            <p class="muted">Например, футболка «Чёрная, M» и «Белая, L» - два варианта одного товара. У каждого свой артикул и складской остаток. В режиме общей цены можно указать свою цену для отдельного варианта.</p>
                             <div class="structure-list">
                                 {% for variant in structure.variants %}
                                     <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id}) }}" data-variant-price-form>
@@ -328,7 +328,7 @@
                                     <form class="variant-photo-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_product_variant_image_upload', {productId: product.id, variantId: variant.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                         <label class="form-field">Загрузить фото для {{ variant.name }}<input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" required></label>
-                                        <button class="button button-secondary" type="submit">Загрузить фото комплектации</button>
+                                        <button class="button button-secondary" type="submit">Загрузить фото варианта</button>
                                     </form>
                                 {% else %}
                                     <p class="muted">{{ product.pricingMode == 'simple' ? 'Вариантов пока нет. Товар продаётся по своей цене.' : 'Добавьте доступный вариант, чтобы товар можно было купить.' }}</p>

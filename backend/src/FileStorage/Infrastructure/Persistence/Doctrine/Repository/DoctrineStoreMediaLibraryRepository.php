@@ -96,7 +96,7 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
             'SELECT v.name FROM product_variants v JOIN products p ON p.id=v.product_id AND p.store_id=v.store_id AND p.tenant_id=v.tenant_id WHERE p.store_id=:store AND v.gallery_settings @> CAST(:gallery AS jsonb)',
             ['store' => $file->store()->id(), 'gallery' => json_encode(['media_ids' => [$file->id()]], JSON_THROW_ON_ERROR)],
         );
-        foreach ($variantNames as $name) $usage[] = 'Комплектация: '.$name;
+        foreach ($variantNames as $name) $usage[] = 'Вариант: '.$name;
         $pageNames = $this->entityManager->getConnection()->fetchFirstColumn(
             'SELECT draft_title FROM store_merchant_pages WHERE store_id=:store AND (draft_layout @> CAST(:image AS jsonb) OR published_layout @> CAST(:image AS jsonb))',
             ['store' => $file->store()->id(), 'image' => json_encode(['sections' => [['rows' => [['columns' => [['elements' => [['type' => 'image', 'image_id' => $file->id()]]]]]]]]], JSON_THROW_ON_ERROR)],

@@ -12,8 +12,8 @@ final class VariantGalleryNormalizer
     /** @param list<StoreMediaFileView> $available */
     public function normalize(string $mode, bool $includeInGeneral, array $mediaIds, array $available): array
     {
-        if (!in_array($mode, ['shared', 'append', 'replace'], true)) throw new InvalidArgumentException('Выберите режим фотографий комплектации.');
-        if (count($mediaIds) > 12) throw new InvalidArgumentException('У комплектации может быть не больше 12 фотографий.');
+        if (!in_array($mode, ['shared', 'append', 'replace'], true)) throw new InvalidArgumentException('Выберите режим фотографий варианта.');
+        if (count($mediaIds) > 12) throw new InvalidArgumentException('У варианта может быть не больше 12 фотографий.');
         $images = [];
         foreach ($available as $file) if ($file->mediaType === 'image') $images[$file->id] = true;
         $ids = [];
