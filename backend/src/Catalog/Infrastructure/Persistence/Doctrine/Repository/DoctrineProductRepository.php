@@ -8,6 +8,9 @@ use App\Catalog\Application\Contracts\ProductRepository;
 use App\Catalog\Application\Dto\ProductView;
 use App\Catalog\Domain\ProductStatus;
 use App\Catalog\Domain\ProductWeight;
+use App\Catalog\Domain\ProductPricingMode;
+use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\ProductVariant;
+use Doctrine\DBAL\LockMode;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Category;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Product;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store;
@@ -65,7 +68,9 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         return (int) $this->createQueryBuilder('product')->select('COUNT(product.id)')
             ->where('IDENTITY(product.store) = :storeId')
             ->andWhere('product.status = :status')->andWhere('product.publicationStatus = :publication')
+            ->andWhere("product.pricingMode = :simple OR EXISTS (SELECT available.id FROM ".ProductVariant::class." available WHERE available.product = product AND available.active = true)")
             ->setParameter('storeId', $storeId)->setParameter('status', ProductStatus::ACTIVE)
+            ->setParameter('simple', ProductPricingMode::SIMPLE)
             ->setParameter('publication', \App\Catalog\Domain\ProductPublicationStatus::PUBLISHED)
             ->getQuery()->getSingleScalarResult();
     }
@@ -100,6 +105,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         string $price,
         ?ProductWeight $weight = null,
         ?string $sku = null,
+        ProductPricingMode $pricingMode = ProductPricingMode::SIMPLE,
     ): ProductView {
         $tenant = $this->entityManager->getReference(Tenant::class, $tenantId);
         $store = $this->entityManager->getReference(Store::class, $storeId);
@@ -109,7 +115,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             throw new LogicException('Catalog references must resolve to Doctrine entities.');
         }
 
-        $product = new Product($id, $tenant, $store, $category, $name, $slug, $description, $status, $price);
+        $product = new Product($id, $tenant, $store, $category, $name, $slug, $description, $status, $price, $pricingMode);
         if ($weight !== null) $product->changeWeight($weight);
         if ($sku !== null) $product->changeSku($sku);
         $this->entityManager->persist($product);
@@ -127,10 +133,25 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         string $price,
         ?ProductWeight $weight = null,
         ?string $sku = null,
+        ?ProductPricingMode $pricingMode = null,
     ): ?ProductView {
+        try { return $this->entityManager->getConnection()->transactional(function () use ($storeId, $productId, $categoryId, $name, $slug, $description, $price, $weight, $sku, $pricingMode): ?ProductView {
         $product = $this->findEntityByStore($storeId, $productId);
         if (!$product instanceof Product) {
             return null;
+        }
+        $this->entityManager->refresh($product, LockMode::PESSIMISTIC_WRITE);
+        $nextMode = $pricingMode ?? $product->pricingMode();
+        $variants = $this->entityManager->getRepository(ProductVariant::class)->findBy(['product' => $product], ['id' => 'ASC']);
+        if ($nextMode === ProductPricingMode::SIMPLE && $variants !== []) {
+            throw new \InvalidArgumentException('У товара есть варианты. Отключение вариантов не превращает его в обычный товар.');
+        }
+        if (!$product->usesVariants() && $nextMode->usesVariants()) {
+            $stock = $this->entityManager->getConnection()->fetchOne("SELECT 1 FROM stock_items i JOIN stock_balances b ON b.item_id=i.id WHERE i.store_id=? AND i.product_id=? AND i.variant_key='' AND (b.on_hand<>0 OR b.reserved<>0) LIMIT 1", [$storeId, $productId]);
+            if ($stock) throw new \InvalidArgumentException('Перед переходом к вариантам закройте остаток и резервы обычного товара в товарном учёте. Остатки вариантов задаются отдельно.');
+        }
+        if ($nextMode === ProductPricingMode::INDIVIDUAL) {
+            foreach ($variants as $variant) if ($variant->ownPrice() === null) $variant->setPrice($variant->price());
         }
 
         $category = $categoryId !== null ? $this->entityManager->getReference(Category::class, $categoryId) : null;
@@ -139,10 +160,13 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         }
 
         $product->updateDetails($category, $name, $slug, $description, $price);
+        $product->changePricingMode($nextMode);
         if ($weight !== null) $product->changeWeight($weight);
         if ($sku !== null) $product->changeSku($sku);
 
+        $this->entityManager->flush();
         return $this->map($product);
+        }); } catch (\Throwable $exception) { $this->entityManager->clear(); throw $exception; }
     }
 
     public function changeStatus(string $storeId, string $productId, ProductStatus $status): ?ProductView
@@ -221,6 +245,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             $product->weightUnit(),
             $product->sku(),
             $product->publicationStatus()->value,
+            $product->pricingMode()->value,
         );
     }
 }

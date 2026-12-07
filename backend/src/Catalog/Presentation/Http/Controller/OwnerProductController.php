@@ -127,6 +127,7 @@ final readonly class OwnerProductController
                 $request->request->getString('weight'),
                 $request->request->getString('weight_unit', 'g'),
                 $request->request->getString('sku'),
+                $request->request->getString('pricing_mode', 'simple'),
             ));
         } catch (InvalidProductInput $exception) {
             return $this->renderForm($settings, null, $this->productError($exception), $request);
@@ -175,10 +176,11 @@ final readonly class OwnerProductController
                 $request->request->getString('slug'),
                 $this->nullable($request->request->getString('category_id')),
                 $this->nullable($request->request->getString('description')),
-                $request->request->getString('price'),
+                $request->request->getString('pricing_mode', $product->pricingMode) === 'individual' ? $product->price : $request->request->getString('price'),
                 $request->request->has('weight') ? $request->request->getString('weight') : null,
                 $request->request->getString('weight_unit', 'g'),
                 $request->request->has('sku') ? $request->request->getString('sku') : null,
+                $request->request->getString('pricing_mode', $product->pricingMode),
             ));
         } catch (InvalidProductInput $exception) {
             return $this->renderForm($settings, $product, $this->productError($exception), $request);
@@ -336,7 +338,7 @@ final readonly class OwnerProductController
         if ($groupId !== null && $request->request->getBoolean('_delete')) {
             $changed = $this->productStructureRepository->deleteOptionGroup($settings->storeId, $productId, $groupId);
         } elseif ($name === '' || $this->textLength($name) > 120) {
-            return $this->renderForm($settings, $product, 'Укажите название опции, например «Размер» или «Цвет».');
+            return $this->renderForm($settings, $product, 'Укажите свойство варианта, например «Длина», «Размер» или «Цвет».');
         } elseif ($groupId === null) {
             $this->productStructureRepository->createOptionGroup($settings->tenantId, $settings->storeId, $productId, $name);
             $changed = true;
@@ -344,7 +346,7 @@ final readonly class OwnerProductController
             $changed = $this->productStructureRepository->updateOptionGroup($settings->storeId, $productId, $groupId, $name);
         }
 
-        return $this->finishStructureChange($settings, $product, $changed, 'Группа опций не найдена.', 'options');
+        return $this->finishStructureChange($settings, $product, $changed, 'Свойство варианта не найдено.', 'options');
     }
 
     #[Route('/{productId}/options/{groupId}/values', name: 'owner_product_option_value_create', methods: ['POST'])]
@@ -364,14 +366,14 @@ final readonly class OwnerProductController
         if ($valueId !== null && $request->request->getBoolean('_delete')) {
             $changed = $this->productStructureRepository->deleteOptionValue($settings->storeId, $productId, $valueId);
         } elseif ($value === '' || $this->textLength($value) > 120) {
-            return $this->renderForm($settings, $product, 'Укажите значение опции, например «M» или «Красный».');
+            return $this->renderForm($settings, $product, 'Укажите значение свойства, например «10 см», «M» или «Красный».');
         } elseif ($valueId === null) {
             $changed = $this->productStructureRepository->createOptionValue($settings->tenantId, $settings->storeId, $productId, $groupId, $value);
         } else {
             $changed = $this->productStructureRepository->updateOptionValue($settings->storeId, $productId, $valueId, $value);
         }
 
-        return $this->finishStructureChange($settings, $product, $changed, 'Значение опции не найдено.', 'options');
+        return $this->finishStructureChange($settings, $product, $changed, 'Значение свойства не найдено.', 'options');
     }
 
     #[Route('/{productId}/variants', name: 'owner_product_variant_create', methods: ['POST'])]
@@ -398,12 +400,15 @@ final readonly class OwnerProductController
         $sku = trim($request->request->getString('sku'));
         $priceAdjustment = str_replace(',', '.', trim($request->request->getString('price_adjustment')));
         $price = $request->request->has('price') ? str_replace(',', '.', trim($request->request->getString('price'))) : null;
+        $useCommonPrice = $request->request->getBoolean('use_common_price');
+        if ($useCommonPrice && $product->pricingMode !== 'shared') return $this->renderForm($settings, $product, 'Для этого товара не включена общая цена вариантов.');
+        if (!$useCommonPrice && $price === null && !$request->request->has('price_adjustment')) return $this->renderForm($settings, $product, 'Укажите цену варианта или включите использование общей цены.');
         if ($name === '' || $this->textLength($name) > 120 || strlen($sku) > 120) {
             return $this->renderForm($settings, $product, 'Укажите название варианта и артикул.');
         }
         if($sku==='') $sku=$this->productRepository->nextSku($settings->storeId);
-        if ($price !== null && !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $price)) {
-            return $this->renderForm($settings, $product, 'Укажите цену исполнения: неотрицательное число, не более двух знаков после запятой.');
+        if (!$useCommonPrice && $price !== null && !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $price)) {
+            return $this->renderForm($settings, $product, 'Укажите цену варианта: неотрицательное число, не более двух знаков после запятой.');
         }
         if ($price === null && $priceAdjustment !== '' && !preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/', $priceAdjustment)) {
             return $this->renderForm($settings, $product, 'Наценка должна быть числом, например 500 или -200.');
@@ -430,6 +435,7 @@ final readonly class OwnerProductController
                     $valueIds,
                     $gallery,
                     $price,
+                    $useCommonPrice,
                 );
                 $changed = true;
             } else {
@@ -444,6 +450,7 @@ final readonly class OwnerProductController
                     $valueIds,
                     $gallery,
                     $price,
+                    $useCommonPrice,
                 );
             }
         } catch (InvalidArgumentException $exception) {

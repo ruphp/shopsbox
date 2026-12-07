@@ -37,7 +37,9 @@ final readonly class CreateProductUseCase
         $this->validateName($input->name);
         $this->validateSlug($input->slug);
         $this->validateCategory($input->storeId, $input->categoryId);
-        $price = $this->normalizePrice($input->price);
+        $pricingMode = \App\Catalog\Domain\ProductPricingMode::tryFrom($input->pricingMode);
+        if ($pricingMode === null) throw InvalidProductInput::forField('pricing_mode', 'Выберите способ продажи и настройки цен товара.');
+        $price = $this->normalizePrice($pricingMode === \App\Catalog\Domain\ProductPricingMode::INDIVIDUAL ? '0.00' : $input->price);
         try {
             $weight = ProductWeight::fromInput($input->weight, $input->weightUnit);
         } catch (\InvalidArgumentException $exception) {
@@ -63,6 +65,7 @@ final readonly class CreateProductUseCase
             $price,
             $weight,
             $sku,
+            $pricingMode,
         );
         $this->entityFlusher->flush();
 

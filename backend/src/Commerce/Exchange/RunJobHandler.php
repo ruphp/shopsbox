@@ -66,6 +66,8 @@ final readonly class RunJobHandler
             $product=$item['product_id'];$variant=$item['variant_key'];
         }
         if (!Uuid::isValid($product) || ($variant!=='' && !Uuid::isValid($variant))) throw new \DomainException('Некорректный идентификатор товара или варианта.');
+        $productMode=$this->db->fetchOne('SELECT pricing_mode FROM products WHERE store_id=? AND id=? FOR UPDATE',[$store,$product]);
+        if (!$productMode) throw new \DomainException('Товар не найден в этом магазине.');
         if ($warehouse==='') $warehouse=(string)$this->db->fetchOne('SELECT warehouse_id FROM one_c_connections WHERE store_id=?',[$store]);
         $raw=(string)($row['on_hand'] ?? '');
         $qty=$raw==='' ? null : filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>100000000]]);
@@ -84,13 +86,13 @@ final readonly class RunJobHandler
         $rows=$this->db->fetchAllAssociative(<<<'SQL'
             SELECT p.id AS product_id,COALESCE(CAST(v.id AS TEXT),'') AS variant_id,w.id AS warehouse_id,
                 CASE WHEN i.tracked=TRUE THEN b.on_hand ELSE NULL END AS on_hand,
-                CASE WHEN v.id IS NULL THEN p.price ELSE v.price END AS price,
+                CASE WHEN v.id IS NULL THEN p.price WHEN p.pricing_mode='shared' THEN COALESCE(v.price,p.price) ELSE v.price END AS price,
                 COALESCE(i.external_id,'') AS external_id
-            FROM products p LEFT JOIN product_variants v ON v.product_id=p.id AND (v.active=TRUE OR EXISTS(
+            FROM products p LEFT JOIN product_variants v ON v.product_id=p.id AND p.pricing_mode<>'simple' AND (v.active=TRUE OR EXISTS(
                 SELECT 1 FROM stock_items old WHERE old.store_id=p.store_id AND old.product_id=p.id AND old.variant_key=CAST(v.id AS text)))
             LEFT JOIN stock_items i ON i.product_id=p.id AND i.store_id=p.store_id AND i.variant_key=COALESCE(CAST(v.id AS TEXT),'')
             LEFT JOIN stock_balances b ON b.item_id=i.id LEFT JOIN stock_warehouses w ON w.id=b.warehouse_id
-            WHERE p.store_id=? ORDER BY p.id,v.id,w.id LIMIT 50 OFFSET ?
+            WHERE p.store_id=? AND (p.pricing_mode='simple' OR v.id IS NOT NULL) ORDER BY p.id,v.id,w.id LIMIT 50 OFFSET ?
             SQL,[$job['store_id'],(int)$job['checkpoint']],[\Doctrine\DBAL\ParameterType::STRING,\Doctrine\DBAL\ParameterType::INTEGER]);
         $stream=fopen('php://temp','r+');if ((int)$job['checkpoint']===0) fputcsv($stream,ImportParser::COLUMNS,';','"','');
         foreach ($rows as $row) fputcsv($stream,array_map(static fn($v)=>is_string($v) && preg_match('/^[=+\-@\t\r]/',$v) ? "'".$v : $v,array_values($row)),';','"','');

@@ -52,7 +52,7 @@
             summary.textContent = variant ? [variant.name, variant.sku ? 'Артикул: ' + variant.sku : ''].filter(Boolean).join(' · ') : '';
         }
         if (error && variant) error.hidden = true;
-        if (price) price.textContent = variant ? money(variantPrice(variant)) : prices.length ? (Math.min(...prices) !== Math.max(...prices) ? 'от ' : '') + money(Math.min(...prices)) : money(variantPrice(null));
+        if (price) price.textContent = config.unavailable ? 'Нет доступных вариантов' : variant ? money(variantPrice(variant)) : prices.length ? (Math.min(...prices) !== Math.max(...prices) ? 'от ' : '') + money(Math.min(...prices)) : money(variantPrice(null));
     };
     buttons.forEach(button => button.addEventListener('click', () => {
         if (!select) return;

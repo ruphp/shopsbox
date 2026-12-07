@@ -55,7 +55,7 @@
                             <button class="product-lightbox-close" type="button" data-lightbox-close aria-label="Закрыть увеличенное изображение" title="Закрыть">×</button>
                             <img{% if firstImage %} src="{{ firstImage }}"{% endif %} alt="{{ product.name }}" data-lightbox-image>
                         </dialog>
-                    <script type="application/json" data-gallery-config>{{ {images: generalImages, variants: galleryVariants, name: product.name, price: product.price, currency: store.currency}|json_encode(15)|raw }}</script>
+                    <script type="application/json" data-gallery-config>{{ {images: generalImages, variants: galleryVariants, name: product.name, price: product.price, currency: store.currency, unavailable: product.hasVariants and product.variants is empty}|json_encode(15)|raw }}</script>
                 </div>
 
                 <div class="product-detail-body">
@@ -65,8 +65,9 @@
                     <h1>{{ product.name }}</h1>
                     {% if productTemplate.description == 'summary' %}<p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
 
-                    <p class="product-price" data-variant-price aria-live="polite">{% if variantPrices %}{{ min(variantPrices) != max(variantPrices) ? 'от ' : '' }}{{ min(variantPrices)|number_format(2, ',', ' ') }}{% else %}{{ product.price|number_format(2, ',', ' ') }}{% endif %} {{ currency_symbol }}</p>
+                    <p class="product-price" data-variant-price aria-live="polite">{% if product.hasVariants and product.variants is empty %}Нет доступных вариантов{% elseif variantPrices %}{{ min(variantPrices) != max(variantPrices) ? 'от ' : '' }}{{ min(variantPrices)|number_format(2, ',', ' ') }} {{ currency_symbol }}{% else %}{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}{% endif %}</p>
 
+                    {% if not (product.hasVariants and product.variants is empty) %}
                     <form class="add-to-cart" method="post" action="{{ readOnlyPreview|default(false) ? '#' : path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('cart_add') }}">
                         <input type="hidden" name="product_id" value="{{ product.id }}">
@@ -110,6 +111,7 @@
                         </div>
                         <button class="button" type="submit" {{ readOnlyPreview|default(false) ? 'disabled' : '' }}>{{ readOnlyPreview|default(false) ? 'Заказ в режиме проверки недоступен' : 'Добавить в корзину' }}</button>
                     </form>
+                    {% endif %}
 
                     {% if product.attributes is not empty and productTemplate.attributes == 'summary' %}
                         <div class="product-panel">
@@ -134,6 +136,6 @@
     {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
     </div>
     <script src="/assets/product-gallery.js?v=20261203" defer></script>
-    <script src="/assets/variant-gallery.js?v=20261207-single-picker" defer></script>
+    <script src="/assets/variant-gallery.js?v=20261207-pricing-modes" defer></script>
     {% if layoutProductBlocks is not empty %}<script src="/assets/storefront-carousel.js?v=20261014-multiple" defer></script>{% endif %}
 {% endblock %}

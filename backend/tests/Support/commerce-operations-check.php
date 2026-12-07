@@ -45,4 +45,16 @@ $xml='<КоммерческаяИнформация ВерсияСхемы="2.10
 $manualXml=$jobs->create($a['store'],$a['email'],'import','xml',$xml,'file',$w);$handler(new \App\Commerce\Exchange\RunJob($manualXml));
 $assert($jobs->get($a['store'],$manualXml)['status']==='completed','manual XML works on Free without 1C connection');
 $assert((int)$inventory->catalogue($a['store'])[0]['on_hand']===13,'manual XML selected warehouse');
+$db->executeStatement("UPDATE products SET pricing_mode='shared',price=8000 WHERE id=?",[$a['product']]);
+$db->executeStatement('UPDATE product_variants SET price=NULL WHERE id=?',[$a['variant']]);
+$sharedExport=$jobs->create($a['store'],$a['email'],'export','csv','');$handler(new \App\Commerce\Exchange\RunJob($sharedExport));
+$assert(str_contains($jobs->get($a['store'],$sharedExport)['output_text'],';8000.00;external-qa'),'export resolves inherited common price');
+$db->executeStatement("UPDATE commerce_jobs SET created_at=CURRENT_TIMESTAMP-INTERVAL '1 hour' WHERE store_id=?",[$a['store']]);
+$blankCsv=implode(';',\App\Commerce\Exchange\ImportParser::COLUMNS)."\n".implode(';',[$a['product'],$a['variant'],$w,'','','external-qa'])."\n";
+$blankJob=$jobs->create($a['store'],$a['email'],'import','csv',$blankCsv);$handler(new \App\Commerce\Exchange\RunJob($blankJob));
+$assert($db->fetchOne('SELECT price FROM product_variants WHERE id=?',[$a['variant']])===null,'blank imported price preserves inheritance');
+$db->executeStatement("UPDATE commerce_jobs SET created_at=CURRENT_TIMESTAMP-INTERVAL '1 hour' WHERE store_id=?",[$a['store']]);
+$overrideCsv=implode(';',\App\Commerce\Exchange\ImportParser::COLUMNS)."\n".implode(';',[$a['product'],$a['variant'],$w,'','0.00','external-qa'])."\n";
+$overrideJob=$jobs->create($a['store'],$a['email'],'import','csv',$overrideCsv);$handler(new \App\Commerce\Exchange\RunJob($overrideJob));
+$assert($db->fetchOne('SELECT price FROM product_variants WHERE id=?',[$a['variant']])==='0.00','imported zero becomes explicit override');
 echo json_encode(['checks'=>$checks],JSON_THROW_ON_ERROR).PHP_EOL;

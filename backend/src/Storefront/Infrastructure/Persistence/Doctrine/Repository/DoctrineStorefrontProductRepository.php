@@ -189,6 +189,7 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             $this->variants($product),
             $product->price(),
             $imageUrls,
+            $product->usesVariants(),
         );
     }
 

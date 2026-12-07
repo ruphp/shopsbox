@@ -84,17 +84,9 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
                 continue;
             }
 
-            $activeVariantCount = (int) $this->entityManager->createQueryBuilder()
-                ->select('COUNT(variant.id)')
-                ->from(ProductVariant::class, 'variant')
-                ->where('variant.product = :product')
-                ->andWhere('variant.active = true')
-                ->setParameter('product', $product)
-                ->getQuery()
-                ->getSingleScalarResult();
-
             $variant = null;
             if ($line->variantId !== null) {
+                if (!$product->usesVariants()) continue;
                 $variant = $this->entityManager->getRepository(ProductVariant::class)->findOneBy([
                     'id' => $line->variantId,
                     'product' => $product,
@@ -103,7 +95,7 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
                 if (!$variant instanceof ProductVariant) {
                     continue;
                 }
-            } elseif ($activeVariantCount > 0) {
+            } elseif ($product->usesVariants()) {
                 continue;
             }
 

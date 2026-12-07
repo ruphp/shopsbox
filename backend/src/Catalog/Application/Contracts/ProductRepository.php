@@ -7,6 +7,7 @@ namespace App\Catalog\Application\Contracts;
 use App\Catalog\Application\Dto\ProductView;
 use App\Catalog\Domain\ProductStatus;
 use App\Catalog\Domain\ProductWeight;
+use App\Catalog\Domain\ProductPricingMode;
 
 interface ProductRepository
 {
@@ -39,6 +40,7 @@ interface ProductRepository
         string $price,
         ?ProductWeight $weight = null,
         ?string $sku = null,
+        ProductPricingMode $pricingMode = ProductPricingMode::SIMPLE,
     ): ProductView;
 
     public function update(
@@ -51,6 +53,7 @@ interface ProductRepository
         string $price,
         ?ProductWeight $weight = null,
         ?string $sku = null,
+        ?ProductPricingMode $pricingMode = null,
     ): ?ProductView;
 
     public function changeStatus(string $storeId, string $productId, ProductStatus $status): ?ProductView;

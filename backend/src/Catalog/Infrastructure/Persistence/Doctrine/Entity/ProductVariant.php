@@ -6,6 +6,7 @@ namespace App\Catalog\Infrastructure\Persistence\Doctrine\Entity;
 
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
+use App\Catalog\Domain\ProductPricingMode;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -42,8 +43,8 @@ class ProductVariant
     #[ORM\Column(type: 'decimal', precision: 12, scale: 2, nullable: true)]
     private ?string $priceAdjustment;
 
-    #[ORM\Column(type: 'decimal', precision: 12, scale: 2)]
-    private string $price;
+    #[ORM\Column(type: 'decimal', precision: 12, scale: 2, nullable: true)]
+    private ?string $price;
 
     #[ORM\Column]
     private bool $active;
@@ -73,6 +74,7 @@ class ProductVariant
         $this->tenant = $tenant;
         $this->store = $store;
         $this->product = $product;
+        if (!$product->usesVariants()) $product->changePricingMode(ProductPricingMode::INDIVIDUAL);
         $this->name = $name;
         $this->sku = $sku;
         $this->priceAdjustment = $priceAdjustment;
@@ -109,7 +111,19 @@ class ProductVariant
 
     public function price(): string
     {
-        return $this->price;
+        if ($this->price !== null) return $this->price;
+        if ($this->product->pricingMode() !== ProductPricingMode::SHARED) throw new \LogicException('A variant can inherit a price only in shared pricing mode.');
+        return $this->product->price();
+    }
+
+    public function ownPrice(): ?string { return $this->price; }
+
+    public function useCommonPrice(): void
+    {
+        if ($this->product->pricingMode() !== ProductPricingMode::SHARED) throw new \InvalidArgumentException('Общая цена для этого товара не включена.');
+        $this->price = null;
+        $this->priceAdjustment = null;
+        $this->updatedAt = new DateTimeImmutable();
     }
 
     public function setPrice(string $price): void

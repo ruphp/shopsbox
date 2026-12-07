@@ -19,10 +19,10 @@ final readonly class InventoryService
             SELECT p.id AS product_id, COALESCE(CAST(v.id AS text),'') AS variant_key, p.name,
                 v.name AS variant_name, COALESCE(v.sku,p.sku,'') AS sku, i.id AS item_id, COALESCE(i.tracked,FALSE) AS tracked,
                 COALESCE(SUM(b.on_hand),0) AS on_hand, COALESCE(SUM(b.reserved),0) AS reserved
-            FROM products p LEFT JOIN product_variants v ON v.product_id=p.id AND (v.active=TRUE OR EXISTS(SELECT 1 FROM stock_items old WHERE old.store_id=p.store_id AND old.product_id=p.id AND old.variant_key=CAST(v.id AS text)))
+            FROM products p LEFT JOIN product_variants v ON v.product_id=p.id AND p.pricing_mode<>'simple' AND (v.active=TRUE OR EXISTS(SELECT 1 FROM stock_items old WHERE old.store_id=p.store_id AND old.product_id=p.id AND old.variant_key=CAST(v.id AS text)))
             LEFT JOIN stock_items i ON i.store_id=p.store_id AND i.product_id=p.id AND i.variant_key=COALESCE(CAST(v.id AS text),'')
             LEFT JOIN stock_balances b ON b.item_id=i.id
-            WHERE p.store_id=:store AND (p.name ILIKE :search OR p.sku ILIKE :search OR v.sku ILIKE :search)
+            WHERE p.store_id=:store AND (p.pricing_mode='simple' OR v.id IS NOT NULL) AND (p.name ILIKE :search OR p.sku ILIKE :search OR v.sku ILIKE :search)
             GROUP BY p.id,v.id,i.id ORDER BY p.name,p.id,v.name,v.id LIMIT 51 OFFSET :offset
             SQL, ['store' => $store, 'search' => '%'.mb_substr($search, 0, 100).'%', 'offset' => (max(1, $page)-1)*50], ['offset' => \Doctrine\DBAL\ParameterType::INTEGER]);
     }
@@ -176,8 +176,11 @@ final readonly class InventoryService
 
     private function item(string $store,string $product,string $variant): string
     {
+        $mode=$this->db->fetchOne('SELECT pricing_mode FROM products WHERE store_id=? AND id=? FOR UPDATE',[$store,$product]);
+        if (!$mode) throw new \DomainException('Товар не найден.');
+        if ($mode!=='simple' && $variant==='') throw new \DomainException('Выберите конкретный вариант товара. Общая карточка не является отдельной складской позицией.');
+        if ($mode==='simple' && $variant!=='') throw new \DomainException('У обычного товара нет доступных вариантов.');
         $this->lock($store,$product.':'.$variant);
-        if (!$this->db->fetchOne('SELECT id FROM products WHERE store_id=? AND id=?',[$store,$product])) throw new \DomainException('Товар не найден.');
         if ($variant !== '' && !$this->db->fetchOne('SELECT id FROM product_variants WHERE product_id=? AND id=?',[$product,$variant])) throw new \DomainException('Вариант не найден.');
         $id=Uuid::v7()->toRfc4122();
         $this->db->executeStatement('INSERT INTO stock_items (id,store_id,product_id,variant_key) VALUES (?,?,?,?) ON CONFLICT (store_id,product_id,variant_key) DO NOTHING',[$id,$store,$product,$variant]);

@@ -7,6 +7,7 @@ namespace App\Catalog\Infrastructure\Persistence\Doctrine\Entity;
 use App\Catalog\Domain\ProductStatus;
 use App\Catalog\Domain\ProductWeight;
 use App\Catalog\Domain\ProductPublicationStatus;
+use App\Catalog\Domain\ProductPricingMode;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Repository\DoctrineProductRepository;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
@@ -55,6 +56,9 @@ class Product
     #[ORM\Column(type: 'decimal', precision: 12, scale: 2)]
     private string $price;
 
+    #[ORM\Column(length: 16, enumType: ProductPricingMode::class, options: ['default' => 'simple'])]
+    private ProductPricingMode $pricingMode = ProductPricingMode::SIMPLE;
+
     #[ORM\Column(name: 'weight_value', type: 'decimal', precision: 12, scale: 3, nullable: true)]
     private ?string $weight = null;
 
@@ -101,6 +105,7 @@ class Product
         ?string $description,
         ProductStatus $status,
         string $price = '0.00',
+        ProductPricingMode $pricingMode = ProductPricingMode::SIMPLE,
     ) {
         $now = new DateTimeImmutable();
 
@@ -112,6 +117,7 @@ class Product
         $this->slug = $slug;
         $this->description = $description;
         $this->price = $price;
+        $this->pricingMode = $pricingMode;
         $this->status = $status;
         $this->createdAt = $now;
         $this->updatedAt = $now;
@@ -163,6 +169,16 @@ class Product
     public function price(): string
     {
         return $this->price;
+    }
+
+    public function pricingMode(): ProductPricingMode { return $this->pricingMode; }
+
+    public function usesVariants(): bool { return $this->pricingMode->usesVariants(); }
+
+    public function changePricingMode(ProductPricingMode $mode): void
+    {
+        $this->pricingMode = $mode;
+        $this->updatedAt = new DateTimeImmutable();
     }
 
     public function weight(): ?string { return $this->weight; }

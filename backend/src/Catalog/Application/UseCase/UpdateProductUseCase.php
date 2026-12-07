@@ -55,6 +55,8 @@ final readonly class UpdateProductUseCase
             throw InvalidProductInput::forField('slug', 'Товар с таким адресом уже есть в магазине.');
         }
 
+        $pricingMode = $input->pricingMode === null ? null : \App\Catalog\Domain\ProductPricingMode::tryFrom($input->pricingMode);
+        if ($input->pricingMode !== null && $pricingMode === null) throw InvalidProductInput::forField('pricing_mode', 'Выберите способ продажи и настройки цен товара.');
         $price = $this->normalizePrice($input->price);
         try {
             $weight = $input->weight === null ? null : ProductWeight::fromInput($input->weight, $input->weightUnit);
@@ -68,7 +70,7 @@ final readonly class UpdateProductUseCase
         }
         if ($sku !== null && $this->productRepository->existsByStoreAndSku($input->storeId, $sku, $input->productId)) throw InvalidProductInput::forField('sku', 'Такой артикул товара уже используется в магазине.');
 
-        $product = $this->productRepository->update(
+        try { $product = $this->productRepository->update(
             $input->storeId,
             $input->productId,
             $input->categoryId === '' ? null : $input->categoryId,
@@ -78,7 +80,10 @@ final readonly class UpdateProductUseCase
             $price,
             $weight,
             $sku,
-        );
+            $pricingMode,
+        ); } catch (\InvalidArgumentException $exception) {
+            throw InvalidProductInput::forField('pricing_mode', $exception->getMessage());
+        }
         if (!$product instanceof ProductView) {
             throw ProductNotFound::byId($input->productId);
         }

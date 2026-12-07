@@ -27,6 +27,34 @@
         update();
     };
     initializeLink();
+    const pricingMode = document.querySelector('[data-product-pricing-mode]');
+    const synchronizePricing = () => {
+        if (!pricingMode) return;
+        const field = document.querySelector('[data-product-price-field]');
+        const input = field.querySelector('input');
+        const individual = pricingMode.value === 'individual';
+        field.hidden = individual;
+        input.disabled = individual;
+        input.required = !individual;
+        field.querySelector('label').textContent = pricingMode.value === 'shared' ? 'Общая цена, ₽' : 'Цена, ₽';
+        document.querySelector('[data-pricing-mode-hint]').textContent = pricingMode.value === 'shared'
+            ? 'Общая цена используется, если у варианта не задана своя. Сохранённые собственные цены вариантов не меняются.'
+            : individual ? 'Полная цена задаётся у каждого варианта в разделе «Варианты товара».' : 'У товара одна цена и один складской остаток.';
+    };
+    pricingMode?.addEventListener('change', synchronizePricing);
+    globalThis.addEventListener?.('pageshow', synchronizePricing);
+    synchronizePricing();
+    document.querySelectorAll('[data-variant-price-form]').forEach(form => {
+        const inherited = form.querySelector('[name=use_common_price]');
+        if (!inherited) return;
+        const synchronize = () => {
+            form.elements.price.disabled = inherited.checked;
+            form.elements.price.required = !inherited.checked;
+        };
+        inherited.addEventListener('change', synchronize);
+        globalThis.addEventListener?.('pageshow', synchronize);
+        synchronize();
+    });
 
     const articles = document.querySelector('[data-product-articles]');
     const controllers = new Set();

@@ -27,6 +27,7 @@ async function login(browser, owner) {
         const edit = origin+'/owner/products/'+fixture.a.product;
         const path = edit+'/variants/'+fixture.a.variant;
         await page.goto(edit);
+        assert.equal(await page.locator('#product-price').isVisible(),false);
         const form = page.locator('form[action$="/variants/'+fixture.a.variant+'"]');
         assert.equal(await form.locator('[name=price]').inputValue(),'350.00');
         assert.equal(await form.locator('[name=price_adjustment]').count(),0);
@@ -59,7 +60,7 @@ async function login(browser, owner) {
         const legacy = new URLSearchParams(data);
         legacy.delete('price'); legacy.set('price_adjustment','1.25');
         assert.equal((await post(context,path,legacy)).status(),302);
-        assert.equal(sql("SELECT price FROM product_variants WHERE id='"+fixture.a.variant+"'"),'1000.25');
+        assert.equal(sql("SELECT price FROM product_variants WHERE id='"+fixture.a.variant+"'"),'51.25');
         console.log('PASS owner final-price validation/save, IDs/SKU retained, parent independence, actual cart, foreign-store isolation and cached legacy form');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

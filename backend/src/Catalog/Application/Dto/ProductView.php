@@ -22,6 +22,7 @@ final readonly class ProductView
         public string $weightUnit = 'g',
         public ?string $sku = null,
         public string $publicationStatus = 'draft',
+        public string $pricingMode = 'simple',
     ) {
     }
 }

@@ -39,7 +39,7 @@ console.log('PASS product link transliteration, accents, punctuation, max length
     let counter = 100000, release;
     const root = {dataset: {articleEndpoint: '/owner/products/article', articleToken: 'test-csrf', articleError: 'Try again'}};
     vm.runInNewContext(script, {
-        document: {getElementById: id => ({article, saved}[id] || null), querySelector: () => root, querySelectorAll: selector => selector === '[data-article-generate]' ? [button, savedButton] : [article, saved], createElement: () => ({setAttribute() {}})},
+        document: {getElementById: id => ({article, saved}[id] || null), querySelector: selector => selector === '[data-product-articles]' ? root : null, querySelectorAll: selector => selector === '[data-article-generate]' ? [button, savedButton] : selector === '[data-variant-price-form]' ? [] : [article, saved], createElement: () => ({setAttribute() {}})},
         location: {href: 'https://shopsbox.test/owner/products/new', origin: 'https://shopsbox.test'}, URL, URLSearchParams, AbortController,
         fetch: async (url, options) => {
             assert.equal(options.method, 'POST');assert.equal(options.body.get('_token'), 'test-csrf');

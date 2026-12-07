@@ -70,6 +70,8 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
                 'sku' => $variant->sku(),
                 'priceAdjustment' => $variant->priceAdjustment(),
                 'price' => $variant->price(),
+                'ownPrice' => $variant->ownPrice(),
+                'useCommonPrice' => $variant->ownPrice() === null,
                 'active' => $variant->active(),
                 'optionValueIds' => $this->variantValueIds($variant),
                 'gallerySettings' => $variant->gallerySettings(),
@@ -176,9 +178,12 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
         return $this->remove($this->value($storeId, $productId, $valueId));
     }
 
-    public function createVariant(string $tenantId, string $storeId, string $productId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null, ?string $price = null): void
+    public function createVariant(string $tenantId, string $storeId, string $productId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null, ?string $price = null, bool $useCommonPrice = false): void
     {
+        $this->flushTransaction(function () use ($tenantId, $storeId, $productId, $name, $sku, $priceAdjustment, $active, $optionValueIds, $gallerySettings, $price, $useCommonPrice): void {
         $product = $this->product($storeId, $productId);
+        $this->entityManager->refresh($product, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+        if (!$product->usesVariants() && $this->entityManager->getConnection()->fetchOne("SELECT 1 FROM stock_items i JOIN stock_balances b ON b.item_id=i.id WHERE i.store_id=? AND i.product_id=? AND i.variant_key='' AND (b.on_hand<>0 OR b.reserved<>0) LIMIT 1", [$storeId,$productId])) throw new InvalidArgumentException('Сначала закройте остаток и резервы обычного товара в товарном учёте.');
         $this->assertSkuAvailable($product, $sku);
         $variant = new ProductVariant(
             $this->id(),
@@ -191,24 +196,31 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
             $active,
         );
         $this->entityManager->persist($variant);
-        if ($price !== null) $variant->setPrice($price);
+        if ($useCommonPrice) $variant->useCommonPrice();
+        elseif ($price !== null) $variant->setPrice($price);
         if ($gallerySettings !== null) $variant->updateGallery($gallerySettings);
         $this->replaceVariantValues($storeId, $productId, $variant, $optionValueIds);
+        });
     }
 
-    public function updateVariant(string $storeId, string $productId, string $variantId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null, ?string $price = null): bool
+    public function updateVariant(string $storeId, string $productId, string $variantId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null, ?string $price = null, bool $useCommonPrice = false): bool
     {
+        return $this->flushTransaction(function () use ($storeId,$productId,$variantId,$name,$sku,$priceAdjustment,$active,$optionValueIds,$gallerySettings,$price,$useCommonPrice): bool {
+        $product = $this->product($storeId, $productId);
+        $this->entityManager->refresh($product, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
         $variant = $this->variant($storeId, $productId, $variantId);
         if (!$variant instanceof ProductVariant) {
             return false;
         }
         $this->assertSkuAvailable($variant->product(), $sku, $variantId);
         $variant->update($name, $sku, $priceAdjustment, $active);
-        if ($price !== null) $variant->setPrice($price);
+        if ($useCommonPrice) $variant->useCommonPrice();
+        elseif ($price !== null) $variant->setPrice($price);
         if ($gallerySettings !== null) $variant->updateGallery($gallerySettings);
         $this->replaceVariantValues($storeId, $productId, $variant, $optionValueIds);
 
         return true;
+        });
     }
 
     public function deleteVariant(string $storeId, string $productId, string $variantId): bool
@@ -359,6 +371,20 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
     private function id(): string
     {
         return Uuid::v7()->toRfc4122();
+    }
+
+    private function flushTransaction(callable $operation): mixed
+    {
+        try {
+            return $this->entityManager->getConnection()->transactional(function () use ($operation): mixed {
+                $result = $operation();
+                $this->entityManager->flush();
+                return $result;
+            });
+        } catch (\Throwable $exception) {
+            $this->entityManager->clear();
+            throw $exception;
+        }
     }
 
     private function shortCode(string $id): string

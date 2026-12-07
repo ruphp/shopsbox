@@ -48,6 +48,38 @@ final class ProductVariantTest extends TestCase
         foreach (['-1.00', '', '1.001', '1e3', '10000000000.00', 'NaN'] as $price) yield [$price];
     }
 
+    public function testSharedPriceIsInheritedUntilAnExplicitOverrideIncludingZero(): void
+    {
+        $variant=$this->variant('300.00');
+        $product=$variant->product();
+        $product->changePricingMode(\App\Catalog\Domain\ProductPricingMode::SHARED);
+        $variant->useCommonPrice();
+        self::assertNull($variant->ownPrice());
+        self::assertSame('50.10',$variant->price());
+        $product->updateDetails(null,'Fish','fish',null,'200.00');
+        self::assertSame('200.00',$variant->price());
+        $variant->setPrice('0');
+        self::assertSame('0.00',$variant->price());
+        $product->updateDetails(null,'Fish','fish',null,'300.00');
+        self::assertSame('0.00',$variant->price());
+        $variant->useCommonPrice();
+        self::assertSame('300.00',$variant->price());
+    }
+
+    public function testIndividualModeCannotInheritAnUnspecifiedPrice(): void
+    {
+        $variant=$this->variant('0');
+        $this->expectException(\InvalidArgumentException::class);
+        $variant->useCommonPrice();
+    }
+
+    public function testCreatingARealVariantEnablesVariantMode(): void
+    {
+        $variant=$this->variant('0');
+        self::assertTrue($variant->product()->usesVariants());
+        self::assertSame(\App\Catalog\Domain\ProductPricingMode::INDIVIDUAL,$variant->product()->pricingMode());
+    }
+
     private function variant(string $adjustment): ProductVariant
     {
         $tenant = new Tenant('11111111-1111-4111-8111-111111111111', 'Test', 'active', 'test@example.test');

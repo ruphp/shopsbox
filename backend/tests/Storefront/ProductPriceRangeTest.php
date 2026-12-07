@@ -26,4 +26,11 @@ final class ProductPriceRangeTest extends TestCase
         $product=new StorefrontProductView('p','s','Fish','fish',null,variants:$variants,price:'999.00');
         self::assertSame(['min'=>150.0,'max'=>350.0],$product->priceRange());
     }
+
+    public function testNoActiveVariantsDoesNotAdvertiseAParentPrice(): void
+    {
+        $product=new StorefrontProductView('p','s','Fish','fish',null,price:'100.00',usesVariants:true);
+        self::assertTrue($product->hasVariants());
+        self::assertSame(['min'=>null,'max'=>null],$product->priceRange());
+    }
 }
