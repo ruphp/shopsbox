@@ -40,9 +40,14 @@ async function run() {
         await p.locator('[name="commerce_templates[catalog][image_ratio]"]').selectOption('square'); await settled(p);
         for (const mode of ['separate', 'button', 'none', 'compact']) {
             await p.locator('[name="commerce_templates[catalog][purchase_controls]"]').selectOption(mode); await settled(p);
-            assert.equal(await frame.locator('[data-catalog-component] [data-card-purchase]').count() > 0, mode !== 'none');
+            assert.equal(await frame.locator('[data-catalog-component] .purchase-submit').count() > 0, mode !== 'none');
             if (mode !== 'none') assert.ok(await frame.locator('[data-catalog-component] .purchase-submit').first().isDisabled(), 'Editor preview cannot order');
         }
+        const cardPicker = p.locator('input[type=checkbox][name="commerce_templates[catalog][show_variant_picker]"]');
+        await cardPicker.uncheck(); await settled(p);
+        assert.equal(await frame.locator('[data-card-variant-picker]').count(),0);
+        await cardPicker.check(); await settled(p);
+        assert.equal(theme(fixture.a),initial,'Selector preview does not persist without save');
         const addSection = async (pageType, label, placement, visibility = 'first') => {
             assert.equal(await p.locator('[data-preview-surface]').inputValue(), pageType);
             await tree(); await menu.getByRole('button', { name: 'Добавить блок', exact: true }).click();
@@ -82,6 +87,10 @@ async function run() {
         assert.equal(await frame.locator('[data-product-component] [data-builder-action=hide]').count(), 0);
         await frame.locator('[data-product-component] h1').click();
         for (const [key, value] of [['layout', 'reverse'], ['description', 'below'], ['thumbnails', 'left']]) await p.locator('[name="commerce_templates[product][' + key + ']"]').selectOption(value);
+        const productPicker = p.locator('[name="commerce_templates[product][variant_picker]"]');
+        assert.deepEqual(await productPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),['buttons','cards']);
+        await productPicker.selectOption('buttons'); await settled(p);
+        await productPicker.selectOption('cards');
         await settled(p);
         const extra = await addSection('product', 'О покупке', 'after'); await addElement(extra, 0, 'text'); await extra.locator('[data-layout-field=text]').fill('Дополнение страницы товара'); await settled(p);
         assert.equal(theme(fixture.a), catalogDraft, 'product preview never saves the draft');
@@ -90,6 +99,8 @@ async function run() {
         await save('draft');
         assert.equal(JSON.parse(theme(fixture.a)).layout_document, undefined);
         await save('publish');
+        assert.equal(JSON.parse(theme(fixture.a)).commerce_templates.product.variant_picker,'cards');
+        assert.equal(JSON.parse(theme(fixture.a)).commerce_templates.catalog.show_variant_picker,true);
         const page = await c.newPage(); page.on('pageerror', e => errors.push(e.message));
         const base = '/s/' + fixture.a.slug + '/products';
         await page.goto(origin + base);

@@ -19,6 +19,13 @@ final readonly class StorefrontProductVariantView
         public string $galleryMode = 'replace',
         public bool $includeInGeneral = false,
         public array $optionValueCodes = [],
+        public array $optionDetails = [],
+        public ?string $price = null,
     ) {
+    }
+
+    public function finalPrice(string $basePrice): float
+    {
+        return max(0, $this->price !== null ? (float) $this->price : (float) $basePrice + (float) ($this->priceAdjustment ?? 0));
     }
 }

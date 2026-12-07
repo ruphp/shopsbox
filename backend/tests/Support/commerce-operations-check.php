@@ -32,9 +32,13 @@ $reject(fn()=>$jobs->create($a['store'],$a['email'],'export','csv',''),'one acti
 $j=$jobs->get($a['store'],$job);$assert($j['status']==='completed_errors' && (int)$j['processed']===1 && (int)$j['errors']===1,'partial report');
 $assert((int)$inventory->catalogue($a['store'])[0]['on_hand']===9,'import stock');
 $assert((string)$db->fetchOne('SELECT price_adjustment FROM product_variants WHERE id=?',[$a['variant']])==='500.00','variant final price import');
+$assert((string)$db->fetchOne('SELECT price FROM product_variants WHERE id=?',[$a['variant']])==='1500.00','independent variant price import');
+$db->executeStatement('UPDATE products SET price=7000 WHERE id=?',[$a['product']]);
+$assert((string)$db->fetchOne('SELECT price FROM product_variants WHERE id=?',[$a['variant']])==='1500.00','parent price does not change imported variant price');
 $assert($jobs->get($b['store'],$job)===null,'job store isolation');
 $jobs->action($a['store'],$job,'retry');$handler(new \App\Commerce\Exchange\RunJob($job));$assert((int)$inventory->catalogue($a['store'])[0]['on_hand']===9,'retry does not duplicate receipts');
 $export=$jobs->create($a['store'],$a['email'],'export','csv','');$handler(new \App\Commerce\Exchange\RunJob($export));$out=$jobs->get($a['store'],$export);$assert($out['status']==='completed' && str_contains($out['output_text'],'external-qa'),'CSV export');
+$assert(str_contains($out['output_text'],';1500.00;external-qa'),'CSV export uses independent final variant price');
 $reject(fn()=>$jobs->create($a['store'],'1С','import','xml','<x/>','one_c_full'),'Free 1C blocked');
 $db->executeStatement("UPDATE commerce_jobs SET created_at=CURRENT_TIMESTAMP-INTERVAL '1 hour' WHERE store_id=?",[$a['store']]);
 $xml='<КоммерческаяИнформация ВерсияСхемы="2.10"><ПакетПредложений><Предложения><Предложение><Ид>external-qa</Ид><Количество>13</Количество></Предложение></Предложения></ПакетПредложений></КоммерческаяИнформация>';

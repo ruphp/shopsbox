@@ -9,8 +9,8 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 final class CommerceTemplateSettings
 {
     public const DEFAULTS = [
-        'catalog' => ['columns' => 4, 'mobile_columns' => 1, 'per_page' => 12, 'image_ratio' => 'square', 'image_fit' => 'cover', 'purchase_controls' => 'compact', 'show_description' => true, 'show_category' => true, 'show_variants' => true],
-        'product' => ['layout' => 'balanced', 'image_ratio' => 'square', 'thumbnails' => 'below', 'description' => 'summary', 'attributes' => 'summary'],
+        'catalog' => ['columns' => 4, 'mobile_columns' => 1, 'per_page' => 12, 'image_ratio' => 'square', 'image_fit' => 'cover', 'purchase_controls' => 'compact', 'show_description' => true, 'show_category' => true, 'show_variants' => true, 'show_variant_picker' => true],
+        'product' => ['layout' => 'balanced', 'image_ratio' => 'square', 'thumbnails' => 'below', 'description' => 'summary', 'attributes' => 'summary', 'variant_picker' => 'cards'],
     ];
 
     public function normalize(array $input): array
@@ -32,6 +32,7 @@ final class CommerceTemplateSettings
                     'purchase_controls' => ['compact', 'separate', 'button', 'none'],
                     'layout' => ['balanced', 'wide', 'reverse'], 'thumbnails' => ['below', 'left'],
                     'description', 'attributes' => ['summary', 'below'],
+                    'variant_picker' => ['buttons', 'cards'],
                 };
                 if (is_int($default) && is_string($value) && ctype_digit($value)) $value = (int) $value;
                 if (!in_array($value, $allowed, true)) $this->invalid();

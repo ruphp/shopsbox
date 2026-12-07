@@ -76,7 +76,7 @@ final readonly class RunJobHandler
         $this->inventory->importSnapshot($store,$product,$variant,$warehouse,$qty,$external,$key,$job['actor']);
         if ($price!=='') {
             if ($variant==='') $this->db->executeStatement('UPDATE products SET price=?,updated_at=CURRENT_TIMESTAMP WHERE store_id=? AND id=?',[$price,$store,$product]);
-            else $this->db->executeStatement('UPDATE product_variants SET price_adjustment=CAST(? AS NUMERIC)-p.price,updated_at=CURRENT_TIMESTAMP FROM products p WHERE product_variants.product_id=p.id AND p.store_id=? AND p.id=? AND product_variants.id=?',[$price,$store,$product,$variant]);
+            else $this->db->executeStatement('UPDATE product_variants SET price=CAST(? AS NUMERIC),price_adjustment=CAST(? AS NUMERIC)-p.price,updated_at=CURRENT_TIMESTAMP FROM products p WHERE product_variants.product_id=p.id AND p.store_id=? AND p.id=? AND product_variants.id=?',[$price,$price,$store,$product,$variant]);
         }
     }
     private function export(array $job): void
@@ -84,7 +84,7 @@ final readonly class RunJobHandler
         $rows=$this->db->fetchAllAssociative(<<<'SQL'
             SELECT p.id AS product_id,COALESCE(CAST(v.id AS TEXT),'') AS variant_id,w.id AS warehouse_id,
                 CASE WHEN i.tracked=TRUE THEN b.on_hand ELSE NULL END AS on_hand,
-                CASE WHEN v.id IS NULL THEN p.price ELSE p.price+COALESCE(v.price_adjustment,0) END AS price,
+                CASE WHEN v.id IS NULL THEN p.price ELSE v.price END AS price,
                 COALESCE(i.external_id,'') AS external_id
             FROM products p LEFT JOIN product_variants v ON v.product_id=p.id AND (v.active=TRUE OR EXISTS(
                 SELECT 1 FROM stock_items old WHERE old.store_id=p.store_id AND old.product_id=p.id AND old.variant_key=CAST(v.id AS text)))

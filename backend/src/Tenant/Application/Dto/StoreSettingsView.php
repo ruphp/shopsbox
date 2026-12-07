@@ -42,4 +42,9 @@ final readonly class StoreSettingsView
         public bool $trialActive = false,
     ) {
     }
+
+    public function previewDomain(): string
+    {
+        return $this->publicSubdomain !== null ? $this->publicSubdomain.'.shopsbox.ru' : $this->domain;
+    }
 }

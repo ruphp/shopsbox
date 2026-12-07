@@ -69,6 +69,7 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
                 'name' => $variant->name(),
                 'sku' => $variant->sku(),
                 'priceAdjustment' => $variant->priceAdjustment(),
+                'price' => $variant->price(),
                 'active' => $variant->active(),
                 'optionValueIds' => $this->variantValueIds($variant),
                 'gallerySettings' => $variant->gallerySettings(),
@@ -175,7 +176,7 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
         return $this->remove($this->value($storeId, $productId, $valueId));
     }
 
-    public function createVariant(string $tenantId, string $storeId, string $productId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null): void
+    public function createVariant(string $tenantId, string $storeId, string $productId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null, ?string $price = null): void
     {
         $product = $this->product($storeId, $productId);
         $this->assertSkuAvailable($product, $sku);
@@ -190,11 +191,12 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
             $active,
         );
         $this->entityManager->persist($variant);
+        if ($price !== null) $variant->setPrice($price);
         if ($gallerySettings !== null) $variant->updateGallery($gallerySettings);
         $this->replaceVariantValues($storeId, $productId, $variant, $optionValueIds);
     }
 
-    public function updateVariant(string $storeId, string $productId, string $variantId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null): bool
+    public function updateVariant(string $storeId, string $productId, string $variantId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null, ?string $price = null): bool
     {
         $variant = $this->variant($storeId, $productId, $variantId);
         if (!$variant instanceof ProductVariant) {
@@ -202,6 +204,7 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
         }
         $this->assertSkuAvailable($variant->product(), $sku, $variantId);
         $variant->update($name, $sku, $priceAdjustment, $active);
+        if ($price !== null) $variant->setPrice($price);
         if ($gallerySettings !== null) $variant->updateGallery($gallerySettings);
         $this->replaceVariantValues($storeId, $productId, $variant, $optionValueIds);
 

@@ -42,6 +42,9 @@ class ProductVariant
     #[ORM\Column(type: 'decimal', precision: 12, scale: 2, nullable: true)]
     private ?string $priceAdjustment;
 
+    #[ORM\Column(type: 'decimal', precision: 12, scale: 2)]
+    private string $price;
+
     #[ORM\Column]
     private bool $active;
 
@@ -76,6 +79,7 @@ class ProductVariant
         $this->active = $active;
         $this->createdAt = $now;
         $this->updatedAt = $now;
+        $this->setPrice(self::fromMinor(max(0, self::toMinor($product->price()) + self::toMinor($priceAdjustment ?? '0.00'))));
     }
 
     public function id(): string
@@ -103,6 +107,23 @@ class ProductVariant
         return $this->priceAdjustment;
     }
 
+    public function price(): string
+    {
+        return $this->price;
+    }
+
+    public function setPrice(string $price): void
+    {
+        if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $price)) {
+            throw new \InvalidArgumentException('Цена исполнения должна быть неотрицательным числом, не более двух знаков после запятой.');
+        }
+        $minor = self::toMinor($price);
+        $this->price = self::fromMinor($minor);
+        // Keep the legacy column readable during the transition; price is authoritative.
+        $this->priceAdjustment = self::fromMinor($minor - self::toMinor($this->product->price()));
+        $this->updatedAt = new DateTimeImmutable();
+    }
+
     public function active(): bool
     {
         return $this->active;
@@ -121,7 +142,21 @@ class ProductVariant
         $this->name = $name;
         $this->sku = $sku;
         $this->priceAdjustment = $priceAdjustment;
+        $this->setPrice(self::fromMinor(max(0, self::toMinor($this->product->price()) + self::toMinor($priceAdjustment ?? '0.00'))));
         $this->active = $active;
         $this->updatedAt = new DateTimeImmutable();
+    }
+
+    private static function toMinor(string $amount): int
+    {
+        $negative = str_starts_with($amount, '-');
+        [$whole, $fraction] = array_pad(explode('.', ltrim($amount, '-'), 2), 2, '');
+        $minor = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+        return $negative ? -$minor : $minor;
+    }
+
+    private static function fromMinor(int $amount): string
+    {
+        return ($amount < 0 ? '-' : '').intdiv(abs($amount), 100).'.'.str_pad((string) (abs($amount) % 100), 2, '0', STR_PAD_LEFT);
     }
 }

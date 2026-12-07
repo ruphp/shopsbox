@@ -10,8 +10,13 @@
     const lightboxImage = gallery.querySelector('[data-lightbox-image]');
     const buttons = [...document.querySelectorAll('[data-variant-choice]')];
     const price = document.querySelector('[data-variant-price]');
-    const optionButtons = [...document.querySelectorAll('[data-variant-option]')];
-    let selectedOptions = {};
+    const picker = select?.closest('[data-variant-picker]');
+    const controls = picker?.querySelector('[data-variant-controls]');
+    const summary = picker?.querySelector('[data-variant-summary]');
+    const error = picker?.querySelector('[data-variant-error]');
+    const money = value => new Intl.NumberFormat('ru-RU', {style: 'currency', currency: config.currency}).format(value);
+    const variantPrice = variant => Math.max(0, Number(variant ? variant.price : config.price));
+    const prices = Object.values(config.variants).map(variantPrice);
     const showImage = (url, button) => {
         if (url) main.src = url; else main.removeAttribute('src');
         main.hidden = !url;
@@ -42,36 +47,29 @@
         thumbnails.hidden = images.length < 2;
         showImage(images[0], thumbnails.firstElementChild);
         buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.variantChoice === select?.value)));
-        selectedOptions = {};
-        optionButtons.forEach(button => {
-            const active = variant?.options.includes(button.dataset.variantOption) || false;
-            button.setAttribute('aria-pressed', String(active));
-            if (active) selectedOptions[button.dataset.variantGroup] = button.dataset.variantOption;
-        });
-        if (price) price.textContent = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: config.currency }).format(Number(config.price) + Number(variant?.adjustment || 0));
+        if (summary) {
+            summary.hidden = !variant || picker.dataset.pickerMode === 'cards';
+            summary.textContent = variant ? [variant.name, variant.sku ? 'Артикул: ' + variant.sku : ''].filter(Boolean).join(' · ') : '';
+        }
+        if (error && variant) error.hidden = true;
+        if (price) price.textContent = variant ? money(variantPrice(variant)) : prices.length ? (Math.min(...prices) !== Math.max(...prices) ? 'от ' : '') + money(Math.min(...prices)) : money(variantPrice(null));
     };
     buttons.forEach(button => button.addEventListener('click', () => {
         if (!select) return;
         select.value = button.dataset.variantChoice; select.dispatchEvent(new Event('change', { bubbles: true }));
     }));
     select?.addEventListener('change', render);
-    optionButtons.forEach(button => {
-        button.disabled = !Object.values(config.variants).some(variant => variant.options.includes(button.dataset.variantOption));
-        button.addEventListener('click', () => {
-            const pending = { ...selectedOptions, [button.dataset.variantGroup]: button.dataset.variantOption };
-            let matches = Object.entries(config.variants).filter(([, variant]) => Object.values(pending).every(value => variant.options.includes(value)));
-            if (!matches.length) {
-                Object.keys(pending).forEach(group => { if (group !== button.dataset.variantGroup) delete pending[group]; });
-                matches = Object.entries(config.variants).filter(([, variant]) => variant.options.includes(button.dataset.variantOption));
-            }
-            select.value = matches.length === 1 ? matches[0][0] : '';
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-            if (matches.length !== 1) {
-                selectedOptions = pending;
-                optionButtons.forEach(item => item.setAttribute('aria-pressed', String(pending[item.dataset.variantGroup] === item.dataset.variantOption)));
-            }
+    if (controls && select) {
+        controls.hidden = false;
+        picker.querySelector('[data-variant-native]').hidden = true;
+        select.required = false;
+        select.form?.addEventListener('submit', event => {
+            if (config.variants[select.value]) return;
+            event.preventDefault();
+            if (error) error.hidden = false;
+            buttons[0]?.focus();
         });
-    });
+    }
     window.addEventListener('pageshow', render);
     render();
 })();

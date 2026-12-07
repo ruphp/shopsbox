@@ -293,17 +293,22 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             ->getQuery()
             ->getResult();
 
-        return array_map(fn (ProductVariant $variant): StorefrontProductVariantView => new StorefrontProductVariantView(
+        return array_map(function (ProductVariant $variant): StorefrontProductVariantView {
+            $links = $this->variantOptionLinks($variant);
+            return new StorefrontProductVariantView(
             $variant->id(),
             $variant->name(),
             $variant->sku(),
             $variant->priceAdjustment(),
-            $this->variantOptionValues($variant),
+            array_map(static fn (ProductVariantOptionValue $link): string => $link->optionValue()->value(), $links),
             $this->variantImageUrls($variant),
             $variant->gallerySettings()['mode'] ?? 'replace',
             (bool) ($variant->gallerySettings()['include_in_general'] ?? false),
-            array_map(static fn (ProductVariantOptionValue $link): string => $link->optionValue()->code(), $this->entityManager->getRepository(ProductVariantOptionValue::class)->findBy(['variant' => $variant])),
-        ), $variants);
+            array_map(static fn (ProductVariantOptionValue $link): string => $link->optionValue()->code(), $links),
+            array_map(static fn (ProductVariantOptionValue $link): array => ['name' => $link->optionValue()->optionGroup()->name(), 'value' => $link->optionValue()->value()], $links),
+            $variant->price(),
+            );
+        }, $variants);
     }
 
     private function variantImageUrls(ProductVariant $variant): array
@@ -317,23 +322,22 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
     }
 
     /**
-     * @return list<string>
+     * @return list<ProductVariantOptionValue>
      */
-    private function variantOptionValues(ProductVariant $variant): array
+    private function variantOptionLinks(ProductVariant $variant): array
     {
         $links = $this->entityManager->createQueryBuilder()
             ->select('link')
             ->from(ProductVariantOptionValue::class, 'link')
             ->join('link.optionValue', 'optionValue')
+            ->join('optionValue.optionGroup', 'optionGroup')
+            ->addSelect('optionValue', 'optionGroup')
             ->where('link.variant = :variant')
             ->setParameter('variant', $variant)
             ->orderBy('optionValue.position', 'ASC')
             ->getQuery()
             ->getResult();
 
-        return array_map(
-            fn (ProductVariantOptionValue $link): string => $link->optionValue()->value(),
-            $links,
-        );
+        return $links;
     }
 }

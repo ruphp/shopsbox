@@ -19,8 +19,8 @@
                 <div class="product-card-body">
                     <h3><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">{{ product.name }}</a></h3>
                     {% if product_block.showDescription %}<p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
-                    <p class="product-price product-price-small">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
-                    {% include 'storefront/_card_purchase.html.twig' with {purchaseMode: cardSettings.purchase_controls} %}
+                    {% include 'storefront/_card_price.html.twig' %}
+                    {% include 'storefront/_card_purchase.html.twig' with {purchaseMode: cardSettings.purchase_controls, showVariantPicker: cardSettings.show_variant_picker} %}
                 </div>
             </article>
         {% endfor %}

@@ -397,11 +397,15 @@ final readonly class OwnerProductController
         $name = trim($request->request->getString('name'));
         $sku = trim($request->request->getString('sku'));
         $priceAdjustment = str_replace(',', '.', trim($request->request->getString('price_adjustment')));
+        $price = $request->request->has('price') ? str_replace(',', '.', trim($request->request->getString('price'))) : null;
         if ($name === '' || $this->textLength($name) > 120 || strlen($sku) > 120) {
             return $this->renderForm($settings, $product, 'Укажите название варианта и артикул.');
         }
         if($sku==='') $sku=$this->productRepository->nextSku($settings->storeId);
-        if ($priceAdjustment !== '' && !preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/', $priceAdjustment)) {
+        if ($price !== null && !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $price)) {
+            return $this->renderForm($settings, $product, 'Укажите цену исполнения: неотрицательное число, не более двух знаков после запятой.');
+        }
+        if ($price === null && $priceAdjustment !== '' && !preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/', $priceAdjustment)) {
             return $this->renderForm($settings, $product, 'Наценка должна быть числом, например 500 или -200.');
         }
         $normalizedAdjustment = $priceAdjustment === '' ? null : number_format((float) $priceAdjustment, 2, '.', '');
@@ -425,6 +429,7 @@ final readonly class OwnerProductController
                     $request->request->getBoolean('active'),
                     $valueIds,
                     $gallery,
+                    $price,
                 );
                 $changed = true;
             } else {
@@ -438,6 +443,7 @@ final readonly class OwnerProductController
                     $request->request->getBoolean('active'),
                     $valueIds,
                     $gallery,
+                    $price,
                 );
             }
         } catch (InvalidArgumentException $exception) {

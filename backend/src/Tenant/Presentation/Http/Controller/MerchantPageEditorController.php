@@ -67,10 +67,10 @@ final readonly class MerchantPageEditorController
             $input['layout'] = $request->request->has('layout_document') ? \App\Tenant\Application\Service\MerchantPageLayout::decode($request->request->getString('layout_document')) : ($this->pages->edit($email, $settings->storeId, $documentSlug)['draft_layout'] ?? \App\Tenant\Application\Service\MerchantPageLayout::EMPTY);
             $draft = $this->pages->draft($email, $settings->storeId, $input);
             $theme = $settings->themeSettings['appearance_draft'] ?? $settings->themeSettings;
-            $store = new StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->domain, $theme, $settings->defaultCurrency, $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress);
+            $store = new StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->previewDomain(), $theme, $settings->defaultCurrency, $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress);
             $response = new Response($this->twig->render('tenant/merchant_page_canvas.html.twig', [
                 'store' => $store, 'page' => ['title' => $draft->title, 'body' => $draft->body, 'layout' => $draft->layout],
-                'layoutProductBlocks' => $this->products->forStore(new StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->domain, $settings->themeSettings, $settings->defaultCurrency), $draft->layout),
+                'layoutProductBlocks' => $this->products->forStore(new StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->previewDomain(), $settings->themeSettings, $settings->defaultCurrency), $draft->layout),
                 'canonicalPath' => MerchantPageDraft::publicPath($documentSlug, $settings->slug, false),
                 'appearancePreview' => true, 'appearanceCanvas' => true,
             ]));

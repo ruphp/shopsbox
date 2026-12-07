@@ -105,8 +105,9 @@
                             <span class="field-hint" id="product-article-help">Можно ввести свой код: 100001 или TEA-250. Подойдут латинские буквы, цифры, дефис и _. Пустое поле заполним числовым кодом автоматически.</span>
                         </div>
                         <div class="form-field">
-                            <label for="product-price" data-help="product.price">Цена, ₽</label>
+                            <label for="product-price" data-help="product.price">{{ structure.variants|default([]) ? 'Цена без исполнений, ₽' : 'Цена, ₽' }}</label>
                             <input id="product-price" name="price" value="{{ price_value }}" inputmode="decimal" required>
+                            {% if structure.variants|default([]) %}<span class="field-hint">Для товара с исполнениями используются их собственные цены. Изменение этого поля не меняет цены исполнений.</span>{% endif %}
                         </div>
                         {% if editing or categories is not empty %}
                         <div class="form-field">
@@ -234,7 +235,7 @@
                         </section>
 
                         <section class="structure-section" id="options">
-                            <h2 data-help="product.options">Опции товара</h2>
+                            <h2 data-help="product.options">Параметры исполнений</h2>
                             <p class="muted">Управляемые поля, из которых собираются варианты: размер, цвет, комплектация. Сами опции не задают цену и артикул.</p>
                             <div class="structure-list">
                                 {% for group in structure.optionGroups %}
@@ -283,8 +284,8 @@
                         </section>
 
                         <section class="structure-section" id="variants">
-                            <h2 data-help="product.variants">Варианты</h2>
-                            <p class="muted">Конкретные сочетания значений опций. Здесь задаются артикул, наценка и доступность. Например: «L / красный», артикул RED-L, наценка 300 ₽.</p>
+                            <h2 data-help="product.variants">Варианты (исполнения)</h2>
+                            <p class="muted">У каждого исполнения своя полная цена, артикул и остаток в товарном учёте. Покупатель выбирает одно исполнение, например «L / красный». Это не платные дополнения.</p>
                             <div class="structure-list">
                                 {% for variant in structure.variants %}
                                     <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id}) }}">
@@ -292,7 +293,7 @@
                                         <div class="structure-row structure-row--variant">
                                             <div class="form-field"><label for="variant-name-{{ variant.id }}">Название</label><input id="variant-name-{{ variant.id }}" name="name" value="{{ variant.name }}" maxlength="120" required></div>
                                             <div class="form-field"><label for="variant-sku-{{ variant.id }}">Артикул (SKU)</label><div class="article-input-row"><input id="variant-sku-{{ variant.id }}" name="sku" value="{{ variant.sku }}" maxlength="120" placeholder="100001 или TEA-250" required><button class="article-generate" type="button" data-article-generate="variant-sku-{{ variant.id }}" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div><span class="field-hint">Цифры или латинские буквы, дефис и _. Например: 100001 или TEA-250.</span></div>
-                                            <div class="form-field"><label for="variant-price-{{ variant.id }}">Наценка, ₽</label><input id="variant-price-{{ variant.id }}" name="price_adjustment" value="{{ variant.priceAdjustment }}" inputmode="decimal" placeholder="0"></div>
+                                            <div class="form-field"><label for="variant-price-{{ variant.id }}">Цена исполнения, ₽</label><input id="variant-price-{{ variant.id }}" name="price" value="{{ variant.price }}" inputmode="decimal" placeholder="350,00" required></div>
                                         </div>
                                         <div class="variant-options">
                                             {% for group in structure.optionGroups %}
@@ -320,12 +321,12 @@
                                     <p class="muted">Вариантов пока нет. Товар продаётся по базовой цене.</p>
                                 {% endfor %}
                             </div>
-                            <form class="structure-item" method="post" action="{{ path('owner_product_variant_create', {productId: product.id}) }}">
+                            <form class="structure-item" method="post" action="{{ path('owner_product_variant_create', {productId: product.id}) }}" data-new-variant>
                                 <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                 <div class="structure-row structure-row--variant">
                                     <div class="form-field"><label for="new-variant-name">Название варианта</label><input id="new-variant-name" name="name" maxlength="120" placeholder="M / графит" required></div>
                                     <div class="form-field"><label for="new-variant-sku">Артикул (SKU)</label><div class="article-input-row"><input id="new-variant-sku" name="sku" maxlength="120" placeholder="100001 или TEA-250" data-article-auto="true" required><button class="article-generate" type="button" data-article-generate="new-variant-sku" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div><span class="field-hint">Цифры или латинские буквы, дефис и _. Например: 100001 или TEA-250.</span></div>
-                                    <div class="form-field"><label for="new-variant-price">Наценка, ₽</label><input id="new-variant-price" name="price_adjustment" inputmode="decimal" placeholder="0"></div>
+                                    <div class="form-field"><label for="new-variant-price">Цена исполнения, ₽</label><input id="new-variant-price" name="price" inputmode="decimal" placeholder="350,00" required></div>
                                 </div>
                                 <div class="variant-options">
                                     {% for group in structure.optionGroups %}
@@ -373,5 +374,5 @@
             </div>
         </div>
     </section>
-    <script src="/assets/product-form.js?v=20261206-numeric-article" defer></script>
+    <script src="/assets/product-form.js?v=20261207-independent-prices" defer></script>
 {% endblock %}

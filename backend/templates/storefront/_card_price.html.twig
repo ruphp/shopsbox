@@ -1,0 +1,2 @@
+{% set priceRange = product.priceRange %}
+<p class="product-price product-price-small" data-card-price aria-live="polite">{{ priceRange.min != priceRange.max ? 'от ' : '' }}{{ priceRange.min|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>

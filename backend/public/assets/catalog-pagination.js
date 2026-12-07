@@ -19,6 +19,7 @@
             if (!next || next.dataset.catalogBase !== component.dataset.catalogBase) throw new Error('catalog');
             if (own !== generation) return;
             component.replaceWith(next);
+            document.dispatchEvent(new CustomEvent('shopsbox:catalog-updated', {detail: next}));
             const first = next.dataset.catalogPage === '1';
             page.querySelectorAll('[data-template-visibility=first]').forEach(section => { section.hidden = !first; });
             document.title = data.title;

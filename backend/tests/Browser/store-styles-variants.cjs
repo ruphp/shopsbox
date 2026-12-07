@@ -4,6 +4,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
 const origin = process.env.SHOPSBOX_QA_ORIGIN || 'http://127.0.0.1:18096';
+const variantOnly = process.env.SHOPSBOX_QA_VARIANT_ONLY === '1';
 const compose = ['compose', '-p', process.env.SHOPSBOX_QA_PROJECT || 'shopsbox-styles-verify', '-f', process.env.SHOPSBOX_QA_COMPOSE || 'C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/styles-preview.compose.yaml'];
 const fixture = JSON.parse(execFileSync('docker', [...compose, 'exec', '-T', 'backend', 'php', 'tests/Support/variant-gallery-fixture.php'], { encoding: 'utf8' }));
 const sql = q => execFileSync('docker', [...compose, 'exec', '-T', 'postgres', 'psql', '-XAtq', '-v', 'ON_ERROR_STOP=1', '-U', 'shopsbox', '-d', 'shopsbox_workflow', '-c', q], { encoding: 'utf8' }).trim();
@@ -21,20 +22,23 @@ async function run() {
         if (await p.locator('[data-cookie-accept]').isVisible()) await p.locator('[data-cookie-accept]').click();
         await p.locator('[name=email]').fill(fixture.a.email); await p.locator('[name=password]').fill('Workflow-local-2026!');
         await p.getByRole('button', { name: 'Войти', exact: true }).click(); await p.waitForURL(origin + '/owner');
+        const output = path.resolve(__dirname, '../../var/styles-variants-qa'); fs.mkdirSync(output, { recursive: true });
+        if (!variantOnly) {
         await p.goto(origin + '/owner/store/appearance'); await settled(p);
         const before = stored();
-        await p.locator('[data-editor-tab=style]').click();
+        await p.locator('[data-navigation-screen]').getByRole('button', {name:'Стиль', exact:true}).click();
         assert.equal(await p.locator('fieldset[data-editor-panel=style]:visible').count(), 0);
-        await p.locator('[data-design-menu]').getByRole('button', { name: 'Скругления', exact: false }).click();
+        await p.locator('[data-navigation-screen]').getByRole('button', { name: 'Скругления', exact: false }).click();
         assert.equal(await p.locator('fieldset[data-editor-panel=style]:visible').count(), 1);
         const radius = p.locator('[data-design-field=card_radius]');
         await radius.locator('[data-design-inherit]').uncheck(); await radius.locator('[data-design-value]').fill('24');
         await settled(p);
         const frame = p.frameLocator('[data-appearance-frame]');
+        await p.waitForFunction(() => {const card=document.querySelector('[data-appearance-frame]')?.contentDocument?.querySelector('.product-card');return card && getComputedStyle(card).borderRadius==='24px';});
         assert.equal(await frame.locator('.product-card').first().evaluate(e => getComputedStyle(e).borderRadius), '24px');
         assert.equal(stored(), before);
-        await p.locator('[data-design-back]').click();
-        await p.locator('[data-design-menu]').getByRole('button', { name: 'Отступы и сетка', exact: false }).click();
+        await p.locator('[data-navigation-back]').click();
+        await p.locator('[data-navigation-screen]').getByRole('button', { name: 'Отступы и сетка', exact: false }).click();
         const spacing = p.locator('[data-design-field=section_space]'); await spacing.locator('[data-design-inherit]').uncheck(); await spacing.locator('[data-design-value]').fill('64');
         await settled(p);
         await p.waitForFunction(() => { const el = document.querySelector('[data-appearance-frame]')?.contentDocument?.querySelector('.storefront-featured'); return el && getComputedStyle(el).paddingTop === '64px'; });
@@ -43,18 +47,18 @@ async function run() {
         await p.waitForFunction(() => { const el = document.querySelector('[data-appearance-frame]')?.contentDocument?.querySelector('.product-card-body'); return el && getComputedStyle(el).paddingTop === '32px'; });
         const payload = await form(p.locator('form.appearance-layout'));
         assert.equal((await context.request.post(origin + '/owner/store/appearance/canvas', { form: { ...payload, 'design_tokens[card_radius]': '999' } })).status(), 422);
-        await p.locator('[data-design-back]').click();
-        await p.locator('[data-design-menu]').getByRole('button', { name: 'Цвета', exact: false }).click();
+        await p.locator('[data-navigation-back]').click();
+        await p.locator('[data-navigation-screen]').getByRole('button', { name: 'Цвета', exact: false }).click();
         await p.locator('[data-design-field=heading_color] [data-design-inherit]').uncheck();
         await p.locator('[data-design-field=heading_color] [data-design-value]').fill('#186c51'); await settled(p);
-        const output = path.resolve(__dirname, '../../var/styles-variants-qa'); fs.mkdirSync(output, { recursive: true });
         await p.screenshot({ path: path.join(output, 'style-colors-desktop.png'), fullPage: true });
-        await p.locator('[data-design-back]').click();
+        await p.locator('[data-navigation-back]').click();
         await p.screenshot({ path: path.join(output, 'style-menu-desktop.png'), fullPage: true });
         await p.locator('button[name=appearance_action][value=draft]').first().click(); await p.waitForURL(/draft_saved=1/); await settled(p);
         assert.equal(JSON.parse(stored()).appearance_draft.design_tokens.card_radius, 24);
         await p.locator('button[name=appearance_action][value=publish]').first().click(); await p.waitForURL(/published=1/); await settled(p);
         console.log('PASS YOOtheme-style drill-down, inheritance, exact live style preview, server validation and explicit draft/publication');
+        }
 
         await p.goto(origin + '/owner/products/' + fixture.a.product);
         const variantForm = p.locator('form[action$="/variants/' + fixture.a.variant + '"]');
@@ -82,13 +86,13 @@ async function run() {
             await form.getByRole('button', { name: 'Сохранить вариант', exact: true }).click();
             await p.waitForURL(/notice=structure/);
             await p.goto(productUrl);
-            await p.getByRole('button', { name: 'Базовая', exact: true }).click();
+            await p.locator('[data-variant-choice="' + fixture.a.variant + '"]').click();
             assert.equal(await p.locator('[data-gallery-image]').count(), expectedCount);
             assert.ok((await p.locator('[data-gallery-main]').getAttribute('src')).endsWith(expectedFirst), mode + ': ' + await p.locator('[data-gallery-main]').getAttribute('src'));
         }
         await p.goto(productUrl);
         assert.equal(await p.locator('[data-gallery-image]').count(), 2);
-        await p.getByRole('button', { name: 'Базовая', exact: true }).click();
+        await p.locator('[data-variant-choice="' + fixture.a.variant + '"]').click();
         assert.equal(await p.locator('[name=variant_id]').inputValue(), fixture.a.variant);
         await p.locator('[data-variant-choice="' + fixture.a.variant + '"]').click();
         assert.equal(await p.locator('[name=variant_id]').inputValue(), fixture.a.variant);
@@ -101,7 +105,7 @@ async function run() {
         assert.equal(await p.locator('[name=variant_id]').inputValue(), fixture.a.gift);
         assert.equal(await p.locator('[data-gallery-image]').count(), 2);
         assert.ok((await p.locator('[data-variant-price]').innerText()).includes('450'));
-        await p.locator('[name=variant_id]').selectOption('');
+        await p.locator('[name=variant_id]').evaluate(select => { select.value = ''; select.dispatchEvent(new Event('change', {bubbles: true})); });
         assert.ok((await p.locator('[data-gallery-main]').getAttribute('src')).endsWith('hoodie-1.jpg'));
         await p.locator('[data-variant-choice="' + fixture.a.gift + '"]').click();
         await p.getByRole('button', { name: 'Добавить в корзину', exact: true }).click();
@@ -115,10 +119,12 @@ async function run() {
             assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'product overflow ' + width);
             await p.screenshot({ path: path.join(output, 'variant-' + width + '.png'), fullPage: true });
         }
-        await p.goto(origin + '/owner/store/appearance'); await settled(p);
-        await p.locator('[data-editor-tab=style]').click();
-        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-        await p.screenshot({ path: path.join(output, 'style-menu-mobile.png'), fullPage: true });
+        if (!variantOnly) {
+            await p.goto(origin + '/owner/store/appearance'); await settled(p);
+            await p.locator('[data-navigation-screen]').getByRole('button', {name:'Стиль',exact:true}).click();
+            assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            await p.screenshot({ path: path.join(output, 'style-menu-mobile.png'), fullPage: true });
+        }
         assert.deepEqual(errors, []);
         fs.writeFileSync(path.join(output, 'fixture.json'), JSON.stringify({ origin, email: fixture.a.email, productUrl }));
         console.log('PASS clickable variant buttons, replace/append/general galleries, uploaded photo, zoom/lightbox, cart variant, 320-1440px and no JS errors');

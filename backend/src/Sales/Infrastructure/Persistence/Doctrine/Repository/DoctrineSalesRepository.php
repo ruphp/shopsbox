@@ -107,8 +107,7 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
                 continue;
             }
 
-            $unitPrice = $this->toMinor($product->price())
-                + ($variant instanceof ProductVariant ? $this->toMinor($variant->priceAdjustment() ?? '0.00') : 0);
+            $unitPrice = $this->toMinor($variant instanceof ProductVariant ? $variant->price() : $product->price());
             $unitPrice = max(0, $unitPrice);
             $lineTotal = $unitPrice * $line->quantity;
             $key = $product->id() . ':' . ($variant instanceof ProductVariant ? $variant->id() : 'base');

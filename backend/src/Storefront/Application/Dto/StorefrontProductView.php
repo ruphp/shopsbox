@@ -27,4 +27,11 @@ final readonly class StorefrontProductView
         public array $imageUrls = [],
     ) {
     }
+
+    public function priceRange(): array
+    {
+        $prices = array_map(fn (StorefrontProductVariantView $variant): float => $variant->finalPrice($this->price), $this->variants);
+        if ($prices === []) $prices = [max(0, (float) $this->price)];
+        return ['min' => min($prices), 'max' => max($prices)];
+    }
 }

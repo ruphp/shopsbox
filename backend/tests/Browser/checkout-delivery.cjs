@@ -108,7 +108,7 @@ async function run() {
         assert.equal((await buyer.request.get(origin + '/s/' + fixture.b.slug + '/orders/' + orderId)).status(), 404);
         assert.ok((await buyer.request.get(receiptUrl)).headers()['cache-control'].includes('no-store'));
         sql("UPDATE products SET price=9999.00, name='Changed product' WHERE id='" + fixture.a.product + "'");
-        sql("UPDATE product_variants SET price_adjustment=5000.00, name='Changed variant' WHERE id='" + fixture.a.variant + "'");
+        sql("UPDATE product_variants SET price=7000.00, name='Changed variant' WHERE id='" + fixture.a.variant + "'");
         assert.equal((await aOwner.c.request.post(origin + '/owner/store/delivery', { form: { ...settings, courierPrice: '900.00' }, maxRedirects: 0 })).status(), 303);
         await page.goto(receiptUrl);
         assert.ok((await page.locator('main').innerText()).includes('Тестовый товар'));

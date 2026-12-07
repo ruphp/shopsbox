@@ -5,7 +5,7 @@
     <link rel="stylesheet" href="/assets/storefront-collections.css?v=20261203">
     <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261202">
     <link rel="stylesheet" href="/assets/store-chrome.css?v={{ appearanceCanvas|default(false) ? '20261206-editor' : '20261203' }}">
-    <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-availability">
+    <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-card-variants">
     {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261203a">{% endif %}
     {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261203-row-grid">{% endif %}
 {% endblock %}
@@ -52,5 +52,5 @@
     {% include 'storefront/_chrome_footer.html.twig' %}
     </div>
     <script src="/assets/store-chrome.js?v=20261203" defer></script>
-    <script src="/assets/storefront-purchase.js?v=20261207" defer></script>
+    <script src="/assets/storefront-purchase.js?v=20261207-card-variants" defer></script>
 {% endblock %}

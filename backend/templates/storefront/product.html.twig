@@ -10,10 +10,11 @@
 {% block og_image %}{{ product.imageUrl ? (product.imageUrl starts with 'http' ? product.imageUrl : site_public_base_url ~ product.imageUrl) : parent() }}{% endblock %}
 {% block meta_robots %}{{ store.slug == 'demo-store' ? 'noindex, follow' : 'index, follow' }}{% endblock %}
 {% block canonical_url %}{{ (app.request.attributes.has('storefront_host_slug') ? app.request.schemeAndHttpHost : site_public_base_url) ~ app.request.pathInfo }}{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/variant-gallery.css?v=20261203">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/variant-gallery.css?v=20261207-single-picker">{% endblock %}
 
 {% block storefront_content %}
     {% set productTemplate = constant('App\\Tenant\\Application\\Service\\CommerceTemplateSettings::DEFAULTS').product|merge(store.themeSettings.commerce_templates.product|default({})) %}
+    {% if productTemplate.variant_picker not in ['buttons', 'cards'] %}{% set productTemplate = productTemplate|merge({variant_picker: 'cards'}) %}{% endif %}
     {% set templateSections = template_sections(store, 'product') %}
     {% set layoutProductBlocks = template_product_blocks(store, templateSections) %}
     <div class="storefront-page" data-commerce-page="product">
@@ -26,8 +27,10 @@
             <div class="product-detail">
                 {% set generalImages = product.imageUrls ?: (product.imageUrl ? [product.imageUrl] : []) %}
                 {% set galleryVariants = {} %}
+                {% set variantPrices = [] %}
                 {% for variant in product.variants %}
-                    {% set galleryVariants = galleryVariants|merge({(variant.id): {images: variant.imageUrls, mode: variant.galleryMode, name: variant.name, adjustment: variant.priceAdjustment, options: variant.optionValueCodes}}) %}
+                    {% set galleryVariants = galleryVariants|merge({(variant.id): {images: variant.imageUrls, mode: variant.galleryMode, name: variant.name, sku: variant.sku, price: variant.finalPrice(product.price), options: variant.optionValueCodes}}) %}
+                    {% set variantPrices = variantPrices|merge([variant.finalPrice(product.price)]) %}
                     {% if variant.includeInGeneral %}{% for url in variant.imageUrls %}{% if url not in generalImages %}{% set generalImages = generalImages|merge([url]) %}{% endif %}{% endfor %}{% endif %}
                 {% endfor %}
                 {% set firstImage = generalImages|first|default('') %}
@@ -36,7 +39,7 @@
                             <img{% if firstImage %} src="{{ firstImage }}"{% endif %} alt="{{ product.name }}" data-gallery-main {{ not firstImage ? 'hidden' : '' }}>
                             <span class="product-gallery-lens" data-gallery-lens aria-hidden="true"></span>
                             <button class="product-gallery-expand" type="button" data-gallery-expand aria-label="Открыть изображение на весь экран" title="Открыть на весь экран" {{ not firstImage ? 'hidden' : '' }}>
-                                <span class="zoom-icon" aria-hidden="true"></span>
+                                <img class="product-zoom-icon" src="/assets/editor-icons/zoom-in.svg" alt="">
                             </button>
                             <span data-gallery-placeholder {{ firstImage ? 'hidden' : '' }}>{{ product.name }}</span>
                     </div>
@@ -62,22 +65,41 @@
                     <h1>{{ product.name }}</h1>
                     {% if productTemplate.description == 'summary' %}<p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
 
-                    <p class="product-price" data-variant-price aria-live="polite">{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
+                    <p class="product-price" data-variant-price aria-live="polite">{% if variantPrices %}{{ min(variantPrices) != max(variantPrices) ? 'от ' : '' }}{{ min(variantPrices)|number_format(2, ',', ' ') }}{% else %}{{ product.price|number_format(2, ',', ' ') }}{% endif %} {{ currency_symbol }}</p>
 
                     <form class="add-to-cart" method="post" action="{{ readOnlyPreview|default(false) ? '#' : path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('cart_add') }}">
                         <input type="hidden" name="product_id" value="{{ product.id }}">
                         {% if product.variants is not empty %}
-                            <div class="product-field product-field-variant">
-                                <label for="variant_id">Вариант</label>
+                            <div class="product-field product-field-variant" data-variant-picker data-picker-mode="{{ productTemplate.variant_picker }}">
+                                <span class="variant-picker-label" id="variant-picker-label">{{ product.optionGroups|length == 1 ? (product.optionGroups|first).name : 'Вариант' }}</span>
+                                <div data-variant-native>
+                                <label class="variant-native-label" for="variant_id">Выберите вариант</label>
                                 <select id="variant_id" name="variant_id" required>
                                     <option value="">Выберите вариант</option>
                                     {% for variant in product.variants %}
                                         <option value="{{ variant.id }}">
-                                            {{ variant.name }}{% if variant.priceAdjustment %} (+{{ variant.priceAdjustment|number_format(2, ',', ' ') }} {{ currency_symbol }}){% endif %}{% set available = stock_available(store.id, product.id, variant.id) %}{% if available is not null %} · {{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}{% endif %}
+                                            {{ variant.name }}{% if variant.optionValues %} / {{ variant.optionValues|join(' / ') }}{% endif %} - {{ variant.finalPrice(product.price)|number_format(2, ',', ' ') }} {{ currency_symbol }}{% set available = stock_available(store.id, product.id, variant.id) %}{% if available is not null %} · {{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}{% endif %}
                                         </option>
                                     {% endfor %}
                                 </select>
+                                </div>
+                                {% if productTemplate.variant_picker in ['buttons', 'cards'] %}
+                                    <div class="variant-picker-controls variant-picker-{{ productTemplate.variant_picker }}" data-variant-controls role="group" aria-labelledby="variant-picker-label" hidden>
+                                        {% for variant in product.variants %}
+                                            <button type="button" class="variant-choice" data-variant-choice="{{ variant.id }}" aria-pressed="false">
+                                                {% if productTemplate.variant_picker == 'cards' %}
+                                                    <span><strong>{{ variant.name }}</strong>{% for option in variant.optionDetails %}<small>{{ option.name }}: {{ option.value }}</small>{% endfor %}<small>Артикул: {{ variant.sku }}</small></span>
+                                                {% else %}
+                                                    <span>{{ variant.optionValues ? variant.optionValues|join(' / ') : variant.name }}</span>
+                                                {% endif %}
+                                                <strong>{{ variant.finalPrice(product.price)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong>
+                                            </button>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <p class="variant-selection-summary muted" data-variant-summary aria-live="polite" hidden></p>
+                                <p class="variant-picker-error" data-variant-error role="alert" hidden>Выберите вариант товара.</p>
                             </div>
                         {% else %}
                             {% set available = stock_available(store.id, product.id) %}{% if available is not null %}<p>{{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}</p>{% endif %}
@@ -88,42 +110,6 @@
                         </div>
                         <button class="button" type="submit" {{ readOnlyPreview|default(false) ? 'disabled' : '' }}>{{ readOnlyPreview|default(false) ? 'Заказ в режиме проверки недоступен' : 'Добавить в корзину' }}</button>
                     </form>
-
-                    {% if product.optionGroups is not empty %}
-                        <div class="product-panel product-variants-info">
-                            <h2>Опции</h2>
-                            {% for group in product.optionGroups %}
-                                <div class="option-group">
-                                    <strong>{{ group.name }}</strong>
-                                    <div class="option-values">
-                                        {% for value in group.values %}
-                                            <button type="button" data-variant-option="{{ value.code }}" data-variant-group="{{ group.code }}" aria-pressed="false">{{ value.value }}</button>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-
-                    {% if product.variants is not empty %}
-                        <div class="product-panel">
-                            <h2>Вариации</h2>
-                            <div class="variant-list">
-                                {% for variant in product.variants %}
-                                    <button class="variant-row" type="button" data-variant-choice="{{ variant.id }}" aria-pressed="false">
-                                        <div>
-                                            <strong>{{ variant.name }}</strong>
-                                            <span>{{ variant.optionValues|join(' / ') }}</span>
-                                        </div>
-                                        <small>Артикул: {{ variant.sku }}</small>
-                                        {% if variant.priceAdjustment %}
-                                            <small>Доплата: {{ variant.priceAdjustment|number_format(2, ',', ' ') }} {{ currency_symbol }}</small>
-                                        {% endif %}
-                                    </button>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    {% endif %}
 
                     {% if product.attributes is not empty and productTemplate.attributes == 'summary' %}
                         <div class="product-panel">
@@ -148,6 +134,6 @@
     {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
     </div>
     <script src="/assets/product-gallery.js?v=20261203" defer></script>
-    <script src="/assets/variant-gallery.js?v=20261203" defer></script>
+    <script src="/assets/variant-gallery.js?v=20261207-single-picker" defer></script>
     {% if layoutProductBlocks is not empty %}<script src="/assets/storefront-carousel.js?v=20261014-multiple" defer></script>{% endif %}
 {% endblock %}

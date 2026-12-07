@@ -65,7 +65,7 @@ final readonly class StorefrontController
         try { $settings = $this->ownerSettings->execute($email); }
         catch (\App\Tenant\Application\Exception\StoreSettingsAccessDenied) { throw new NotFoundHttpException('Предпросмотр недоступен.'); }
         if ($settings->slug !== $storeSlug) throw new NotFoundHttpException('Предпросмотр недоступен.');
-        $store = new \App\Storefront\Application\Dto\StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->domain, $settings->themeSettings, $settings->defaultCurrency, $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress);
+        $store = new \App\Storefront\Application\Dto\StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->previewDomain(), $settings->themeSettings, $settings->defaultCurrency, $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress);
         $links = [];
         foreach ($this->pages->listForOwner($email, $store->id) as $page) if ($page['published_title'] !== null) $links[] = ['slug'=>$page['slug'], 'title'=>$page['published_title']];
         $extra = [];

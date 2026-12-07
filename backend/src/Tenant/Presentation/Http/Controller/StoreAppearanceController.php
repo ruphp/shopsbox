@@ -214,7 +214,7 @@ final readonly class StoreAppearanceController
     {
         return new StorefrontStoreView(
             $settings->storeId, $settings->tenantId, $settings->name,
-            $settings->slug, $settings->domain, $theme, $settings->defaultCurrency,
+            $settings->slug, $settings->previewDomain(), $theme, $settings->defaultCurrency,
             $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress,
         );
     }
@@ -243,7 +243,7 @@ final readonly class StoreAppearanceController
             $settings->tenantId,
             $settings->name,
             $settings->slug,
-            $settings->domain,
+            $settings->previewDomain(),
             $draft,
             $settings->defaultCurrency,
             $settings->contactEmail,

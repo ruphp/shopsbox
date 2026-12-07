@@ -25,11 +25,13 @@ final class CommerceTemplateSettingsTest extends TestCase
         foreach (['compact', 'separate', 'button', 'none'] as $mode) self::assertSame($mode, $normalizer->normalize(['catalog'=>['purchase_controls'=>$mode]])['catalog']['purchase_controls']);
         self::assertSame('cover', $normalizer->normalize(['catalog'=>['image_fit'=>'cover']])['catalog']['image_fit']);
         self::assertSame('contain', $normalizer->normalize(['catalog'=>['image_fit'=>'contain']])['catalog']['image_fit']);
+        foreach (['buttons', 'cards'] as $mode) self::assertSame($mode, $normalizer->normalize(['product' => ['variant_picker' => $mode]])['product']['variant_picker']);
+        self::assertFalse($normalizer->normalize(['catalog' => ['show_variant_picker' => '0']])['catalog']['show_variant_picker']);
     }
 
     public function testInvalidSettings(): void
     {
-        foreach ([['catalog' => false], ['catalog' => ['purchase_controls'=>'unsafe']], ['catalog' => ['columns' => '2;display:none']], ['catalog' => ['per_page' => 10000]], ['product' => ['layout' => 'hidden']], ['product' => ['description' => 'hidden']]] as $input) {
+        foreach ([['catalog' => false], ['catalog' => ['purchase_controls'=>'unsafe']], ['catalog' => ['columns' => '2;display:none']], ['catalog' => ['per_page' => 10000]], ['product' => ['layout' => 'hidden']], ['product' => ['description' => 'hidden']], ['product' => ['variant_picker' => 'all']]] as $input) {
             try { (new CommerceTemplateSettings())->normalize($input); self::fail('Invalid settings accepted'); }
             catch (InvalidTenantInput $error) { self::assertSame('commerce_templates', $error->field); }
         }

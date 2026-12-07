@@ -99,7 +99,7 @@ final readonly class DoctrineModerationQueueRepository implements ModerationQueu
             ], $products),
             $total, $page,
             new \App\Storefront\Application\Dto\StorefrontStoreView(
-                $store->id(), $store->tenant()->id(), $store->name(), $store->slug(), $store->publicDomain(),
+                $store->id(), $store->tenant()->id(), $store->name(), $store->slug(), $store->publicSubdomain() !== null ? $store->publicSubdomain().'.shopsbox.ru' : $store->domain(),
                 $store->themeSettings(), $store->defaultCurrency(), $store->contactEmail(), $store->contactPhone(), $store->contactCity(), $store->contactAddress(),
             ),
         );
