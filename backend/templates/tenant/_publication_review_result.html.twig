@@ -1,0 +1,6 @@
+{% if settings.publicationReviewReason %}
+    <aside class="publication-review-result" role="status" aria-label="Результат прошлой проверки">
+        <h2>Результат прошлой проверки</h2>
+        <p><strong>Комментарий модератора:</strong> {{ settings.publicationReviewReason }}</p>
+    </aside>
+{% endif %}

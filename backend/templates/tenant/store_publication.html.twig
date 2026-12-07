@@ -37,9 +37,7 @@
                 </article>
             </div>
 
-            {% if settings.publicationReviewReason %}
-                <p class="legal-note">Причина решения модерации: {{ settings.publicationReviewReason }}</p>
-            {% endif %}
+            {% include 'tenant/_publication_review_result.html.twig' %}
 
             {% if pending %}
                 <section class="legal-note" aria-labelledby="submitted-details-title">
