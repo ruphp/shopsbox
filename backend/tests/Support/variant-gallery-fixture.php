@@ -31,4 +31,5 @@ $values = $structure->view($store->id(), $fixture['a']['product'])->optionGroups
 $structure->updateVariant($store->id(), $fixture['a']['product'], $basic->id(), $basic->name(), $basic->sku(), '0.00', true, [$values[0]['id']]);
 $structure->updateVariant($store->id(), $fixture['a']['product'], $gift->id(), $gift->name(), $gift->sku(), '450.00', true, [$values[1]['id']]); $em->flush();
 $fixture['a']['gift'] = $gift->id(); $fixture['a']['photos'] = $photoIds;
+if (($argv[1] ?? '') === 'placeholder') { $gift->updateGallery(['media_ids' => []]); $em->flush(); }
 echo json_encode($fixture, JSON_THROW_ON_ERROR).PHP_EOL;

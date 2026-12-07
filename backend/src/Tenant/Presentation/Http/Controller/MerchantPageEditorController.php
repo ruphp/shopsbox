@@ -89,7 +89,7 @@ final readonly class MerchantPageEditorController
             'publicTitle' => $page['published_title'],
             'storePublished' => $store->publicationStatus === 'published',
             'status' => $published ? ($changed ? 'Есть черновик' : 'Опубликовано') : ($page['revision'] === '' ? 'Не заполнено' : 'Черновик'),
-            'publicPath' => MerchantPageDraft::publicPath($page['slug'], $store->slug, false),
+            'publicPath' => 'https://'.($store->publicSubdomain ?: $store->slug).'.shopsbox.ru'.MerchantPageDraft::publicPath($page['slug'], $store->slug, true),
             'hostPath' => MerchantPageDraft::publicPath($page['slug'], $store->slug, true),
         ];
         if ($body) {

@@ -22,7 +22,7 @@
 
 {% block owner_content %}
     {% set storefrontIsPublic = settings.publicationStatus == 'published' and settings.status == 'active' %}
-    {% set storefrontViewUrl = path(storefrontIsPublic ? 'storefront_home' : 'owner_preview_storefront_home', {storeSlug: settings.slug}) %}
+    {% set storefrontViewUrl = settings.publicStorefrontUrl ?: path('owner_preview_storefront_home', {storeSlug: settings.slug}) %}
     {% set appearancePublishedNotice = storefrontIsPublic
         ? 'Оформление обновлено на сайте. Изменения уже видны покупателям.'
         : (settings.publicationStatus == 'pending_review'
@@ -718,7 +718,7 @@
             <dialog class="merchant-builder-dialog" data-page-properties-dialog aria-labelledby="merchant-page-properties-title">
                 <header><h2 id="merchant-page-properties-title">Сведения о странице</h2><button type="button" class="icon-button" data-page-properties-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
                 <label class="appearance-field"><span>Название</span><input name="title" form="merchant-page-properties" maxlength="180" required data-page-properties-title></label>
-                <dl><dt>Адрес страницы</dt><dd><code data-page-public-path></code></dd><dt>Публикация</dt><dd data-page-publication-status></dd></dl>
+                <dl><dt>Публичный адрес после публикации</dt><dd><code data-page-public-path></code></dd><dt>Публикация</dt><dd data-page-publication-status></dd></dl>
                 <p class="muted" data-page-content-hint></p>
                 <p data-page-properties-error role="alert" hidden></p>
                 <footer><button type="submit" form="merchant-page-properties" class="button">Сохранить</button><button type="button" class="button button-secondary" data-page-unpublish>Снять с публикации</button><button type="button" class="button button-secondary" data-page-delete>Удалить черновик</button></footer>

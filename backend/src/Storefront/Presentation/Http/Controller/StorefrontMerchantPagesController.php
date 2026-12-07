@@ -20,9 +20,9 @@ final readonly class StorefrontMerchantPagesController
     {
     }
 
-    #[Route('/s/{storeSlug}/{documentSlug}', name: 'storefront_merchant_page', requirements: ['documentSlug' => 'contacts|delivery|returns|offer|privacy'], methods: ['GET'])]
-    #[Route('/{documentSlug}', name: 'host_storefront_merchant_page', host: '{storeSlug}.shopsbox.ru', requirements: ['documentSlug' => 'contacts|delivery|returns|offer|privacy'], methods: ['GET'])]
-    #[Route('/{documentSlug}', name: 'local_host_storefront_merchant_page', host: '{storeSlug}.shopsbox.local', requirements: ['documentSlug' => 'contacts|delivery|returns|offer|privacy'], methods: ['GET'])]
+    #[Route('/s/{storeSlug}/{documentSlug}', name: 'storefront_merchant_page', requirements: ['documentSlug' => 'contacts|delivery|returns|offer|privacy|cookies'], methods: ['GET'])]
+    #[Route('/{documentSlug}', name: 'host_storefront_merchant_page', host: '{storeSlug}.shopsbox.ru', requirements: ['documentSlug' => 'contacts|delivery|returns|offer|privacy|cookies'], methods: ['GET'])]
+    #[Route('/{documentSlug}', name: 'local_host_storefront_merchant_page', host: '{storeSlug}.shopsbox.local', requirements: ['documentSlug' => 'contacts|delivery|returns|offer|privacy|cookies'], methods: ['GET'])]
     #[Route('/s/{storeSlug}/pages/{documentSlug}', name: 'storefront_custom_page', requirements: ['documentSlug' => '[a-z][a-z0-9-]{0,63}'], methods: ['GET'])]
     #[Route('/pages/{documentSlug}', name: 'host_storefront_custom_page', host: '{storeSlug}.shopsbox.ru', requirements: ['documentSlug' => '[a-z][a-z0-9-]{0,63}'], methods: ['GET'])]
     #[Route('/pages/{documentSlug}', name: 'local_host_storefront_custom_page', host: '{storeSlug}.shopsbox.local', requirements: ['documentSlug' => '[a-z][a-z0-9-]{0,63}'], methods: ['GET'])]
@@ -36,6 +36,9 @@ final readonly class StorefrontMerchantPagesController
         }
         $store = $this->stores->findActiveBySlug($storeSlug);
         $page = $store === null ? null : $this->pages->published($store->id, $documentSlug);
+        if ($store !== null && $page === null && $documentSlug === 'cookies') {
+            $page = ['title' => MerchantPageDraft::OPTIONAL['cookies'], 'body' => MerchantPageDraft::templateBody('cookies'), 'layout' => null];
+        }
         if ($store === null || $page === null) throw new NotFoundHttpException('Страница магазина не найдена.');
         $canonicalPath = MerchantPageDraft::publicPath($documentSlug, $store->slug, $hostRoute);
         if ($canonicalPath !== $request->getPathInfo()) return new RedirectResponse($canonicalPath, 301);

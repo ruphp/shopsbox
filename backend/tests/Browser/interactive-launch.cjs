@@ -192,6 +192,13 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             assert.equal(await page.locator('.launch-guide').count(), 1, 'First successful PRG keeps the four steps visible');
             await page.getByText('4 из 4', {exact: true}).waitFor();
             assert.equal(await page.locator('[data-publication-support-activation]').count(), 1, 'Successful submission gets one server-issued activation');
+            const intro = page.locator('[data-owner-overview-intro]');
+            assert.equal(await intro.count(), 1, 'Only successful submission offers the informational intro');
+            const introToken = await intro.getAttribute('data-intro-token');
+            const claimHeaders = {cookie: (await context.cookies(origin)).map(cookie => cookie.name + '=' + cookie.value).join('; ')};
+            assert.equal((await context.request.post(backend + '/owner/overview-intro/claim', {headers: claimHeaders, form: {_token: 'invalid'}})).status(), 403);
+            const claims = await Promise.all([1, 2].map(() => context.request.post(backend + '/owner/overview-intro/claim', {headers: claimHeaders, form: {_token: introToken}})));
+            assert.deepEqual((await Promise.all(claims.map(response => response.json()))).map(row => row.claimed).sort(), [false, true], 'Concurrent intro claims are once-only');
             assert.equal(await page.locator('form[action="/owner/store/publication"]').count(), 0);
             const duplicate = await context.request.post(backend + '/owner/store/publication', {
                 headers: {cookie: (await context.cookies(origin)).map(cookie => cookie.name + '=' + cookie.value).join('; ')},
@@ -213,13 +220,7 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             assert.equal(await page.locator('.launch-guide').count(), 0, 'First 4/4 replaces setup with permanent operational overview');
             await page.getByRole('heading', {name: 'Показатели магазина', exact: true}).waitFor();
             await page.getByRole('heading', {name: 'Последние заказы', exact: true}).waitFor();
-            const intro = page.locator('[data-owner-overview-intro]');
-            assert.equal(await intro.count(), 1, 'Eligible store can offer one informational intro');
-            const introToken = await intro.getAttribute('data-intro-token');
-            const claimHeaders = {cookie: (await context.cookies(origin)).map(cookie => cookie.name + '=' + cookie.value).join('; ')};
-            assert.equal((await context.request.post(backend + '/owner/overview-intro/claim', {headers: claimHeaders, form: {_token: 'invalid'}})).status(), 403);
-            const claims = await Promise.all([1, 2].map(() => context.request.post(backend + '/owner/overview-intro/claim', {headers: claimHeaders, form: {_token: introToken}})));
-            assert.deepEqual((await Promise.all(claims.map(response => response.json()))).map(row => row.claimed).sort(), [false, true], 'Concurrent intro claims are once-only');
+            assert.equal(await page.locator('[data-owner-overview-intro]').count(), 0, 'Ordinary dashboard visits never offer the post-publication intro');
             await page.reload();
             assert.equal(await page.locator('[data-owner-overview-intro]').count(), 0);
             console.log('PASS pending publication', width);

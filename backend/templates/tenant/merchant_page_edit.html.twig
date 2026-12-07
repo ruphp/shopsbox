@@ -14,7 +14,7 @@
         <a class="button button-secondary" href="{{ path('owner_store_appearance', {page: page.slug}) }}">Открыть в конструкторе</a>
         <span>{{ page.published_title is null ? 'Не опубликовано' : ((page.draft_title != page.published_title or page.draft_body != page.published_body) ? 'Публичная версия и черновик различаются' : 'Опубликовано') }}</span>
         {% if page.revision %}<a href="{{ path('owner_merchant_page_preview', {documentSlug: page.slug}) }}" target="_blank" rel="noopener">Предпросмотр черновика</a>{% endif %}
-        {% if page.published_title is not null %}<a href="{{ publicPath }}" target="_blank" rel="noopener">На витрине</a>{% endif %}
+        {% if page.published_title is not null %}<a href="{{ settings.publicStorefrontUrl ? settings.publicStorefrontUrl ~ hostPath|trim('/') : path('owner_preview_storefront_page', {storeSlug: settings.slug, pageSlug: page.slug}) }}" target="_blank" rel="noopener">{{ settings.publicStorefrontUrl ? 'На публичной витрине' : 'Технический предпросмотр' }}</a>{% endif %}
     </div>
     <form method="post" class="merchant-form merchant-editor">
         <input type="hidden" name="_token" value="{{ csrf_token('merchant_pages') }}"><input type="hidden" name="revision" value="{{ page.revision }}">
@@ -23,7 +23,7 @@
         <div class="merchant-editor-actions"><button class="button button-secondary" type="submit" name="action" value="save">Сохранить черновик</button><button class="button" type="submit" name="action" value="publish">Опубликовать страницу</button></div>
     </form>
     {% set merchant_host = settings.publicSubdomain ? settings.publicSubdomain ~ '.shopsbox.ru' : (settings.domain ends with '.shopsbox.ru' ? settings.domain : '') %}
-    <dl class="merchant-page-addresses">{% if merchant_host %}<div><dt>Адрес на поддомене</dt><dd><code>{{ 'https://' ~ merchant_host ~ hostPath }}</code></dd></div>{% endif %}<div><dt>Адрес через ShopsBox</dt><dd><code>{{ site_public_base_url ~ publicPath }}</code></dd></div></dl>
+    <dl class="merchant-page-addresses">{% if merchant_host %}<div><dt>Публичный адрес после публикации магазина</dt><dd><code>{{ 'https://' ~ merchant_host ~ hostPath }}</code></dd></div>{% endif %}<div><dt>Техническая ссылка через ShopsBox</dt><dd><code>{{ site_public_base_url ~ publicPath }}</code></dd></div></dl>
     {% if page.revision %}
     <details class="merchant-maintenance"><summary>Управление публикацией</summary>
         <form method="post">

@@ -19,7 +19,9 @@ final class ManageMerchantPagesUseCaseTest extends TestCase
         $view = $this->service($repository)->listing('owner', 'store');
         self::assertCount(5, $view['required']);
         self::assertSame(0, $view['publishedCount']);
-        self::assertSame([], $view['custom']);
+        self::assertCount(1, $view['custom']);
+        self::assertSame('cookies', $view['custom'][0]['slug']);
+        self::assertTrue($view['custom'][0]['system_default']);
         self::assertSame('', $view['required'][0]['revision']);
     }
 
@@ -29,7 +31,7 @@ final class ManageMerchantPagesUseCaseTest extends TestCase
         $repository->method('listForOwner')->willReturn([['slug' => 'contacts', 'published_title' => 'Contacts'], ['slug' => 'warranty', 'published_title' => null]]);
         $view = $this->service($repository)->listing('owner', 'store');
         self::assertSame(1, $view['publishedCount']);
-        self::assertCount(1, $view['custom']);
+        self::assertCount(2, $view['custom']);
     }
 
     public function testSaveNormalizesFieldsAndPropagatesScopeAndRevision(): void

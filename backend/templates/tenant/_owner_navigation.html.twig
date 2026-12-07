@@ -39,7 +39,7 @@
     </nav>
     <div class="owner-sidebar-footer" data-help="owner.nav.help">
         {% include 'tenant/_owner_help_button.html.twig' %}
-        {% if settings is defined %}<a class="owner-storefront-link" href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener">Открыть витрину<img src="/assets/editor-icons/external-link.svg" alt=""></a>{% endif %}
+        {% if settings is defined %}<a class="owner-storefront-link" href="{{ settings.publicStorefrontUrl ?: path('owner_preview_storefront_home', {storeSlug: settings.slug}) }}" title="{{ settings.publicStorefrontUrl ? 'Публичный адрес магазина для покупателей' : 'Технический предпросмотр только для владельца' }}" target="_blank" rel="noopener">{{ settings.publicStorefrontUrl ? 'Открыть витрину' : 'Предпросмотр витрины' }}<img src="/assets/editor-icons/external-link.svg" alt=""></a>{% endif %}
         <form method="post" action="{{ path('auth_logout') }}" data-owner-logout><input type="hidden" name="_token" value="{{ csrf_token('logout') }}"><button type="submit">Выйти</button></form>
     </div>
 </aside>

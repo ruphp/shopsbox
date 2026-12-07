@@ -1,16 +1,17 @@
 {% set purchaseMode = purchaseMode|default(constant('App\\Tenant\\Application\\Service\\CommerceTemplateSettings::DEFAULTS').catalog.purchase_controls) %}
 {% set cardVariants = product.variants is not empty and (showVariantPicker is defined ? showVariantPicker : true) %}
+{% set cardPickerMode = store.themeSettings.commerce_templates.catalog.variant_picker|default('select') %}
 {% if (purchaseMode != 'none' or cardVariants) and not (product.hasVariants and product.variants is empty) %}
     {% set purchaseReadOnly = readOnlyPreview|default(false) or appearancePreview|default(false) %}
     {% set purchaseEditor = appearanceCanvas|default(false) %}
     {% if product.variants is not empty and not cardVariants %}
-        <a class="card-variant-button" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}"><img src="/assets/editor-icons/shopping-bag.svg" alt="">Выбрать вариант</a>
+        <a class="card-variant-button" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}"><img src="/assets/editor-icons/shopping-cart.svg" alt="">Выбрать вариант</a>
     {% else %}
         {% set available = cardVariants ? null : stock_available(store.id, product.id) %}
         {% set soldOut = available is not null and available < 1 %}
         {% set quantityMax = available is null ? 99 : min(99, max(1, available)) %}
         {% if soldOut %}<p class="card-availability">Нет в наличии</p>{% endif %}
-        <form class="card-purchase purchase-{{ purchaseMode }}" method="post" action="{{ purchaseReadOnly ? '#' : path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}" data-card-purchase data-product-name="{{ product.name }}" data-quantity-max="{{ quantityMax }}" data-purchase-preview="{{ purchaseReadOnly ? '1' : '0' }}" data-purchase-currency="{{ store.currency }}">
+        <form class="card-purchase purchase-{{ purchaseMode }}" method="post" action="{{ purchaseReadOnly ? '#' : path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}" data-card-purchase data-card-picker-mode="{{ cardPickerMode }}" data-product-name="{{ product.name }}" data-quantity-max="{{ quantityMax }}" data-purchase-unavailable="{{ soldOut ? '1' : '0' }}" data-purchase-preview="{{ purchaseReadOnly ? '1' : '0' }}" data-purchase-editor="{{ purchaseEditor ? '1' : '0' }}" data-purchase-currency="{{ store.currency }}">
             {% if not purchaseReadOnly %}<input type="hidden" name="_token" value="{{ csrf_token('cart_add') }}">{% endif %}
             <input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="quantity" value="1">
             {% if cardVariants %}
@@ -21,7 +22,7 @@
                         <option value="">Выберите вариант</option>
                         {% for variant in product.variants %}
                             {% set variantAvailable = stock_available(store.id, product.id, variant.id) %}
-                            <option value="{{ variant.id }}" data-price="{{ variant.finalPrice(product.price) }}" data-maximum="{{ variantAvailable is null ? 99 : min(99, max(0, variantAvailable)) }}" {{ variantAvailable is not null and variantAvailable < 1 ? 'disabled' : '' }}>{{ variant.name }} - {{ variant.finalPrice(product.price)|number_format(2, ',', ' ') }} {{ currency_symbol }}</option>
+                            <option value="{{ variant.id }}" data-price="{{ variant.finalPrice(product.price) }}" data-maximum="{{ variantAvailable is null ? 99 : min(99, max(0, variantAvailable)) }}" {{ not purchaseEditor and variantAvailable is not null and variantAvailable < 1 ? 'disabled' : '' }}>{{ variant.name }} - {{ variant.finalPrice(product.price)|number_format(2, ',', ' ') }} {{ currency_symbol }}</option>
                         {% endfor %}
                     </select>
                     <div class="card-variant-options" data-card-variant-options role="group" aria-label="{{ variantLabel }}" hidden>
@@ -31,11 +32,11 @@
                 </div>
             {% endif %}
             {% if purchaseMode != 'none' %}<div class="card-purchase-controls">
-            {% if purchaseMode != 'button' %}<button class="purchase-adjust" type="button" data-quantity-adjust="-1" aria-label="Уменьшить количество" title="Уменьшить количество" disabled><img src="/assets/editor-icons/minus.svg" alt=""></button>{% endif %}
+            {% if purchaseMode != 'button' %}<button class="purchase-adjust" type="button" data-quantity-adjust="-1" aria-label="Уменьшить количество" title="Уменьшить количество" {{ not purchaseEditor ? 'disabled' : '' }}><img src="/assets/editor-icons/minus.svg" alt=""></button>{% endif %}
             {% if purchaseMode == 'separate' %}<output class="purchase-value" data-purchase-value aria-label="Количество" aria-live="polite">1</output>{% endif %}
-            <button class="purchase-submit" type="{{ purchaseEditor ? 'button' : 'submit' }}" aria-disabled="{{ purchaseReadOnly or soldOut ? 'true' : 'false' }}" aria-label="Добавить 1 шт. товара «{{ product.name }}» в корзину" title="{{ purchaseReadOnly ? 'Оформление заказа в предпросмотре отключено' : (soldOut ? 'Нет в наличии' : 'Добавить в корзину') }}" {{ soldOut or (purchaseReadOnly and not purchaseEditor) ? 'disabled' : '' }}><img src="/assets/editor-icons/shopping-bag.svg" alt="">{% if purchaseMode == 'compact' %}<span data-purchase-value aria-live="polite">1</span>{% elseif purchaseMode == 'button' %}<span>{{ soldOut ? 'Нет в наличии' : 'В корзину' }}</span>{% endif %}</button>
-            {% if purchaseMode != 'button' %}<button class="purchase-adjust" type="button" data-quantity-adjust="1" aria-label="Увеличить количество" title="Увеличить количество" {{ soldOut or quantityMax < 2 ? 'disabled' : '' }}><img src="/assets/editor-icons/plus.svg" alt=""></button>{% endif %}
-            </div>{% endif %}
+            <button class="purchase-submit" type="{{ purchaseEditor ? 'button' : 'submit' }}" aria-disabled="{{ purchaseReadOnly or soldOut ? 'true' : 'false' }}" aria-label="Добавить 1 шт. товара «{{ product.name }}» в корзину" title="{{ purchaseReadOnly ? 'Оформление заказа в предпросмотре отключено' : (soldOut ? 'Нет в наличии' : 'Добавить в корзину') }}" {{ not purchaseEditor and (soldOut or purchaseReadOnly) ? 'disabled' : '' }}><img src="/assets/editor-icons/shopping-cart.svg" alt="">{% if purchaseMode == 'compact' %}<span data-purchase-value aria-live="polite">1</span>{% elseif purchaseMode == 'button' %}<span>{{ soldOut ? 'Нет в наличии' : 'В корзину' }}</span>{% endif %}</button>
+            {% if purchaseMode != 'button' %}<button class="purchase-adjust" type="button" data-quantity-adjust="1" aria-label="Увеличить количество" title="Увеличить количество" {{ not purchaseEditor and (soldOut or quantityMax < 2) ? 'disabled' : '' }}><img src="/assets/editor-icons/plus.svg" alt=""></button>{% endif %}
+            </div><span class="card-variant-status" data-card-purchase-status role="status" aria-live="polite"></span>{% endif %}
         </form>
     {% endif %}
 {% endif %}

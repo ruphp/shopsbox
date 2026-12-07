@@ -43,6 +43,16 @@ final class MerchantPageDraftTest extends TestCase
         self::assertSame('/contacts', MerchantPageDraft::publicPath('contacts', 'shop', true));
         self::assertSame('/pages/warranty', MerchantPageDraft::publicPath('warranty', 'shop', true));
         self::assertSame('/s/shop/pages/warranty', MerchantPageDraft::publicPath('warranty', 'shop', false));
+        self::assertSame('/cookies', MerchantPageDraft::publicPath('cookies', 'shop', true));
+    }
+
+    public function testCookieTemplateIsReadyButPrivacyNeedsMerchantDetails(): void
+    {
+        $cookie = new MerchantPageDraft('cookies', 'Cookie', MerchantPageDraft::templateBody('cookies'));
+        $cookie->requirePublishable();
+        self::assertStringContainsString('Яндекс Метрика', $cookie->body);
+        $this->expectException(InvalidArgumentException::class);
+        (new MerchantPageDraft('privacy', 'Privacy', MerchantPageDraft::templateBody('privacy')))->requirePublishable();
     }
 
     #[DataProvider('invalidContent')]

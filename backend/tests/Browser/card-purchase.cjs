@@ -36,9 +36,9 @@ const svg=(w,h)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://ww
      assert.equal(await form.locator('input[name=quantity]').inputValue(),'2');assert.equal(await form.locator('[data-purchase-value]').innerText(),'2');
     }
     assert.deepEqual(posts,[],'Quantity changes never mutate cart');
-    await form.locator('[type=submit]').click();await p.waitForURL(base+'/cart');assert.equal(posts.length,1);
+    await form.locator('[type=submit]').click();await form.locator('[data-card-purchase-status]').filter({hasText:'Добавлено в корзину'}).waitFor();assert.equal(posts.length,1);assert.equal(await form.locator('input[name=quantity]').inputValue(),'0');await p.goto(base+'/cart');
     assert.equal(await p.locator('input[name^="quantity["]').inputValue(),mode==='button'?'1':'2');
-    await p.goto(base+'/products');await p.locator('.card-variant-button').click();await p.locator('[name=variant_id]').waitFor();
+    await p.goto(base+'/products');await p.locator('.card-variant-button').click();await p.locator('[name=variant_id]').waitFor({state:'attached'});
    }
    assert.deepEqual(errors,[]);results.push({width,mode,engine:ff?'firefox':'chrome'});await c.unrouteAll({behavior:'wait'});await c.close();
   }

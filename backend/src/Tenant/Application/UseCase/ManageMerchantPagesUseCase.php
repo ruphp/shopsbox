@@ -26,13 +26,17 @@ final readonly class ManageMerchantPagesUseCase
             unset($rows[$slug]);
         }
 
+        foreach (MerchantPageDraft::OPTIONAL as $slug => $title) {
+            $rows[$slug] ??= $this->emptyPage($slug, $title);
+            $rows[$slug]['system_default'] = $rows[$slug]['published_title'] === null;
+        }
         return ['required' => $required, 'custom' => array_values($rows), 'publishedCount' => count(array_filter($required, static fn (array $page): bool => $page['published_title'] !== null))];
     }
 
     public function edit(string $email, string $storeId, string $slug): ?array
     {
         return $this->pages->findForOwner($email, $storeId, $slug)
-            ?? (isset(MerchantPageDraft::REQUIRED[$slug]) ? $this->emptyPage($slug, MerchantPageDraft::REQUIRED[$slug]) : null);
+            ?? (isset((MerchantPageDraft::REQUIRED + MerchantPageDraft::OPTIONAL)[$slug]) ? $this->emptyPage($slug, (MerchantPageDraft::REQUIRED + MerchantPageDraft::OPTIONAL)[$slug]) : null);
     }
 
     public function save(string $email, string $storeId, array $input): void
@@ -62,6 +66,6 @@ final readonly class ManageMerchantPagesUseCase
 
     private function emptyPage(string $slug, string $title): array
     {
-        return ['slug' => $slug, 'draft_title' => $title, 'draft_body' => '', 'draft_layout' => \App\Tenant\Application\Service\MerchantPageLayout::EMPTY, 'published_layout' => null, 'published_title' => null, 'published_body' => null, 'published_at' => null, 'revision' => '', 'updated_at' => null];
+        return ['slug' => $slug, 'draft_title' => $title, 'draft_body' => MerchantPageDraft::templateBody($slug), 'draft_layout' => \App\Tenant\Application\Service\MerchantPageLayout::EMPTY, 'published_layout' => null, 'published_title' => null, 'published_body' => null, 'published_at' => null, 'revision' => '', 'updated_at' => null];
     }
 }

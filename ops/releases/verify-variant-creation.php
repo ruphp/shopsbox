@@ -19,7 +19,8 @@ try {
             if(!str_ends_with($path,'/new')) {
                 if($xp->query('//details[@data-existing-variant and @open]')->length!==0)throw new RuntimeException('Existing editor expanded by default');
                 foreach($xp->query('//details[@data-existing-variant]') as $editor) {
-                    if($xp->query('./summary/span',$editor)->length!==3)throw new RuntimeException('Compact name/SKU/price absent');
+                    if($xp->query('./summary/span[contains(@class,"variant-editor__name") or contains(@class,"variant-editor__sku") or contains(@class,"variant-editor__price")]',$editor)->length!==3)throw new RuntimeException('Compact name/SKU/price absent');
+                    if($xp->query('./summary/label/input[@data-variant-active-toggle]',$editor)->length!==1 || $xp->query('./summary/span[contains(@class,"variant-editor__photo")]/img',$editor)->length!==1)throw new RuntimeException('Variant availability/photo absent');
                     if($xp->query('./form[@data-variant-price-form]',$editor)->length!==1)throw new RuntimeException('Existing editor form missing');
                     $variants++;
                 }

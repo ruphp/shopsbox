@@ -41,16 +41,16 @@ final readonly class StoreLaunchFlow
 
     public function introPending(StoreSettingsView $settings, StoreLaunchProgress $progress): bool
     {
-        if (!$progress->initialComplete()) return false;
+        if (!$progress->initialComplete() || $settings->publicationStatus !== 'pending_review') return false;
         $state = $this->db->fetchAssociative('SELECT overview_claimed_at FROM store_launch_state WHERE store_id=?', [$settings->storeId]);
-        return !$state || $state['overview_claimed_at'] === null;
+        return $state && $state['overview_claimed_at'] === null;
     }
 
     public function claimIntro(string $email): bool
     {
         return $this->db->transactional(function () use ($email): bool {
-            if (!$this->recordCompleted($email)->launchCompleted) return false;
             $settings = $this->settings->execute($email);
+            if ($settings->publicationStatus !== 'pending_review' || !$this->forSettings($settings)->launchCompleted) return false;
             return $this->db->executeStatement('UPDATE store_launch_state SET overview_claimed_at=CURRENT_TIMESTAMP WHERE store_id=? AND overview_claimed_at IS NULL', [$settings->storeId]) === 1;
         });
     }

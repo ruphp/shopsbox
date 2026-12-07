@@ -26,5 +26,7 @@
         <div class="wrap nav"><span>{{ store.name }}</span><span>{{ store.domain }}</span></div>
     {% endif %}
     {% set merchant_links = readOnlyPreview|default(false) ? moderationPageLinks : merchant_page_links(store.id, store.slug, route_prefix != '') %}
-    {% if merchant_links is not empty %}<nav class="wrap merchant-footer-links" aria-label="Информация о магазине">{% for link in merchant_links %}<a href="{{ readOnlyPreview|default(false) ? path(route_prefix ~ 'storefront_page', {storeSlug: storefront_route_slug, pageSlug: link.slug}) : link.path }}">{{ link.title }}</a>{% endfor %}</nav>{% endif %}
+    {% set showCookieSettings = not readOnlyPreview|default(false) and not appearancePreview|default(false) %}
+    {% set hasCookieLink = false %}{% for link in merchant_links %}{% if link.slug == 'cookies' %}{% set hasCookieLink = true %}{% endif %}{% endfor %}
+    {% if merchant_links is not empty or showCookieSettings %}<nav class="wrap merchant-footer-links" aria-label="Информация о магазине">{% for link in merchant_links %}<a href="{{ readOnlyPreview|default(false) ? path(route_prefix ~ 'storefront_page', {storeSlug: storefront_route_slug, pageSlug: link.slug}) : link.path }}">{{ link.title }}</a>{% endfor %}{% if showCookieSettings %}{% if not hasCookieLink %}<a href="{{ path(route_prefix ~ 'storefront_merchant_page', {storeSlug: storefront_route_slug, documentSlug: 'cookies'}) }}">Использование cookie</a>{% endif %}<button class="merchant-cookie-settings" type="button" data-store-cookie-open>Настройки cookie</button>{% endif %}</nav>{% endif %}
 </footer>

@@ -6,11 +6,19 @@ const sql=query=>execFileSync(docker,[...compose,'exec','-T','postgres','psql','
 (async()=>{for(const engine of ['chrome','firefox']){
  const browser=await(engine==='chrome'?chromium:firefox).launch({headless:true,executablePath:engine==='chrome'?'C:/Program Files/Google/Chrome/Application/chrome.exe':path.resolve(__dirname,'../../var/firefox-1495-qa/firefox/firefox.exe')});
  try{for(const width of engine==='chrome'?[1440,390,320]:[390]){
-  const fixture=JSON.parse(execFileSync(docker,[...compose,'exec','-T','backend','php','tests/Support/variant-gallery-fixture.php'],{encoding:'utf8'})),a=fixture.a;
+  const fixture=JSON.parse(execFileSync(docker,[...compose,'exec','-T','backend','php','tests/Support/variant-gallery-fixture.php','placeholder'],{encoding:'utf8'})),a=fixture.a;
   const context=await browser.newContext({baseURL:origin,viewport:{width,height:1000}});await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));await page.goto('/auth/login');if(await page.locator('[data-cookie-accept]').isVisible())await page.locator('[data-cookie-accept]').click();
   await page.locator('[name=email]').fill(a.email);await page.locator('[name=password]').fill('Workflow-local-2026!');await page.getByRole('button',{name:'Войти',exact:true}).click();await page.waitForURL(origin+'/owner');
   const edit='/owner/products/'+a.product;await page.goto(edit);
+  const collapsed=page.locator('[data-existing-variant]').filter({has:page.locator('[data-variant-id="'+a.gift+'"]')});
+  assert.equal(await collapsed.getAttribute('open'),null);
+  assert.equal(await collapsed.locator('summary .variant-editor__photo.is-placeholder').count(),1);
+  await collapsed.locator('summary .variant-editor__photo img').scrollIntoViewIfNeeded();
+  await page.waitForFunction(id=>{const img=document.querySelector('[data-variant-id="'+id+'"]')?.closest('[data-existing-variant]').querySelector('summary .variant-editor__photo img');return img?.complete&&img.naturalWidth>0;},a.gift);
+  await collapsed.locator('[data-variant-active-toggle]').uncheck();
+  assert.equal(await collapsed.getAttribute('open'),null);
+  assert.equal(await collapsed.locator('form[data-variant-id] [name=active]').isChecked(),false);
   const publicLink=new URL(await page.getByRole('link',{name:'Открыть на витрине',exact:true}).getAttribute('href'));assert.equal(publicLink.hostname,sql("SELECT COALESCE(public_subdomain,slug)||'.shopsbox.ru' FROM stores WHERE id='"+a.store+"'"));assert.equal(publicLink.pathname,'/products/test-product');
   const row=id=>page.locator('[data-variant-id="'+id+'"]');for(const id of [a.variant,a.gift])await row(id).locator('xpath=ancestor::details').locator(':scope > summary').click();
   const oldSku=await row(a.gift).locator('[name=sku]').inputValue();await row(a.variant).locator('[name=name]').fill('Общее сохранение');await row(a.variant).locator('[name=price]').fill('1700');await row(a.gift).locator('[name=sku]').fill(await row(a.variant).locator('[name=sku]').inputValue());await row(a.gift).locator('[name=price]').fill('0');await page.locator('#new-variant-name').fill('Не создавать');
@@ -18,6 +26,7 @@ const sql=query=>execFileSync(docker,[...compose,'exec','-T','postgres','psql','
   await page.getByRole('button',{name:'Сохранить все варианты выше',exact:true}).click();await page.locator('[data-variants-save-error]:visible').waitFor();assert.equal(snapshot(),before);assert.equal(await row(a.variant).locator('[name=name]').inputValue(),'Общее сохранение');assert.equal(await row(a.gift).locator('xpath=ancestor::details').getAttribute('open'),'');
   await row(a.gift).locator('[name=sku]').fill(oldSku);await page.getByRole('button',{name:'Сохранить все варианты выше',exact:true}).click();await page.waitForURL(/notice=structure/);
   assert.equal(sql("SELECT price FROM product_variants WHERE id='"+a.variant+"'"),'1700.00');assert.equal(sql("SELECT price FROM product_variants WHERE id='"+a.gift+"'"),'0.00');assert.equal(sql("SELECT count(*) FROM product_variants WHERE product_id='"+a.product+"'"),'2');
+  assert.equal(sql("SELECT CASE WHEN active THEN '1' ELSE '0' END FROM product_variants WHERE id='"+a.gift+"'"),'0');
   assert.equal(await page.locator('[data-existing-variant][open]').count(),0);const notice=page.locator('[data-product-notice]');assert.equal(await notice.evaluate(n=>getComputedStyle(n).position),'fixed');const top=await page.locator('h1').evaluate(n=>n.getBoundingClientRect().top);await notice.locator('[data-product-notice-close]').click();assert.equal(await notice.count(),0);assert.equal(await page.locator('h1').evaluate(n=>n.getBoundingClientRect().top),top);assert.ok(!new URL(page.url()).searchParams.has('notice'));
   const batch=page.locator('[data-save-variants]'),url=await batch.getAttribute('action'),token=await batch.locator('[name=_token]').inputValue();assert.equal((await context.request.post(url,{data:{_token:'wrong',variants:{}}})).status(),403);assert.equal((await context.request.post(url,{data:{_token:token,variants:{}}})).status(),422);
   sql("UPDATE stores SET status='draft',publication_status='pending_review' WHERE id='"+a.store+"'");await page.goto(edit);const preview='/s/'+a.slug+'/preview/products/test-product',publicPath='/s/'+a.slug+'/products/test-product';

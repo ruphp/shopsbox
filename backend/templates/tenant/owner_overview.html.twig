@@ -25,7 +25,7 @@
             <a href="{{ path('owner_inventory') }}"><img src="/assets/editor-icons/layers.svg" alt=""><span>Товарный учёт</span><img class="overview-link-arrow" src="/assets/editor-icons/arrow-right.svg" alt=""></a>
             <a href="{{ path('owner_media_library') }}"><img src="/assets/editor-icons/image.svg" alt=""><span>Медиатека</span><img class="overview-link-arrow" src="/assets/editor-icons/arrow-right.svg" alt=""></a>
             <a href="{{ path('owner_store_appearance') }}"><img src="/assets/editor-icons/monitor.svg" alt=""><span>Оформление витрины</span><img class="overview-link-arrow" src="/assets/editor-icons/arrow-right.svg" alt=""></a>
-            {% if settings.publicationStatus == 'published' and settings.status == 'active' %}<a href="{{ path('storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener"><img src="/assets/editor-icons/external-link.svg" alt=""><span>Открыть витрину</span><img class="overview-link-arrow" src="/assets/editor-icons/arrow-right.svg" alt=""></a>{% endif %}
+            {% if settings.publicStorefrontUrl %}<a href="{{ settings.publicStorefrontUrl }}" target="_blank" rel="noopener"><img src="/assets/editor-icons/external-link.svg" alt=""><span>Открыть витрину</span><img class="overview-link-arrow" src="/assets/editor-icons/arrow-right.svg" alt=""></a>{% endif %}
         </nav>
     </section>
 </div></section>

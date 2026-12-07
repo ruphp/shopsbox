@@ -92,6 +92,9 @@ final readonly class StorePublicationController
         $request->getSession()->set('shopsbox_publication_support_activation', ['store' => $settings->storeId, 'id' => bin2hex(random_bytes(16))]);
         if (!$before->launchCompleted) {
             $request->getSession()->set('shopsbox_publication_success', ['store' => $settings->storeId]);
+            if ($after->launchCompleted && $settings->publicationStatus === 'pending_review') {
+                $request->getSession()->set('shopsbox_publication_intro_store', $settings->storeId);
+            }
             return new RedirectResponse('/owner', Response::HTTP_SEE_OTHER);
         }
         return new RedirectResponse('/owner/store/publication', Response::HTTP_SEE_OTHER);

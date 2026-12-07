@@ -1,14 +1,22 @@
 (() => {
     const updateQuantity = (form, value) => {
         const maximum = Math.max(1, Math.min(99, Number(form.dataset.quantityMax) || 99));
-        const next = Math.max(1, Math.min(maximum, value));
+        const variant = form.elements.variant_id;
+        const minimum = (variant && !variant.value) || form.dataset.purchaseReset === '1' ? 0 : 1;
+        const next = Math.max(minimum, Math.min(maximum, value));
         form.elements.quantity.value = String(next);
         form.querySelectorAll('[data-purchase-value]').forEach(node => { node.textContent = String(next); });
         const minus = form.querySelector('[data-quantity-adjust="-1"]');
         const plus = form.querySelector('[data-quantity-adjust="1"]');
-        if (minus) minus.disabled = next <= 1;
-        if (plus) plus.disabled = next >= maximum;
-        form.querySelector('.purchase-submit')?.setAttribute('aria-label', `Добавить ${next} шт. товара «${form.dataset.productName}» в корзину`);
+        const editor = form.dataset.purchaseEditor === '1';
+        if (minus) { minus.disabled = !editor && next <= minimum; minus.setAttribute('aria-disabled', String(next <= minimum)); }
+        if (plus) { plus.disabled = !editor && next >= maximum; plus.setAttribute('aria-disabled', String(next >= maximum)); }
+        const submit = form.querySelector('.purchase-submit');
+        if (submit) {
+            submit.setAttribute('aria-label', `Добавить ${next} шт. товара «${form.dataset.productName}» в корзину`);
+            submit.disabled = !editor && (form.dataset.purchasePreview === '1' || form.dataset.purchaseUnavailable === '1' || (variant && !variant.value) || next < 1 || form.dataset.purchaseSubmitting === '1');
+            submit.setAttribute('aria-disabled', String(form.dataset.purchasePreview === '1' || submit.disabled));
+        }
     };
     const updateVariant = form => {
         const select = form.elements.variant_id;
@@ -16,34 +24,32 @@
         const option = select.selectedOptions[0];
         const selected = Boolean(select.value && option);
         const available = selected ? Number(option.dataset.maximum) : 0;
+        form.dataset.purchaseUnavailable = selected && available < 1 ? '1' : '0';
         form.dataset.quantityMax = String(Math.max(1, available));
         form.querySelectorAll('[data-card-variant]').forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.cardVariant === select.value));
-            button.disabled = [...select.options].find(item => item.value === button.dataset.cardVariant)?.disabled || false;
+            button.disabled = form.dataset.purchaseEditor !== '1' && ([...select.options].find(item => item.value === button.dataset.cardVariant)?.disabled || false);
         });
         const status = form.querySelector('[data-card-variant-status]');
         if (status) status.textContent = selected && available < 1 ? 'Нет в наличии' : '';
-        const submit = form.querySelector('.purchase-submit');
-        if (submit) {
-            const editor = submit.type === 'button' && form.dataset.purchasePreview === '1';
-            submit.disabled = (!editor && form.dataset.purchasePreview === '1') || !selected || available < 1;
-            submit.setAttribute('aria-disabled', String(form.dataset.purchasePreview === '1' || submit.disabled));
-        }
         const price = form.closest('.product-card')?.querySelector('[data-card-price]');
         if (price && selected) price.textContent = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: form.dataset.purchaseCurrency}).format(Number(option.dataset.price));
-        updateQuantity(form, Number(form.elements.quantity.value) || 1);
+        else if (price && form.dataset.purchaseInitialPrice) price.textContent = form.dataset.purchaseInitialPrice;
+        updateQuantity(form, selected ? (Number(form.elements.quantity.value) || 1) : 0);
     };
     const initialize = root => {
         root.querySelectorAll('[data-card-purchase]').forEach(form => {
             if (form.dataset.purchaseReady) return;
             form.dataset.purchaseReady = '1';
+            form.dataset.purchaseInitialPrice = form.closest('.product-card')?.querySelector('[data-card-price]')?.textContent || '';
             const select = form.elements.variant_id;
             if (select) {
-                select.hidden = true;
+                const native = form.dataset.cardPickerMode === 'select';
+                select.hidden = !native;
                 select.required = false;
-                form.querySelector('[data-card-variant-options]').hidden = false;
+                form.querySelector('[data-card-variant-options]').hidden = native;
                 updateVariant(form);
-            }
+            } else updateQuantity(form, Number(form.elements.quantity.value) || 1);
         });
     };
     document.addEventListener('click', event => {
@@ -59,16 +65,50 @@
         const form = button.closest('[data-card-purchase]');
         if (!form) return;
         const input = form.elements.quantity;
-        updateQuantity(form, (Number(input.value) || 1) + Number(button.dataset.quantityAdjust));
+        if (form.dataset.purchaseEditor !== '1' && form.elements.variant_id && !form.elements.variant_id.value) {
+            form.elements.variant_id.focus();
+            try { form.elements.variant_id.showPicker?.(); } catch (_) { /* Focus remains available when native picker opening is unsupported. */ }
+            return;
+        }
+        updateQuantity(form, (Number(input.value) || 0) + Number(button.dataset.quantityAdjust));
     });
     document.addEventListener('change', event => { if (event.target.matches('[data-card-variant-select]')) updateVariant(event.target.form); });
-    document.addEventListener('submit', event => {
+    document.addEventListener('submit', async event => {
         const form = event.target.closest('form');
         if (form?.dataset.purchasePreview === '1') {
             event.preventDefault();
             return;
         }
-        if (form?.matches('[data-card-purchase]') && form.elements.variant_id && !form.elements.variant_id.value) event.preventDefault();
+        if (!form?.matches('[data-card-purchase]')) return;
+        event.preventDefault();
+        if (form.dataset.purchaseSubmitting === '1' || (form.elements.variant_id && !form.elements.variant_id.value) || Number(form.elements.quantity.value) < 1) return;
+        const data = new FormData(form);
+        const fingerprint = new URLSearchParams(data).toString();
+        if (form.dataset.purchaseFingerprint !== fingerprint) { form.dataset.purchaseFingerprint = fingerprint; form.dataset.purchaseRequestId = crypto.randomUUID(); }
+        data.set('request_id', form.dataset.purchaseRequestId);
+        const controls = [...form.querySelectorAll('button,input,select')].map(node => [node, node.disabled]);
+        form.dataset.purchaseSubmitting = '1'; form.setAttribute('aria-busy', 'true'); controls.forEach(([node]) => { node.disabled = true; });
+        const status = form.querySelector('[data-card-purchase-status]');
+        if (status) status.textContent = '';
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await fetch(form.action, {method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json'}, body: data, signal: controller.signal});
+            if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Не удалось добавить товар. Повторите попытку.');
+            const result = await response.json();
+            if (!response.ok || result.accepted !== true || result.productId !== data.get('product_id') || (result.variantId || '') !== (data.get('variant_id') || '')) throw new Error(result.error || 'Не удалось добавить товар. Повторите попытку.');
+            if (form.elements.variant_id) form.elements.variant_id.value = '';
+            form.dataset.purchaseReset = '1'; form.elements.quantity.value = '0';
+            delete form.dataset.purchaseRequestId; delete form.dataset.purchaseFingerprint;
+            if (status) status.textContent = 'Добавлено в корзину';
+            document.dispatchEvent(new CustomEvent('shopsbox:cart-updated', {detail: result}));
+        } catch (error) {
+            if (status) status.textContent = error.name !== 'Error' ? 'Нет подтверждения от сервера. Повторите попытку.' : (error.message || 'Не удалось добавить товар. Повторите попытку.');
+        } finally {
+            clearTimeout(timeout);
+            controls.forEach(([node, disabled]) => { node.disabled = disabled; }); delete form.dataset.purchaseSubmitting; form.removeAttribute('aria-busy');
+            if (form.elements.variant_id) updateVariant(form); else updateQuantity(form, Number(form.elements.quantity.value));
+        }
     });
     document.addEventListener('shopsbox:catalog-updated', event => initialize(event.detail));
     window.addEventListener('pageshow', () => document.querySelectorAll('[data-card-purchase]').forEach(updateVariant));

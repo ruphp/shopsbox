@@ -18,6 +18,7 @@ use App\Sales\Presentation\Http\CheckoutSession;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -58,15 +59,39 @@ final readonly class StorefrontCartController
             return new Response('Некорректный товар или вариант.', Response::HTTP_BAD_REQUEST);
         }
         $quantity = max(1, min(99, $request->request->getInt('quantity', 1)));
+        $json = str_contains($request->headers->get('Accept', ''), 'application/json');
+        $requestId = $request->request->getString('request_id');
+        $fingerprint = hash('sha256', json_encode([$productId, $variantId, $quantity], JSON_THROW_ON_ERROR));
+        $receiptKey = $this->sessionKey($storeSlug).'_add_receipts';
+        $receipts = $request->getSession()->get($receiptKey, []);
+        if ($json) {
+            if (!Uuid::isValid($requestId) || $request->request->getInt('quantity', 0) < 1 || $request->request->getInt('quantity') > 99) return new JsonResponse(['error' => 'Проверьте количество товара.'], 422, ['Cache-Control' => 'private, no-store']);
+            if (isset($receipts[$requestId])) return new JsonResponse($receipts[$requestId]['fingerprint'] === $fingerprint ? $receipts[$requestId]['result'] : ['error' => 'Повторный запрос содержит другие данные.'], $receipts[$requestId]['fingerprint'] === $fingerprint ? 200 : 409, ['Cache-Control' => 'private, no-store']);
+        }
         if ($productId !== '') {
             $lines = $this->sessionLines($request, $storeSlug);
             $key = $productId . ':' . ($variantId ?? 'base');
+            if ($json && ($lines[$key]['quantity'] ?? 0) + $quantity > 99) return new JsonResponse(['error' => 'В корзине можно оставить до 99 единиц одной позиции.'], 409, ['Cache-Control' => 'private, no-store']);
             $lines[$key] = [
                 'product_id' => $productId,
                 'variant_id' => $variantId,
                 'quantity' => min(99, ($lines[$key]['quantity'] ?? 0) + $quantity),
             ];
+            if ($json) {
+                $candidate = $this->buildCart->execute($storeSlug, array_map(static fn (array $line): CartLineInput => new CartLineInput($line['product_id'], $line['variant_id'], $line['quantity']), array_values($lines)));
+                $item = null;
+                foreach ($candidate?->items ?? [] as $row) if ($row->productId === $productId && $row->variantId === $variantId) $item = $row;
+                if ($item === null) return new JsonResponse(['error' => 'Товар или вариант недоступен.'], 422, ['Cache-Control' => 'private, no-store']);
+                if ($item->availableQuantity !== null && $item->availableQuantity < $lines[$key]['quantity']) return new JsonResponse(['error' => 'Недостаточно товара в наличии.'], 409, ['Cache-Control' => 'private, no-store']);
+            }
             $request->getSession()->set($this->sessionKey($storeSlug), $lines);
+        }
+
+        if ($json) {
+            $result = ['accepted' => true, 'productId' => $productId, 'variantId' => $variantId, 'quantity' => $quantity, 'cartUrl' => $this->cartPath($request, $storeSlug)];
+            $receipts[$requestId] = ['fingerprint' => $fingerprint, 'result' => $result];
+            $request->getSession()->set($receiptKey, array_slice($receipts, -20, null, true));
+            return new JsonResponse($result, 200, ['Cache-Control' => 'private, no-store']);
         }
 
         return new RedirectResponse($this->cartPath($request, $storeSlug));

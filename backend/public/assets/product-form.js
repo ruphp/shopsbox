@@ -1,4 +1,13 @@
 (() => {
+    document.querySelectorAll('[data-existing-variant]').forEach(editor => {
+        const toggle = editor.querySelector('[data-variant-active-toggle]');
+        const field = editor.querySelector('form[data-variant-id] input[name=active]');
+        if (!toggle || !field) return;
+        toggle.closest('label').addEventListener('click', event => event.stopPropagation());
+        toggle.addEventListener('keydown', event => event.stopPropagation());
+        toggle.addEventListener('change', () => { field.checked = toggle.checked; field.dispatchEvent(new Event('change', {bubbles: true})); });
+        field.addEventListener('change', () => { toggle.checked = field.checked; });
+    });
     'use strict';
 
     const initializeLink = () => {

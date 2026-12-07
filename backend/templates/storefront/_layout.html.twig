@@ -1,13 +1,20 @@
 {% extends 'base.html.twig' %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/storefront.css?v=20261207-dark-hero">
+    <link rel="stylesheet" href="/assets/storefront.css?v=20261208-followup">
     <link rel="stylesheet" href="/assets/storefront-collections.css?v=20261203">
     <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261202">
     <link rel="stylesheet" href="/assets/store-chrome.css?v={{ appearanceCanvas|default(false) ? '20261206-editor' : '20261203' }}">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-dark-hero">
     {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261207-dark-hero">{% endif %}
     {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261203-row-grid">{% endif %}
+{% endblock %}
+
+{% block cookie_notice %}
+    {% if not (moderationPreview|default(false) or ownerPreview|default(false) or appearancePreview|default(false)) %}{% include 'storefront/_cookie_notice.html.twig' %}{% endif %}
+{% endblock %}
+{% block analytics_scripts %}
+    {% if not (moderationPreview|default(false) or ownerPreview|default(false) or appearancePreview|default(false)) %}<script src="/assets/storefront-cookies.js?v=20261208" data-store-cookie-scope="{{ store.id }}" data-analytics-counter="108669300" defer></script>{% endif %}
 {% endblock %}
 
 {% block body %}
@@ -33,7 +40,7 @@
         <div class="storefront-preview-bar"><div class="wrap"><div><strong>Предпросмотр для модератора</strong><span>Витрина показывает опубликованные товары. Черновики доступны отдельно в карточке проверки. Оформление заказа отключено.</span></div><a href="{{ path('moderator_store_review', {storeId: store.id}) }}">Вернуться к проверке</a></div></div>
     {% endif %}
     {% if ownerPreview|default(false) %}
-        <div class="storefront-preview-bar"><div class="wrap"><div><strong>Предпросмотр владельца</strong><span>Пока магазин не одобрен, эта витрина видна только вам и модератору. Здесь показаны опубликованные товары. Оформление заказа отключено.</span></div><a href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></div></div>
+        <div class="storefront-preview-bar"><div class="wrap"><div><strong>Технический предпросмотр владельца</strong><span>Это не публичный адрес для покупателей. Здесь показаны применённое оформление и опубликованные товары. Черновик оформления доступен в редакторе. Оформление заказа отключено.</span></div><a href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></div></div>
     {% endif %}
     {% if appearancePreview|default(false) and not appearanceCanvas|default(false) %}
         <div class="storefront-preview-bar">
@@ -52,5 +59,5 @@
     {% include 'storefront/_chrome_footer.html.twig' %}
     </div>
     <script src="/assets/store-chrome.js?v=20261203" defer></script>
-    <script src="/assets/storefront-purchase.js?v=20261207-editor-cart" defer></script>
+    <script src="/assets/storefront-purchase.js?v=20261208-editor-state" defer></script>
 {% endblock %}

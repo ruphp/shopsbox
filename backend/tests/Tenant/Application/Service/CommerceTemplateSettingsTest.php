@@ -27,6 +27,8 @@ final class CommerceTemplateSettingsTest extends TestCase
         self::assertSame('contain', $normalizer->normalize(['catalog'=>['image_fit'=>'contain']])['catalog']['image_fit']);
         foreach (['buttons', 'cards'] as $mode) self::assertSame($mode, $normalizer->normalize(['product' => ['variant_picker' => $mode]])['product']['variant_picker']);
         self::assertFalse($normalizer->normalize(['catalog' => ['show_variant_picker' => '0']])['catalog']['show_variant_picker']);
+        self::assertSame('select', $normalizer->normalize([])['catalog']['variant_picker']);
+        self::assertSame('buttons', $normalizer->normalize(['catalog'=>['variant_picker'=>'buttons']])['catalog']['variant_picker']);
     }
 
     public function testInvalidSettings(): void

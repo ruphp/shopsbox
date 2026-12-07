@@ -60,7 +60,9 @@ final readonly class OwnerDashboardController
             'canModerate' => $this->platformAccess->findActorId($ownerEmail, true) !== null,
             'launch' => $launch,
             'dashboard' => $operational ? $this->dashboard->snapshot($settings, $request->query->getInt('days', 7)) : null,
-            'autoOverviewIntro' => $this->launch->introPending($settings, $launch),
+            'autoOverviewIntro' => $submissionSucceeded
+                && $request->getSession()->get('shopsbox_publication_intro_store') === $settings->storeId
+                && $this->launch->introPending($settings, $launch),
             'submissionSucceeded' => $submissionSucceeded,
             'supportActivation' => $activation['id'] ?? null,
         ]), Response::HTTP_OK, ['Cache-Control' => 'private, no-store, max-age=0']);
@@ -75,7 +77,10 @@ final readonly class OwnerDashboardController
         try {
             $settings = $this->showStoreSettings->execute($email);
             if (!$this->csrfTokens->isTokenValid(new CsrfToken('owner_overview_intro_'.$settings->storeId, $request->request->getString('_token')))) return new JsonResponse(['error' => 'invalid_token'], 403, $headers);
-            return new JsonResponse(['claimed' => $this->launch->claimIntro($email)], 200, $headers);
+            if ($request->getSession()->get('shopsbox_publication_intro_store') !== $settings->storeId) return new JsonResponse(['claimed' => false], 200, $headers);
+            $claimed = $this->launch->claimIntro($email);
+            if ($claimed) $request->getSession()->remove('shopsbox_publication_intro_store');
+            return new JsonResponse(['claimed' => $claimed], 200, $headers);
         } catch (StoreSettingsAccessDenied) {
             return new JsonResponse(['error' => 'access_denied'], 403, $headers);
         }

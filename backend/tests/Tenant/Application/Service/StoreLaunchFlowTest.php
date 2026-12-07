@@ -17,6 +17,7 @@ final class StoreLaunchFlowTest extends TestCase
     private Connection $db;
     private StoreLaunchFlow $flow;
     private int $published = 0;
+    private string $publicationStatus = 'pending_review';
 
     protected function setUp(): void
     {
@@ -61,6 +62,9 @@ final class StoreLaunchFlowTest extends TestCase
     public function testIntroClaimIsOncePerStoreAndDoesNotConsumeAnotherStore(): void
     {
         $this->published = 1;
+        self::assertFalse($this->flow->introPending($this->settings('a'), $this->flow->progress('a@example.test')));
+        $this->flow->recordCompleted('a@example.test');
+        $this->flow->recordCompleted('b@example.test');
         self::assertTrue($this->flow->introPending($this->settings('a'), $this->flow->progress('a@example.test')));
         self::assertTrue($this->flow->claimIntro('a@example.test'));
         self::assertFalse($this->flow->claimIntro('a@example.test'));
@@ -75,8 +79,20 @@ final class StoreLaunchFlowTest extends TestCase
         $this->flow->claimIntro('missing@example.test');
     }
 
+    public function testPublishedAndRejectedStoresNeverReceivePendingReviewIntro(): void
+    {
+        $this->published = 1;
+        $this->flow->recordCompleted('a@example.test');
+        foreach (['published', 'rejected', 'draft'] as $status) {
+            $this->publicationStatus = $status;
+            self::assertFalse($this->flow->introPending($this->settings('a'), $this->flow->progress('a@example.test')));
+            self::assertFalse($this->flow->claimIntro('a@example.test'));
+        }
+        self::assertNull($this->db->fetchOne('SELECT overview_claimed_at FROM store_launch_state WHERE store_id=?', ['a']));
+    }
+
     private function settings(string $store): StoreSettingsView
     {
-        return new StoreSettingsView('tenant-'.$store, $store, 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', 'Description', 'owner@example.test', '+70000000000', themeSettings: ['configured' => true], publicationStatus: 'pending_review');
+        return new StoreSettingsView('tenant-'.$store, $store, 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', 'Description', 'owner@example.test', '+70000000000', themeSettings: ['configured' => true], publicationStatus: $this->publicationStatus);
     }
 }

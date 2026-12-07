@@ -823,6 +823,14 @@
 }
 
 .storefront-hero-description { margin: 0 0 18px; overflow-wrap: anywhere; }
+.storefront-cookie-banner { color: var(--cookie-text); background: var(--cookie-surface); border-color: var(--cookie-border); max-height: calc(100dvh - 32px); overflow-y: auto; align-items: center; gap: 18px; }
+.storefront-cookie-banner p { color: inherit; min-width: 0; overflow-wrap: anywhere; }
+.storefront-cookie-banner a { color: inherit; text-decoration: underline; }
+.storefront-cookie-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.storefront-cookie-actions button { min-height: 40px; border: 1px solid var(--cookie-accent); background: var(--cookie-accent); color: var(--cookie-button-text); white-space: normal; }
+.storefront-cookie-actions [data-cookie-necessary] { background: transparent; color: var(--cookie-text); border-color: var(--cookie-border); }
+.merchant-cookie-settings { font: inherit; border: 0; border-radius: 0; padding: 0; min-height: 24px; color: inherit; background: transparent; cursor: pointer; text-align: left; text-decoration: underline; }
+@media (max-width: 760px) { .storefront-cookie-banner { flex-direction: column; align-items: stretch; } .storefront-cookie-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .storefront-hero-description > :first-child { margin-top: 0; }
 .storefront-hero-description > :last-child { margin-bottom: 0; }
 .storefront-hero-description :is(ul, ol) { padding-inline-start: 24px; }

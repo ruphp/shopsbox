@@ -47,4 +47,10 @@ final readonly class StoreSettingsView
     {
         return $this->publicSubdomain !== null ? $this->publicSubdomain.'.shopsbox.ru' : $this->domain;
     }
+
+    public function publicStorefrontUrl(): ?string
+    {
+        if ($this->status !== 'active' || $this->publicationStatus !== 'published') return null;
+        return 'https://'.rawurlencode($this->publicSubdomain ?: $this->slug).'.shopsbox.ru/';
+    }
 }
