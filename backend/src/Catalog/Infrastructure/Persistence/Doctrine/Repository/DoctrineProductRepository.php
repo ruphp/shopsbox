@@ -107,6 +107,8 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         ?string $sku = null,
         ProductPricingMode $pricingMode = ProductPricingMode::SIMPLE,
     ): ProductView {
+        try { return $this->entityManager->getConnection()->transactional(function () use ($id,$tenantId,$storeId,$categoryId,$name,$slug,$description,$status,$price,$weight,$sku,$pricingMode): ProductView {
+        $slug = $this->resolveSlug($storeId, $id, $name, $slug);
         $tenant = $this->entityManager->getReference(Tenant::class, $tenantId);
         $store = $this->entityManager->getReference(Store::class, $storeId);
         $category = $categoryId !== null ? $this->entityManager->getReference(Category::class, $categoryId) : null;
@@ -119,8 +121,9 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         if ($weight !== null) $product->changeWeight($weight);
         if ($sku !== null) $product->changeSku($sku);
         $this->entityManager->persist($product);
-
+        $this->entityManager->flush();
         return $this->map($product);
+        }); } catch (\Throwable $exception) { $this->entityManager->clear(); throw $exception; }
     }
 
     public function update(
@@ -141,6 +144,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             return null;
         }
         $this->entityManager->refresh($product, LockMode::PESSIMISTIC_WRITE);
+        $slug = $this->resolveSlug($storeId, $productId, $name, $slug);
         $nextMode = $pricingMode ?? $product->pricingMode();
         $variants = $this->entityManager->getRepository(ProductVariant::class)->findBy(['product' => $product], ['id' => 'ASC']);
         if ($nextMode === ProductPricingMode::SIMPLE && $variants !== []) {
@@ -225,6 +229,26 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             $db->executeStatement('UPDATE product_article_counters SET last_value=? WHERE store_id=?',[$next,$storeId]);
             return (string)$next;
         });
+    }
+
+    private function resolveSlug(string $storeId, string $productId, string $name, string $slug): string
+    {
+        $db = $this->entityManager->getConnection();
+        $db->executeQuery('SELECT pg_advisory_xact_lock(731905, hashtext(?))', [$storeId]);
+        if ($slug !== '') {
+            if ($this->existsByStoreAndSlug($storeId, $slug, $productId)) throw new \InvalidArgumentException('Товар с таким адресом уже есть в магазине.');
+            return $slug;
+        }
+        $base = \App\Catalog\Application\Service\ProductSlug::fromName($name);
+        $used = array_fill_keys($db->fetchFirstColumn('SELECT slug FROM products WHERE store_id=? AND slug LIKE ? AND id<>?',[$storeId,$base.'%',$productId]), true);
+        $candidate = $base;
+        for ($suffix = 2; $suffix <= 10001; $suffix++) {
+            if (!isset($used[$candidate])) return $candidate;
+            $candidate = $base.'-'.$suffix;
+        }
+        $candidate = $base.'-'.substr(str_replace('-', '', $productId), -12);
+        if (isset($used[$candidate])) throw new \InvalidArgumentException('Не удалось подобрать свободную ссылку. Укажите окончание ссылки вручную.');
+        return $candidate;
     }
 
     private function map(Product $product): ProductView

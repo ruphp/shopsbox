@@ -1,0 +1,7 @@
+{% if structure.variantTotal > 20 %}
+<nav class="owner-form__actions" aria-label="Страницы вариантов" style="margin: 18px 0">
+    {% if structure.variantPage > 1 %}<a class="button button-secondary" href="{{ path('owner_product_edit', {productId: product.id, variant_page: structure.variantPage - 1}) }}#variants">Предыдущие 20</a>{% endif %}
+    <span>{{ (structure.variantPage - 1) * 20 + 1 }}-{{ min(structure.variantPage * 20, structure.variantTotal) }} из {{ structure.variantTotal }}</span>
+    {% if structure.variantPage * 20 < structure.variantTotal %}<a class="button button-secondary" href="{{ path('owner_product_edit', {productId: product.id, variant_page: structure.variantPage + 1}) }}#variants">Следующие 20</a>{% endif %}
+</nav>
+{% endif %}

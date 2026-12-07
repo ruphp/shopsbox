@@ -119,7 +119,7 @@ final readonly class OwnerProductController
                 $settings->tenantId,
                 $settings->storeId,
                 $request->request->getString('name'),
-                $request->request->getString('slug'),
+                $this->submittedSlug($request),
                 $this->nullable($request->request->getString('category_id')),
                 $this->nullable($request->request->getString('description')),
                 'draft',
@@ -127,7 +127,7 @@ final readonly class OwnerProductController
                 $request->request->getString('weight'),
                 $request->request->getString('weight_unit', 'g'),
                 $request->request->getString('sku'),
-                $request->request->getString('pricing_mode', 'simple'),
+                $this->submittedPricingMode($request),
             ));
         } catch (InvalidProductInput $exception) {
             return $this->renderForm($settings, null, $this->productError($exception), $request);
@@ -149,7 +149,7 @@ final readonly class OwnerProductController
             return new Response('Товар не найден.', Response::HTTP_NOT_FOUND);
         }
 
-        return $this->renderForm($settings, $product, null, null, $request->query->getString('notice'));
+        return $this->renderForm($settings, $product, null, null, $request->query->getString('notice'), variantPage: $request->query->getInt('variant_page',1));
     }
 
     #[Route('/{productId}', name: 'owner_product_update', methods: ['POST'])]
@@ -168,19 +168,20 @@ final readonly class OwnerProductController
             return $this->renderForm($settings, $product, 'Форма устарела. Обновите страницу и повторите сохранение.', $request);
         }
 
+        $pricingMode = $this->submittedPricingMode($request, $product->pricingMode);
         try {
             $this->updateProduct->execute(new UpdateProductInput(
                 $settings->storeId,
                 $productId,
                 $request->request->getString('name'),
-                $request->request->getString('slug'),
+                $this->submittedSlug($request),
                 $this->nullable($request->request->getString('category_id')),
                 $this->nullable($request->request->getString('description')),
-                $request->request->getString('pricing_mode', $product->pricingMode) === 'individual' ? $product->price : $request->request->getString('price'),
+                $pricingMode === 'individual' ? $product->price : $request->request->getString('price'),
                 $request->request->has('weight') ? $request->request->getString('weight') : null,
                 $request->request->getString('weight_unit', 'g'),
                 $request->request->has('sku') ? $request->request->getString('sku') : null,
-                $request->request->getString('pricing_mode', $product->pricingMode),
+                $pricingMode,
             ));
         } catch (InvalidProductInput $exception) {
             return $this->renderForm($settings, $product, $this->productError($exception), $request);
@@ -380,20 +381,22 @@ final readonly class OwnerProductController
     #[Route('/{productId}/variants/{variantId}', name: 'owner_product_variant_update', methods: ['POST'])]
     public function variant(Request $request, string $productId, ?string $variantId = null): Response
     {
+        $variantPage = max(1,$request->query->getInt('variant_page',1));
         $context = $this->structureContext($request, $productId);
         if ($context instanceof Response) {
             return $context;
         }
         [$settings, $product] = $context;
+        $renderError = fn(string $message): Response => $this->renderForm($settings, $product, $message, variantPage: $variantPage);
         if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) {
-            return $this->renderForm($settings, $product, 'Форма устарела. Обновите страницу.');
+            return $renderError('Форма устарела. Обновите страницу.');
         }
 
         if ($variantId !== null && $request->request->getBoolean('_delete')) {
             try { $changed = $this->productStructureRepository->deleteVariant($settings->storeId, $productId, $variantId); }
-            catch (\DomainException $e) { return $this->renderForm($settings, $product, $e->getMessage()); }
+            catch (\DomainException $e) { return $renderError($e->getMessage()); }
 
-            return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants');
+            return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants', $variantPage);
         }
 
         $name = trim($request->request->getString('name'));
@@ -401,25 +404,23 @@ final readonly class OwnerProductController
         $priceAdjustment = str_replace(',', '.', trim($request->request->getString('price_adjustment')));
         $price = $request->request->has('price') ? str_replace(',', '.', trim($request->request->getString('price'))) : null;
         $useCommonPrice = $request->request->getBoolean('use_common_price');
-        if ($useCommonPrice && $product->pricingMode !== 'shared') return $this->renderForm($settings, $product, 'Для этого товара не включена общая цена вариантов.');
-        if (!$useCommonPrice && $price === null && !$request->request->has('price_adjustment')) return $this->renderForm($settings, $product, 'Укажите цену варианта или включите использование общей цены.');
+        if ($useCommonPrice && $product->pricingMode !== 'shared') return $renderError('Для этого товара не включена общая цена вариантов.');
+        if (!$useCommonPrice && $price === null && !$request->request->has('price_adjustment')) return $renderError('Укажите цену варианта или включите использование общей цены.');
         if ($name === '' || $this->textLength($name) > 120 || strlen($sku) > 120) {
-            return $this->renderForm($settings, $product, 'Укажите название варианта и артикул.');
+            return $renderError('Укажите название варианта и артикул.');
         }
         if($sku==='') $sku=$this->productRepository->nextSku($settings->storeId);
         if (!$useCommonPrice && $price !== null && !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $price)) {
-            return $this->renderForm($settings, $product, 'Укажите цену варианта: неотрицательное число, не более двух знаков после запятой.');
+            return $renderError('Укажите цену варианта: неотрицательное число, не более двух знаков после запятой.');
         }
         if ($price === null && $priceAdjustment !== '' && !preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/', $priceAdjustment)) {
-            return $this->renderForm($settings, $product, 'Наценка должна быть числом, например 500 или -200.');
+            return $renderError('Наценка должна быть числом, например 500 или -200.');
         }
         $normalizedAdjustment = $priceAdjustment === '' ? null : number_format((float) $priceAdjustment, 2, '.', '');
         $valueIds = array_values(array_filter($request->request->all('option_values'), 'is_string'));
 
         try {
             $gallery = $request->request->has('gallery_present') ? (new VariantGalleryNormalizer())->normalize(
-                $request->request->getString('gallery_mode', 'replace'),
-                $request->request->getBoolean('gallery_in_general'),
                 $request->request->all('gallery_media_ids'),
                 $this->mediaLibraryRepository->listByStore($settings->storeId, 'image'),
             ) : null;
@@ -454,15 +455,16 @@ final readonly class OwnerProductController
                 );
             }
         } catch (InvalidArgumentException $exception) {
-            return $this->renderForm($settings, $product, $exception->getMessage());
+            return $renderError($exception->getMessage());
         }
 
-        return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants');
+        return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants', $variantPage);
     }
 
     #[Route('/{productId}/variants/{variantId}/image', name: 'owner_product_variant_image_upload', methods: ['POST'])]
     public function uploadVariantImage(Request $request, string $productId, string $variantId): Response
     {
+        $variantPage = max(1,$request->query->getInt('variant_page',1));
         $context = $this->structureContext($request, $productId);
         if ($context instanceof Response) return $context;
         [$settings, $product] = $context;
@@ -479,10 +481,10 @@ final readonly class OwnerProductController
             $contents = file_get_contents($file->getPathname());
             $saved = $this->uploadStoreMediaFile->execute((string) $request->getSession()->get('shopsbox_auth_email'), $file->getClientOriginalName(), (string) $file->getMimeType(), $file->getSize(), is_string($contents) ? $contents : '');
             $ids[] = $saved->id;
-            $gallery = (new VariantGalleryNormalizer())->normalize($gallery['mode'] ?? 'replace', (bool) ($gallery['include_in_general'] ?? false), $ids, $this->mediaLibraryRepository->listByStore($settings->storeId, 'image'));
+            $gallery = (new VariantGalleryNormalizer())->normalize($ids, $this->mediaLibraryRepository->listByStore($settings->storeId, 'image'));
             $changed = $this->productStructureRepository->updateVariantGallery($settings->storeId, $productId, $variantId, $gallery);
         } catch (InvalidArgumentException $exception) { return $this->renderForm($settings, $product, $exception->getMessage()); }
-        return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants');
+        return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants', $variantPage);
     }
 
     private function changeImage(Request $request, string $productId, string $imageId, bool $delete): Response
@@ -509,12 +511,42 @@ final readonly class OwnerProductController
         return new RedirectResponse('/owner/products/'.$productId.'?notice='.($delete ? 'image_deleted' : 'primary'));
     }
 
+    #[Route('/{productId}/variants/generate', name: 'owner_product_variant_generate', methods: ['POST'], priority: 10)]
+    public function generateVariants(Request $request, string $productId): Response
+    {
+        $context = $this->structureContext($request, $productId);
+        if ($context instanceof Response) return $context;
+        [$settings, $product] = $context;
+        if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) return new Response('Форма устарела. Обновите страницу.', Response::HTTP_BAD_REQUEST);
+        try {
+            $raw = str_replace(',', '.', trim($request->request->getString('generation_price')));
+            if ($raw !== '' && !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) throw new InvalidArgumentException('Укажите неотрицательную цену, не более двух знаков после запятой.');
+            $count = $this->productStructureRepository->generateVariantCombinations($settings->storeId, $productId, $raw === '' ? null : $raw);
+            return new RedirectResponse('/owner/products/'.$productId.'?notice='.($count > 0 ? 'generated' : 'combinations_current').'&generated='.$count.'#variants');
+        } catch (InvalidArgumentException $exception) {
+            return $this->renderForm($settings, $product, $exception->getMessage());
+        }
+    }
+
+    private function submittedSlug(Request $request): string
+    {
+        return $request->request->getBoolean('auto_slug') ? '' : $request->request->getString('slug');
+    }
+
+    private function submittedPricingMode(Request $request, string $fallback = 'simple'): string
+    {
+        $mode = $request->request->getString('pricing_mode', $fallback);
+        if ($mode !== 'variants') return $mode;
+        return trim($request->request->getString('price')) === '' ? 'individual' : 'shared';
+    }
+
     private function renderForm(
         StoreSettingsView $settings,
         ?ProductView $product = null,
         ?string $error = null,
         ?Request $request = null,
         string $notice = '',
+        int $variantPage = 1,
     ): Response {
         return new Response($this->twig->render('tenant/product_form.html.twig', [
             'settings' => $settings,
@@ -527,7 +559,7 @@ final readonly class OwnerProductController
                 ? $this->mediaLibraryRepository->listByStore($settings->storeId, 'image')
                 : [],
             'structure' => $product instanceof ProductView
-                ? $this->productStructureRepository->view($settings->storeId, $product->id)
+                ? $this->productStructureRepository->view($settings->storeId, $product->id, $variantPage, 20)
                 : null,
             'form' => $request instanceof Request ? $request->request->all() : [],
             'error' => $error,
@@ -564,14 +596,14 @@ final readonly class OwnerProductController
         return [$settings, $product];
     }
 
-    private function finishStructureChange(StoreSettingsView $settings, ProductView $product, bool $changed, string $notFound, string $anchor): Response
+    private function finishStructureChange(StoreSettingsView $settings, ProductView $product, bool $changed, string $notFound, string $anchor, int $variantPage = 1): Response
     {
         if (!$changed) {
             return $this->renderForm($settings, $product, $notFound);
         }
         $this->entityFlusher->flush();
 
-        return new RedirectResponse('/owner/products/'.$product->id.'?notice=structure#'.$anchor);
+        return new RedirectResponse('/owner/products/'.$product->id.'?notice=structure'.($variantPage > 1 ? '&variant_page='.$variantPage : '').'#'.$anchor);
     }
 
     private function ownedProduct(string $storeId, string $productId): ?ProductView

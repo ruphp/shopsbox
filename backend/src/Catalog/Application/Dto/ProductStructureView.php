@@ -15,6 +15,9 @@ final readonly class ProductStructureView
         public array $attributes,
         public array $optionGroups,
         public array $variants,
+        public int $variantTotal = 0,
+        public int $variantPage = 1,
+        public int $variantPerPage = 0,
     ) {
     }
 }

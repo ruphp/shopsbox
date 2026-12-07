@@ -27,7 +27,7 @@ async function login(browser, owner) {
         const edit = origin+'/owner/products/'+fixture.a.product;
         const path = edit+'/variants/'+fixture.a.variant;
         await page.goto(edit);
-        assert.equal(await page.locator('#product-price').isVisible(),false);
+        assert.equal(await page.locator('#product-price').inputValue(),'');
         const form = page.locator('form[action$="/variants/'+fixture.a.variant+'"]');
         assert.equal(await form.locator('[name=price]').inputValue(),'350.00');
         assert.equal(await form.locator('[name=price_adjustment]').count(),0);
@@ -46,6 +46,7 @@ async function login(browser, owner) {
         await page.goto(edit);
         const parent = new URLSearchParams(await payload(page.locator('#product-price').locator('xpath=ancestor::form')));
         parent.set('price','999.00');
+        parent.set('pricing_mode','individual');
         assert.equal((await post(context,edit,parent)).status(),302);
         assert.equal(sql("SELECT price FROM product_variants WHERE id='"+fixture.a.variant+"'"),'351.25');
         await page.goto(origin+'/s/'+fixture.a.slug+'/products/test-product');

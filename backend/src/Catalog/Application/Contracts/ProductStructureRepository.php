@@ -8,7 +8,9 @@ use App\Catalog\Application\Dto\ProductStructureView;
 
 interface ProductStructureRepository
 {
-    public function view(string $storeId, string $productId): ProductStructureView;
+    public function view(string $storeId, string $productId, int $variantPage = 1, int $variantPerPage = 0): ProductStructureView;
+
+    public function generateVariantCombinations(string $storeId, string $productId, ?string $price): int;
 
     public function createAttribute(string $tenantId, string $storeId, string $productId, string $name, string $value): void;
 

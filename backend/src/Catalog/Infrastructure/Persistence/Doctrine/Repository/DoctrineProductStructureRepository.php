@@ -24,7 +24,7 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
     {
     }
 
-    public function view(string $storeId, string $productId): ProductStructureView
+    public function view(string $storeId, string $productId, int $variantPage = 1, int $variantPerPage = 0): ProductStructureView
     {
         $attributes = $this->entityManager->createQueryBuilder()
             ->select('attribute')
@@ -38,7 +38,7 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
             ->getQuery()->getResult();
 
         $groups = $this->groups($storeId, $productId);
-        $variants = $this->entityManager->createQueryBuilder()
+        $variantQuery = $this->entityManager->createQueryBuilder()
             ->select('variant')
             ->from(ProductVariant::class, 'variant')
             ->join('variant.product', 'product')
@@ -46,8 +46,16 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
             ->andWhere('IDENTITY(product.store) = :storeId')
             ->setParameter('productId', $productId)
             ->setParameter('storeId', $storeId)
-            ->orderBy('variant.name', 'ASC')
-            ->getQuery()->getResult();
+            ->orderBy('variant.name', 'ASC')->addOrderBy('variant.id', 'ASC');
+        $variantTotal = 0;
+        if ($variantPerPage > 0) {
+            $variantPerPage = min(20, $variantPerPage);
+            $variantTotal = (int)(clone $variantQuery)->resetDQLPart('orderBy')->select('COUNT(variant.id)')->getQuery()->getSingleScalarResult();
+            $variantPage = max(1, min($variantPage, max(1, (int)ceil($variantTotal / $variantPerPage))));
+            $variantQuery->setFirstResult(($variantPage-1)*$variantPerPage)->setMaxResults($variantPerPage);
+        }
+        $variants = $variantQuery->getQuery()->getResult();
+        if ($variantPerPage === 0) $variantTotal = count($variants);
 
         return new ProductStructureView(
             array_map(static fn (ProductAttribute $attribute): array => [
@@ -76,6 +84,9 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
                 'optionValueIds' => $this->variantValueIds($variant),
                 'gallerySettings' => $variant->gallerySettings(),
             ], $variants),
+            $variantTotal,
+            $variantPage,
+            $variantPerPage,
         );
     }
 
@@ -93,6 +104,58 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
             $value,
             $this->nextPosition(ProductAttribute::class, 'product', $product),
         ));
+    }
+
+    public function generateVariantCombinations(string $storeId, string $productId, ?string $price): int
+    {
+        return $this->flushTransaction(function () use ($storeId, $productId, $price): int {
+            $product = $this->product($storeId, $productId);
+            $db = $this->entityManager->getConnection();
+            if ((int)$db->fetchOne('SELECT CASE WHEN pg_try_advisory_xact_lock(731906,hashtext(?)) THEN 1 ELSE 0 END',[$storeId]) !== 1) throw new InvalidArgumentException('Генерация магазина уже выполняется. Дождитесь результата.');
+            $this->entityManager->refresh($product, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            if (!$product->usesVariants()) throw new InvalidArgumentException('Сначала сохраните тип «Товар с вариантами».');
+            $db->executeStatement('INSERT INTO store_variant_generation_state(store_id) VALUES (?) ON CONFLICT (store_id) DO NOTHING',[$storeId]);
+            if ($db->fetchOne("SELECT 1 FROM store_variant_generation_state WHERE store_id=? AND last_run_at>CURRENT_TIMESTAMP-INTERVAL '5 seconds'",[$storeId])) throw new InvalidArgumentException('Подождите 5 секунд перед следующим запуском генерации.');
+            $db->executeStatement('UPDATE store_variant_generation_state SET last_run_at=CURRENT_TIMESTAMP WHERE store_id=?',[$storeId]);
+            $limit = $this->generationBudget($storeId, $productId);
+            // Protect property definitions while building a small batch from current values.
+            $db->fetchFirstColumn('SELECT id FROM product_option_groups WHERE product_id=? ORDER BY id FOR UPDATE', [$productId]);
+            $db->fetchFirstColumn('SELECT v.id FROM product_option_values v JOIN product_option_groups g ON g.id=v.option_group_id WHERE g.product_id=? ORDER BY v.id FOR UPDATE OF v', [$productId]);
+            $groups = array_map(fn(ProductOptionGroup $group):array => ['name'=>$group->name(),'values'=>array_map(static fn(ProductOptionValue $value):array=>['id'=>$value->id(),'value'=>$value->value()],$this->values($group))],$this->groups($storeId,$productId));
+            $existing = array_map(static fn(array $row):array=>['optionValueIds'=>json_decode($row['value_ids'],true,512,JSON_THROW_ON_ERROR)],$db->fetchAllAssociative("SELECT COALESCE(json_agg(l.option_value_id::text ORDER BY l.option_value_id) FILTER(WHERE l.option_value_id IS NOT NULL),'[]'::json)::text AS value_ids FROM product_variants v LEFT JOIN product_variant_option_values l ON l.variant_id=v.id WHERE v.store_id=? AND v.product_id=? GROUP BY v.id",[$storeId,$productId]));
+            $batch = (new \App\Catalog\Application\Service\VariantCombinationGenerator())->batch($groups,$existing,$limit);
+            if ($batch['missing'] === []) return 0;
+            if ($price === null && $product->pricingMode() !== \App\Catalog\Domain\ProductPricingMode::SHARED) throw new InvalidArgumentException('Укажите начальную цену новых вариантов или сохраните общую цену товара.');
+            $articles = $this->entityManager->getRepository(Product::class);
+            foreach ($batch['missing'] as $combination) {
+                $variant = new ProductVariant($this->id(), $product->tenant(), $product->store(), $product, $combination['name'], $articles->nextSku($storeId), null, false);
+                if ($price === null) $variant->useCommonPrice(); else $variant->setPrice($price);
+                $this->entityManager->persist($variant);
+                foreach ($combination['optionValueIds'] as $valueId) {
+                    $value=$this->entityManager->getReference(ProductOptionValue::class,$valueId);
+                    $this->entityManager->persist(new ProductVariantOptionValue($this->id(),$variant,$value));
+                }
+            }
+            return count($batch['missing']);
+        });
+    }
+
+    private function generationBudget(string $storeId, string $productId): int
+    {
+        $db=$this->entityManager->getConnection();
+        $store=$db->fetchAssociative('SELECT plan,plan_expires_at FROM stores WHERE id=?',[$storeId]);
+        $plan=$store['plan'];
+        if($store['plan_expires_at']!==null && strtotime($store['plan_expires_at'].' UTC')<=time())$plan='free';
+        if($plan==='business')return 20;
+        $cap=$plan==='start'?100:20;
+        $productCount=(int)$db->fetchOne('SELECT COUNT(*) FROM (SELECT 1 FROM product_variants WHERE store_id=? AND product_id=? LIMIT '.$cap.') bounded',[$storeId,$productId]);
+        $limit=min(20,$cap-$productCount);
+        if($plan!=='start') {
+            $storeCount=(int)$db->fetchOne('SELECT COUNT(*) FROM (SELECT 1 FROM product_variants WHERE store_id=? LIMIT 100) bounded',[$storeId]);
+            $limit=min($limit,100-$storeCount);
+        }
+        if($limit<=0)throw new InvalidArgumentException($plan==='start'?'Автогенерация на тарифе «Старт» доступна до 100 вариантов у товара. Остальные можно добавить вручную.':'Автогенерация на Free доступна до 20 вариантов у товара и 100 у магазина. Остальные можно добавить вручную.');
+        return $limit;
     }
 
     public function updateAttribute(string $storeId, string $productId, string $attributeId, string $name, string $value): bool
@@ -225,9 +288,13 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
 
     public function deleteVariant(string $storeId, string $productId, string $variantId): bool
     {
+        return $this->flushTransaction(function () use ($storeId,$productId,$variantId): bool {
+        $product = $this->product($storeId,$productId);
+        $this->entityManager->refresh($product,\Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
         $used = $this->entityManager->getConnection()->fetchOne('SELECT 1 FROM stock_items i WHERE i.store_id=? AND i.product_id=? AND i.variant_key=? AND (EXISTS(SELECT 1 FROM stock_movements m WHERE m.item_id=i.id) OR EXISTS(SELECT 1 FROM stock_balances b WHERE b.item_id=i.id AND (b.on_hand>0 OR b.reserved>0)))', [$storeId,$productId,$variantId]);
         if ($used) throw new \DomainException('У варианта есть складская история. Отключите его вместо удаления, чтобы сохранить учёт.');
         return $this->remove($this->variant($storeId, $productId, $variantId));
+        });
     }
 
     public function updateVariantGallery(string $storeId, string $productId, string $variantId, array $settings): bool

@@ -85,11 +85,12 @@ async function run() {
         console.log('PASS variant media ownership/CSRF, direct local upload and referenced-media deletion lock');
 
         const productUrl = origin + '/s/' + fixture.a.slug + '/products/' + sql("SELECT slug FROM products WHERE id='" + fixture.a.product + "'");
-        for (const [mode, expectedCount, expectedFirst] of [['shared', 2, 'hoodie-1.jpg'], ['append', 4, 'hoodie-1.jpg'], ['replace', 2, 'starter-kit-1.jpg']]) {
+        for (const [mode, expectedCount, expectedFirst] of [['automatic', 2, 'starter-kit-1.jpg']]) {
             await p.goto(origin + '/owner/products/' + fixture.a.product);
             const form = p.locator('form[action$="/variants/' + fixture.a.variant + '"]');
             await form.locator('.variant-gallery-settings summary').click();
-            await form.locator('[name=gallery_mode]').selectOption(mode);
+            assert.equal(await form.locator('[name=gallery_mode]').count(), 0);
+            assert.equal(await form.locator('[name=gallery_in_general]').count(), 0);
             await form.getByRole('button', { name: 'Сохранить вариант', exact: true }).click();
             await p.waitForURL(/notice=structure/);
             await p.goto(productUrl);

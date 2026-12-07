@@ -25,13 +25,12 @@
             <p><a href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Назад к товарам</a></p>
 
             <div class="product-detail">
-                {% set generalImages = product.imageUrls ?: (product.imageUrl ? [product.imageUrl] : []) %}
+                {% set generalImages = product.imageUrls %}
                 {% set galleryVariants = {} %}
                 {% set variantPrices = [] %}
                 {% for variant in product.variants %}
-                    {% set galleryVariants = galleryVariants|merge({(variant.id): {images: variant.imageUrls, mode: variant.galleryMode, name: variant.name, sku: variant.sku, price: variant.finalPrice(product.price), options: variant.optionValueCodes}}) %}
+                    {% set galleryVariants = galleryVariants|merge({(variant.id): {images: variant.imageUrls, mode: 'replace', name: variant.name, sku: variant.sku, price: variant.finalPrice(product.price), options: variant.optionValueCodes}}) %}
                     {% set variantPrices = variantPrices|merge([variant.finalPrice(product.price)]) %}
-                    {% if variant.includeInGeneral %}{% for url in variant.imageUrls %}{% if url not in generalImages %}{% set generalImages = generalImages|merge([url]) %}{% endif %}{% endfor %}{% endif %}
                 {% endfor %}
                 {% set firstImage = generalImages|first|default('') %}
                 <div class="product-gallery" data-product-gallery>
@@ -136,6 +135,6 @@
     {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
     </div>
     <script src="/assets/product-gallery.js?v=20261203" defer></script>
-    <script src="/assets/variant-gallery.js?v=20261207-pricing-modes" defer></script>
+    <script src="/assets/variant-gallery.js?v=20261207-auto-gallery" defer></script>
     {% if layoutProductBlocks is not empty %}<script src="/assets/storefront-carousel.js?v=20261014-multiple" defer></script>{% endif %}
 {% endblock %}

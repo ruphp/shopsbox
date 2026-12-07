@@ -33,9 +33,7 @@
     };
     const render = () => {
         const variant = config.variants[select?.value] || null;
-        let images = config.images;
-        if (variant?.images.length && variant.mode !== 'shared') images = variant.mode === 'replace' ? variant.images : [...config.images, ...variant.images];
-        images = [...new Set(images)];
+        const images = [...new Set(variant?.images.length ? variant.images : config.images)];
         main.alt = config.name + (variant ? ' - ' + variant.name : '');
         thumbnails.replaceChildren();
         images.forEach((url, index) => {

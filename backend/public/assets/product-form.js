@@ -14,6 +14,8 @@
             '\u044b': 'y', '\u044c': '', '\u044d': 'e', '\u044e': 'yu', '\u044f': 'ya'
         };
         let automatic = link.value.trim() === '';
+        const flag = document.querySelector('[data-product-auto-slug]');
+        if (flag) flag.value = automatic ? '1' : '0';
         const update = () => {
             if (!automatic) return;
             link.value = Array.from(name.value.toLowerCase(), character => letters[character] ?? character)
@@ -23,7 +25,7 @@
         };
         name.addEventListener('input', event => { if (!event.isComposing) update(); });
         name.addEventListener('compositionend', update);
-        link.addEventListener('input', () => { automatic = false; });
+        link.addEventListener('input', () => { automatic = false; if (flag) flag.value = '0'; });
         update();
     };
     initializeLink();
@@ -32,14 +34,12 @@
         if (!pricingMode) return;
         const field = document.querySelector('[data-product-price-field]');
         const input = field.querySelector('input');
-        const individual = pricingMode.value === 'individual';
-        field.hidden = individual;
-        input.disabled = individual;
-        input.required = !individual;
-        field.querySelector('label').textContent = pricingMode.value === 'shared' ? 'Общая цена, ₽' : 'Цена, ₽';
-        document.querySelector('[data-pricing-mode-hint]').textContent = pricingMode.value === 'shared'
-            ? 'Общая цена используется, если у варианта не задана своя. Сохранённые собственные цены вариантов не меняются.'
-            : individual ? 'Полная цена задаётся у каждого варианта в разделе «Варианты товара».' : 'У товара одна цена и один складской остаток.';
+        const variants = pricingMode.value === 'variants';
+        input.required = !variants;
+        field.querySelector('label').textContent = variants ? 'Общая цена, ₽' : 'Цена, ₽';
+        document.querySelector('[data-pricing-mode-hint]').textContent = variants
+            ? 'Общую цену можно оставить пустой и задать цены в вариантах. Собственные цены вариантов не меняются.'
+            : 'У товара одна цена и один складской остаток.';
     };
     pricingMode?.addEventListener('change', synchronizePricing);
     globalThis.addEventListener?.('pageshow', synchronizePricing);

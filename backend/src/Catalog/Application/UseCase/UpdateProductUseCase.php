@@ -37,7 +37,8 @@ final readonly class UpdateProductUseCase
             throw InvalidProductInput::forField('name', 'Название товара должно содержать от 1 до 180 символов.');
         }
 
-        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $input->slug) || strlen($input->slug) > 140) {
+        $slug = trim($input->slug) === '' ? '' : $input->slug;
+        if ($slug !== '' && (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || strlen($slug) > 140)) {
             throw InvalidProductInput::forField('slug', 'Адрес товара может содержать строчные латинские буквы, цифры и дефисы.');
         }
 
@@ -51,7 +52,7 @@ final readonly class UpdateProductUseCase
             }
         }
 
-        if ($this->productRepository->existsByStoreAndSlug($input->storeId, $input->slug, $input->productId)) {
+        if ($slug !== '' && $this->productRepository->existsByStoreAndSlug($input->storeId, $slug, $input->productId)) {
             throw InvalidProductInput::forField('slug', 'Товар с таким адресом уже есть в магазине.');
         }
 
@@ -75,7 +76,7 @@ final readonly class UpdateProductUseCase
             $input->productId,
             $input->categoryId === '' ? null : $input->categoryId,
             $input->name,
-            $input->slug,
+            $slug,
             $this->normalizeDescription($input->description),
             $price,
             $weight,

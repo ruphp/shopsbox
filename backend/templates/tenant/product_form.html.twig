@@ -3,7 +3,7 @@
 {% set editing = product is not null %}
 {% set name_value = form.name|default(editing ? product.name : '') %}
 {% set slug_value = form.slug|default(editing ? product.slug : '') %}
-{% set price_value = form.price|default(editing ? product.price : '') %}
+{% set price_value = form.price is defined ? form.price : (editing and product.pricingMode != 'individual' ? product.price : '') %}
 {% set category_value = form.category_id|default(editing ? product.categoryId : '') %}
 {% set description_value = form.description|default(editing ? product.description : '') %}
 {% set weight_value = form.weight is defined ? form.weight : (editing ? product.weight : '') %}
@@ -65,6 +65,11 @@
         .variant-options fieldset { min-width: 150px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
         .variant-options label { display: block; margin-top: 5px; }
         .active-check { display: inline-flex; gap: 8px; align-items: center; margin: 12px 0; }
+        .structure-row .form-field label.active-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; font-weight: 400; }
+        .structure-row .form-field label.active-check span { min-width: 0; overflow-wrap: anywhere; }
+        .structure-row .form-field label.active-check input[type="checkbox"] { width: 16px; height: 16px; min-width: 16px; min-height: 16px; flex: 0 0 16px; margin: 2px 0 0; padding: 0; }
+        .variant-generation-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0; }
+        .variant-generation-controls button { font: inherit; cursor: pointer; }
         .owner-side__links { display: grid; gap: 6px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
         @media (max-width: 760px) { .owner-form-layout { grid-template-columns: 1fr; } }
         @media (max-width: 560px) {
@@ -79,7 +84,7 @@
         <div class="wrap">
             <a class="back-link" href="{{ path('owner_products') }}">← Назад к товарам</a>
             {% if error %}<p class="owner-error">{{ error }}</p>{% endif %}
-            {% if notice %}<p class="owner-notice">Изменения сохранены.</p>{% endif %}
+            {% if notice %}<p class="owner-notice">{% if notice == 'generated' %}Создано вариантов: {{ min(20, max(0, app.request.query.getInt('generated'))) }}. Они пока недоступны покупателям. Проверьте цены и фотографии перед включением.{% else %}{{ notice == 'combinations_current' ? 'Все комбинации уже существуют. Варианты не изменены.' : 'Изменения сохранены.' }}{% endif %}</p>{% endif %}
 
             <div class="owner-form-layout">
                 <div>
@@ -94,8 +99,9 @@
                         </div>
                         <div class="form-field">
                             <label for="product-slug" data-help="product.address">Ссылка на товар</label>
-                            <span class="field-hint" id="product-link-help">{{ editing ? 'Это часть ссылки на страницу товара. Её можно изменить.' : 'Заполнится автоматически после ввода названия. При желании можно изменить.' }}</span>
-                            <input id="product-slug" name="slug" value="{{ slug_value }}" maxlength="140" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="Например, ivan-chay" aria-describedby="product-link-help product-link-format" data-product-slug-auto="{{ editing ? 'false' : 'true' }}" required>
+                            <span class="field-hint" id="product-link-help">Пустое поле заполним из названия при сохранении. Введённую ссылку можно оставить своей.</span>
+                            <input id="product-slug" name="slug" value="{{ slug_value }}" maxlength="140" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="Например, ivan-chay" aria-describedby="product-link-help product-link-format" data-product-slug-auto="{{ editing ? 'false' : 'true' }}">
+                            <input type="hidden" name="auto_slug" value="0" data-product-auto-slug>
                             <span class="field-hint" id="product-link-format">Окончание ссылки: латинские буквы, цифры и дефисы.</span>
                         </div>
                         <div class="form-field">
@@ -110,14 +116,13 @@
                             <label for="product-pricing-mode">Как продаётся товар</label>
                             <select id="product-pricing-mode" name="pricing_mode" data-product-pricing-mode>
                                 <option value="simple"{{ pricing_mode == 'simple' ? ' selected' : '' }}{{ structure.variants|default([]) ? ' disabled' : '' }}>Обычный товар</option>
-                                <option value="shared"{{ pricing_mode == 'shared' ? ' selected' : '' }}>Варианты: общая цена</option>
-                                <option value="individual"{{ pricing_mode == 'individual' ? ' selected' : '' }}>Варианты: свои цены</option>
+                                <option value="variants"{{ pricing_mode != 'simple' ? ' selected' : '' }}>Товар с вариантами</option>
                             </select>
-                            <span class="field-hint" data-pricing-mode-hint>{{ pricing_mode == 'shared' ? 'Общая цена используется, если у варианта не задана своя. Сохранённые собственные цены вариантов не меняются.' : (pricing_mode == 'individual' ? 'Полная цена задаётся у каждого варианта в разделе «Варианты товара».' : 'У товара одна цена и один складской остаток.') }}</span>
+                            <span class="field-hint" data-pricing-mode-hint>{{ pricing_mode != 'simple' ? 'Общую цену можно оставить пустой и задать цены в вариантах. Собственные цены вариантов не меняются.' : 'У товара одна цена и один складской остаток.' }}</span>
                         </div>
-                        <div class="form-field" data-product-price-field{{ pricing_mode == 'individual' ? ' hidden' : '' }}>
-                            <label for="product-price" data-help="product.price">{{ pricing_mode == 'shared' ? 'Общая цена, ₽' : 'Цена, ₽' }}</label>
-                            <input id="product-price" name="price" value="{{ price_value }}" inputmode="decimal"{{ pricing_mode == 'individual' ? ' disabled' : ' required' }}>
+                        <div class="form-field" data-product-price-field>
+                            <label for="product-price" data-help="product.price">{{ pricing_mode != 'simple' ? 'Общая цена, ₽' : 'Цена, ₽' }}</label>
+                            <input id="product-price" name="price" value="{{ price_value }}" inputmode="decimal">
                         </div>
                         {% if editing or categories is not empty %}
                         <div class="form-field">
@@ -296,15 +301,25 @@
                         <section class="structure-section" id="variants">
                             <h2 data-help="product.variants">Варианты товара</h2>
                             <p class="muted">Например, футболка «Чёрная, M» и «Белая, L» - два варианта одного товара. У каждого свой артикул и складской остаток. В режиме общей цены можно указать свою цену для отдельного варианта.</p>
+                            {% if product.pricingMode != 'simple' %}
+                                {% set canGenerate = structure.optionGroups is not empty %}
+                                {% for group in structure.optionGroups %}{% if group.values is empty %}{% set canGenerate = false %}{% endif %}{% endfor %}
+                                <form class="variant-generation-controls" method="post" action="{{ path('owner_product_variant_generate', {productId: product.id}) }}" data-generate-variants>
+                                    <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
+                                    {% if product.pricingMode != 'shared' %}<label class="form-field">Начальная цена новых вариантов, ₽<input name="generation_price" inputmode="decimal" required placeholder="Например, 1000"></label>{% endif %}
+                                    <button class="button button-secondary" type="submit" title="{{ canGenerate ? 'Создать недостающие комбинации свойств' : 'Сначала добавьте свойства вариантов и их значения' }}"{{ not canGenerate ? ' disabled' : '' }}>Создать до 20 вариантов</button>
+                                </form>
+                            {% endif %}
+                            {% include 'tenant/_variant_pagination.html.twig' %}
                             <div class="structure-list">
                                 {% for variant in structure.variants %}
-                                    <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id}) }}" data-variant-price-form>
+                                    <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" data-variant-price-form>
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                         <div class="structure-row structure-row--variant">
                                             <div class="form-field"><label for="variant-name-{{ variant.id }}">Название</label><input id="variant-name-{{ variant.id }}" name="name" value="{{ variant.name }}" maxlength="120" required></div>
-                                            <div class="form-field"><label for="variant-sku-{{ variant.id }}">Артикул (SKU)</label><div class="article-input-row"><input id="variant-sku-{{ variant.id }}" name="sku" value="{{ variant.sku }}" maxlength="120" placeholder="100001 или TEA-250" required><button class="article-generate" type="button" data-article-generate="variant-sku-{{ variant.id }}" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div><span class="field-hint">Цифры или латинские буквы, дефис и _. Например: 100001 или TEA-250.</span></div>
+                                            <div class="form-field"><label for="variant-sku-{{ variant.id }}">Артикул (SKU)</label><div class="article-input-row"><input id="variant-sku-{{ variant.id }}" name="sku" value="{{ variant.sku }}" maxlength="120" placeholder="100001 или TEA-250" required><button class="article-generate" type="button" data-article-generate="variant-sku-{{ variant.id }}" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div></div>
                                             <div class="form-field">
-                                                {% if product.pricingMode == 'shared' %}<label class="active-check"><input type="checkbox" name="use_common_price" value="1"{{ variant.useCommonPrice ? ' checked' : '' }}>Использовать общую цену {{ product.price|number_format(2, ',', ' ') }} ₽</label>{% endif %}
+                                                {% if product.pricingMode == 'shared' %}<label class="active-check" title="Использовать общую цену товара"><input type="checkbox" name="use_common_price" value="1"{{ variant.useCommonPrice ? ' checked' : '' }}><span>Общая цена {{ product.price|number_format(2, ',', ' ') }} ₽</span></label>{% endif %}
                                                 <label for="variant-price-{{ variant.id }}">{{ product.pricingMode == 'shared' ? 'Своя цена, ₽' : 'Цена варианта, ₽' }}</label><input id="variant-price-{{ variant.id }}" name="price" value="{{ variant.ownPrice }}" inputmode="decimal" placeholder="350,00"{{ variant.useCommonPrice ? ' disabled' : ' required' }}>
                                             </div>
                                         </div>
@@ -325,7 +340,7 @@
                                             <button class="button button-danger" type="submit" name="_delete" value="1" formnovalidate>Удалить</button>
                                         </div>
                                     </form>
-                                    <form class="variant-photo-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_product_variant_image_upload', {productId: product.id, variantId: variant.id}) }}">
+                                    <form class="variant-photo-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_product_variant_image_upload', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                         <label class="form-field">Загрузить фото для {{ variant.name }}<input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" required></label>
                                         <button class="button button-secondary" type="submit">Загрузить фото варианта</button>
@@ -334,13 +349,14 @@
                                     <p class="muted">{{ product.pricingMode == 'simple' ? 'Вариантов пока нет. Товар продаётся по своей цене.' : 'Добавьте доступный вариант, чтобы товар можно было купить.' }}</p>
                                 {% endfor %}
                             </div>
+                            {% include 'tenant/_variant_pagination.html.twig' %}
                             <form class="structure-item" method="post" action="{{ path('owner_product_variant_create', {productId: product.id}) }}" data-new-variant data-variant-price-form>
                                 <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                 <div class="structure-row structure-row--variant">
                                     <div class="form-field"><label for="new-variant-name">Название варианта</label><input id="new-variant-name" name="name" maxlength="120" placeholder="M / графит" required></div>
-                                    <div class="form-field"><label for="new-variant-sku">Артикул (SKU)</label><div class="article-input-row"><input id="new-variant-sku" name="sku" maxlength="120" placeholder="100001 или TEA-250" data-article-auto="true" required><button class="article-generate" type="button" data-article-generate="new-variant-sku" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div><span class="field-hint">Цифры или латинские буквы, дефис и _. Например: 100001 или TEA-250.</span></div>
+                                    <div class="form-field"><label for="new-variant-sku">Артикул (SKU)</label><div class="article-input-row"><input id="new-variant-sku" name="sku" maxlength="120" placeholder="100001 или TEA-250" data-article-auto="true" required><button class="article-generate" type="button" data-article-generate="new-variant-sku" data-ready-title="Сгенерировать артикул" data-busy-title="Очистите поле, чтобы сгенерировать новый артикул" title="Сгенерировать артикул" aria-label="Сгенерировать артикул"><img src="/assets/editor-icons/refresh-cw.svg" alt=""></button></div></div>
                                     <div class="form-field">
-                                        {% if product.pricingMode == 'shared' %}<label class="active-check"><input type="checkbox" name="use_common_price" value="1" checked>Использовать общую цену {{ product.price|number_format(2, ',', ' ') }} ₽</label>{% endif %}
+                                        {% if product.pricingMode == 'shared' %}<label class="active-check" title="Использовать общую цену товара"><input type="checkbox" name="use_common_price" value="1" checked><span>Общая цена {{ product.price|number_format(2, ',', ' ') }} ₽</span></label>{% endif %}
                                         <label for="new-variant-price">{{ product.pricingMode == 'shared' ? 'Своя цена, ₽' : 'Цена варианта, ₽' }}</label><input id="new-variant-price" name="price" inputmode="decimal" placeholder="350,00"{{ product.pricingMode == 'shared' ? ' disabled' : ' required' }}>
                                     </div>
                                 </div>
@@ -390,5 +406,5 @@
             </div>
         </div>
     </section>
-    <script src="/assets/product-form.js?v=20261207-pricing-modes" defer></script>
+    <script src="/assets/product-form.js?v=20261207-variant-combinations" defer></script>
 {% endblock %}

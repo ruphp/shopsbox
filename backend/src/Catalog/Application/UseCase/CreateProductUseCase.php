@@ -35,7 +35,8 @@ final readonly class CreateProductUseCase
         $this->validateTenantId($input->tenantId);
         $this->validateStoreId($input->storeId);
         $this->validateName($input->name);
-        $this->validateSlug($input->slug);
+        $slug = trim($input->slug) === '' ? '' : $input->slug;
+        if ($slug !== '') $this->validateSlug($slug);
         $this->validateCategory($input->storeId, $input->categoryId);
         $pricingMode = \App\Catalog\Domain\ProductPricingMode::tryFrom($input->pricingMode);
         if ($pricingMode === null) throw InvalidProductInput::forField('pricing_mode', 'Выберите способ продажи и настройки цен товара.');
@@ -49,24 +50,26 @@ final readonly class CreateProductUseCase
         catch (\InvalidArgumentException $exception) { throw InvalidProductInput::forField('sku', $exception->getMessage()); }
         if ($this->productRepository->existsByStoreAndSku($input->storeId, $sku)) throw InvalidProductInput::forField('sku', 'Такой артикул товара уже используется в магазине.');
 
-        if ($this->productRepository->existsByStoreAndSlug($input->storeId, $input->slug)) {
+        if ($slug !== '' && $this->productRepository->existsByStoreAndSlug($input->storeId, $slug)) {
             throw InvalidProductInput::forField('slug', 'Товар с таким адресом уже есть в магазине.');
         }
 
-        $product = $this->productRepository->persist(
+        try { $product = $this->productRepository->persist(
             $this->uuidGenerator->generate(),
             $input->tenantId,
             $input->storeId,
             $input->categoryId,
             $input->name,
-            $input->slug,
+            $slug,
             $this->normalizeDescription($input->description),
             $status,
             $price,
             $weight,
             $sku,
             $pricingMode,
-        );
+        ); } catch (\InvalidArgumentException $exception) {
+            throw InvalidProductInput::forField('slug', $exception->getMessage());
+        }
         $this->entityFlusher->flush();
 
         return $product;

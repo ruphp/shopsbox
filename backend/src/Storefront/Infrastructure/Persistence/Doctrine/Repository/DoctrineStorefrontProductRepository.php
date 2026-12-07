@@ -175,6 +175,11 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
     private function map(Product $product): StorefrontProductView
     {
         $imageUrls = $this->imageUrls($product);
+        $variants = $this->variants($product);
+        $cardImage = $imageUrls[0] ?? null;
+        if ($cardImage === null) foreach ($variants as $variant) {
+            if ($variant->imageUrls !== []) { $cardImage = $variant->imageUrls[0]; break; }
+        }
 
         return new StorefrontProductView(
             $product->id(),
@@ -183,10 +188,10 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             $product->slug(),
             $product->description(),
             $product->category() instanceof Category ? $this->mapCategory($product->category()) : null,
-            $imageUrls[0] ?? null,
+            $cardImage,
             $this->attributes($product),
             $this->optionGroups($product),
-            $this->variants($product),
+            $variants,
             $product->price(),
             $imageUrls,
             $product->usesVariants(),
@@ -290,7 +295,7 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             ->where('variant.product = :product')
             ->andWhere('variant.active = true')
             ->setParameter('product', $product)
-            ->orderBy('variant.name', 'ASC')
+            ->orderBy('variant.name', 'ASC')->addOrderBy('variant.id', 'ASC')
             ->getQuery()
             ->getResult();
 
@@ -303,8 +308,6 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             $variant->priceAdjustment(),
             array_map(static fn (ProductVariantOptionValue $link): string => $link->optionValue()->value(), $links),
             $this->variantImageUrls($variant),
-            $variant->gallerySettings()['mode'] ?? 'replace',
-            (bool) ($variant->gallerySettings()['include_in_general'] ?? false),
             array_map(static fn (ProductVariantOptionValue $link): string => $link->optionValue()->code(), $links),
             array_map(static fn (ProductVariantOptionValue $link): array => ['name' => $link->optionValue()->optionGroup()->name(), 'value' => $link->optionValue()->value()], $links),
             $variant->price(),

@@ -2,14 +2,6 @@
 <details class="variant-gallery-settings">
     <summary>Фотографии варианта ({{ gallery.media_ids|default([])|length }})</summary>
     <input type="hidden" name="gallery_present" value="1">
-    <label class="form-field">При выборе варианта
-        <select name="gallery_mode">
-            {% for value, label in {'replace': 'Только фотографии варианта', 'append': 'Общие фото + фотографии варианта', 'shared': 'Оставить общую галерею'} %}
-                <option value="{{ value }}" {{ gallery.mode|default('replace') == value ? 'selected' : '' }}>{{ label }}</option>
-            {% endfor %}
-        </select>
-    </label>
-    <label class="active-check"><input type="checkbox" name="gallery_in_general" value="1" {{ gallery.include_in_general|default(false) ? 'checked' : '' }}> Показывать эти фото в общей галерее до выбора варианта</label>
     <div class="media-picker" aria-label="Фотографии варианта">
         {% set galleryFiles = [] %}
         {% for id in gallery.media_ids|default([]) %}{% for file in mediaFiles %}{% if file.id == id %}{% set galleryFiles = galleryFiles|merge([file]) %}{% endif %}{% endfor %}{% endfor %}
