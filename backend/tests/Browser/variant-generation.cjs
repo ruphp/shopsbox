@@ -28,6 +28,12 @@ async function save(context,form){const response=await context.request.post(awai
    await page.locator('#new-variant-name').fill('Ручной черновик');
    await page.getByLabel('Автогенерация по всем опциям',{exact:true}).check();
    assert.equal(await page.locator('[data-new-variant]').isVisible(),false);
+   const generation=page.locator('[data-generate-variants]'),priceBox=await generation.locator('[name=generation_price]').boundingBox(),buttonBox=await generation.locator('button[type=submit]').boundingBox(),hintBox=await generation.locator('.field-hint').boundingBox(),formBox=await generation.boundingBox();
+   assert.ok(Math.abs(priceBox.height-46)<1&&Math.abs(buttonBox.height-46)<1,'Equal control heights');
+   assert.ok(Math.abs(priceBox.x-hintBox.x)<1&&hintBox.y>=priceBox.y+priceBox.height+7,'Hint immediately below price');
+   if(formBox.width>560)assert.ok(Math.abs(priceBox.y-buttonBox.y)<1,'Price and action aligned');
+   else assert.ok(buttonBox.y>=hintBox.y+hintBox.height+7&&Math.abs(priceBox.width-buttonBox.width)<1,'Narrow layout stacks hint then full-width action');
+   await page.locator('[data-variant-creation]').screenshot({path:path.join(out,engine+'-'+width+'-generation-layout.png')});
    await page.locator('[name=generation_price]').fill('1700');
    await page.getByLabel('Один вариант вручную',{exact:true}).check();
    assert.equal(await page.locator('#new-variant-name').inputValue(),'Ручной черновик');
@@ -59,6 +65,11 @@ async function save(context,form){const response=await context.request.post(awai
    await page.locator('#variants').evaluate(node=>node.scrollIntoView({block:'start'}));await page.screenshot({path:path.join(out,engine+'-'+width+'-owner.png')});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    const gift=page.locator('form[action$="/variants/'+a.gift+'"]');
    await gift.locator('xpath=ancestor::details[@data-existing-variant]').locator(':scope > summary').click();
+   const upload=gift.locator('xpath=ancestor::details').locator('.variant-photo-upload'),fileBox=await upload.locator('[type=file]').boundingBox(),uploadButton=await upload.locator('[type=submit]').boundingBox(),uploadContainer=await upload.boundingBox();
+   assert.ok(Math.abs(fileBox.height-46)<1&&Math.abs(uploadButton.height-46)<1,'Equal upload heights');
+   if(uploadContainer.width>560)assert.ok(Math.abs(fileBox.y-uploadButton.y)<1,'Upload input and action aligned');
+   else assert.ok(uploadButton.y>=fileBox.y+fileBox.height+11&&Math.abs(fileBox.width-uploadButton.width)<1,'Narrow upload stacked');
+   await upload.screenshot({path:path.join(out,engine+'-'+width+'-upload-layout.png')});
    await gift.locator('.variant-gallery-settings summary').click();
    for(const checkbox of await gift.locator('input[name="gallery_media_ids[]"]:checked').all())await checkbox.uncheck();
    await save(context,gift);

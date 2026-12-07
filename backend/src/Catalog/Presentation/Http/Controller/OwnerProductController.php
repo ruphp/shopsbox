@@ -461,6 +461,47 @@ final readonly class OwnerProductController
         return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants', $variantPage);
     }
 
+    #[Route('/{productId}/variants/save-all', name: 'owner_product_variants_save_all', methods: ['POST'], priority: 20)]
+    public function saveVariants(Request $request, string $productId): Response
+    {
+        $context = $this->structureContext($request, $productId);
+        if ($context instanceof Response) return $context;
+        [$settings, $product] = $context;
+        if (strlen($request->getContent()) > 131072) return new JsonResponse(['error' => 'Слишком много данных. Сохраните варианты по отдельности.'], 413);
+        $request->request->replace($request->toArray());
+        if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) return new JsonResponse(['error' => 'Форма устарела. Обновите страницу.'], 403);
+        $rows = $request->request->all('variants');
+        if ($rows === [] || count($rows) > 20) return new JsonResponse(['error' => 'За один раз можно сохранить от 1 до 20 вариантов.'], 422);
+        $media = $this->mediaLibraryRepository->listByStore($settings->storeId, 'image');
+        $updates = [];
+        foreach ($rows as $id => $row) {
+            if (!is_string($id) || !\Symfony\Component\Uid\Uuid::isValid($id) || !is_array($row)) return new JsonResponse(['error' => 'Некорректный список вариантов.'], 422);
+            try {
+                $fields = new \Symfony\Component\HttpFoundation\InputBag($row);
+                $name = trim($fields->getString('name'));
+                $sku = trim($fields->getString('sku'));
+                $common = $fields->getBoolean('use_common_price');
+                $price = $common ? null : str_replace(',', '.', trim($fields->getString('price')));
+                if ($name === '' || $this->textLength($name) > 120 || strlen($sku) > 120) throw new InvalidArgumentException('Укажите название варианта и артикул.');
+                if ($common && $product->pricingMode !== 'shared') throw new InvalidArgumentException('У товара не включена общая цена вариантов.');
+                if (!$common && !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $price)) throw new InvalidArgumentException('Укажите цену варианта: неотрицательное число, не более двух знаков после запятой.');
+                $gallery = $fields->getBoolean('gallery_present') ? (new VariantGalleryNormalizer())->normalize($fields->all('gallery_media_ids'), $media) : null;
+                $updates[$id] = ['name' => $name, 'sku' => $sku, 'priceAdjustment' => null, 'active' => $fields->getBoolean('active'), 'optionValueIds' => array_values(array_filter($fields->all('option_values'), 'is_string')), 'gallerySettings' => $gallery, 'price' => $price, 'useCommonPrice' => $common];
+            } catch (InvalidArgumentException $exception) {
+                return new JsonResponse(['error' => $exception->getMessage(), 'variantId' => $id], 422);
+            }
+        }
+        try {
+            $this->productStructureRepository->updateVariants($settings->storeId, $productId, $updates);
+        } catch (InvalidProductInput $exception) {
+            return new JsonResponse(['error' => $exception->getMessage(), 'variantId' => $exception->field], 422);
+        } catch (InvalidArgumentException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], 422);
+        }
+        $page = max(1, $request->query->getInt('variant_page', 1));
+        return new JsonResponse(['redirect' => '/owner/products/'.$productId.'?notice=structure'.($page > 1 ? '&variant_page='.$page : '').'#variants']);
+    }
+
     #[Route('/{productId}/variants/{variantId}/image', name: 'owner_product_variant_image_upload', methods: ['POST'])]
     public function uploadVariantImage(Request $request, string $productId, string $variantId): Response
     {

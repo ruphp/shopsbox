@@ -39,12 +39,7 @@ final readonly class StorefrontController
         try {
             $view = $this->showHome->execute($storeSlug);
         } catch (StorefrontStoreNotFound $exception) {
-            $email = $request->hasSession() ? $request->getSession()->get('shopsbox_auth_email') : null;
-            if (is_string($email) && $email !== '') {
-                try {
-                    if ($this->ownerSettings->execute($email)->slug === $storeSlug) return new \Symfony\Component\HttpFoundation\RedirectResponse('/s/'.rawurlencode($storeSlug).'/preview', 303, ['Cache-Control'=>'private, no-store']);
-                } catch (\App\Tenant\Application\Exception\StoreSettingsAccessDenied) {}
-            }
+            if ($redirect = $this->ownerPreviewRedirect($request, $storeSlug)) return $redirect;
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
 
@@ -118,13 +113,27 @@ final readonly class StorefrontController
         try {
             $view = $this->showProduct->execute($storeSlug, $productSlug);
             $this->productViewRecorder->record($request, $view->product->id);
-        } catch (StorefrontStoreNotFound|StorefrontProductNotFound $exception) {
+        } catch (StorefrontStoreNotFound $exception) {
+            if ($redirect = $this->ownerPreviewRedirect($request, $storeSlug, $productSlug)) return $redirect;
+            throw new NotFoundHttpException($exception->getMessage(), $exception);
+        } catch (StorefrontProductNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
 
         return new Response($this->twig->render('storefront/product.html.twig', [
             'view' => $view,
         ]));
+    }
+
+    private function ownerPreviewRedirect(Request $request, string $storeSlug, ?string $productSlug = null): ?Response
+    {
+        $email = $request->hasSession() ? $request->getSession()->get('shopsbox_auth_email') : null;
+        if (!is_string($email) || $email === '') return null;
+        try {
+            if ($this->ownerSettings->execute($email)->slug !== $storeSlug) return null;
+        } catch (\App\Tenant\Application\Exception\StoreSettingsAccessDenied) { return null; }
+        $path = '/s/'.rawurlencode($storeSlug).'/preview'.($productSlug === null ? '' : '/products/'.rawurlencode($productSlug));
+        return new \Symfony\Component\HttpFoundation\RedirectResponse($path, 303, ['Cache-Control' => 'private, no-store']);
     }
 
 }

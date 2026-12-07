@@ -297,6 +297,24 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
         });
     }
 
+    public function updateVariants(string $storeId, string $productId, array $variants): void
+    {
+        if ($variants === [] || count($variants) > 20) throw new InvalidArgumentException('За один раз можно сохранить от 1 до 20 вариантов.');
+        $this->flushTransaction(function () use ($storeId, $productId, $variants): void {
+            $product = $this->product($storeId, $productId);
+            $this->entityManager->refresh($product, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            foreach ($variants as $id => $values) {
+                try {
+                    if ($this->variant($storeId, $productId, $id) === null) throw new InvalidArgumentException('Вариант не найден у этого товара.');
+                    if ($values['sku'] === '') $values['sku'] = $this->entityManager->getRepository(Product::class)->nextSku($storeId);
+                    if (!$this->updateVariant($storeId, $productId, $id, ...$values)) throw new InvalidArgumentException('Вариант не найден.');
+                } catch (InvalidArgumentException $exception) {
+                    throw \App\Catalog\Application\Exception\InvalidProductInput::forField($id, $exception->getMessage());
+                }
+            }
+        });
+    }
+
     public function updateVariantGallery(string $storeId, string $productId, string $variantId, array $settings): bool
     {
         $variant = $this->variant($storeId, $productId, $variantId);

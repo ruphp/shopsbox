@@ -37,6 +37,11 @@
         .owner-error, .owner-notice { margin: 0 0 20px; padding: 12px 14px; }
         .owner-error { border-left: 4px solid #b42318; background: #fff1f0; color: #8a1c13; }
         .owner-notice { border-left: 4px solid #0a7a3d; background: #eef9f2; }
+        .product-notice { position: fixed; top: 20px; right: 24px; z-index: 1200; width: min(560px, calc(100% - 48px)); max-height: calc(100dvh - 100px); overflow: auto; box-sizing: border-box; margin: 0; padding: 14px 48px 14px 16px; border-radius: 6px; box-shadow: 0 4px 18px #00000014; }
+        .product-notice__close { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+        .product-notice__close img { width: 18px; height: 18px; }
+        .product-notice__close[hidden], .variants-save-button[hidden] { display: none; }
+        .variants-save-button[aria-busy="true"] { opacity: .65; cursor: progress; }
         .gallery-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 18px 0; }
         .gallery-item { padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
         .gallery-item img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--surface); }
@@ -69,9 +74,23 @@
         .structure-row .form-field label.active-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; font-weight: 400; }
         .structure-row .form-field label.active-check span { min-width: 0; overflow-wrap: anywhere; }
         .structure-row .form-field label.active-check input[type="checkbox"] { width: 16px; height: 16px; min-width: 16px; min-height: 16px; flex: 0 0 16px; margin: 2px 0 0; padding: 0; }
-        .variant-generation-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0; }
-        .variant-generation-controls button { font: inherit; cursor: pointer; }
-        .variant-creation { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); scroll-margin-top: 90px; }
+        .variant-generation-controls { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 8px 12px; align-items: end; margin: 16px 0; }
+        .variant-generation-controls .form-field { display: grid; gap: 8px; margin: 0; min-width: 0; }
+        .variant-generation-controls input, .variant-generation-controls button { height: 46px; min-height: 46px; box-sizing: border-box; margin: 0; }
+        .variant-generation-controls button { font: inherit; cursor: pointer; justify-self: start; }
+        .variant-generation-controls:has([name="generation_price"]) button { grid-column: 2; grid-row: 1; }
+        .variant-generation-controls .field-hint { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+        .variant-generation-controls:not(:has([name="generation_price"])) { grid-template-columns: minmax(0, 1fr); }
+        .variant-photo-upload { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin: 0; }
+        .variant-photo-upload .form-field { display: grid; gap: 8px; min-width: 0; margin: 0; }
+        .variant-photo-upload input, .variant-photo-upload button { height: 46px; min-height: 46px; box-sizing: border-box; margin: 0; }
+        .variant-creation { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); scroll-margin-top: 90px; container-type: inline-size; }
+        @container (max-width: 560px) {
+            .variant-generation-controls { grid-template-columns: minmax(0, 1fr); }
+            .variant-generation-controls:has([name="generation_price"]) button { grid-column: 1; grid-row: 3; width: 100%; }
+            .variant-photo-upload { grid-template-columns: minmax(0, 1fr); }
+            .variant-photo-upload button { width: 100%; }
+        }
         .variant-creation h3 { margin: 0 0 16px; font-size: 20px; }
         .variant-creation-method { display: flex; gap: 12px 24px; flex-wrap: wrap; border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
         .variant-creation-method legend { margin-bottom: 10px; font-size: 14px; color: var(--muted); }
@@ -79,8 +98,8 @@
         .variant-creation-method input { width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 0; padding: 0; }
         [data-variant-create-automatic] { display: none; }
         [data-variant-creation]:has([data-variant-creation-method][value="automatic"]:checked) [data-variant-create-manual] { display: none; }
-        [data-variant-creation]:has([data-variant-creation-method][value="automatic"]:checked) [data-variant-create-automatic] { display: flex; }
-        .variant-editor { border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+        [data-variant-creation]:has([data-variant-creation-method][value="automatic"]:checked) [data-variant-create-automatic] { display: grid; }
+        .variant-editor { border: 1px solid var(--line); border-radius: 8px; min-width: 0; container-type: inline-size; }
         .variant-editor > summary { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(90px, .7fr) 18px; gap: 12px; padding: 16px; cursor: pointer; list-style: none; align-items: center; }
         .variant-editor > summary::-webkit-details-marker { display: none; }
         .variant-editor > summary span { min-width: 0; overflow-wrap: anywhere; }
@@ -92,7 +111,7 @@
         .variant-editor > .structure-item { border: 0; }
         .variant-editor > .variant-photo-upload { padding: 0 14px 14px; }
         .owner-side__links { display: grid; gap: 6px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-        @media (max-width: 760px) { .owner-form-layout { grid-template-columns: 1fr; } }
+        @media (max-width: 760px) { .owner-form-layout { grid-template-columns: 1fr; } .product-notice { top: 76px; left: 16px; right: 16px; width: auto; } }
         @media (max-width: 560px) {
             .structure-row, .structure-row--variant, .option-value-form { grid-template-columns: 1fr; }
             .structure-actions .button { flex: 1; }
@@ -109,7 +128,7 @@
         <div class="wrap">
             <a class="back-link" href="{{ path('owner_products') }}">← Назад к товарам</a>
             {% if error %}<p class="owner-error">{{ error }}</p>{% endif %}
-            {% if notice %}<p class="owner-notice">{% if notice == 'generated' %}Создано вариантов: {{ min(20, max(0, app.request.query.getInt('generated'))) }}. Они пока недоступны покупателям. Проверьте цены и фотографии перед включением.{% else %}{{ notice == 'combinations_current' ? 'Все комбинации уже существуют. Варианты не изменены.' : 'Изменения сохранены.' }}{% endif %}</p>{% endif %}
+            {% if notice %}<div class="owner-notice product-notice" role="status" data-product-notice><span>{% if notice == 'generated' %}Создано вариантов: {{ min(20, max(0, app.request.query.getInt('generated'))) }}. Они пока недоступны покупателям. Проверьте цены и фотографии перед включением.{% else %}{{ notice == 'combinations_current' ? 'Все комбинации уже существуют. Варианты не изменены.' : 'Изменения сохранены.' }}{% endif %}</span><button class="product-notice__close" type="button" data-product-notice-close aria-label="Закрыть уведомление" title="Закрыть уведомление" hidden><img src="/assets/editor-icons/x.svg" alt=""></button></div>{% endif %}
 
             <div class="owner-form-layout">
                 <div>
@@ -336,7 +355,7 @@
                                             <span><small>Цена</small><strong>{{ variant.price|number_format(2, ',', ' ') }} ₽</strong></span>
                                             <img src="/assets/editor-icons/chevron-right.svg" alt="">
                                         </summary>
-                                    <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" data-variant-price-form>
+                                    <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" data-variant-price-form data-variant-id="{{ variant.id }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                         <div class="structure-row structure-row--variant">
                                             <div class="form-field"><label for="variant-name-{{ variant.id }}">Название</label><input id="variant-name-{{ variant.id }}" name="name" value="{{ variant.name }}" maxlength="120" required></div>
@@ -374,6 +393,13 @@
                                 {% endfor %}
                             </div>
                             {% include 'tenant/_variant_pagination.html.twig' %}
+                            {% if structure.variants is not empty %}
+                                <form action="{{ path('owner_product_variants_save_all', {productId: product.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" method="post" data-save-variants>
+                                    <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
+                                    <button class="button variants-save-button" type="submit" hidden>Сохранить все варианты выше</button>
+                                    <p class="owner-error" role="alert" data-variants-save-error hidden></p>
+                                </form>
+                            {% endif %}
                             <div class="variant-creation" id="variant-creation" data-variant-creation>
                                 <h3>Добавить варианты</h3>
                                 {% if product.pricingMode != 'simple' %}
@@ -414,9 +440,9 @@
                                 {% for group in structure.optionGroups %}{% if group.values is empty %}{% set canGenerate = false %}{% endif %}{% endfor %}
                                 <form class="variant-generation-controls" method="post" action="{{ path('owner_product_variant_generate', {productId: product.id}) }}" data-generate-variants data-variant-create-automatic>
                                     <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
-                                    {% if product.pricingMode != 'shared' %}<label class="form-field">Начальная цена новых вариантов, ₽<input name="generation_price" value="{{ app.request.request.get('generation_price') }}" inputmode="decimal" required placeholder="Например, 1000"></label>{% endif %}
+                                    {% if product.pricingMode != 'shared' %}<label class="form-field">Начальная цена новых вариантов,&nbsp;₽<input name="generation_price" value="{{ app.request.request.get('generation_price') }}" inputmode="decimal" required placeholder="Например, 1000" aria-describedby="variant-generation-hint"></label>{% endif %}
                                     <button class="button" type="submit" title="{{ canGenerate ? 'Создать до 20 недостающих сочетаний всех опций' : 'Сначала добавьте свойства вариантов и их значения' }}"{{ not canGenerate ? ' disabled' : '' }}>Запустить автогенерацию</button>
-                                    <span class="field-hint">До 20 недостающих вариантов за один запуск.</span>
+                                    <span class="field-hint" id="variant-generation-hint">До 20 недостающих вариантов за один запуск.</span>
                                 </form>
                             {% endif %}
                             </div>
@@ -440,7 +466,8 @@
                             </form>
                         {% endif %}
                         {% if product.status == 'active' and product.publicationStatus == 'published' %}
-                            <p style="margin-bottom: 0"><a href="{{ path('storefront_product', {storeSlug: settings.slug, productSlug: product.slug}) }}">Открыть на витрине</a></p>
+                            {% set publicStore = settings.status == 'active' and settings.publicationStatus == 'published' %}
+                            <p style="margin-bottom: 0"><a href="{{ publicStore ? url('host_storefront_product', {storeSlug: settings.publicSubdomain ?: settings.slug, productSlug: product.slug}) : path('owner_preview_storefront_product', {storeSlug: settings.slug, productSlug: product.slug}) }}">{{ publicStore ? 'Открыть на витрине' : 'Предпросмотр товара' }}</a></p>
                         {% endif %}
                         <nav class="owner-side__links" aria-label="Разделы товара">
                             <a href="#characteristics">Характеристики</a>
@@ -452,5 +479,5 @@
             </div>
         </div>
     </section>
-    <script src="/assets/product-form.js?v=20261207-variant-combinations" defer></script>
+    <script src="/assets/product-form.js?v=20261207-variant-batch" defer></script>
 {% endblock %}

@@ -36,6 +36,9 @@ interface ProductStructureRepository
     /** @param list<string> $optionValueIds */
     public function updateVariant(string $storeId, string $productId, string $variantId, string $name, string $sku, ?string $priceAdjustment, bool $active, array $optionValueIds, ?array $gallerySettings = null, ?string $price = null, bool $useCommonPrice = false): bool;
 
+    /** @param array<string, array{name:string, sku:string, priceAdjustment:?string, active:bool, optionValueIds:list<string>, gallerySettings:?array, price:?string, useCommonPrice:bool}> $variants */
+    public function updateVariants(string $storeId, string $productId, array $variants): void;
+
     public function updateVariantGallery(string $storeId, string $productId, string $variantId, array $settings): bool;
 
     public function deleteVariant(string $storeId, string $productId, string $variantId): bool;

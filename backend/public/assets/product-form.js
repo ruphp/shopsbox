@@ -29,6 +29,67 @@
         update();
     };
     initializeLink();
+    const notice = document.querySelector('[data-product-notice]');
+    const noticeClose = notice?.querySelector('[data-product-notice-close]');
+    if (noticeClose) {
+        noticeClose.hidden = false;
+        noticeClose.addEventListener('click', () => {
+            notice.remove();
+            const url = new URL(location.href);
+            url.searchParams.delete('notice');
+            url.searchParams.delete('generated');
+            history.replaceState(history.state, '', url);
+        });
+    }
+    const batchForm = document.querySelector('[data-save-variants]');
+    if (batchForm) {
+        const button = batchForm.querySelector('button[type=submit]');
+        const error = batchForm.querySelector('[data-variants-save-error]');
+        button.hidden = false;
+        batchForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (button.disabled) return;
+            error.hidden = true;
+            const forms = Array.from(document.querySelectorAll('form[data-variant-id]'));
+            const variants = {};
+            for (const form of forms) {
+                if (!form.checkValidity()) {
+                    form.closest('[data-existing-variant]').open = true;
+                    form.reportValidity();
+                    return;
+                }
+                const data = new FormData(form);
+                const values = {name: data.get('name'), sku: data.get('sku'), active: data.has('active'), use_common_price: data.has('use_common_price'), option_values: Array.from(data.entries()).filter(([name]) => name.startsWith('option_values[')).map(([, value]) => value), gallery_present: data.has('gallery_present'), gallery_media_ids: data.getAll('gallery_media_ids[]')};
+                if (data.has('price')) values.price = data.get('price');
+                variants[form.dataset.variantId] = values;
+            }
+            const controls = Array.from(document.querySelectorAll('[data-existing-variant] input, [data-existing-variant] select, [data-existing-variant] textarea, [data-existing-variant] button')).map(node => [node, node.disabled]);
+            controls.forEach(([node]) => { node.disabled = true; });
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(batchForm.action, {method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify({_token: batchForm.elements._token.value, variants})});
+                const result = await response.json();
+                if (!response.ok) {
+                    error.textContent = result.error || 'Не удалось сохранить варианты. Изменения остались в форме.';
+                    error.hidden = false;
+                    const failed = forms.find(form => form.dataset.variantId === result.variantId);
+                    if (failed) { const editor = failed.closest('[data-existing-variant]'); editor.open = true; editor.querySelector('summary').focus(); editor.scrollIntoView({block: 'center'}); }
+                    return;
+                }
+                const target = new URL(result.redirect, location.href);
+                if (target.origin !== location.origin) throw new Error('Invalid redirect');
+                location.assign(target.href);
+            } catch {
+                error.textContent = 'Не удалось получить ответ сервера. Изменения остались в форме. Проверьте соединение и повторите сохранение.';
+                error.hidden = false;
+            } finally {
+                controls.forEach(([node, disabled]) => { node.disabled = disabled; });
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+            }
+        });
+    }
     const pricingMode = document.querySelector('[data-product-pricing-mode]');
     const synchronizePricing = () => {
         if (!pricingMode) return;

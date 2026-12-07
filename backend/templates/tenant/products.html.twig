@@ -67,7 +67,8 @@
                             </div>
                             <div class="owner-row__actions">
                                 {% if item.status == 'active' and item.publicationStatus == 'published' %}
-                                    <a class="button button-secondary" href="{{ path('storefront_product', {storeSlug: settings.slug, productSlug: item.slug}) }}">На витрине</a>
+                                    {% set publicStore = settings.status == 'active' and settings.publicationStatus == 'published' %}
+                                    <a class="button button-secondary" href="{{ publicStore ? url('host_storefront_product', {storeSlug: settings.publicSubdomain ?: settings.slug, productSlug: item.slug}) : path('owner_preview_storefront_product', {storeSlug: settings.slug, productSlug: item.slug}) }}">{{ publicStore ? 'На витрине' : 'Предпросмотр' }}</a>
                                 {% endif %}
                                 <a class="button" href="{{ path('owner_product_edit', {productId: item.id}) }}">Редактировать</a>
                             </div>
