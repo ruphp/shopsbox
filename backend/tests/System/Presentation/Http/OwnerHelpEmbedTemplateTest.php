@@ -21,7 +21,7 @@ final class OwnerHelpEmbedTemplateTest extends TestCase
         $scripts = $dom->getElementsByTagName('script');
         self::assertCount(1, $scripts);
         $script = $scripts->item(0);
-        self::assertSame('/assets/sitewidget-embed.js?v=20261207-launch-overview', $script->getAttribute('src'));
+        self::assertSame('/assets/sitewidget-embed.js?v=20261207-overview-invitation', $script->getAttribute('src'));
         self::assertTrue($script->hasAttribute('defer'));
         self::assertSame('5', $script->getAttribute('data-owner-intro-tour'));
         self::assertFalse($script->hasAttribute('data-sitewidget-csrf'));

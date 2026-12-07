@@ -40,7 +40,7 @@ trap 'code=$?;trap - ERR INT TERM;rollback || echo "Rollback requires inspection
 for path in "${files[@]}";do publish "$stage/candidate/$path" "$path";done
 console lint:twig templates/tenant/_owner_help_scripts.html.twig
 console cache:clear;tree "$commit";sha256sum -c "$stage/backup/protected.sha256" >/dev/null
-g show "$commit:ops/releases/verify-owner-tour-targets.php" | docker exec -i -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php
+g show "$commit:ops/releases/verify-owner-overview.php" | docker exec -i -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php
 g update-ref refs/heads/production "$commit" "$base"
 docker exec -i -u root -w /var/www/shopsbox/backend projects-shopsbox-1 php /dev/stdin "$commit" "$base" <<'PHP'
 <?php
