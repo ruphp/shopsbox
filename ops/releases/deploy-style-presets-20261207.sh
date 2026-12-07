@@ -24,7 +24,7 @@ tree(){
  (cd "$root";sha256sum -c "$manifest" >/dev/null)
  echo "PASS $2 exact runtime files"
 }
-publish(){ local tmp;mkdir -p "$(dirname "$root/$2")";tmp=$(mktemp "$(dirname "$root/$2")/.style-presets.XXXXXXXX");install -m644 "$1" "$tmp";if test -f "$root/$2";then chown --reference="$root/$2" "$tmp";chmod --reference="$root/$2" "$tmp";fi;mv -fT "$tmp" "$root/$2"; }
+publish(){ local tmp directory;directory=$(dirname "$root/$2");if test ! -d "$directory";then install -d -m755 "$directory";fi;tmp=$(mktemp "$directory/.style-presets.XXXXXXXX");install -m644 "$1" "$tmp";if test -f "$root/$2";then chown --reference="$root/$2" "$tmp";chmod --reference="$root/$2" "$tmp";fi;mv -fT "$tmp" "$root/$2"; }
 mapfile -t files < <(g show "$commit:ops/releases/style-presets-20261207.files")
 prepare_autoload(){
  local image path relative
@@ -102,6 +102,7 @@ g show "$commit:ops/releases/style-presets-snapshot.sql" > "$receipt/snapshot.sq
 pg < "$receipt/snapshot.sql" > "$receipt/before.json"
 for name in verify-style-presets.php verify-variant-creation.php;do g show "$commit:ops/releases/$name" > "$receipt/$name";done
 chown -R "$(docker exec projects-shopsbox-1 id -u www-data):$(docker exec projects-shopsbox-1 id -g www-data)" "$receipt"
+install -d -m755 "$app/public/assets/system-media/banners"
 for path in "${files[@]}" "${autoload_files[@]}";do publish "$stage/candidate/$path" "$path";done
 console cache:clear
 console lint:twig templates/commerce templates/tenant templates/storefront
