@@ -14,10 +14,11 @@ final readonly class StoreLaunchProgress
         public bool $publicationReady,
         public bool $publicationSubmitted,
         public string $contextKey,
+        public bool $launchCompleted,
     ) {
     }
 
-    public static function fromSettings(StoreSettingsView $settings, int $productCount, int $publishedProductCount = 0): self
+    public static function fromSettings(StoreSettingsView $settings, int $productCount, int $publishedProductCount = 0, bool $launchCompleted = false): self
     {
         $theme = $settings->themeSettings;
 
@@ -36,6 +37,7 @@ final readonly class StoreLaunchProgress
             $settings->publicationStatus === 'published',
             in_array($settings->publicationStatus, ['pending_review', 'published'], true),
             hash('sha256', 'shopsbox-launch:v1:'.$settings->tenantId.':'.$settings->storeId),
+            $launchCompleted,
         );
     }
 
@@ -48,6 +50,34 @@ final readonly class StoreLaunchProgress
     {
         return (int) $this->detailsReady + (int) $this->catalogReady()
             + (int) $this->appearanceReady + (int) $this->publicationSubmitted;
+    }
+
+    public function initialComplete(): bool
+    {
+        return $this->launchCompleted || $this->completedCount() === 4;
+    }
+
+    public function stepComplete(string $step): bool
+    {
+        return match ($step) {
+            'details' => $this->detailsReady, 'products' => $this->catalogReady(),
+            'appearance' => $this->appearanceReady, 'publication' => $this->publicationSubmitted,
+            default => false,
+        };
+    }
+
+    public function nextStep(): ?string
+    {
+        foreach (['details', 'products', 'appearance', 'publication'] as $step) {
+            if (!$this->stepComplete($step)) return $step;
+        }
+        return null;
+    }
+
+    public function returnAfter(self $after, string $step): ?string
+    {
+        if ($this->initialComplete() || $this->stepComplete($step) || !$after->stepComplete($step)) return null;
+        return $after->initialComplete() ? '/owner' : '/owner#launch-'.$after->nextStep();
     }
 
     private static function themeValue(array $theme, string $key, mixed $default): mixed

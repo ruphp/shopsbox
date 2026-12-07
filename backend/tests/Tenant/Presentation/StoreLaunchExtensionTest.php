@@ -9,6 +9,8 @@ use App\Tenant\Application\Contracts\StoreRepository;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\Tenant\Presentation\Twig\StoreLaunchExtension;
+use App\Tenant\Application\Service\StoreLaunchFlow;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -26,7 +28,7 @@ final class StoreLaunchExtensionTest extends TestCase
         $stores->expects(self::never())->method('findSettingsByOwnerEmail');
         $products = $this->createMock(ProductRepository::class);
         $products->expects(self::never())->method('countByStore');
-        $extension = new StoreLaunchExtension($requests, new ShowStoreSettingsUseCase($stores), $products);
+        $extension = new StoreLaunchExtension($requests, $this->flow($stores, $products));
         self::assertNull($extension->progress());
         $requests->push($this->request(null));
         self::assertNull($extension->progress());
@@ -42,7 +44,7 @@ final class StoreLaunchExtensionTest extends TestCase
         $products->expects(self::exactly(2))->method('countByStore')->willReturnMap([['first', 3], ['second', 0]]);
         $products->expects(self::exactly(2))->method('countPublishedByStore')->willReturnMap([['first', 1], ['second', 0]]);
         $products->expects(self::never())->method('listByStore');
-        $extension = new StoreLaunchExtension($requests, new ShowStoreSettingsUseCase($stores), $products);
+        $extension = new StoreLaunchExtension($requests, $this->flow($stores, $products));
         $first = $extension->progress();
         self::assertSame($first, $extension->progress());
         self::assertSame(3, $first->productCount);
@@ -62,7 +64,7 @@ final class StoreLaunchExtensionTest extends TestCase
         $stores->method('findSettingsByOwnerEmail')->willReturn($this->settings('first'));
         $products = $this->createStub(ProductRepository::class);
         $products->method('countByStore')->willReturn(0);
-        self::assertFalse((new StoreLaunchExtension($requests, new ShowStoreSettingsUseCase($stores), $products))->progress()->detailsReady);
+        self::assertFalse((new StoreLaunchExtension($requests, $this->flow($stores, $products)))->progress()->detailsReady);
     }
 
     public function testMissingOwnerStoreDoesNotReadAnotherStoreOrInventState(): void
@@ -73,7 +75,7 @@ final class StoreLaunchExtensionTest extends TestCase
         $stores->method('findSettingsByOwnerEmail')->willReturn(null);
         $products = $this->createMock(ProductRepository::class);
         $products->expects(self::never())->method('countByStore');
-        self::assertNull((new StoreLaunchExtension($requests, new ShowStoreSettingsUseCase($stores), $products))->progress());
+        self::assertNull((new StoreLaunchExtension($requests, $this->flow($stores, $products)))->progress());
     }
 
     public function testRenderedContractContainsOnlyEnumsAndOpaqueContext(): void
@@ -86,7 +88,7 @@ final class StoreLaunchExtensionTest extends TestCase
         $products->method('countByStore')->willReturn(1);
         $products->method('countPublishedByStore')->willReturn(1);
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 3).'/templates'), ['strict_variables' => true]);
-        $twig->addExtension(new StoreLaunchExtension($requests, new ShowStoreSettingsUseCase($stores), $products));
+        $twig->addExtension(new StoreLaunchExtension($requests, $this->flow($stores, $products)));
         $html = $twig->render('tenant/_owner_launch_state.html.twig');
         $dom = new \DOMDocument();
         $dom->loadHTML($html);
@@ -108,8 +110,12 @@ final class StoreLaunchExtensionTest extends TestCase
         $request = Request::create('/owner');
         $request->setSession(new Session(new MockArraySessionStorage()));
         if ($email !== null) $request->getSession()->set('shopsbox_auth_email', $email);
-
         return $request;
+    }
+
+    private function flow(StoreRepository $stores, ProductRepository $products): StoreLaunchFlow
+    {
+        return new StoreLaunchFlow(new ShowStoreSettingsUseCase($stores), $products, $this->createStub(Connection::class));
     }
 
     private function settings(string $store): StoreSettingsView

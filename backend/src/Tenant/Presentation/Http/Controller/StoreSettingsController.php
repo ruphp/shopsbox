@@ -9,6 +9,7 @@ use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\Tenant\Application\UseCase\UpdateStoreSettingsUseCase;
+use App\Tenant\Application\Service\StoreLaunchFlow;
 use App\Tenant\Presentation\Http\Form\UpdateStoreSettingsForm;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,6 +25,7 @@ final readonly class StoreSettingsController
         private ShowStoreSettingsUseCase $showStoreSettings,
         private UpdateStoreSettingsUseCase $updateStoreSettings,
         private UpdateStoreSettingsForm $form,
+        private StoreLaunchFlow $launch,
     ) {
     }
 
@@ -44,6 +46,7 @@ final readonly class StoreSettingsController
         return new Response($this->twig->render('tenant/store_settings.html.twig', [
             'settings' => $view,
             'returnTo' => $this->returnPath($request),
+            'saved' => $request->query->getBoolean('saved'),
         ]));
     }
 
@@ -57,6 +60,7 @@ final readonly class StoreSettingsController
 
         $input = $this->form->fromRequest($request, $ownerEmail);
         try {
+            $before = $this->launch->progress($ownerEmail);
             $this->updateStoreSettings->execute($input);
         } catch (InvalidTenantInput $exception) {
             $current = $this->showStoreSettings->execute($ownerEmail);
@@ -72,7 +76,10 @@ final readonly class StoreSettingsController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
-        return new RedirectResponse($this->returnPath($request), Response::HTTP_SEE_OTHER);
+        $after = $this->launch->recordCompleted($ownerEmail);
+        $destination = $before->returnAfter($after, 'details');
+        if (!$before->initialComplete() && !$after->detailsReady) $destination = '/owner/store/settings?saved=1';
+        return new RedirectResponse($destination ?? $this->returnPath($request), Response::HTTP_SEE_OTHER);
     }
 
     private function returnPath(Request $request): string

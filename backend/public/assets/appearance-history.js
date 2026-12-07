@@ -241,9 +241,10 @@
         const data = new FormData(form); const action = event.submitter?.value || 'draft'; data.set('appearance_action', action);
         editor.inert = true; status(action === 'publish' ? 'Публикация...' : 'Сохранение...');
         try {
-            await post(form.action, data);
+            const result = await post(form.action, data);
             api.navigationRemember?.();
-            window.location.assign(form.action + (action === 'publish' ? '?published=1' : '?draft_saved=1'));
+            const launchReturn = typeof result?.redirect === 'string' && /^\/owner(?:#launch-(details|products|appearance|publication))?$/.test(result.redirect) ? result.redirect : null;
+            window.location.assign(launchReturn || form.action + (action === 'publish' ? '?published=1' : '?draft_saved=1'));
         } catch (error) {
             editor.inert = false; submitting = false; conflict = !!error.conflict;
             editor.dispatchEvent(new Event('appearance:submit-failed')); status(error.message, true);

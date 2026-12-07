@@ -9,6 +9,9 @@ use App\Tenant\Application\Contracts\StoreRepository;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\Tenant\Application\UseCase\UpdateStoreSettingsUseCase;
+use App\Tenant\Application\Service\StoreLaunchFlow;
+use App\Catalog\Application\Contracts\ProductRepository;
+use Doctrine\DBAL\Connection;
 use App\Tenant\Presentation\Http\Controller\StoreSettingsController;
 use App\Tenant\Presentation\Http\Form\UpdateStoreSettingsForm;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -89,7 +92,10 @@ final class StoreSettingsControllerTest extends TestCase
         $repository->method('findSettingsByOwnerEmail')->willReturn($view);
         $repository->method('updateSettingsForOwnerEmail')->willReturn($view);
         $twig = $this->createMock(Environment::class);
-        return [new StoreSettingsController($twig, new ShowStoreSettingsUseCase($repository), new UpdateStoreSettingsUseCase($repository, $this->createStub(EntityFlusher::class)), new UpdateStoreSettingsForm()), $twig];
+        $db = $this->createStub(Connection::class);
+        $db->method('fetchOne')->willReturn('2026-12-07 00:00:00');
+        $flow = new StoreLaunchFlow(new ShowStoreSettingsUseCase($repository), $this->createStub(ProductRepository::class), $db);
+        return [new StoreSettingsController($twig, new ShowStoreSettingsUseCase($repository), new UpdateStoreSettingsUseCase($repository, $this->createStub(EntityFlusher::class)), new UpdateStoreSettingsForm(), $flow), $twig];
     }
 
     private function request(string $method, array $data = [], array $server = []): Request

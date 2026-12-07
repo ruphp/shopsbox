@@ -12,7 +12,21 @@
     const buttons = document.querySelectorAll('[data-owner-help-open]');
     const publication = document.querySelector('[data-publication-support-activation]');
     const introId = Number(document.currentScript?.dataset.ownerIntroTour || [...buttons].find(button => button.dataset.ownerHelpTour)?.dataset.ownerHelpTour);
+    const intro = document.querySelector('[data-owner-overview-intro]');
     let introHookInstalled = false;
+    let supportHookInstalled = false;
+    let introAttempted = false;
+    let publicationSettled = !publication;
+    const activateIntro = async () => {
+        const api = window.SiteWidget.api;
+        if (!intro || introAttempted || !publicationSettled || !api?.capabilities?.beforeStep || typeof api.on !== 'function' || typeof api.getTooltipById !== 'function') return;
+        if (!Number.isSafeInteger(introId) || introId < 1 || Number(intro.dataset.ownerOverviewIntro) !== introId || intro.dataset.introUrl !== '/owner/overview-intro/claim') return;
+        introAttempted = true;
+        try {
+            const response = await fetch(intro.dataset.introUrl, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({_token: intro.dataset.introToken})});
+            if (response.ok && (await response.json()).claimed === true) api.getTooltipById(introId);
+        } catch (_) { /* A later page visit can retry if the claim never reached the server. */ }
+    };
     let publicationActivated = false;
     const activatePublication = () => {
         if (!publication || publicationActivated) return;
@@ -38,8 +52,18 @@
             });
             introHookInstalled = true;
         }
+        if (!supportHookInstalled && intro && publication && api?.capabilities?.supportEntryPointSent && typeof api.on === 'function') {
+            api.on('supportEntryPointSent', ({entryPointId}) => {
+                if (!publicationActivated || entryPointId !== Number(publication.dataset.supportEntryId)) return;
+                publicationSettled = true;
+                if (typeof api.close === 'function') api.close();
+                activateIntro();
+            });
+            supportHookInstalled = true;
+        }
         buttons.forEach(button => { button.disabled = button.hasAttribute('data-owner-navigation-tour') && !api?.capabilities?.beforeStep; });
         activatePublication();
+        activateIntro();
     });
     buttons.forEach(button => button.addEventListener('click', () => {
         const api = window.SiteWidget.api;

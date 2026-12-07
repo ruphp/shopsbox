@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tenant\Presentation\Twig;
 
-use App\Catalog\Application\Contracts\ProductRepository;
 use App\Tenant\Application\Dto\StoreLaunchProgress;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
-use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
+use App\Tenant\Application\Service\StoreLaunchFlow;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -16,8 +15,7 @@ final class StoreLaunchExtension extends AbstractExtension
 {
     public function __construct(
         private readonly RequestStack $requests,
-        private readonly ShowStoreSettingsUseCase $settings,
-        private readonly ProductRepository $products,
+        private readonly StoreLaunchFlow $launch,
     ) {
     }
 
@@ -45,8 +43,7 @@ final class StoreLaunchExtension extends AbstractExtension
 
         try {
             // Read persisted settings, never the submitted or preview form DTO.
-            $settings = $this->settings->execute($email);
-            $progress = StoreLaunchProgress::fromSettings($settings, $this->products->countByStore($settings->storeId), $this->products->countPublishedByStore($settings->storeId));
+            $progress = $this->launch->progress($email);
         } catch (StoreSettingsAccessDenied) {
             $progress = null;
         }

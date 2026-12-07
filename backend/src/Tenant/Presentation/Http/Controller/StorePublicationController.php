@@ -9,6 +9,7 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\Tenant\Application\UseCase\UpdateStorePublicationUseCase;
+use App\Tenant\Application\Service\StoreLaunchFlow;
 use App\Tenant\Presentation\Http\Form\UpdateStorePublicationForm;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,6 +29,7 @@ final readonly class StorePublicationController
         private UpdateStorePublicationForm $form,
         private UserPasswordRepository $users,
         private CsrfTokenManagerInterface $csrfTokens,
+        private StoreLaunchFlow $launch,
     ) {
     }
 
@@ -73,7 +75,9 @@ final readonly class StorePublicationController
         }
 
         try {
+            $before = $this->launch->progress($ownerEmail);
             $settings = $this->updateStorePublication->execute($this->form->fromRequest($request, $ownerEmail));
+            $after = $this->launch->recordCompleted($ownerEmail);
         } catch (InvalidTenantInput $exception) {
             $settings = $this->showStoreSettings->execute($ownerEmail);
 
@@ -86,6 +90,10 @@ final readonly class StorePublicationController
         }
 
         $request->getSession()->set('shopsbox_publication_support_activation', ['store' => $settings->storeId, 'id' => bin2hex(random_bytes(16))]);
+        if (!$before->launchCompleted) {
+            $request->getSession()->set('shopsbox_publication_success', ['store' => $settings->storeId]);
+            return new RedirectResponse('/owner', Response::HTTP_SEE_OTHER);
+        }
         return new RedirectResponse('/owner/store/publication', Response::HTTP_SEE_OTHER);
     }
 

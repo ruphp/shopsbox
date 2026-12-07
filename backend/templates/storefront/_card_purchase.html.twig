@@ -7,6 +7,7 @@
         {% set available = stock_available(store.id, product.id) %}
         {% set soldOut = available is not null and available < 1 %}
         {% set quantityMax = available is null ? 99 : min(99, max(1, available)) %}
+        {% if soldOut %}<p class="card-availability">Нет в наличии</p>{% endif %}
         <form class="card-purchase purchase-{{ purchaseMode }}" method="post" action="{{ purchaseReadOnly ? '#' : path(storefront_cart_add_route, {storeSlug: storefront_route_slug}) }}" data-card-purchase data-product-name="{{ product.name }}" data-quantity-max="{{ quantityMax }}">
             {% if not purchaseReadOnly %}<input type="hidden" name="_token" value="{{ csrf_token('cart_add') }}">{% endif %}
             <input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="quantity" value="1">

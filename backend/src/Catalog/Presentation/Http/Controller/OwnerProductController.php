@@ -27,6 +27,7 @@ use App\Catalog\Application\UseCase\UploadProductImageUseCase;
 use App\Catalog\Application\Service\VariantGalleryNormalizer;
 use App\FileStorage\Application\UseCase\UploadStoreMediaFileUseCase;
 use App\Tenant\Application\Dto\StoreSettingsView;
+use App\Tenant\Application\Service\StoreLaunchFlow;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\FileStorage\Application\Contracts\StoreMediaLibraryRepository;
@@ -61,6 +62,7 @@ final readonly class OwnerProductController
         private UuidGenerator $uuidGenerator,
         private CsrfTokenManagerInterface $csrfTokenManager,
         private ProductRepository $productRepository,
+        private StoreLaunchFlow $launch,
     ) {
     }
 
@@ -202,6 +204,7 @@ final readonly class OwnerProductController
         }
 
         try {
+            $before = $this->launch->forSettings($settings);
             $this->changeProductStatus->execute(new ChangeProductStatusInput($settings->storeId, $productId, $status));
         } catch (InvalidProductInput|InvalidProductStatusTransition $exception) {
             return $this->renderForm(
@@ -215,7 +218,8 @@ final readonly class OwnerProductController
             return new Response('Товар не найден.', Response::HTTP_NOT_FOUND);
         }
 
-        return new RedirectResponse('/owner/products/'.$productId.'?notice=status');
+        $destination = $this->launch->afterStep((string) $request->getSession()->get('shopsbox_auth_email'), $before, 'products');
+        return new RedirectResponse($destination ?? '/owner/products/'.$productId.'?notice=status', Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{productId}/images', name: 'owner_product_image_upload', methods: ['POST'])]

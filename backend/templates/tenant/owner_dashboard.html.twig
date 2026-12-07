@@ -1,6 +1,6 @@
 {% extends 'tenant/_owner_layout.html.twig' %}
 
-{% block title %}Запуск магазина | ShopsBox{% endblock %}
+{% block title %}Первые шаги | ShopsBox{% endblock %}
 {% block meta_description %}Пошаговая настройка и запуск интернет-магазина ShopsBox.{% endblock %}
 
 {% block owner_content %}
@@ -24,15 +24,16 @@
 
     <section class="section owner-dashboard">
         <div class="wrap">
+            {% include 'tenant/_owner_overview_intro.html.twig' %}
+            {% if submissionSucceeded|default(false) %}<div class="launch-submission-success" role="status" data-owner-submission-success><strong>Магазин отправлен на модерацию</strong><p>Заявка принята. Дождитесь решения модератора, повторно отправлять её не нужно.</p>{% if launch.initialComplete %}<a href="{{ path('owner_dashboard') }}">Перейти к обзору магазина</a>{% endif %}</div>{% endif %}
             <header class="dashboard-heading" data-help="overview.heading">
                 <div>
-                    <p class="eyebrow">Ваш магазин</p>
+                    <p class="eyebrow">Первые шаги</p>
                     <h1>{{ settings.name }}</h1>
                     <p class="muted">Пройдите шаги по порядку, чтобы подготовить магазин к первым заказам.</p>
                 </div>
                 <div class="dashboard-actions">
-                    {% if owner_help.enabled and owner_help.introTourId %}<button type="button" class="button button-secondary" data-owner-help-open data-owner-help-tour="{{ owner_help.introTourId }}">Обзор кабинета</button>{% endif %}
-                    <a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: settings.slug}) }}">Посмотреть витрину</a>
+                    {% if settings.publicationStatus == 'published' and settings.status == 'active' %}<a class="button button-secondary" href="{{ path('storefront_home', {storeSlug: settings.slug}) }}">Посмотреть витрину</a>{% endif %}
                     {% if canModerate %}
                         <a class="button button-secondary" href="{{ path('moderator_queue') }}">Модерация</a>
                     {% endif %}
@@ -62,19 +63,16 @@
                 </div>
             </dl>
 
-            {% if not phoneVerified or settings.publicationReviewReason %}
+            {% if not phoneVerified %}
                 <aside class="dashboard-alert" aria-label="Требует внимания">
                     <strong>Требует внимания</strong>
                     {% if not phoneVerified %}
                         <p>Подтвердите номер телефона. Без этого отправить магазин на публикацию не получится.</p>
                         <a class="button" href="{{ path('auth_code_form', {phone_required: 1}) }}">Подтвердить телефон</a>
                     {% endif %}
-                    {% if settings.publicationReviewReason %}
-                        <p>Комментарий модератора: {{ settings.publicationReviewReason }}</p>
-                        <a class="button" href="{{ path('owner_store_publication') }}">Исправить данные</a>
-                    {% endif %}
                 </aside>
             {% endif %}
+            {% include 'tenant/_publication_review_result.html.twig' %}
 
             <section class="launch-guide" aria-labelledby="launch-guide-title" data-help="overview.launch">
                 <header class="launch-guide-heading">
@@ -86,7 +84,7 @@
                 </header>
 
                 <ol class="launch-steps">
-                    <li class="launch-step {{ detailsReady ? 'is-done' : 'is-current' }}" data-help="overview.details">
+                    <li id="launch-details" class="launch-step {{ detailsReady ? 'is-done' : 'is-current' }}" data-help="overview.details">
                         <span class="launch-step-number">{{ detailsReady ? '✓' : '1' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
@@ -98,7 +96,7 @@
                         <a class="button {{ detailsReady ? 'button-secondary' : '' }}" href="{{ path('owner_store_settings') }}">{{ detailsReady ? 'Проверить' : 'Заполнить данные' }}</a>
                     </li>
 
-                    <li class="launch-step {{ catalogReady ? 'is-done' : (detailsReady ? 'is-current' : '') }}" data-help="overview.products">
+                    <li id="launch-products" class="launch-step {{ catalogReady ? 'is-done' : (detailsReady ? 'is-current' : '') }}" data-help="overview.products">
                         <span class="launch-step-number">{{ catalogReady ? '✓' : '2' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
@@ -110,7 +108,7 @@
                         <a class="button {{ not detailsReady ? 'button-secondary' : '' }}" href="{{ path('owner_products') }}">Перейти к товарам</a>
                     </li>
 
-                    <li class="launch-step {{ appearanceReady ? 'is-done' : (detailsReady and catalogReady ? 'is-current' : '') }}" data-help="overview.appearance">
+                    <li id="launch-appearance" class="launch-step {{ appearanceReady ? 'is-done' : (detailsReady and catalogReady ? 'is-current' : '') }}" data-help="overview.appearance">
                         <span class="launch-step-number">{{ appearanceReady ? '✓' : '3' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
@@ -123,7 +121,7 @@
                         <a class="button {{ not (detailsReady and catalogReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_appearance') }}">Настроить вид</a>
                     </li>
 
-                    <li class="launch-step {{ publicationSubmitted ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.publication"{{ settings.publicationStatus == 'pending_review' ? ' data-publication-review' : '' }}>
+                    <li id="launch-publication" class="launch-step {{ publicationSubmitted ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.publication"{{ settings.publicationStatus == 'pending_review' ? ' data-publication-review' : '' }}>
                         <span class="launch-step-number">{{ publicationSubmitted ? '✓' : '4' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
@@ -138,15 +136,8 @@
             </section>
 
             <section class="dashboard-work" aria-labelledby="dashboard-work-title" data-help="overview.work">
-                <div>
-                    <p class="eyebrow">Текущая работа</p>
-                    <h2 id="dashboard-work-title">После запуска</h2>
-                </div>
-                <nav class="dashboard-work-links" aria-label="Рабочие разделы магазина">
-                    <a href="{{ path('owner_orders') }}"><strong>Заказы</strong><span>Покупки и их состав</span></a>
-                    <a href="{{ path('owner_media_library') }}"><strong>Медиатека</strong><span>Все загруженные файлы</span></a>
-                    <a href="/contacts"><strong>Тариф и поддержка</strong><span>Подключение тарифа через виджет</span></a>
-                </nav>
+                <div><p class="eyebrow">Текущая работа</p><h2 id="dashboard-work-title">После запуска</h2></div>
+                <nav class="dashboard-work-links" aria-label="Рабочие разделы магазина"><a href="{{ path('owner_orders') }}"><strong>Заказы</strong><span>Покупки и их состав</span></a><a href="{{ path('owner_media_library') }}"><strong>Медиатека</strong><span>Все загруженные файлы</span></a><a href="/contacts"><strong>Тариф и поддержка</strong><span>Подключение тарифа через виджет</span></a></nav>
             </section>
         </div>
     </section>

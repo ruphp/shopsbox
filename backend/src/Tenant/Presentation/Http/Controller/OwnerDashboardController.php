@@ -13,6 +13,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Twig\Environment;
+use App\Tenant\Application\Service\StoreLaunchFlow;
+use App\Commerce\Dashboard\StoreDashboard;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 #[Route('/owner')]
 final readonly class OwnerDashboardController
@@ -22,6 +27,9 @@ final readonly class OwnerDashboardController
         private ShowStoreSettingsUseCase $showStoreSettings,
         private UserPasswordRepository $users,
         private PlatformAccess $platformAccess,
+        private StoreLaunchFlow $launch,
+        private StoreDashboard $dashboard,
+        private CsrfTokenManagerInterface $csrfTokens,
     ) {
     }
 
@@ -39,11 +47,38 @@ final readonly class OwnerDashboardController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
-        return new Response($this->twig->render('tenant/owner_dashboard.html.twig', [
+        $launch = $this->launch->forSettings($settings);
+        $request->attributes->set('_shopsbox_launch_progress', $launch);
+        $success = $request->getSession()->remove('shopsbox_publication_success');
+        $submissionSucceeded = is_array($success) && ($success['store'] ?? null) === $settings->storeId && in_array($settings->publicationStatus, ['pending_review', 'published'], true);
+        $operational = $launch->initialComplete() && !$submissionSucceeded;
+        $activation = ($launch->initialComplete() || $submissionSucceeded) ? $request->getSession()->remove('shopsbox_publication_support_activation') : null;
+        if (!is_array($activation) || ($activation['store'] ?? null) !== $settings->storeId || $settings->publicationStatus !== 'pending_review') $activation = null;
+        return new Response($this->twig->render($operational ? 'tenant/owner_overview.html.twig' : 'tenant/owner_dashboard.html.twig', [
             'settings' => $settings,
             'phoneVerified' => $this->users->hasVerifiedPhone($ownerEmail),
             'canModerate' => $this->platformAccess->findActorId($ownerEmail, true) !== null,
-        ]));
+            'launch' => $launch,
+            'dashboard' => $operational ? $this->dashboard->snapshot($settings, $request->query->getInt('days', 7)) : null,
+            'autoOverviewIntro' => $this->launch->introPending($settings, $launch),
+            'submissionSucceeded' => $submissionSucceeded,
+            'supportActivation' => $activation['id'] ?? null,
+        ]), Response::HTTP_OK, ['Cache-Control' => 'private, no-store, max-age=0']);
+    }
+
+    #[Route('/overview-intro/claim', name: 'owner_overview_intro_claim', methods: ['POST'])]
+    public function claimIntro(Request $request): Response
+    {
+        $email = $this->ownerEmail($request);
+        $headers = ['Cache-Control' => 'private, no-store'];
+        if ($email === null) return new JsonResponse(['error' => 'authentication_required'], 401, $headers);
+        try {
+            $settings = $this->showStoreSettings->execute($email);
+            if (!$this->csrfTokens->isTokenValid(new CsrfToken('owner_overview_intro_'.$settings->storeId, $request->request->getString('_token')))) return new JsonResponse(['error' => 'invalid_token'], 403, $headers);
+            return new JsonResponse(['claimed' => $this->launch->claimIntro($email)], 200, $headers);
+        } catch (StoreSettingsAccessDenied) {
+            return new JsonResponse(['error' => 'access_denied'], 403, $headers);
+        }
     }
 
     private function ownerEmail(Request $request): ?string

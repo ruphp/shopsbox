@@ -30,6 +30,7 @@
 .purchase-value { display: grid; place-items: center; font-weight: 600; min-width: 0; }
 .purchase-button { grid-template-columns: minmax(0, 1fr); }
 .card-variant-button { border: 1px solid var(--line); padding: 8px; margin-top: auto; color: var(--ink); text-align: center; overflow-wrap: anywhere; }
+.card-availability { color: #b42318; font-size: 13px; margin: 8px 0 0; }
 .catalog-pagination { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
 .catalog-pagination a, .catalog-pagination [aria-current] { min-width: 42px; height: 42px; display: grid; place-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; }
 .catalog-pagination [aria-current] { background: var(--accent); color: #fff; border-color: var(--accent); }

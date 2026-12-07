@@ -46,7 +46,11 @@ const svg=(w,h)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://ww
   const c=await browser.newContext({viewport:{width,height:1000}});await c.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());const p=await c.newPage();await p.goto(origin+'/s/'+fixture.slug+'/products');
   await p.locator('.product-media').first().evaluate((n,src)=>{const img=document.createElement('img');img.src=src;n.replaceChildren(img);},svg(160,400));
   assert.equal(await p.locator('.product-media img').first().evaluate(n=>getComputedStyle(n).objectFit),'contain','Explicit merchant fit preserved');
-  const box=await p.locator('.product-media').first().boundingBox();assert.ok(Math.abs(box.width/box.height-4/3)<.02);await c.unrouteAll({behavior:'wait'});await c.close();
+  const box=await p.locator('.product-media').first().boundingBox();assert.ok(Math.abs(box.width/box.height-4/3)<.02);
+  php(['tests/Support/card-purchase-stock.php',fixture.store,fixture.simple,'zero']);await p.reload();await p.getByText('Нет в наличии',{exact:true}).waitFor();assert.ok(await p.locator('[data-card-purchase] [type=submit]').isDisabled());
+  php(['tests/Support/card-purchase-stock.php',fixture.store,fixture.simple,'three']);await p.reload();const limited=p.locator('[data-card-purchase]');await limited.locator('[data-quantity-adjust="1"]').click();await limited.locator('[data-quantity-adjust="1"]').click();assert.equal(await limited.locator('input[name=quantity]').inputValue(),'3');assert.ok(await limited.locator('[data-quantity-adjust="1"]').isDisabled());
+  php(['tests/Support/card-purchase-stock.php',fixture.store,fixture.simple,'untracked']);await p.reload();assert.equal(await p.locator('[data-card-purchase]').getAttribute('data-quantity-max'),'99');assert.ok(await p.locator('[data-card-purchase] [type=submit]').isEnabled());
+  await c.unrouteAll({behavior:'wait'});await c.close();
  }}finally{await browser.close();}
  fs.writeFileSync(path.join(out,(ff?'firefox':'chrome')+'-result.json'),JSON.stringify(results,null,2));console.log('PASS '+results.length+' card image/purchase layouts; quantity-only before submit, native cart, variants, explicit crop; isolated local fixture');
 })().catch(e=>{console.error(e);process.exitCode=1;});

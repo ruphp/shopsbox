@@ -79,6 +79,34 @@ final class StoreLaunchProgressTest extends TestCase
         self::assertNotSame($first->contextKey, StoreLaunchProgress::fromSettings($other, 0)->contextKey);
     }
 
+    public function testDraftSaveDoesNotReturnButProductPublicationReturnsToNextPendingStep(): void
+    {
+        $settings = $this->settings(description: 'Description', email: 'owner@example.test', phone: '+70000000000');
+        $empty = StoreLaunchProgress::fromSettings($settings, 0);
+        $draft = StoreLaunchProgress::fromSettings($settings, 1);
+        $published = StoreLaunchProgress::fromSettings($settings, 1, 1);
+        self::assertNull($empty->returnAfter($draft, 'products'));
+        self::assertSame('/owner#launch-appearance', $draft->returnAfter($published, 'products'));
+        self::assertNull($published->returnAfter($published, 'products'));
+    }
+
+    public function testHistoricalCompletionDoesNotReopenSetupOrForceRedirectAfterRegression(): void
+    {
+        $historical = StoreLaunchProgress::fromSettings($this->settings(), 0, 0, true);
+        self::assertTrue($historical->initialComplete());
+        self::assertSame(0, $historical->completedCount());
+        self::assertFalse($historical->catalogReady());
+        self::assertNull($historical->returnAfter(StoreLaunchProgress::fromSettings($this->settings(), 1, 1, true), 'products'));
+    }
+
+    public function testLastExpectedStepReturnsToOperationalOverview(): void
+    {
+        $settings = $this->settings(description: 'Description', email: 'owner@example.test', phone: '+70000000000', theme: ['configured' => true], publication: 'pending_review');
+        $before = StoreLaunchProgress::fromSettings($settings, 1, 0);
+        $after = StoreLaunchProgress::fromSettings($settings, 1, 1, true);
+        self::assertSame('/owner', $before->returnAfter($after, 'products'));
+    }
+
     private function settings(?string $description = null, ?string $email = null, ?string $phone = null, array $theme = [], string $publication = 'draft'): StoreSettingsView
     {
         return new StoreSettingsView('tenant', 'store', 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', $description, $email, $phone, themeSettings: $theme, publicationStatus: $publication);

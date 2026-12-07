@@ -2,8 +2,8 @@
 {% if launch %}
     <div hidden data-onboarding="store-launch"
          data-onboarding-context="{{ launch.contextKey }}"
-         data-launch-details="{{ launch.detailsReady ? 'done' : 'pending' }}"
-         data-launch-products="{{ launch.catalogReady ? 'done' : 'pending' }}"
-         data-launch-appearance="{{ launch.appearanceReady ? 'done' : 'pending' }}"
-         data-launch-publication="{{ launch.publicationSubmitted ? 'done' : 'pending' }}"></div>
+         data-launch-details="{{ launch.launchCompleted or launch.detailsReady ? 'done' : 'pending' }}"
+         data-launch-products="{{ launch.launchCompleted or launch.catalogReady ? 'done' : 'pending' }}"
+         data-launch-appearance="{{ launch.launchCompleted or launch.appearanceReady ? 'done' : 'pending' }}"
+         data-launch-publication="{{ launch.launchCompleted or launch.publicationSubmitted ? 'done' : 'pending' }}"></div>
 {% endif %}

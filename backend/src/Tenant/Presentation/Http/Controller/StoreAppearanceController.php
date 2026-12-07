@@ -17,6 +17,7 @@ use App\Tenant\Application\UseCase\UpdateStoreAppearanceUseCase;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\Contracts\AppearanceRevisionRepository;
 use App\Tenant\Application\Service\AppearanceVersion;
+use App\Tenant\Application\Service\StoreLaunchFlow;
 use App\Tenant\Application\Exception\AppearanceConflict;
 use App\Tenant\Presentation\Http\Form\UpdateStoreAppearanceForm;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -48,6 +49,7 @@ final readonly class StoreAppearanceController
         private \App\Storefront\Application\Contracts\StorefrontProductRepository $storefrontProducts,
         private \App\Storefront\Application\UseCase\ListStorefrontProductsUseCase $storefrontCatalog,
         private \App\Tenant\Presentation\Http\AppearanceEditSession $editSessions,
+        private StoreLaunchFlow $launch,
     ) {
     }
 
@@ -273,11 +275,12 @@ final readonly class StoreAppearanceController
         }
 
         try {
-            $this->showStoreSettings->execute($ownerEmail);
+            $before = $this->launch->progress($ownerEmail);
             $input = $this->form->fromRequest($request, $ownerEmail);
             $saved = $this->updateAppearance->execute($input);
             $this->editSessions->forget($request->getSession(), $request->request->getString('editing_token'));
-            if (str_contains($request->headers->get('Accept', ''), 'application/json')) return $this->privateEditorResponse(new JsonResponse(['version' => AppearanceVersion::token($saved->themeSettings), 'result' => $input->action]));
+            $destination = $input->action === 'publish' ? $this->launch->afterStep($ownerEmail, $before, 'appearance') : null;
+            if (str_contains($request->headers->get('Accept', ''), 'application/json')) return $this->privateEditorResponse(new JsonResponse(['version' => AppearanceVersion::token($saved->themeSettings), 'result' => $input->action, 'redirect' => $destination]));
         } catch (AppearanceConflict $exception) {
             return $this->canvasError($exception->getMessage(), Response::HTTP_CONFLICT);
         } catch (InvalidTenantInput $exception) {
@@ -305,7 +308,7 @@ final readonly class StoreAppearanceController
 
         $result = $input->action === 'publish' ? 'published=1' : 'draft_saved=1';
 
-        return new RedirectResponse('/owner/store/appearance?'.$result);
+        return new RedirectResponse($destination ?? '/owner/store/appearance?'.$result, Response::HTTP_SEE_OTHER);
     }
 
     private function privateEditorResponse(Response $response): Response

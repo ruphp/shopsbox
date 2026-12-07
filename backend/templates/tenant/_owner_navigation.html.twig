@@ -25,7 +25,8 @@
         <button class="icon-button" type="button" aria-label="Закрыть меню кабинета" title="Закрыть меню кабинета" data-owner-menu-close><img src="/assets/editor-icons/x.svg" alt=""></button>
     </div>
     <nav class="owner-navigation" aria-label="Навигация кабинета" data-owner-help-navigation>
-        <a class="owner-nav-link" href="{{ path('owner_dashboard') }}" data-help="owner.nav.home"{% if app.request.pathInfo == path('owner_dashboard') %} aria-current="page"{% endif %}>Обзор</a>
+        {% set navigationLaunch = owner_launch_progress() %}
+        <a class="owner-nav-link" href="{{ path('owner_dashboard') }}" data-help="owner.nav.home"{% if app.request.pathInfo == path('owner_dashboard') %} aria-current="page"{% endif %}>{{ navigationLaunch and navigationLaunch.initialComplete and not submissionSucceeded|default(false) ? 'Обзор' : 'Первые шаги' }}</a>
         {% for group in ownerGroups %}
             <section class="owner-nav-group" aria-labelledby="owner-group-{{ loop.index }}" data-help="owner.nav.{{ group.anchor }}">
                 <h2 id="owner-group-{{ loop.index }}">{{ group.title }}</h2>
