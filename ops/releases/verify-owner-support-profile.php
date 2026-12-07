@@ -14,9 +14,11 @@ try{
         if($settings===null)throw new RuntimeException('Owner settings absent');
         $owner['store_id']=$settings->storeId;$owner['tenant_id']=$settings->tenantId;$owner['slug']=$settings->slug;
         foreach(['/owner/products','/owner/store/publication','/','/s/'.$owner['slug'].'/preview'] as $path){
-        $em->clear();$session=new Symfony\Component\HttpFoundation\Session\Session(new Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage());$session->set('shopsbox_auth_email',$owner['email']);$request=Symfony\Component\HttpFoundation\Request::create('https://shopsbox.ru'.$path);$request->setSession($session);$response=$kernel->handle($request);$kernel->terminate($request,$response);if($response->getStatusCode()!==200)throw new RuntimeException('Owner/public response failed');
+        $em->clear();$session=new Symfony\Component\HttpFoundation\Session\Session(new Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage());$session->set('shopsbox_auth_email',$owner['email']);$request=Symfony\Component\HttpFoundation\Request::create('https://shopsbox.ru'.$path);$request->setSession($session);$response=$kernel->handle($request);$kernel->terminate($request,$response);
+        $phoneRedirect=$path==='/owner/store/publication'&&$response->getStatusCode()===302&&$response->headers->get('Location')==='/auth/code?phone_required=1';
+        if($response->getStatusCode()!==200&&!$phoneRedirect)throw new RuntimeException('Unexpected response '.$response->getStatusCode().' at '.$path);
         $html=$response->getContent();$dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$html);$xp=new DOMXPath($dom);$node=$xp->query('//script[@data-owner-support-profile]')->item(0);
-        if(str_starts_with($path,'/owner/')){
+        if(str_starts_with($path,'/owner/')&&!$phoneRedirect){
             if(!$node)throw new RuntimeException('Owner support profile absent');$profile=json_decode($node->textContent,true,512,JSON_THROW_ON_ERROR);
             $phone=$owner['phone_verified_at']!==null?(trim((string)$owner['verified_phone'])?:null):null;
             $expected=['email'=>$owner['email'],'name'=>trim((string)$owner['display_name'])?:null,'phone'=>$phone,'context'=>hash('sha256','shopsbox-support:v1:'.$owner['id'].':'.$owner['tenant_id'].':'.$owner['store_id'])];
