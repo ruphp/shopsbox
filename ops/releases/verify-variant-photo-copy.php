@@ -17,6 +17,7 @@ try {
             if($response->getStatusCode()!==200)throw new RuntimeException('Owner response failed');$html=$response->getContent();
             if(!str_ends_with($path,'/new'))foreach(['два варианта одного товара','Цена задаётся варианту, а не отдельному цвету или размеру.','Фотографии варианта'] as $text)if(!str_contains($html,$text))throw new RuntimeException('Stale variant explanation');
             if(str_contains($html,'Фотографии комплектации')||str_contains($html,'Загрузить фото комплектации'))throw new RuntimeException('Obsolete gallery terminology');
+            if(str_contains($html,'правила ухода'))throw new RuntimeException('Stale general characteristic example');
             $checked++;
         }
     }

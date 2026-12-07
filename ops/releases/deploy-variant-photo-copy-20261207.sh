@@ -3,13 +3,13 @@ set -Eeuo pipefail
 main_pid=$BASHPID
 umask 077
 stage=${1:?stage} commit=${2:?commit} mode=${3:---check}
-base=311a5a5d4b04b4a3ab27b89de0195213a9f618c1
+base=9174ad15b668cc4df02f5ede31273f2ab3c976dd
 root=/srv/apps/shopsbox app=/srv/apps/shopsbox/backend repo=/srv/repos/shopsbox.git
 flag="$app/var/editor-maintenance.flag"
 [[ "$commit" =~ ^[a-f0-9]{40}$ ]]
 test "$stage" = "/root/shopsbox-variant-photo-copy-${commit:0:12}"
 case "$mode" in --check|--backup|--apply) ;; *) exit 1;; esac
-files=(backend/src/Catalog/Application/Service/VariantGalleryNormalizer.php backend/src/Catalog/Infrastructure/Persistence/Doctrine/Entity/ProductVariant.php backend/src/Catalog/Presentation/Http/Controller/OwnerProductController.php backend/src/FileStorage/Infrastructure/Persistence/Doctrine/Repository/DoctrineStoreMediaLibraryRepository.php backend/templates/tenant/_commerce_template_fields.html.twig backend/templates/tenant/_variant_gallery_fields.html.twig backend/templates/tenant/product_form.html.twig)
+files=(backend/templates/tenant/product_form.html.twig)
 g(){ git --git-dir="$repo" "$@"; }
 console(){ docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php bin/console "$@" --env=prod --no-debug --no-interaction; }
 tree(){ local path count=0;while IFS= read -r path;do test "$path" != backend/config/services_test.yaml || continue;g show "$1:$path" | cmp -s - "$root/$path";count=$((count+1));done < <(g ls-tree -r --name-only "$1" -- backend/src backend/templates backend/config backend/public backend/migrations backend/composer.json backend/composer.lock backend/symfony.lock);test "$count" = 665;echo 'PASS 665 exact runtime files'; }
@@ -42,7 +42,7 @@ if test "$mode" = --backup;then
  sha256sum "$app/.env.local" "$app/.env.prod.local" "$app/var/private/sitewidget-help-token" "$app/var/private/service-information.json" "$app/vendor/composer/autoload_classmap.php" "$app/vendor/composer/autoload_static.php" > "$stage/backup/protected.sha256"
  (cd "$stage/backup";find . -type f -exec sha256sum {} \; > "$stage/backup.sha256")
  tar -czf "$stage/backup.tar.gz" -C "$stage" backup backup.sha256
- echo 'PASS exact seven-file/protected backup; database unchanged';exit
+ echo 'PASS exact single-template/protected backup; database unchanged';exit
 fi
 test "$(cat "$stage/backup-download-verified")" = "$(sha256sum "$stage/backup.tar.gz" | cut -d' ' -f1)"
 (cd "$stage/backup";sha256sum -c "$stage/backup.sha256")
