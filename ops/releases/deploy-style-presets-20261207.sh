@@ -13,7 +13,17 @@ autoload_files=(backend/vendor/composer/autoload_classmap.php backend/vendor/com
 g(){ git --git-dir="$repo" "$@"; }
 console(){ docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php bin/console "$@" --env=prod --no-debug --no-interaction; }
 pg(){ docker exec -i projects-postgres-1 psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d shopsbox "$@"; }
-tree(){ local path count=0;while IFS= read -r path;do test "$path" != backend/config/services_test.yaml || continue;g show "$1:$path" | cmp -s - "$root/$path";count=$((count+1));done < <(g ls-tree -r --name-only "$1" -- backend/src backend/templates backend/config backend/public backend/migrations backend/composer.json backend/composer.lock backend/symfony.lock);test "$count" = "$2";echo "PASS $count exact runtime files"; }
+tree(){
+ local snapshot="$stage/tree-$1" manifest="$stage/tree-$1.sha256"
+ if test ! -f "$manifest";then
+  test ! -e "$snapshot";mkdir -m700 "$snapshot"
+  g archive "$1" backend/src backend/templates backend/config backend/public backend/migrations backend/composer.json backend/composer.lock backend/symfony.lock | tar -x -C "$snapshot"
+  (cd "$snapshot";find . -type f ! -path './backend/config/services_test.yaml' -print0 | sort -z | xargs -0 sha256sum) > "$manifest"
+ fi
+ test "$(wc -l < "$manifest")" = "$2"
+ (cd "$root";sha256sum -c "$manifest" >/dev/null)
+ echo "PASS $2 exact runtime files"
+}
 publish(){ local tmp;mkdir -p "$(dirname "$root/$2")";tmp=$(mktemp "$(dirname "$root/$2")/.style-presets.XXXXXXXX");install -m644 "$1" "$tmp";if test -f "$root/$2";then chown --reference="$root/$2" "$tmp";chmod --reference="$root/$2" "$tmp";fi;mv -fT "$tmp" "$root/$2"; }
 mapfile -t files < <(g show "$commit:ops/releases/style-presets-20261207.files")
 prepare_autoload(){
@@ -48,7 +58,7 @@ rollback(){
  if test "$current" = "$commit";then g update-ref refs/heads/production "$base" "$commit";fi
  console cache:clear && tree "$base" 669 && systemctl start "$worker" && systemctl is-active --quiet "$worker" && close_gate
 }
-failure(){ local code=$?;test "$code" != 0 || code=1;if test "$BASHPID" != "$main_pid";then exit "$code";fi;trap - ERR INT TERM;rollback || echo 'Rollback needs inspection; maintenance retained' >&2;exit "$code"; }
+failure(){ local code=$?;test "$code" != 0 || code=1;if test "$BASHPID" != "$main_pid";then exit "$code";fi;echo "Release stopped at line ${BASH_LINENO[0]}" >&2;trap - ERR INT TERM;rollback || echo 'Rollback needs inspection; maintenance retained' >&2;exit "$code"; }
 exec 9>"$app/var/shopsbox-git-deploy.lock";flock -n 9
 test "$(g rev-parse refs/heads/production)" = "$base"
 test "$(g rev-parse refs/heads/staged-style-presets-${commit:0:12})" = "$commit"
@@ -83,7 +93,9 @@ trap failure ERR INT TERM
 test "$(curl -sS --connect-timeout 3 --max-time 20 --resolve shopsbox.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shopsbox.ru/owner)" = 503
 systemctl stop "$worker"
 if docker inspect "$worker" >/dev/null 2>&1;then docker stop --time 30 "$worker" >/dev/null;fi
-test "$(systemctl is-active "$worker" || true)" = inactive
+case "$(systemctl is-active "$worker" || true)" in inactive|failed) ;; *) exit 1;; esac
+test "$(systemctl show --property=MainPID --value "$worker")" = 0
+test "$(docker inspect --format '{{.State.Running}}' "$worker" 2>/dev/null || true)" != true
 receipt="$app/var/private/style-presets-${commit:0:12}"
 install -d -m700 "$receipt"
 g show "$commit:ops/releases/style-presets-snapshot.sql" > "$receipt/snapshot.sql"
