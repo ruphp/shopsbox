@@ -313,7 +313,7 @@
                                                 <fieldset>
                                                     <legend>{{ group.name }}</legend>
                                                     {% for optionValue in group.values %}
-                                                        <label><input type="checkbox" name="option_values[]" value="{{ optionValue.id }}" {{ optionValue.id in variant.optionValueIds ? 'checked' : '' }}> {{ optionValue.value }}</label>
+                                                        <label><input type="radio" name="option_values[{{ group.id }}]" value="{{ optionValue.id }}" {{ optionValue.id in variant.optionValueIds ? 'checked' : '' }} required> {{ optionValue.value }}</label>
                                                     {% endfor %}
                                                 </fieldset>
                                             {% endfor %}
@@ -322,7 +322,7 @@
                                         {% include 'tenant/_variant_gallery_fields.html.twig' %}
                                         <div class="structure-actions">
                                             <button class="button" type="submit">Сохранить вариант</button>
-                                            <button class="button button-danger" type="submit" name="_delete" value="1">Удалить</button>
+                                            <button class="button button-danger" type="submit" name="_delete" value="1" formnovalidate>Удалить</button>
                                         </div>
                                     </form>
                                     <form class="variant-photo-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_product_variant_image_upload', {productId: product.id, variantId: variant.id}) }}">
@@ -349,7 +349,7 @@
                                         <fieldset>
                                             <legend>{{ group.name }}</legend>
                                             {% for optionValue in group.values %}
-                                                <label><input type="checkbox" name="option_values[]" value="{{ optionValue.id }}"> {{ optionValue.value }}</label>
+                                                <label><input type="radio" name="option_values[{{ group.id }}]" value="{{ optionValue.id }}" required> {{ optionValue.value }}</label>
                                             {% endfor %}
                                         </fieldset>
                                     {% endfor %}

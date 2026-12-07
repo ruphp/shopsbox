@@ -351,10 +351,16 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
             }
             $groupId = $value->optionGroup()->id();
             if (isset($selectedGroups[$groupId])) {
-                throw new InvalidArgumentException('Для каждой группы опций выберите не более одного значения.');
+                throw new InvalidArgumentException('Для каждого свойства варианта выберите только одно значение.');
             }
             $selectedGroups[$groupId] = true;
             $values[] = $value;
+        }
+
+        foreach ($this->groups($storeId, $productId) as $group) {
+            if (!isset($selectedGroups[$group->id()]) && $this->values($group) !== []) {
+                throw new InvalidArgumentException('Выберите значение свойства «'.$group->name().'».');
+            }
         }
 
         $this->entityManager->createQueryBuilder()

@@ -54,6 +54,27 @@ async function save(context, form) {
                 await save(context, page.locator('form.owner-form'));
                 await page.goto(edit);
                 const variant = () => page.locator('form[action$="/variants/' + fixture.variant + '"]');
+                const choices = variant().locator('.variant-options input');
+                assert.equal(await choices.first().getAttribute('type'), 'radio');
+                assert.equal(await variant().locator('.variant-options input:checked').count(), 1);
+                await choices.nth(1).check();
+                assert.equal(await choices.first().isChecked(), false);
+                await choices.first().check();
+                const newChoices = page.locator('[data-new-variant] .variant-options input');
+                await newChoices.nth(1).check();
+                assert.equal(await choices.first().isChecked(), true, 'Radio selection is isolated per variant form');
+                const validData = new URLSearchParams(await payload(variant()));
+                const valueName = await choices.first().getAttribute('name');
+                for (const duplicate of [false, true]) {
+                    const invalid = new URLSearchParams(validData);
+                    invalid.delete(valueName);
+                    if (duplicate) {
+                        invalid.append('option_values[]', await choices.first().inputValue());
+                        invalid.append('option_values[]', await choices.nth(1).inputValue());
+                    }
+                    const response = await context.request.post(await variant().getAttribute('action'), {data: invalid.toString(), headers: {'Content-Type': 'application/x-www-form-urlencoded'}, maxRedirects: 0});
+                    assert.equal(response.status(), 422, 'Server rejects missing/duplicate property value');
+                }
                 assert.equal(await variant().locator('[name=price]').inputValue(), '350.00');
                 await variant().locator('[name=use_common_price]').check();
                 assert.equal(await variant().locator('[name=price]').isDisabled(), true);
@@ -78,6 +99,34 @@ async function save(context, form) {
                 await page.goto(edit);
                 assert.equal(await page.locator('[name=use_common_price]').count(), 0);
                 assert.equal(await variant().locator('[name=price]').inputValue(), '120.00');
+                if (engine === 'chrome' && width === 390) {
+                    await page.locator('#new-option-group').fill('Длина');
+                    await save(context, page.locator('#new-option-group').locator('xpath=ancestor::form'));
+                    await page.reload();
+                    const property = () => page.locator('.structure-item').filter({has: page.locator('input[value="Длина"]')}).first();
+                    for (const value of ['10 см', '15 см']) {
+                        const valueForm = property().locator('form.option-value-form').last();
+                        await valueForm.locator('[name=value]').fill(value);
+                        await save(context, valueForm);
+                        await page.reload();
+                    }
+                    const length = variant().locator('fieldset').filter({has: page.locator('legend', {hasText: 'Длина'})});
+                    await length.getByLabel('10 см', {exact: true}).check();
+                    assert.equal(await variant().locator('.variant-options input:checked').count(), 2, 'One value per property, not one for entire variant');
+                    await length.getByLabel('15 см', {exact: true}).check();
+                    assert.equal(await length.locator('input:checked').count(), 1);
+                    await save(context, variant());
+                    await page.goto(edit);
+                    const native = await browser.newContext({baseURL: origin, javaScriptEnabled: false, storageState: await context.storageState()});
+                    await native.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+                    const nativePage = await native.newPage();
+                    await nativePage.goto(edit);
+                    const nativeLength = nativePage.locator('form[action$="/variants/' + fixture.variant + '"] fieldset').filter({has: nativePage.locator('legend', {hasText: 'Длина'})});
+                    assert.equal(await nativeLength.getByLabel('15 см', {exact: true}).isChecked(), true);
+                    await nativeLength.getByLabel('10 см', {exact: true}).check();
+                    assert.equal(await nativeLength.getByLabel('15 см', {exact: true}).isChecked(), false);
+                    await native.close();
+                }
                 await page.locator('#variants').scrollIntoViewIfNeeded();
                 await page.screenshot({path: path.join(out, engine + '-' + width + '.png')});
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

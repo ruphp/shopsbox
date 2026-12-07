@@ -28,6 +28,8 @@ try {
             if(preg_match('~/owner/products/(?:new|[a-f0-9-]+)$~',$url)) {
                 if(!str_contains($html,'data-product-pricing-mode')||str_contains($html,'Название группы')||str_contains($html,'Цена без исполнений'))throw new RuntimeException('Pricing/property UI is stale');
                 if(!str_contains($html,'data-owner-support-profile'))throw new RuntimeException('Owner support profile regressed');
+                $dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$html);$xp=new DOMXPath($dom);
+                foreach($xp->query('//*[contains(concat(" ",normalize-space(@class)," ")," variant-options ")]//input') as $input)if($input->getAttribute('type')!=='radio'||!$input->hasAttribute('required'))throw new RuntimeException('Variant property choice is not a required radio group');
             }
             $checked++;
         }
