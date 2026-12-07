@@ -6,6 +6,18 @@ namespace App\FileStorage\Application;
 
 final class SystemMediaCatalog
 {
+    public function banners(): array
+    {
+        $names=['sage'=>'Светлый зелёный','forest'=>'Лесной','rose'=>'Светлый красный','burgundy'=>'Бордовый','sky'=>'Небесный','graphite'=>'Графитовый','lilac'=>'Лавандовый','teal'=>'Морской','sun'=>'Солнечный','mono'=>'Монохромный'];
+        $items=[];foreach($names as $key=>$label)$items[]=['key'=>$key,'label'=>$label,'url'=>'/assets/system-media/banners/'.$key.'.jpg'];
+        return $items;
+    }
+
+    /** @return list<\App\FileStorage\Application\Dto\StoreMediaFileView> */
+    public function bannerImages(): array
+    {
+        return array_map(static fn(array $item)=>new \App\FileStorage\Application\Dto\StoreMediaFileView('system-banner:'.$item['key'],$item['key'],$item['url'],'image/jpeg','image',0,'Готовый баннер','2026-12-07 00:00:00','Готовый баннер: '.$item['label']),$this->banners());
+    }
     /**
      * @return list<array{key: string, label: string, url: string}>
      */
@@ -61,6 +73,7 @@ final class SystemMediaCatalog
     public function groups(): array
     {
         return [
+            ['key'=>'banners','title'=>'Готовые баннеры','description'=>'Нейтральные фоны для оформления магазина.','kind'=>'banner','items'=>$this->banners()],
             [
                 'key' => 'people',
                 'title' => 'Фото для отзывов',

@@ -36,6 +36,42 @@
         toggle.closest('[data-design-field]').querySelector('[data-design-value]').disabled = toggle.checked;
         editor.dispatchEvent(new Event('appearance:change'));
     }));
+    const presetData = editor.querySelector('[data-style-presets]');
+    const presetValue = editor.querySelector('[data-style-preset-value]');
+    if (presetData && presetValue) {
+        const presets = JSON.parse(presetData.textContent);
+        const buttons = [...editor.querySelectorAll('[data-style-preset]')];
+        let applying = false;
+        const select = id => { presetValue.value = id; buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.stylePreset === id))); };
+        buttons.forEach(button => button.addEventListener('click', () => {
+            const preset = presets[button.dataset.stylePreset];
+            if (!preset) return;
+            applying = true;
+            const color = editor.querySelector('[name=primary_color]');
+            color.value = preset.primary_color;
+            editor.querySelector('[name=font_family]').value = preset.font_family;
+            for (const [key, value] of Object.entries(preset.design_tokens)) {
+                const field = editor.querySelector('[data-design-field="' + key + '"]');
+                if (!field) continue;
+                field.querySelector('[data-design-inherit]').checked = false;
+                const input = field.querySelector('[data-design-value]'); input.disabled = false; input.value = value;
+            }
+            const slide = editor.querySelector('[data-hero-slide]');
+            if (slide) {
+                const image = slide.querySelector('[data-slide-field=image_id]');
+                image.value = preset.banner_id;
+                slide.querySelector('[data-slide-field=overlay]').value = '0';
+                slide.querySelector('[data-slide-field=text_tone]').value = 'dark';
+                image.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+            select(preset.id);
+            applying = false;
+            editor.dispatchEvent(new Event('appearance:change'));
+        }));
+        editor.addEventListener('change', event => {
+            if (!applying && event.target.matches('[data-global-style],[data-design-value],[data-design-inherit],[name=template],[data-slide-field=image_id],[data-slide-field=overlay],[data-slide-field=text_tone]')) select('');
+        });
+    }
     display();
     };
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};

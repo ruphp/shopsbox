@@ -2,10 +2,10 @@
 
 {% block title %}Медиатека магазина | ShopsBox{% endblock %}
 {% block meta_description %}Медиатека магазина ShopsBox.{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261203-folders">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261207-banners">{% endblock %}
 
 {% block owner_content %}
-    {% set systemKind = currentType == 'icons' ? 'icon' : (currentType == 'avatars' ? 'avatar' : '') %}
+    {% set systemKind = currentType == 'icons' ? 'icon' : (currentType == 'avatars' ? 'avatar' : (currentType == 'banners' ? 'banner' : '')) %}
     {% set systemGroup = null %}
     {% for group in systemMediaGroups %}{% if group.kind == systemKind %}{% set systemGroup = group %}{% endif %}{% endfor %}
     <section class="section media-library-page">
@@ -52,7 +52,7 @@
             {% endif %}
 
             <nav class="media-library-filters" aria-label="Фильтр медиатеки" data-help="media.filters">
-                {% for type, label in {'': 'Все', image: 'Изображения', document: 'Документы', video: 'Видео', icons: 'Готовые иконки', avatars: 'Готовые аватары'} %}
+                {% for type, label in {'': 'Все', image: 'Изображения', banners: 'Готовые баннеры', document: 'Документы', video: 'Видео', icons: 'Готовые иконки', avatars: 'Готовые аватары'} %}
                     <a class="{{ currentType == type ? 'is-active' : '' }}" href="{{ path('owner_media_library', type ? {type: type} : {}) }}"{% if currentType == type %} aria-current="page"{% endif %}>{{ label }}</a>
                 {% endfor %}
             </nav>

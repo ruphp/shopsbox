@@ -136,6 +136,7 @@ final class DoctrineStoreRepository implements StoreRepository
             $timezone,
         );
 
+        $store->updateThemeSettings(\App\Tenant\Application\Service\StoreStylePresets::initialTheme($name));
         $this->entityManager->persist($store);
     }
 

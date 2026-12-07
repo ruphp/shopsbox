@@ -28,7 +28,7 @@ async function run() {
         const output = path.resolve(__dirname, '../../var/editor-navigation-qa'); fs.mkdirSync(output, { recursive: true });
         assert.equal(await p.locator('.owner-header').count(), 0);
         assert.equal(await p.locator('.appearance-group:visible').count(), 0);
-        assert.equal(await menu.getByRole('button').count(), 6);
+        assert.equal(await menu.getByRole('button').count(), 7);
         await p.screenshot({ path: path.join(output, 'root-1440.png') });
         await frame.locator('html').evaluate(() => { window.__sameDocument = document; });
         await menu.getByRole('button', { name: 'Макет', exact: true }).click();

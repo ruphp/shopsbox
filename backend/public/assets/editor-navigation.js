@@ -197,11 +197,12 @@
             });
             back.title = state.kind === 'node' ? 'К структуре страницы' : ['tree', 'panel', 'merchant-page'].includes(state.kind) ? 'Выйти в меню' : 'Назад';
             if (state.kind === 'home') {
+                if (panelById('style-presets')) screen.append(item('Готовые оформления', () => openPanel(panelById('style-presets')), 'image'));
                 for (const [title, kind] of [['Макет', 'layout'], ['Стиль', 'style'], ['Страницы', 'pages'], ['Шаблоны', 'templates'], ['Меню', 'menus'], ['Настройки', 'settings']]) screen.append(item(title, () => navigate({ kind, title }), 'chevron-right', 'editor.menu.' + kind));
             } else if (state.kind === 'layout') {
                 screen.append(item('Шапка', () => openPanel(panelById('header'))), item('Подвал', () => openPanel(panelById('footer'))));
             } else if (state.kind === 'style') {
-                panels().filter(panel => panel.dataset.editorPanel === 'style').forEach(panel => { const entry = item(panel.querySelector('legend').textContent.trim(), () => openPanel(panel)); addHover(entry, styleSelector(panel)); screen.append(entry); });
+                panels().filter(panel => panel.dataset.editorPanel === 'style').sort((a,b)=>Number(b.dataset.navigationPanel==='style-presets')-Number(a.dataset.navigationPanel==='style-presets')).forEach(panel => { const entry = item(panel.querySelector('legend').textContent.trim(), () => openPanel(panel)); addHover(entry, styleSelector(panel)); screen.append(entry); });
             } else if (state.kind === 'pages') {
                 screen.append(item('Главная', () => tree('home'), 'chevron-right', 'editor.pages.home'));
                 api.merchantPages.renderList(screen, openMerchantPage);

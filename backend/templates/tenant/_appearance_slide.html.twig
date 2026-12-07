@@ -139,7 +139,7 @@
     <label class="appearance-field">
         <span>Затемнение фона</span>
         <select name="hero_slides[{{ index }}][overlay]" data-slide-field="overlay">
-            {% for value, label in {20: 'Слабое', 40: 'Лёгкое', 60: 'Среднее', 75: 'Сильное'} %}
+            {% for value, label in {0: 'Без затемнения', 20: 'Слабое', 40: 'Лёгкое', 60: 'Среднее', 75: 'Сильное'} %}
                 <option value="{{ value }}" {{ slide.overlay|default(60) == value ? 'selected' : '' }}>{{ label }}</option>
             {% endfor %}
         </select>

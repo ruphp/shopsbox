@@ -69,6 +69,7 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
     ): RegisterOwnerResult {
         $tenant = new Tenant($tenantId, $storeName, 'active', $email);
         $store = new Store($storeId, $tenant, $storeName, $storeSlug, $storeDomain, 'draft', 'RUB', $timezone);
+        $store->updateThemeSettings(\App\Tenant\Application\Service\StoreStylePresets::initialTheme($storeName));
         $store->updateSettings($storeName, null, $email, $phone, 'RUB', $timezone);
 
         $user = new User($userId, $tenant, $email, $ownerName, 'active', false);

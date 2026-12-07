@@ -12,6 +12,7 @@ final class LayoutDocumentNormalizer
     /** @param array<string, StoreMediaFileView> $images @param list<string> $productBlockIds */
     public function normalize(array $document, array $images, array $productBlockIds, bool $page = false): array
     {
+        foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->bannerImages() as $image) $images[$image->id] = $image;
         if (($document['version'] ?? null) !== 1) $this->invalid('Версия макета не поддерживается. Обновите редактор.');
         try {
             if (strlen(json_encode($document, JSON_THROW_ON_ERROR)) > 131072) $this->invalid('Макет слишком большой.');

@@ -28,3 +28,4 @@
 .media-folder-move select { width: 100%; min-width: 0; }
 .media-folder-move .icon-button { display: flex; align-items: center; justify-content: center; padding: 0; height: 36px; }
 .media-folder-move img { width: 18px; height: 18px; }
+.system-media-card.is-banner img{aspect-ratio:3;object-fit:cover}.system-media-card.is-banner>a{aspect-ratio:3}

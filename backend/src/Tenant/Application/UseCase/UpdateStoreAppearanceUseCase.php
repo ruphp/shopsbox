@@ -68,6 +68,7 @@ final readonly class UpdateStoreAppearanceUseCase
         $cardStyle = in_array($input->cardStyle, self::CARD_STYLES, true) ? $input->cardStyle : 'outlined';
 
         $images = [];
+        foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->bannerImages() as $image) $images[$image->id] = $image;
         foreach ($this->mediaLibraryRepository->listByStore($current->storeId, 'image') as $image) {
             $images[$image->id] = $image;
         }
@@ -378,6 +379,11 @@ final readonly class UpdateStoreAppearanceUseCase
             'hero_image_id' => $heroImage?->id,
             'hero_image_url' => $heroImage?->publicUrl,
         ];
+
+        if ($input->stylePreset !== null) {
+            if (!isset(\App\Tenant\Application\Service\StoreStylePresets::all()[$input->stylePreset])) throw InvalidTenantInput::forField('style_preset', 'Выберите готовое оформление.');
+            $themeSettings['style_preset'] = $input->stylePreset;
+        }
 
         if ($input->layoutDocument !== null || array_key_exists('layout_document', $currentAppearance)) {
             $themeSettings['layout_document'] = $layout;

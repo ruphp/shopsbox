@@ -26,14 +26,14 @@ final readonly class StoreLaunchProgress
             (bool) ($settings->publicDescription && $settings->contactEmail && $settings->contactPhone),
             max(0, $productCount),
             max(0, min($productCount, $publishedProductCount)),
-            (bool) (($theme['configured'] ?? false)
+            (bool) (!($theme['starter_preset'] ?? false) && (($theme['configured'] ?? false)
                 || self::themeValue($theme, 'template', 'classic') !== 'classic'
                 || self::themeValue($theme, 'primary_color', '#0077b6') !== '#0077b6'
                 || ($theme['hero_title'] ?? '')
                 || ($theme['hero_text'] ?? '')
                 || ($theme['logo_image_id'] ?? '')
                 || ($theme['hero_image_id'] ?? '')
-                || self::themeValue($theme, 'sections', ['hero', 'featured']) !== ['hero', 'featured']),
+                || self::themeValue($theme, 'sections', ['hero', 'featured']) !== ['hero', 'featured'])),
             $settings->publicationStatus === 'published',
             in_array($settings->publicationStatus, ['pending_review', 'published'], true),
             hash('sha256', 'shopsbox-launch:v1:'.$settings->tenantId.':'.$settings->storeId),

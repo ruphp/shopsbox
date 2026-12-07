@@ -71,6 +71,7 @@ final readonly class UpdateStoreAppearanceInput
         public ?array $chrome = null,
         public ?array $commerceTemplates = null,
         public ?array $collectionLayouts = null,
+        public ?string $stylePreset = null,
     ) {
     }
 }

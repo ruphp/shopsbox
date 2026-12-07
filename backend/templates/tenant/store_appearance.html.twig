@@ -10,7 +10,7 @@
     {{ parent() }}
     <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
     <link rel="stylesheet" href="/assets/layout-editor.css?v=20261204-widths">
-    <link rel="stylesheet" href="/assets/appearance-design.css?v=20261203">
+    <link rel="stylesheet" href="/assets/appearance-design.css?v=20261207-presets">
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-card-variants">
@@ -29,6 +29,7 @@
             ? 'Оформление применено в предпросмотре. Магазин ещё на проверке и пока недоступен покупателям.'
             : 'Оформление применено в предпросмотре. Публичная витрина пока недоступна покупателям.') %}
     {% set theme = appearanceTheme|default(settings.themeSettings) %}
+    {% set uploadedMediaImages = mediaImages|filter(image => not (image.id starts with 'system-banner:')) %}
     {% set template = theme.template|default('classic') %}
     {% set primaryColor = theme.primary_color|default('#0077b6') %}
     {% set fontFamily = theme.font_family|default('system') %}
@@ -307,21 +308,13 @@
 
                     <fieldset class="appearance-group" data-editor-panel="style">
                         <legend>Основной цвет</legend>
-                        <div class="color-options">
-                            {% for color, label in {'#0077b6': 'Синий', '#16876b': 'Зелёный', '#d1492e': 'Красный', '#6d4bb8': 'Фиолетовый'} %}
-                                <label class="color-option" title="{{ label }}">
-                                    <input type="radio" name="primary_color" value="{{ color }}" {{ primaryColor == color ? 'checked' : '' }}>
-                                    <span style="--swatch: {{ color }}"></span>
-                                    <small>{{ label }}</small>
-                                </label>
-                            {% endfor %}
-                        </div>
+                        <label class="appearance-field"><span>Кнопки и акценты</span><input type="color" name="primary_color" value="{{ primaryColor }}" data-global-style></label>
                     </fieldset>
 
                     <fieldset class="appearance-group" data-config-section="header" data-editor-panel="layout">
                         <legend>Шапка</legend>
                         {% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'header'} %}
-                        {% if mediaImages is empty %}
+                        {% if uploadedMediaImages is empty %}
                             <p class="muted">В медиатеке пока нет изображений.</p>
                             <a href="{{ path('owner_products') }}">Загрузить изображения к товарам</a>
                         {% else %}
@@ -333,7 +326,7 @@
                                         <input type="radio" name="logo_image_id" value="" data-image-url="" {{ logoImageId == '' ? 'checked' : '' }}>
                                         <span>Без логотипа</span>
                                     </label>
-                                    {% for image in mediaImages %}
+                                    {% for image in uploadedMediaImages %}
                                         <label class="media-option" title="{{ image.usage }}">
                                             <input type="radio" name="logo_image_id" value="{{ image.id }}" data-image-url="{{ image.publicUrl }}" {{ logoImageId == image.id ? 'checked' : '' }}>
                                             <span><img src="{{ image.publicUrl }}" alt="" loading="lazy"></span>
@@ -581,6 +574,7 @@
                         </label>
                     </fieldset>
 
+                    {% include 'tenant/_appearance_presets.html.twig' %}
                     <div class="appearance-actions">
                         <button class="button button-secondary" type="submit" name="appearance_action" value="draft">Сохранить черновик</button>
                         <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать изменения</button>
@@ -741,13 +735,13 @@
     <script src="/assets/layout-media-picker.js?v=20261203-folders" defer></script>
     <script src="/assets/layout-editor.js?v=20261204-widths" defer></script>
     <script src="/assets/editor-object-fields.js?v=20261204-preflight" defer></script>
-    <script src="/assets/appearance-design.js?v=20261203-history" defer></script>
+    <script src="/assets/appearance-design.js?v=20261207-presets" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203-pages" defer></script>
     <script src="/assets/appearance-live-preview.js?v=20261203-responsive" defer></script>
     <script src="/assets/page-layout-editor.js?v=20261203-library" defer></script>
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261203-composed" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261204-help" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261207-presets" defer></script>
     <script src="/assets/layout-preflight.js?v=20261204" defer></script>
     <script src="/assets/appearance-history.js?v=20261207-launch-flow" defer></script>
     {% include 'tenant/_owner_help_scripts.html.twig' %}
