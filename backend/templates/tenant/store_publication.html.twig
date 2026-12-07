@@ -4,6 +4,8 @@
 {% block meta_description %}Публикация магазина на поддомене ShopsBox.{% endblock %}
 
 {% block owner_content %}
+    {% set pending = settings.publicationStatus == 'pending_review' %}
+    {% set statuses = {'draft': 'Не отправлена', 'pending_review': 'На проверке', 'published': 'Опубликован', 'rejected': 'Нужны исправления', 'blocked': 'Публикация остановлена'} %}
     <section class="section">
         <div class="wrap">
             <p class="eyebrow">Кабинет владельца</p>
@@ -11,16 +13,20 @@
             <p class="muted">Публичный поддомен включается только после заполнения обязательных данных и принятия ответственности.</p>
 
             {% if error is defined %}
-                <p class="legal-note">{{ error }}</p>
+                <p class="legal-note" role="alert">{{ error }}</p>
             {% endif %}
 
-            {% if saved is defined and saved %}
-                <p class="legal-note">Заявка на публикацию сохранена.</p>
+            {% if pending %}
+                <div class="legal-note" role="status">
+                    <h2>Заявка отправлена на проверку</h2>
+                    <p>Дождитесь решения модератора. Пока идёт проверка, изменить или повторно отправить заявку нельзя.</p>
+                    <p>Если понадобятся исправления, здесь появится комментарий модератора и форма снова станет доступна.</p>
+                </div>
             {% endif %}
 
             <div class="grid" data-help="publication.status">
                 <article class="product">
-                    <h2>{{ settings.publicationStatus }}</h2>
+                    <h2>{{ statuses[settings.publicationStatus]|default('Статус уточняется') }}</h2>
                     <p class="muted">Текущий статус публикации</p>
                 </article>
                 <article class="product">
@@ -33,6 +39,18 @@
                 <p class="legal-note">Причина решения модерации: {{ settings.publicationReviewReason }}</p>
             {% endif %}
 
+            {% if pending %}
+                <section class="legal-note" aria-labelledby="submitted-details-title">
+                    <h2 id="submitted-details-title">Данные отправленной заявки</h2>
+                    <dl>
+                        <dt>ФИО владельца</dt><dd>{{ settings.publicationOwnerName }}</dd>
+                        <dt>Email для связи</dt><dd>{{ settings.publicationEmail }}</dd>
+                        <dt>Телефон</dt><dd>{{ settings.publicationPhone }}</dd>
+                        <dt>Адрес магазина</dt><dd>{{ settings.publicSubdomain }}.shopsbox.ru</dd>
+                    </dl>
+                </section>
+                <a class="button button-secondary" href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a>
+            {% else %}
             <form class="legal-note" method="post" action="{{ path('owner_store_publication_update') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('store_publication') }}">
                 <p>
@@ -60,6 +78,7 @@
                 </p>
                 <button class="button" type="submit">Отправить на публикацию</button>
             </form>
+            {% endif %}
         </div>
     </section>
 {% endblock %}

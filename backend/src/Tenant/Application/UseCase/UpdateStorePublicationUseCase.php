@@ -11,6 +11,7 @@ use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\Dto\UpdateStorePublicationInput;
 use App\Tenant\Application\Exception\InvalidTenantInput;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
+use Doctrine\DBAL\Connection;
 
 final readonly class UpdateStorePublicationUseCase
 {
@@ -23,14 +24,23 @@ final readonly class UpdateStorePublicationUseCase
         private StoreRepository $storeRepository,
         private ModerationNotificationRepository $moderationNotifications,
         private EntityFlusher $entityFlusher,
+        private Connection $connection,
     ) {
     }
 
     public function execute(UpdateStorePublicationInput $input): StoreSettingsView
     {
+        return $this->connection->transactional(fn (): StoreSettingsView => $this->submit($input));
+    }
+
+    private function submit(UpdateStorePublicationInput $input): StoreSettingsView
+    {
         $current = $this->storeRepository->findSettingsByOwnerEmail(strtolower(trim($input->ownerEmail)));
         if (!$current instanceof StoreSettingsView) {
             throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
+        }
+        if ($current->publicationStatus === 'pending_review') {
+            throw InvalidTenantInput::forField('publication_status', 'Заявка уже отправлена на проверку. Изменить её можно после решения модератора.');
         }
 
         $ownerName = trim($input->ownerName);

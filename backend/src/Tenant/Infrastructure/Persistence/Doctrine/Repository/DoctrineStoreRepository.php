@@ -11,6 +11,7 @@ use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Tenant;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\User;
 use App\Tenant\Infrastructure\Persistence\Doctrine\Entity\UserRoleAssignment;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\LockMode;
 use LogicException;
 
 final class DoctrineStoreRepository implements StoreRepository
@@ -101,6 +102,8 @@ final class DoctrineStoreRepository implements StoreRepository
             return null;
         }
 
+        // Refresh under a row lock so simultaneous submissions cannot replace a pending request.
+        $this->entityManager->refresh($store, LockMode::PESSIMISTIC_WRITE);
         $store->updatePublicationRequest($ownerName, $publicationEmail, $phone, $publicSubdomain, $termsAccepted);
 
         return $this->toSettingsView($store);

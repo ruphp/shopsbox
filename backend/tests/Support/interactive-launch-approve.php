@@ -15,7 +15,14 @@ if (!preg_match('/^[a-f0-9-]{36}$/', $storeId)) throw new RuntimeException('Fixt
 $kernel = new Kernel('dev', false); $kernel->boot();
 $em = $kernel->getContainer()->get('doctrine')->getManager();
 $store = $em->find(Store::class, $storeId);
-if (!$store instanceof Store || !str_starts_with($store->slug(), 'checkout-') || $store->publicationStatus() !== 'pending_review') throw new RuntimeException('Pending local checkout fixture required');
-$store->approvePublication(null);
+if (!$store instanceof Store || !str_starts_with($store->slug(), 'checkout-') || !in_array($store->publicationStatus(), ['pending_review', 'published'], true)) throw new RuntimeException('Submitted local checkout fixture required');
+$decision = $argv[2] ?? 'approve';
+if ($decision === 'reject') {
+    $store->rejectPublication(null, 'Уточните данные заявки');
+} elseif ($decision === 'approve') {
+    $store->approvePublication(null);
+} else {
+    throw new RuntimeException('Unsupported fixture decision');
+}
 $em->flush();
-echo "PASS simulated moderation approval for isolated fixture\n";
+echo "PASS simulated moderation decision for isolated fixture\n";

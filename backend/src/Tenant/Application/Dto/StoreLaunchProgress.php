@@ -11,6 +11,7 @@ final readonly class StoreLaunchProgress
         public int $productCount,
         public bool $appearanceReady,
         public bool $publicationReady,
+        public bool $publicationSubmitted,
         public string $contextKey,
     ) {
     }
@@ -31,6 +32,7 @@ final readonly class StoreLaunchProgress
                 || ($theme['hero_image_id'] ?? '')
                 || self::themeValue($theme, 'sections', ['hero', 'featured']) !== ['hero', 'featured']),
             $settings->publicationStatus === 'published',
+            in_array($settings->publicationStatus, ['pending_review', 'published'], true),
             hash('sha256', 'shopsbox-launch:v1:'.$settings->tenantId.':'.$settings->storeId),
         );
     }
@@ -43,7 +45,7 @@ final readonly class StoreLaunchProgress
     public function completedCount(): int
     {
         return (int) $this->detailsReady + (int) $this->catalogReady()
-            + (int) $this->appearanceReady + (int) $this->publicationReady;
+            + (int) $this->appearanceReady + (int) $this->publicationSubmitted;
     }
 
     private static function themeValue(array $theme, string $key, mixed $default): mixed

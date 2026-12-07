@@ -373,6 +373,9 @@ class Store
         string $publicSubdomain,
         bool $termsAccepted,
     ): void {
+        if ($this->publicationStatus === 'pending_review') {
+            throw \App\Tenant\Application\Exception\InvalidTenantInput::forField('publication_status', 'Заявка уже отправлена на проверку. Изменить её можно после решения модератора.');
+        }
         $this->publicationOwnerName = $ownerName;
         $this->publicationEmail = $email;
         $this->publicationPhone = $phone;

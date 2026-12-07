@@ -68,22 +68,19 @@ final readonly class StorePublicationController
         }
 
         try {
-            $settings = $this->updateStorePublication->execute($this->form->fromRequest($request, $ownerEmail));
+            $this->updateStorePublication->execute($this->form->fromRequest($request, $ownerEmail));
         } catch (InvalidTenantInput $exception) {
             $settings = $this->showStoreSettings->execute($ownerEmail);
 
             return new Response($this->twig->render('tenant/store_publication.html.twig', [
                 'settings' => $settings,
                 'error' => $exception->getMessage(),
-            ]), Response::HTTP_UNPROCESSABLE_ENTITY);
+            ]), $exception->field === 'publication_status' ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (StoreSettingsAccessDenied $exception) {
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
-        return new Response($this->twig->render('tenant/store_publication.html.twig', [
-            'settings' => $settings,
-            'saved' => true,
-        ]));
+        return new RedirectResponse('/owner/store/publication', Response::HTTP_SEE_OTHER);
     }
 
     private function ownerEmail(Request $request): ?string

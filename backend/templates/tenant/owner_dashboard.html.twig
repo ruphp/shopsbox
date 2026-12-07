@@ -10,6 +10,7 @@
     {% set productCount = launch.productCount %}
     {% set appearanceReady = launch.appearanceReady %}
     {% set publicationReady = launch.publicationReady %}
+    {% set publicationSubmitted = launch.publicationSubmitted %}
     {% set completedCount = launch.completedCount %}
     {% set storeStatuses = {'active': 'Работает', 'draft': 'Черновик', 'blocked': 'Заблокирован'} %}
     {% set publicationStatuses = {
@@ -122,16 +123,16 @@
                         <a class="button {{ not (detailsReady and catalogReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_appearance') }}">Настроить вид</a>
                     </li>
 
-                    <li class="launch-step {{ publicationReady ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.publication">
-                        <span class="launch-step-number">{{ publicationReady ? '✓' : '4' }}</span>
+                    <li class="launch-step {{ publicationSubmitted ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.publication">
+                        <span class="launch-step-number">{{ publicationSubmitted ? '✓' : '4' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
-                                <h3>Опубликуйте магазин</h3>
+                                <h3>{{ publicationSubmitted ? 'Заявка на публикацию отправлена' : 'Отправьте магазин на проверку' }}</h3>
                                 <span>{{ publicationStatuses[settings.publicationStatus]|default('Не начато') }}</span>
                             </div>
-                            <p>Выберите адрес, подтвердите данные и отправьте магазин на проверку.</p>
+                            <p>{{ settings.publicationStatus == 'pending_review' ? 'Заявка у модератора. Дождитесь решения, повторная отправка не нужна.' : (publicationReady ? 'Магазин опубликован и доступен покупателям.' : 'Выберите адрес, подтвердите данные и отправьте магазин на проверку.') }}</p>
                         </div>
-                        <a class="button {{ not (detailsReady and catalogReady and appearanceReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_publication') }}">Настроить публикацию</a>
+                        <a class="button {{ publicationSubmitted or not (detailsReady and catalogReady and appearanceReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_publication') }}">{{ publicationSubmitted ? 'Посмотреть заявку' : 'Настроить публикацию' }}</a>
                     </li>
                 </ol>
             </section>

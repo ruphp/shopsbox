@@ -55,7 +55,10 @@ final class StoreLaunchProgressTest extends TestCase
     public function testReviewSubmissionIsNotPublication(): void
     {
         foreach (['draft', 'pending_review', 'rejected', 'blocked', 'published'] as $status) {
-            self::assertSame($status === 'published', StoreLaunchProgress::fromSettings($this->settings(publication: $status), 0)->publicationReady);
+            $progress = StoreLaunchProgress::fromSettings($this->settings(publication: $status), 0);
+            self::assertSame($status === 'published', $progress->publicationReady);
+            self::assertSame(in_array($status, ['pending_review', 'published'], true), $progress->publicationSubmitted);
+            self::assertSame((int) $progress->publicationSubmitted, $progress->completedCount());
         }
     }
 

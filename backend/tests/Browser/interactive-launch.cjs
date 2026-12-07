@@ -3,7 +3,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
-const {chromium} = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
+const {chromium, firefox} = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
 const assetDir = process.argv[2], jsHash = process.argv[3], cssHash = process.argv[4];
 if (!assetDir || !/^[a-f0-9]{64}$/.test(jsHash || '') || !/^[a-f0-9]{64}$/.test(cssHash || '')) throw new Error('Verified ordinary SDK directory and both SHA256 values required');
 const assets = {};
@@ -24,7 +24,8 @@ const stepIds = {details: 24, products: 25, appearance: 26, publication: 27};
 assert.deepEqual(tour.data[0].content.map(step => step.id), Object.values(stepIds));
 assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'products', 'appearance', 'publication'].map(key => `[data-help="overview.${key}"]`));
 (async () => {
-    const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true});
+    const isFirefox = process.env.SHOPSBOX_BROWSER === 'firefox';
+    const browser = await (isFirefox ? firefox : chromium).launch({executablePath: isFirefox ? path.resolve(__dirname, '../../var/firefox-1495-qa/firefox/firefox.exe') : 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true});
     const results = [];
     let debugPage;
     try {
@@ -164,11 +165,26 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             await fill('#publication-email', 'local-owner-only@example.test');
             await fill('#publication-phone', '+70000000000');
             await page.locator('[name=terms]').check();
+            const publicationToken = await page.locator('form[action="/owner/store/publication"] input[name=_token]').inputValue();
             await page.getByRole('button', {name: 'Отправить на публикацию', exact: true}).click();
-            await page.getByText('Заявка на публикацию сохранена.', {exact: true}).waitFor();
-            assert.equal(await state('publication'), 'pending');
+            await page.getByRole('heading', {name: 'Заявка отправлена на проверку', exact: true}).waitFor();
+            assert.equal(await page.locator('form[action="/owner/store/publication"]').count(), 0);
+            const duplicate = await context.request.post(backend + '/owner/store/publication', {
+                headers: {cookie: (await context.cookies(origin)).map(cookie => cookie.name + '=' + cookie.value).join('; ')},
+                form: {_token: publicationToken, owner_name: 'Unexpected replacement', publication_email: 'replace@example.test', publication_phone: '+70000000001', public_subdomain: 'replace-' + width, terms: '1'},
+            });
+            assert.equal(duplicate.status(), 409, 'Stale form must not replace the pending request');
+            assert.equal(await state('publication'), 'done');
             await noPopup();
-            assert.equal(logs.filter(row => row.is_end === '1').length, 0, 'Review request is not completion');
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pending form must fit the viewport');
+            await page.screenshot({path: path.join(output, 'publication-pending-' + width + '.png'), fullPage: true});
+            await page.goto(origin + '/owner');
+            await page.waitForFunction(() => Boolean(window.SiteWidget?.api));
+            await page.waitForTimeout(500);
+            assert.equal(await page.locator('[data-sitewidget-onboarding-step]').count(), 0);
+            assert.equal(logs.filter(row => row.is_end === '1').length, 1, 'Submitting the request completes the owner action, not actual publication');
+            await page.getByText('4 из 4', {exact: true}).waitFor();
+            await page.getByText('Заявка у модератора. Дождитесь решения, повторная отправка не нужна.', {exact: true}).waitFor();
             console.log('PASS pending publication', width);
             await page.screenshot({path: path.join(output, 'interactive-real-forms-' + width + '.png')});
             localPhp(['tests/Support/interactive-launch-approve.php', fixture.a.store]);
@@ -183,9 +199,17 @@ assert.deepEqual(tour.data[0].content.map(step => step.selector), ['details', 'p
             await page.waitForTimeout(500);
             assert.equal(logs.filter(row => row.is_end === '1').length, 1, 'Reload must not duplicate completion');
             assert.equal(await page.locator('[data-onboarding="store-launch"]').count(), 1);
+            localPhp(['tests/Support/interactive-launch-approve.php', fixture.a.store, 'reject']);
+            await page.goto(origin + '/owner');
+            await popup('publication').waitFor({state: 'visible'});
+            assert.equal(await state('publication'), 'pending', 'Rejection requires a corrected submission');
+            await page.locator('[data-help="overview.publication"]').getByRole('link', {name: 'Настроить публикацию', exact: true}).click();
+            await page.waitForURL(origin + '/owner/store/publication');
+            await page.locator('form[action="/owner/store/publication"]').waitFor({state: 'visible'});
+            await page.getByText('Причина решения модерации: Уточните данные заявки', {exact: true}).waitFor();
             assert.ok(requests.every(value => !value.includes('LOCAL_OWNER_DESCRIPTION_NOT_FOR_WIDGET') && !value.includes('LOCAL_PRODUCT_NOT_FOR_WIDGET') && !value.includes('local-owner-only@example.test')), 'Form values must not be sent to the widget');
             assert.deepEqual(errors, []);
-            results.push({width, actualForms: ['settings', 'product', 'appearance', 'publication'], pendingReviewNotCompleted: true, localModerationResultCompletedOnce: true, formValuesNotSent: true, errors});
+            results.push({width, actualForms: ['settings', 'product', 'appearance', 'publication'], submittedActionCompleted: true, duplicateSubmissionBlocked: true, localModerationDoesNotDuplicateCompletion: true, formValuesNotSent: true, errors});
             await context.close();
         }
         fs.writeFileSync(path.join(output, 'real-forms-result.json'), JSON.stringify({results, jsHash, cssHash, source: 'Real isolated local backend forms and verified standard SDK with API fixture; no production writes'}, null, 2));

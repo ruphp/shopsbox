@@ -72,6 +72,7 @@ try {
     $db->executeStatement("UPDATE stores SET theme_settings=?, publication_status='pending_review' WHERE id=?", [json_encode(['configured' => true], JSON_THROW_ON_ERROR), $owners['a']['store']]);
     $em->clear();
     $state['appearance'] = 'done';
+    $state['publication'] = 'done';
     $render('/owner', $state, 'review');
     $render('/owner/store/publication', $state, 'review');
     $db->executeStatement("UPDATE stores SET publication_status='published' WHERE id=?", [$owners['a']['store']]);
