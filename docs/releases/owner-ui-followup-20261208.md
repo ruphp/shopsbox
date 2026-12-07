@@ -28,3 +28,15 @@ Local checks include 596 PHPUnit tests/2103 assertions, Twig syntax, Chrome 1440
 Guarded release starts from runtime `76b427cdd6a0296b0f66ecbb546dd2d2acb5d7cb`, verifies 689 baseline and 693 candidate files, 54 existing migrations and unchanged vendor/protected configuration. Backup includes source and PostgreSQL dump. Read-only before/after snapshots include merchant pages and launch state as well as catalog, buyers, media, inventory and orders. Production receipts are appended after actual publication.
 
 The cookie flow was also tested at two distinct HTTPS storefront-subdomain origins with a local read-only proxy, in Chrome and Firefox: host routing, `/cookies`, persisted necessary-only choice and no sibling-origin consent. No real analytics or support traffic was sent in that QA.
+
+## Production Receipt
+
+Runtime `e1aecee647a225eadd40e8a5cee2a5068cc51e7e` was published on 2026-12-08. Downloaded source/database backup SHA-256: `69baa7df264e1da91e5f7a6c0b73fa4dd211e0675535bcbd44d007790d37e11b`.
+
+The first attempt at `63b608d68b2cb19893167c6dd882f85e95450da7` stopped on a CLI-verifier native-session/header error and automatically restored the 689-file baseline. No business data was changed. The verifier now supplies an explicit mock session for public read-only rendering; the second guarded apply passed.
+
+Production verification passed 75 Twig files, 11 actual product forms, 15 collapsed variant rows, 21 existing owner/editor pages, 9 followup owner pages and 6 public storefront/cookie pages. The exact 693-file runtime, 54 unchanged migrations, complete vendor hashes, protected configuration and before/after business/merchant-page/launch-state snapshots matched. Both workers were active and maintenance was off. Independent HTTPS checks returned 200 for the root, tea and demo storefront hosts.
+
+Final browser checks used actual production assets with exact-byte verification, captured read-only production SSR, Chrome 1440/390/320 and Firefox 390. Store-specific cookie banners/pages and persisted necessary-only selection passed on three storefront origins, with no eager analytics. Card selection starts empty with quantity zero; mocked failed responses preserve input and acknowledged responses reset only that card. Shopping Cart icons, all 14 editor presets, normal-opacity editor purchase controls and blocked preview submission passed. All cart POSTs were intercepted and mocked, and all support/WebSocket/analytics traffic was blocked; no real production cart, order, chat, contact, UUID mapping or intro progress was written.
+
+The separate SiteWidget `_user`/UUID bootstrap cutover is not part of this runtime release; its existing compatible host bootstrap was left unchanged.
