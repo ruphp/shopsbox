@@ -46,14 +46,14 @@ rollback(){
  done
  cp "$stage/backup/deployed-release.json" "$app/var/deployed-release.json"
  if test "$current" = "$commit";then g update-ref refs/heads/production "$base" "$commit";fi
- console cache:clear && tree "$base" 669 && docker start "$worker" >/dev/null && close_gate
+ console cache:clear && tree "$base" 669 && systemctl start "$worker" && systemctl is-active --quiet "$worker" && close_gate
 }
 failure(){ local code=$?;test "$code" != 0 || code=1;if test "$BASHPID" != "$main_pid";then exit "$code";fi;trap - ERR INT TERM;rollback || echo 'Rollback needs inspection; maintenance retained' >&2;exit "$code"; }
 exec 9>"$app/var/shopsbox-git-deploy.lock";flock -n 9
 test "$(g rev-parse refs/heads/production)" = "$base"
 test "$(g rev-parse refs/heads/staged-style-presets-${commit:0:12})" = "$commit"
 test ! -e "$flag"
-test "$(docker inspect --format '{{.State.Running}}' "$worker")" = true
+systemctl is-active --quiet "$worker"
 test "$(pg -c 'SELECT count(*) FROM doctrine_migration_versions')" = 54
 g diff --name-only "$base" "$commit" -- backend/src backend/templates backend/config backend/public backend/migrations backend/composer.json backend/composer.lock backend/symfony.lock > "$stage/runtime.txt"
 printf '%s\n' "${files[@]}" | cmp -s - "$stage/runtime.txt"
@@ -81,7 +81,9 @@ for path in "${autoload_files[@]}";do mkdir -p "$stage/candidate/$(dirname "$pat
 trap failure ERR INT TERM
 (set -o noclobber;printf '%s\n' "$commit" > "$flag")
 test "$(curl -sS --connect-timeout 3 --max-time 20 --resolve shopsbox.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shopsbox.ru/owner)" = 503
-docker stop --time 30 "$worker" >/dev/null
+systemctl stop "$worker"
+if docker inspect "$worker" >/dev/null 2>&1;then docker stop --time 30 "$worker" >/dev/null;fi
+test "$(systemctl is-active "$worker" || true)" = inactive
 receipt="$app/var/private/style-presets-${commit:0:12}"
 install -d -m700 "$receipt"
 g show "$commit:ops/releases/style-presets-snapshot.sql" > "$receipt/snapshot.sql"
@@ -100,8 +102,8 @@ docker exec -i -u root -w /var/www/shopsbox/backend projects-shopsbox-1 php /dev
 <?php
 $p='var/deployed-release.json';$d=json_decode(file_get_contents($p),true,512,JSON_THROW_ON_ERROR);$d['commit']=$argv[1];$d['baseline']=$argv[2];$d['published_at']=gmdate('Y-m-d\TH:i:s\Z');$d['style_presets']=true;$t=$p.'.style-presets-tmp';file_put_contents($t,json_encode($d,JSON_THROW_ON_ERROR)."\n");chmod($t,0644);rename($t,$p);
 PHP
-docker start "$worker" >/dev/null
-test "$(docker inspect --format '{{.State.Running}}' "$worker")" = true
+systemctl start "$worker"
+systemctl is-active --quiet "$worker"
 close_gate
 trap - ERR INT TERM
 for host in shopsbox.ru demo-store.shopsbox.ru;do test "$(curl -sS --connect-timeout 3 --max-time 20 --resolve "$host:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$host/")" = 200;done
