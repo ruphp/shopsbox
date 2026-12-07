@@ -61,6 +61,7 @@ final class OwnerSupportExtension extends AbstractExtension
 
         $request->attributes->set('_owner_support_profile_embedded', true);
         return [
+            'id' => (string) $persisted['id'],
             'email' => $persisted['email'],
             'name' => trim((string) $persisted['display_name']) ?: null,
             'phone' => $persisted['phone_verified_at'] !== null ? (trim((string) $persisted['verified_phone']) ?: null) : null,

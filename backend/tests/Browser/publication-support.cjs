@@ -42,7 +42,7 @@ const launchFixture=withIntro?JSON.parse(fs.readFileSync('C:/Users/perms/Documen
             return route.abort();
         });
         const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
-        const liveAsset=live?p.waitForResponse(r=>r.url()===provider+'/static/lib.js',{timeout:45000}).then(async response=>crypto.createHash('sha256').update(await response.body()).digest('hex')):null;
+        const liveAsset=live?p.waitForResponse(r=>new URL(r.url()).origin===provider&&new URL(r.url()).pathname==='/static/lib.js',{timeout:45000}).then(async response=>crypto.createHash('sha256').update(await response.body()).digest('hex')):null;
         await p.goto(origin+'/auth/login');const cookie=p.locator('[data-cookie-accept]');if(await cookie.isVisible())await cookie.click();
         await p.locator('[name=email]').fill(fixture.email);await p.locator('[name=password]').fill('Workflow-local-2026!');await p.getByRole('button',{name:'Войти',exact:true}).click();await p.waitForURL(origin+'/owner');
         if(liveAsset){await p.waitForFunction(()=>Boolean(window.SiteWidget?.api?.openSupportEntryPoint));assert.equal(await liveAsset,hash,'Actual LIVE provider asset must match approved candidate');}
@@ -57,7 +57,7 @@ const launchFixture=withIntro?JSON.parse(fs.readFileSync('C:/Users/perms/Documen
             assert.equal(starts.length,0,'Required project contacts must block send until provided');
             await modal.locator('input:not([type=email]):not([type=tel])').fill('QA visitor');await modal.locator('input[type=email]').fill('visitor@example.test');await modal.locator('input[type=tel]').fill('+79991234567');await modal.getByRole('button',{name:'Начать',exact:true}).click();
         }
-        await p.waitForFunction(()=>localStorage.getItem('@sg/support-conversation-14')==='123');
+        await p.waitForFunction(()=>localStorage.getItem('@sg/support-conversation-14:'+window.SiteWidget.supportContext)==='123');
         assert.equal(starts.length,1);assert.equal(starts[0].entry_point_id,7);assert.equal(starts[0].message,question);assert.equal(sends.length,0);
         assert.equal(await p.getByText('Данные для сохранения диалога',{exact:true}).count(),0);
         const finishOverview=async()=>{for(const step of overviewFixture[0].data[0].content){const card=p.locator('[data-sitewidget-onboarding-step="'+step.id+'"]');await card.waitFor({state:'visible'});const a=await card.boundingBox(),b=await p.locator(step.selector).boundingBox();assert.ok(a&&b&&a.y>=0&&a.y+a.height<=height);assert.ok(a.y+a.height<=b.y||a.y>=b.y+b.height||a.x+a.width<=b.x||a.x>=b.x+b.width,'Overview tour does not cover target '+step.id);await card.getByRole('button').filter({hasText:/Далее|Завершить|Готово/}).first().click();}await p.waitForTimeout(200);assert.equal(await p.locator('[data-sitewidget-onboarding-step]').count(),0);};

@@ -1,10 +1,10 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
-const {chromium}=require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
+const {chromium,firefox}=require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
 const compose=['compose','-p','shopsbox-catalog-verify','-f','C:/Users/perms/.codex/worktrees/orders-checkout/shopsbox/backend/var/catalog-preview.compose.yaml'];
-const fixture=JSON.parse(execFileSync('C:/Program Files/Docker/Docker/resources/bin/docker.exe',[...compose,'exec','-T','backend','php','tests/Support/owner-support-profile-fixture.php'],{encoding:'utf8',maxBuffer:20*1024*1024}));
+const fixture=process.env.OWNER_SUPPORT_FIXTURE?JSON.parse(fs.readFileSync(process.env.OWNER_SUPPORT_FIXTURE)):JSON.parse(execFileSync('C:/Program Files/Docker/Docker/resources/bin/docker.exe',[...compose,'exec','-T','backend','php','tests/Support/owner-support-profile-fixture.php'],{encoding:'utf8',maxBuffer:20*1024*1024}));
 const host='https://shopsbox.ru',local='http://127.0.0.1:18102',provider='https://sitewidget.ru';
 const output=path.resolve(__dirname,'../../var/owner-support-profile');
-const expectedSDK='167ce8a43e2d96ecb0a14fae4724be5e3b2f6acbe8257e078a0a4e11b02b8deb';
+const expectedSDK='d51140479ee77fcb401f66e7de63ddb88e39b995ea5e8ffb76202b315fbe4163';
 const live=process.env.LIVE_WIDGET==='1';
 let sdk=live?null:fs.readFileSync(process.env.SITEWIDGET_QA_SCRIPT||'D:/Projects/sitewidget-interactive-front/dist/lib.js');
 async function contextFor(browser,{width,old=false}={}){
@@ -21,7 +21,7 @@ async function contextFor(browser,{width,old=false}={}){
    }
    if(url.pathname.endsWith('.css'))return route.fulfill({contentType:'text/css',body:fs.readFileSync('D:/Projects/sitewidget-interactive-front/dist/lib.css')});
    let data=[];
-   if(url.pathname==='/api/configuration')data={domain:['shopsbox.ru'],modules:['support'],run:true,position:'right',theme:'dark',type_tickets:0};
+   if(url.pathname==='/api/configuration')data={domain:['shopsbox.ru'],modules:['support','onboarding'],run:true,position:'right',theme:'dark',type_tickets:0};
    if(url.pathname==='/api/support/state')data={enabled:true,title:'Support',timezone:'UTC',working_hours:'Круглосуточно',polling_interval_seconds:60,contact_prompt:{email_enabled:false},visitor_form:{ask_name:false,ask_email:false,ask_phone:false},entry_points:[{id:7,title:'Check request',response_type:'visitor_question',enabled:true}]};
    if(url.pathname==='/api/support/conversation/start'){
     assert.equal(req.method(),'POST');const body=req.postDataJSON();starts.push(body);
@@ -42,6 +42,7 @@ async function contextFor(browser,{width,old=false}={}){
     return route.fulfill({status:fixture.pages[key].status,contentType:'text/html;charset=utf-8',body:html});
    }
    if(req.method()!=='GET')return route.abort();
+   if(process.env.LIVE_HOST==='1')return url.pathname.startsWith('/assets/')||url.pathname.startsWith('/files/stores/')?route.continue():route.abort();
    const response=await route.fetch({url:local+url.pathname+url.search});return route.fulfill({response});
   }
   return route.abort();
@@ -51,13 +52,13 @@ async function contextFor(browser,{width,old=false}={}){
 }
 (async()=>{
  for(const key of ['a','b','c']){assert.equal(fixture.pages[key].status,200);assert.match(fixture.pages[key].cache,/private/);assert.match(fixture.pages[key].cache,/no-store/);assert.ok(!fixture.pages[key].html.includes('<script>window.__profile_xss=1</script>'));}
- assert.notEqual(fixture.pages.a.profile.context,fixture.pages.c.profile.context);assert.equal(fixture.pages.a.profile.email,fixture.pages.c.profile.email);
+ assert.notEqual(fixture.pages.a.profile.context,fixture.pages.c.profile.context);if(!process.env.OWNER_SUPPORT_FIXTURE)assert.equal(fixture.pages.a.profile.email,fixture.pages.c.profile.email);
  for(const key of ['guest','public'])assert.equal(fixture.pages[key].profile,null);
- const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ for(const engine of ['chrome','firefox']){const browser=await(engine==='chrome'?chromium:firefox).launch({headless:true,executablePath:engine==='chrome'?'C:/Program Files/Google/Chrome/Application/chrome.exe':path.resolve(__dirname,'../../var/firefox-1495-qa/firefox/firefox.exe')});
  try{
-  for(const width of [320,390,1440]){
+  for(const width of engine==='chrome'?[320,390,1440]:[390]){
    const t=await contextFor(browser,{width});
-   const go=async key=>{await t.page.goto(host+'/owner/products?profile='+key,{waitUntil:'domcontentloaded'});await t.page.waitForFunction(()=>window.SiteWidget?.api?.capabilities?.supportContextIsolation);assert.equal(await t.page.evaluate(()=>window.__profile_xss),undefined);assert.deepEqual(await t.page.evaluate(()=>window.SiteWidget._user),{id:null,role:null,name:null,email:null});};
+   const go=async key=>{await t.page.goto(host+'/owner/products?profile='+key,{waitUntil:'domcontentloaded'});await t.page.waitForFunction(()=>!!window.SiteWidget?._user?.id);assert.equal(await t.page.evaluate(()=>window.__profile_xss),undefined);const profile=fixture.pages[key].profile;assert.deepEqual(await t.page.evaluate(()=>window.SiteWidget._user),{id:profile.id,role:null,name:profile.name,email:profile.email,phone:profile.phone});assert.equal(await t.page.evaluate(()=>Object.hasOwn(window.SiteWidget,'supportUser')),false);await t.page.waitForFunction(()=>!!window.SiteWidget?.api?.capabilities?.supportContextUser);};
    const open=()=>t.page.evaluate(()=>window.SiteWidget.api.openSupportEntryPoint(7));
    for(const key of ['a','b']){
     await go(key);await open();await t.page.getByText('Private '+fixture.pages[key].profile.email,{exact:true}).waitFor();
@@ -68,12 +69,13 @@ async function contextFor(browser,{width,old=false}={}){
    await go('a');await t.page.getByText('Private '+fixture.pages.a.profile.email,{exact:true}).waitFor();assert.equal(await t.page.getByText('Private '+fixture.pages.b.profile.email,{exact:true}).count(),0);assert.equal(t.starts.length,2);
    await go('c');await open();await t.page.getByText('Private '+fixture.pages.c.profile.email,{exact:true}).waitFor();assert.equal(t.starts.length,3);assert.notEqual(t.starts[0].visitor_id,t.starts[2].visitor_id);
    const scopes=['a','b','c'].map(key=>fixture.pages[key].profile.context);assert.ok(t.requests.every(request=>scopes.every(scope=>!`${request.query}${request.body}`.includes(scope))));
+   assert.ok(t.requests.some(request=>request.path==='/api/onboardings'&&new URLSearchParams(request.query).get('userId')===fixture.pages.c.profile.id),'Catalog must refresh with the persisted UUID');
    assert.ok(t.hashes.length>=4);assert.ok(t.hashes.every(hash=>hash===expectedSDK));assert.deepEqual(t.errors,[]);
    await t.page.screenshot({path:path.join(output,'known-contacts-'+width+'.png')});await t.close();
-   console.log('PASS actual host SSR/bootstrap + verified SDK167, A/B/A, same-owner two stores, three contacts, no prompts/XSS/context leak',width,live?'HTTPS-downloaded':'local immutable');
+   console.log('PASS actual host SSR/bootstrap + verified SDKd511, _user UUID and catalog refresh, no duplicate profile, A/B/A, same-owner two stores, three contacts, no prompts/XSS/context leak',engine,width,live?'HTTPS-downloaded':'local immutable');
   }
-  const old=await contextFor(browser,{old:true});await old.page.goto(host+'/owner/products?profile=a');await old.page.waitForFunction(()=>!!window.SiteWidget?.api);assert.equal(old.starts.length,0);assert.ok(!old.requests.some(request=>request.body));await old.close();
+  const old=await contextFor(browser,{old:true});await old.page.goto(host+'/owner/products?profile=a');await old.page.waitForFunction(()=>!!window.SiteWidget?.api);assert.equal(old.starts.length,0);assert.ok(!old.requests.some(request=>request.body));assert.equal(await old.page.evaluate(()=>window.SiteWidget._user.id),null);assert.equal(await old.page.evaluate(()=>window.SiteWidget._user.email),null);assert.equal(await old.page.evaluate(()=>Object.hasOwn(window.SiteWidget,'supportUser')),false);await old.close();
   const anon=await contextFor(browser);for(const key of ['guest','public']){await anon.page.goto(host+'/?profile='+key,{waitUntil:'domcontentloaded'});assert.equal(await anon.page.locator('[data-owner-support-profile]').count(),0);assert.equal(await anon.page.evaluate(()=>window.SiteWidget?.supportUser),undefined);}assert.equal(anon.starts.length,0);await anon.close();
   console.log('PASS unsupported SDK fails closed for automatic question, guest/public have no support profile; every support HTTP/WS intercepted, actual messages sent=0');
- }finally{await browser.close();}
+ }finally{await browser.close();}}
 })().catch(error=>{console.error(error);process.exitCode=1;});

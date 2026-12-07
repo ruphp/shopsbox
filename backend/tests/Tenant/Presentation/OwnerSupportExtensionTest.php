@@ -44,7 +44,8 @@ final class OwnerSupportExtensionTest extends TestCase
         $requests->push($request);
         $extension = new OwnerSupportExtension($requests, $this->repository(), $this->database());
         $profile = $extension->profile();
-        self::assertSame(['email', 'name', 'phone', 'context'], array_keys($profile));
+        self::assertSame(['id', 'email', 'name', 'phone', 'context'], array_keys($profile));
+        self::assertSame('a', $profile['id']);
         self::assertSame('a@example.test', $profile['email']);
         self::assertSame('Account a', $profile['name']);
         self::assertSame('+79991234567', $profile['phone']);

@@ -1,0 +1,3 @@
+backend/public/assets/sitewidget-embed.js
+backend/src/Tenant/Presentation/Twig/OwnerSupportExtension.php
+backend/templates/tenant/_owner_help_scripts.html.twig

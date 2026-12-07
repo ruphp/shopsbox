@@ -13,15 +13,9 @@
     let supportProfile = null;
     try {
         const profile = JSON.parse(profileNode?.textContent || 'null');
-        if (profile && /^[a-f0-9]{64}$/.test(profile.context) && typeof profile.email === 'string') {
+        if (profile && /^[a-f0-9]{64}$/.test(profile.context) && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(profile.id) && typeof profile.email === 'string') {
             supportProfile = profile;
             window.SiteWidget.supportContext = profile.context;
-            window.SiteWidget.supportUser = {
-                id: null,
-                name: typeof profile.name === 'string' ? profile.name : null,
-                email: profile.email,
-                phone: typeof profile.phone === 'string' ? profile.phone : null
-            };
         }
     } catch (_) { /* An invalid private bootstrap must never activate an unscoped question. */ }
     const buttons = document.querySelectorAll('[data-owner-help-open]');
@@ -32,9 +26,30 @@
     let supportHookInstalled = false;
     let introAttempted = false;
     let publicationSettled = !publication;
+    let scriptLoaded = false;
+    let widgetReady = false;
+    let supportProfileApplied = !profileNode;
+    let supportProfileApplying = false;
+    const applySupportProfile = () => {
+        const api = window.SiteWidget.api;
+        if (supportProfileApplied || supportProfileApplying || !scriptLoaded || !supportProfile || api?.capabilities?.supportContextUser !== true || typeof api.setSupportContext !== 'function' || typeof api.update !== 'function') return;
+        supportProfileApplying = true;
+        try {
+            api.setSupportContext(supportProfile.context, {
+                id: supportProfile.id,
+                role: null,
+                name: typeof supportProfile.name === 'string' ? supportProfile.name : null,
+                email: supportProfile.email,
+                phone: typeof supportProfile.phone === 'string' ? supportProfile.phone : null
+            });
+            api.update();
+            supportProfileApplied = true;
+        } catch (_) { /* Failed identity preparation must not send an anonymous automatic question. */ }
+        finally { supportProfileApplying = false; }
+    };
     const activateIntro = async () => {
         const api = window.SiteWidget.api;
-        if (!intro || introAttempted || !publicationSettled || !api?.capabilities?.beforeStep || !api?.capabilities?.onboardingInvitation || typeof api.on !== 'function' || typeof api.getTooltipById !== 'function') return;
+        if (!supportProfileApplied || !intro || introAttempted || !publicationSettled || !api?.capabilities?.beforeStep || !api?.capabilities?.onboardingInvitation || typeof api.on !== 'function' || typeof api.getTooltipById !== 'function') return;
         if (!Number.isSafeInteger(introId) || introId < 1 || Number(intro.dataset.ownerOverviewIntro) !== introId || intro.dataset.introUrl !== '/owner/overview-intro/claim') return;
         introAttempted = true;
         try {
@@ -48,7 +63,7 @@
         const id = Number(publication.dataset.supportEntryId);
         const activation = publication.dataset.publicationSupportActivation;
         const api = window.SiteWidget.api;
-        if (profileNode && (!supportProfile || api?.capabilities?.supportContextIsolation !== true)) return;
+        if (!supportProfileApplied) return;
         if (!/^[a-f0-9]{32}$/.test(activation || '') || !Number.isSafeInteger(id) || id < 1 || typeof api?.openSupportEntryPoint !== 'function') return;
         const key = 'shopsbox:publication-support:' + activation;
         try {
@@ -59,7 +74,7 @@
         api.openSupportEntryPoint(id);
     };
     buttons.forEach(button => { button.disabled = true; });
-    document.addEventListener('smartiusready', () => {
+    const onWidgetReady = () => {
         const api = window.SiteWidget.api;
         if (!introHookInstalled && Number.isSafeInteger(introId) && introId > 0 && api?.capabilities?.beforeStep && typeof api.on === 'function') {
             api.on('beforeStep', ({tourId, selector, signal}) => {
@@ -77,9 +92,14 @@
             });
             supportHookInstalled = true;
         }
-        buttons.forEach(button => { button.disabled = button.hasAttribute('data-owner-navigation-tour') && !api?.capabilities?.beforeStep; });
+        buttons.forEach(button => { button.disabled = !supportProfileApplied || (button.hasAttribute('data-owner-navigation-tour') && !api?.capabilities?.beforeStep); });
         activatePublication();
         activateIntro();
+    };
+    document.addEventListener('smartiusready', () => {
+        widgetReady = true;
+        applySupportProfile();
+        onWidgetReady();
     });
     buttons.forEach(button => button.addEventListener('click', () => {
         const api = window.SiteWidget.api;
@@ -91,7 +111,12 @@
     }));
 
     const script = document.createElement('script');
-    script.src = 'https://sitewidget.ru/static/lib.js?v=support-context-167ce8a43e2d';
+    script.src = 'https://sitewidget.ru/static/lib.js?v=support-user-d51140479ee7';
     script.referrerPolicy = 'no-referrer';
+    script.addEventListener('load', () => {
+        scriptLoaded = true;
+        applySupportProfile();
+        if (widgetReady) onWidgetReady();
+    });
     document.head.appendChild(script);
 })();
