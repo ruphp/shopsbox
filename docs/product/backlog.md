@@ -6,6 +6,13 @@
 - Explore an optional "Buy in one click" flow after a concrete variant has been chosen. Define contact fields, confirmation, stock reservation and duplicate-order prevention before implementation. This is not implemented by the current UI corrections.
 - Revisit automatic selection of a sole available variant as part of that flow; it is not enabled by the current changes.
 
+## Header Cart Module
+
+- Replace the plain cart link in the storefront header with an optional cart module: icon/count and an accessible expandable summary with items, quantities, total and links to the cart/checkout.
+- Refresh only after an accepted cart response. Keep empty, loading and error states, existing cart identity and store isolation; do not silently create orders.
+- Add a restrained icon pulse and optional short card-to-cart animation after successful add, respecting reduced-motion preferences. Check mobile positioning, keyboard dismissal and overlap with cookie notices and other floating UI.
+- Requested earlier and still not shipped as of 2026-12-08; the current advertising/script correction does not implement this module.
+
 ## Custom Image Placeholder
 
 - Allow the merchant to upload/select a store-wide image placeholder in Appearance, with preview and reset to the neutral system placeholder.
