@@ -27,3 +27,11 @@
         {% endfor %}
     </fieldset>
 {% endfor %}
+<fieldset class="appearance-group design-group" data-editor-panel="style">
+    <legend>Иконки и фотографии</legend>
+    <input type="hidden" name="storefront_tools_present" value="1">
+    {% set tools = theme.storefront_tools|default({}) %}
+    <label class="appearance-field"><span>Набор иконок</span><select name="storefront_tools[icon_set]">{% for key, label in {'cart':'Корзина', 'bag':'Сумка'} %}<option value="{{ key }}"{{ tools.icon_set|default('cart') == key ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+    <div class="store-action-icon-preview" aria-hidden="true"><img src="/assets/editor-icons/shopping-{{ tools.icon_set|default('cart') }}.svg" alt=""><img src="/assets/editor-icons/plus.svg" alt=""><img src="/assets/editor-icons/minus.svg" alt=""></div>
+    <label class="appearance-field"><span>Заглушка фотографии</span><select name="storefront_tools[placeholder_image_id]"><option value="">Системная - фотоаппарат</option>{% for image in mediaImages %}<option value="{{ image.id }}"{{ tools.placeholder_image_id|default('') == image.id ? ' selected' : '' }}>{{ image.originalName ?: image.key }}</option>{% endfor %}</select></label>
+</fieldset>

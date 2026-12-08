@@ -1,0 +1,11 @@
+<details class="header-cart" data-header-cart data-summary-url="{{ (readOnlyPreview|default(false) or appearancePreview|default(false)) ? '' : path(route_prefix ~ 'storefront_cart_summary', {storeSlug: storefront_route_slug}) }}">
+    {% set cartText = headerText ?: (store.themeSettings.design_tokens.text_color|default('#10263d')) %}
+    <summary aria-label="Корзина" style="--cart-icon-filter:{{ store_contrast_text(cartText) == '#101518' ? 'brightness(0) invert(1)' : 'brightness(0)' }}"><img src="{{ cartIcon }}" alt=""><span data-header-cart-count>{{ cart_count }}</span></summary>
+    <div class="header-cart-panel"><header><strong>Корзина</strong><button type="button" data-header-cart-close aria-label="Закрыть корзину" title="Закрыть корзину"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
+        <p data-header-cart-status role="status">{{ cart_count > 0 ? 'Загрузка...' : 'Корзина пуста' }}</p>
+        <div data-header-cart-items></div><strong data-header-cart-total></strong>
+        <button type="button" class="button button-secondary" data-header-cart-retry hidden>Повторить</button>
+        <a class="button" href="{{ (readOnlyPreview|default(false) or appearancePreview|default(false)) ? '#' : path(storefront_cart_route, {storeSlug: storefront_route_slug}) }}">Открыть корзину</a>
+        <a class="button button-secondary" data-header-cart-checkout href="{{ (readOnlyPreview|default(false) or appearancePreview|default(false)) ? '#' : path(storefront_cart_route, {storeSlug: storefront_route_slug}) ~ '#checkout-form' }}"{{ cart_count == 0 ? ' hidden' : '' }}>Оформить заказ</a>
+    </div>
+</details>

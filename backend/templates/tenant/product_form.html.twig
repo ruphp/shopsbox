@@ -180,7 +180,7 @@
 {% endblock %}
 
 {% block owner_content %}
-    <section class="section" data-product-articles data-media-picker-url="{{ path('owner_media_picker') }}" data-store-id="{{ settings.storeId }}" data-article-endpoint="{{ path('owner_product_article_generate') }}" data-article-token="{{ csrf_token('owner_product_article_' ~ settings.storeId) }}" data-article-error="Не удалось создать артикул. Нажмите кнопку ещё раз или введите свой.">
+    <section class="section" data-product-articles data-placeholder-image="{{ settings.themeSettings.storefront_tools.placeholder_url|default('') }}" data-media-picker-url="{{ path('owner_media_picker') }}" data-store-id="{{ settings.storeId }}" data-article-endpoint="{{ path('owner_product_article_generate') }}" data-article-token="{{ csrf_token('owner_product_article_' ~ settings.storeId) }}" data-article-error="Не удалось создать артикул. Нажмите кнопку ещё раз или введите свой.">
         <div class="wrap">
             <a class="back-link" href="{{ path('owner_products') }}">← Назад к товарам</a>
             {% if error %}<p class="owner-error">{{ error }}</p>{% endif %}
@@ -409,7 +409,7 @@
                                         {% for mediaId in variant.gallerySettings.media_ids|default([]) %}{% for file in mediaFiles %}{% if variantThumbnail is null and file.id == mediaId %}{% set variantThumbnail = file.publicUrl %}{% endif %}{% endfor %}{% endfor %}
                                         <summary>
                                             <button type="button" class="variant-editor__active" data-variant-active-toggle data-visibility-url="{{ path('owner_product_variant_visibility', {productId: product.id, variantId: variant.id}) }}" aria-pressed="{{ variant.active ? 'true' : 'false' }}" aria-label="{{ variant.active ? 'Опубликован' : 'Скрыт' }}: {{ variant.name }}" title="{{ variant.active ? 'Опубликован - скрыть вариант' : 'Скрыт - опубликовать вариант' }}" disabled><span aria-hidden="true"></span></button>
-                                            <button class="variant-editor__photo{{ variantThumbnail ? '' : ' is-placeholder' }}" type="button" data-variant-photo-trigger title="Загрузить фото варианта" aria-label="Загрузить фото: {{ variant.name }}" disabled><img src="{{ variantThumbnail ?: '/assets/editor-icons/camera-off.svg' }}" alt="{{ variantThumbnail ? 'Фото варианта ' ~ variant.name : 'Нет фотографии' }}" loading="lazy"></button>
+                                            <button class="variant-editor__photo{{ variantThumbnail or settings.themeSettings.storefront_tools.placeholder_url|default('') ? '' : ' is-placeholder' }}" type="button" data-variant-photo-trigger title="Загрузить фото варианта" aria-label="Загрузить фото: {{ variant.name }}" disabled><img src="{{ variantThumbnail ?: settings.themeSettings.storefront_tools.placeholder_url|default('/assets/editor-icons/camera-off.svg', true) }}" alt="{{ variantThumbnail ? 'Фото варианта ' ~ variant.name : 'Нет фотографии' }}" loading="lazy"></button>
                                             <span class="variant-editor__name"><small>Название</small><strong>{{ variant.name }}</strong></span>
                                             <span class="variant-editor__sku"><small>Артикул (SKU)</small><strong>{{ variant.sku }}</strong></span>
                                             <span class="variant-editor__price"><small>Цена</small><strong>{{ variant.price|number_format(2, ',', ' ') }} ₽</strong></span>
@@ -536,5 +536,5 @@
     </section>
     {% include 'tenant/_variant_media_dialog.html.twig' %}
     <script src="/assets/product-form.js?v=20261208-publication-panel" defer></script>
-    <script src="/assets/variant-media.js?v=20261208" defer></script>
+    <script src="/assets/variant-media.js?v=20261208-tools" defer></script>
 {% endblock %}

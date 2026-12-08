@@ -36,6 +36,8 @@
         if (minus) { minus.disabled = !editor && next <= minimum; minus.setAttribute('aria-disabled', String(next <= minimum)); }
         if (plus) { plus.disabled = !editor && next >= maximum; plus.setAttribute('aria-disabled', String(next >= maximum)); }
         const submit = form.querySelector('.purchase-submit');
+        const quick = form.querySelector('[data-quick-order]');
+        if (quick) quick.disabled = !editor && (form.dataset.purchasePreview === '1' || form.dataset.purchaseUnavailable === '1' || form.dataset.purchaseSubmitting === '1');
         if (submit) {
             submit.setAttribute('aria-label', `Добавить ${next} шт. товара «${form.dataset.productName}» в корзину`);
             submit.disabled = !editor && (form.dataset.purchasePreview === '1' || form.dataset.purchaseUnavailable === '1' || (variant && !variant.value) || next < 1 || form.dataset.purchaseSubmitting === '1');
@@ -68,7 +70,7 @@
             form.dataset.purchaseReady = '1';
             const container = form.closest('.product-card')?.querySelector('.product-media');
             if (container) {
-                const image = container.querySelector('img');
+                const image = container.querySelector(':scope > img');
                 cardMedia.set(form, {container, image, source: image?.getAttribute('src') || '', alt: image?.alt || form.dataset.productName, srcset: image?.getAttribute('srcset'), sizes: image?.getAttribute('sizes'), placeholder: container.querySelector('.store-image-placeholder,span')});
             }
             form.dataset.purchaseInitialPrice = form.closest('.product-card')?.querySelector('[data-card-price]')?.textContent || '';
@@ -131,7 +133,7 @@
             form.dataset.purchaseReset = '1'; form.elements.quantity.value = '0';
             delete form.dataset.purchaseRequestId; delete form.dataset.purchaseFingerprint;
             if (status) status.textContent = 'Добавлено в корзину';
-            document.dispatchEvent(new CustomEvent('shopsbox:cart-updated', {detail: result}));
+            document.dispatchEvent(new CustomEvent('shopsbox:cart-updated', {detail: {...result, source: form}}));
         } catch (error) {
             if (status) status.textContent = error.name !== 'Error' ? 'Нет подтверждения от сервера. Повторите попытку.' : (error.message || 'Не удалось добавить товар. Повторите попытку.');
         } finally {

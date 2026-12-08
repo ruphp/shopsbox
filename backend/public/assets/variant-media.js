@@ -78,8 +78,8 @@
             }
             gallery.querySelector('[data-variant-photo-count]').textContent = String(state.images.length);
             if (thumb) {
-                thumb.classList.toggle('is-placeholder', !state.images.length);
-                thumb.querySelector('img').src = state.images[0]?.url || '/assets/editor-icons/camera-off.svg';
+                thumb.classList.toggle('is-placeholder', !state.images.length && !root.dataset.placeholderImage);
+                thumb.querySelector('img').src = state.images[0]?.url || root.dataset.placeholderImage || '/assets/editor-icons/camera-off.svg';
                 thumb.querySelector('img').alt = state.images.length ? 'Фото варианта ' + form.elements.name.value : 'Нет фотографии';
             }
         };

@@ -13,7 +13,7 @@
                     {% if product.imageUrl %}
                         <img src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">
                     {% else %}
-                        {% include 'storefront/_image_placeholder.html.twig' only %}
+                        {% include 'storefront/_image_placeholder.html.twig' with {placeholderUrl: store.themeSettings.storefront_tools.placeholder_url|default('')} only %}
                     {% endif %}
                 </a>
                 <div class="product-card-body">

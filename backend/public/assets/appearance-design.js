@@ -74,6 +74,9 @@
         });
     }
     display();
+    editor.querySelector('[name="storefront_tools[icon_set]"]')?.addEventListener('change', event => {
+        editor.querySelector('.store-action-icon-preview img').src = '/assets/editor-icons/shopping-' + event.target.value + '.svg';
+    });
     };
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};
     window.ShopsBoxEditor.design = initialize;

@@ -20,13 +20,13 @@
             {% endif %}
             {% if not readOnlyPreview|default(false) and (not header or header.show_cart) %}
                 {% set cart_count = app.session.get('shopsbox_cart_' ~ store.slug)|default([])|length %}
-                <a href="{{ path(storefront_cart_route, {storeSlug: storefront_route_slug}) }}">Корзина{% if cart_count > 0 %} ({{ cart_count }}){% endif %}</a>
             {% endif %}
             {% if header and header.show_phone and store.contactPhone %}<a class="chrome-phone" href="tel:{{ store.contactPhone }}">{{ store.contactPhone }}</a>{% endif %}
             {% if header and header.show_email and store.contactEmail %}<a class="chrome-email" href="mailto:{{ store.contactEmail }}">{{ store.contactEmail }}</a>{% endif %}
             {% if not readOnlyPreview|default(false) and buyer_account_enabled(store.id) %}<a href="{{ path(route_prefix ~ 'storefront_buyer_account', {storeSlug: storefront_route_slug}) }}">Кабинет покупателя</a>{% endif %}
             {% if not readOnlyPreview|default(false) and app.session.get('shopsbox_auth_email') %}<a href="{{ path('owner_dashboard') }}">{{ store.slug == 'demo-store' ? 'Выйти из демо-витрины' : 'Выйти из витрины' }}</a>{% endif %}
         </nav>
+        {% if not header or header.show_cart %}{% set cart_count = 0 %}{% for line in app.session.get('shopsbox_cart_' ~ store.slug)|default([]) %}{% set cart_count = cart_count + line.quantity|default(0) %}{% endfor %}{% include 'storefront/_header_cart.html.twig' %}{% endif %}
     </div>
     <button type="button" class="chrome-menu-backdrop" data-chrome-backdrop aria-label="Закрыть меню" tabindex="-1"></button>
 </header>

@@ -47,6 +47,72 @@ final readonly class StorefrontCartController
         return $this->renderCart($request, $storeSlug);
     }
 
+    #[Route('/s/{storeSlug}/cart/summary', name: 'storefront_cart_summary', methods: ['GET'])]
+    #[Route('/cart/summary', name: 'host_storefront_cart_summary', host: '{storeSlug}.shopsbox.ru', methods: ['GET'])]
+    #[Route('/cart/summary', name: 'local_host_storefront_cart_summary', host: '{storeSlug}.shopsbox.local', methods: ['GET'])]
+    public function summary(Request $request, string $storeSlug): Response
+    {
+        $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
+        if ($cart === null) return $this->json(['error' => 'Магазин недоступен.'], 404);
+        $base = substr($this->cartPath($request, $storeSlug), 0, -5);
+        $items = array_map(static fn ($item): array => ['name' => $item->productName, 'variant' => $item->variantName, 'quantity' => $item->quantity, 'totalMinor' => $item->lineTotalMinor, 'image' => $item->imageUrl ?: ($cart->store->themeSettings['storefront_tools']['placeholder_url'] ?? null), 'url' => $base.'/products/'.rawurlencode($item->productSlug)], array_slice($cart->items, 0, 20));
+        return $this->json(['items' => $items, 'count' => $cart->itemCount(), 'totalMinor' => $cart->totalMinor, 'currency' => $cart->currency, 'more' => max(0, count($cart->items) - 20)]);
+    }
+
+    #[Route('/s/{storeSlug}/quick-order', name: 'storefront_quick_order', methods: ['POST'])]
+    #[Route('/quick-order', name: 'host_storefront_quick_order', host: '{storeSlug}.shopsbox.ru', methods: ['POST'])]
+    #[Route('/quick-order', name: 'local_host_storefront_quick_order', host: '{storeSlug}.shopsbox.local', methods: ['POST'])]
+    public function quickOrder(Request $request, string $storeSlug): Response
+    {
+        $this->requireValidToken($request, 'cart_add');
+        $product = $request->request->getString('product_id');
+        $variant = $request->request->getString('variant_id') ?: null;
+        $quantity = $request->request->getInt('quantity');
+        if (!Uuid::isValid($product) || ($variant !== null && !Uuid::isValid($variant)) || $quantity < 1 || $quantity > 99) return $this->json(['error' => 'Выберите товар, вариант и количество.'], 422);
+        $lines = [new CartLineInput($product, $variant, $quantity)];
+        $cart = $this->buildCart->execute($storeSlug, $lines);
+        if ($cart === null || count($cart->items) !== 1) return $this->json(['error' => 'Товар или вариант недоступен.'], 422);
+        if ($cart->items[0]->availableQuantity !== null && $cart->items[0]->availableQuantity < $quantity) return $this->json(['error' => 'Недостаточно товара в наличии.'], 409);
+        $buyer = $this->buyers?->current($request, $cart->store->id);
+        $policy = $this->buyers?->settings($cart->store->id);
+        if ($policy && !$policy['guest_allowed'] && $buyer === null) return $this->json(['error' => 'Для заказа нужно войти в кабинет покупателя.', 'loginUrl' => substr($this->cartPath($request, $storeSlug), 0, -5).'/account'], 403);
+        // A quick draft shares checkout validation, but never replaces the ordinary cart.
+        $key = $this->checkoutSession->issue($request->getSession(), 'quick:'.$storeSlug, $cart->signature());
+        $drafts = $request->getSession()->get($this->sessionKey($storeSlug).'_quick', []);
+        $drafts[$key] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity];
+        $request->getSession()->set($this->sessionKey($storeSlug).'_quick', array_slice($drafts, -20, null, true));
+        return $this->json(['html' => $this->twig->render('storefront/_quick_order_form.html.twig', ['cart' => $cart, 'checkoutKey' => $key, 'buyer' => $buyer, 'options' => $cart->deliverySettings->options($cart->totalMinor), 'action' => substr($this->cartPath($request, $storeSlug), 0, -5).'/quick-order/checkout'])]);
+    }
+
+    #[Route('/s/{storeSlug}/quick-order/checkout', name: 'storefront_quick_checkout', methods: ['POST'])]
+    #[Route('/quick-order/checkout', name: 'host_storefront_quick_checkout', host: '{storeSlug}.shopsbox.ru', methods: ['POST'])]
+    #[Route('/quick-order/checkout', name: 'local_host_storefront_quick_checkout', host: '{storeSlug}.shopsbox.local', methods: ['POST'])]
+    public function quickCheckout(Request $request, string $storeSlug): Response
+    {
+        $this->requireValidToken($request, 'checkout');
+        $key = $request->request->getString('checkout_key');
+        $signature = $this->checkoutSession->signature($request->getSession(), 'quick:'.$storeSlug, $key);
+        $draft = $request->getSession()->get($this->sessionKey($storeSlug).'_quick', [])[$key] ?? null;
+        if ($signature === null || !is_array($draft)) return $this->json(['error' => 'Обновите быстрый заказ перед отправкой.', 'refresh' => true], 409);
+        $buyerStore = $this->buyers?->store($storeSlug);
+        $buyer = $buyerStore ? $this->buyers->current($request, $buyerStore['id']) : null;
+        if ($buyerStore && !$this->buyers->settings($buyerStore['id'])['guest_allowed'] && $buyer === null) return $this->json(['error' => 'Для заказа нужно войти в кабинет покупателя.'], 403);
+        try {
+            $order = $this->checkout->execute(new CheckoutInput($storeSlug, [new CartLineInput($draft['product'], $draft['variant'], $draft['quantity'])], $request->request->getString('customer_name'), $buyer['email'] ?? $request->request->getString('customer_email'), $request->request->getString('customer_phone'), $request->request->getString('comment'), $key, $signature, $request->request->getString('delivery_method'), $request->request->getString('delivery_address')));
+        } catch (InvalidCheckout $exception) {
+            return $this->json(['error' => $exception->getMessage(), 'field' => $exception->field, 'refresh' => in_array($exception->field, ['cart', 'checkout'], true)], 422);
+        }
+        if ($buyer !== null && $buyerStore !== null) $this->buyers->linkOrder($buyerStore['id'], $buyer['id'], $order->id);
+        $this->checkoutSession->remember($request->getSession(), $storeSlug, $order->id, $key);
+        $this->checkoutSession->remember($request->getSession(), 'quick:'.$storeSlug, $order->id, $key);
+        return $this->json(['accepted' => true, 'url' => $this->confirmationPath($request, $storeSlug, $order->id)]);
+    }
+
+    private function json(array $data, int $status = 200): JsonResponse
+    {
+        return new JsonResponse($data, $status, ['Cache-Control' => 'private, no-store, max-age=0', 'Vary' => 'Cookie', 'X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
     #[Route('/s/{storeSlug}/cart/add', name: 'storefront_cart_add', methods: ['POST'])]
     #[Route('/cart/add', name: 'host_storefront_cart_add', host: '{storeSlug}.shopsbox.ru', methods: ['POST'])]
     #[Route('/cart/add', name: 'local_host_storefront_cart_add', host: '{storeSlug}.shopsbox.local', methods: ['POST'])]

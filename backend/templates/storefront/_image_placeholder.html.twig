@@ -1,1 +1,1 @@
-<span class="store-image-placeholder" role="img" aria-label="Нет фотографии"{% if galleryPlaceholder|default(false) %} data-gallery-placeholder{{ hasPhoto|default(false) ? ' hidden' : '' }}{% endif %}></span>
+<span class="store-image-placeholder{{ placeholderUrl|default('') ? ' has-custom-image' : '' }}" role="img" aria-label="Нет фотографии"{% if galleryPlaceholder|default(false) %} data-gallery-placeholder{{ hasPhoto|default(false) ? ' hidden' : '' }}{% endif %}>{% if placeholderUrl|default('') %}<img src="{{ placeholderUrl }}" alt="" loading="lazy">{% endif %}</span>

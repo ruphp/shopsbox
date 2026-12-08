@@ -13,7 +13,8 @@
             row.append(measure);
             const needed = measure.getBoundingClientRect().width;
             measure.remove();
-            const available = row.clientWidth - (header.classList.contains('chrome-stacked') ? 0 : Math.min(brand.getBoundingClientRect().width, 500) + 24);
+            const cartWidth = row.querySelector('[data-header-cart]')?.getBoundingClientRect().width || 0;
+            const available = row.clientWidth - (header.classList.contains('chrome-stacked') ? 0 : Math.min(brand.getBoundingClientRect().width, 500) + 24 + (cartWidth ? cartWidth + 24 : 0));
             const hasLinks = !!menu.querySelector('a');
             header.classList.toggle('has-no-store-menu', !hasLinks);
             const collapsed = hasLinks && (window.matchMedia('(max-width: 900px)').matches || needed > available || header.classList.contains('is-menu-open'));

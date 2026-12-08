@@ -16,6 +16,31 @@ use PHPUnit\Framework\TestCase;
 
 final class UpdateStoreAppearanceUseCaseTest extends TestCase
 {
+    public function testStorefrontToolsValidateOwnMediaAndFixedIcons(): void
+    {
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([$this->image('own-photo', '/files/own.jpg')]);
+        $useCase = new UpdateStoreAppearanceUseCase($repository, $this->createStub(EntityFlusher::class), $media);
+        $result = $useCase->preview(new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Hero', '', ['hero'], storefrontTools: ['icon_set' => 'bag', 'placeholder_image_id' => 'own-photo']));
+        self::assertSame(['icon_set' => 'bag', 'placeholder_image_id' => 'own-photo', 'placeholder_url' => '/files/own.jpg'], $result->theme['storefront_tools']);
+        $reset = $useCase->preview(new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Hero', '', ['hero'], storefrontTools: ['icon_set' => 'cart', 'placeholder_image_id' => '']));
+        self::assertNull($reset->theme['storefront_tools']['placeholder_url']);
+        $this->expectException(InvalidTenantInput::class);
+        $useCase->preview(new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Hero', '', ['hero'], storefrontTools: ['icon_set' => '<svg>']));
+    }
+
+    public function testStorefrontPlaceholderRejectsForeignMedia(): void
+    {
+        $repository = $this->createStub(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $this->expectException(InvalidTenantInput::class);
+        (new UpdateStoreAppearanceUseCase($repository, $this->createStub(EntityFlusher::class), $media))->preview(new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Hero', '', ['hero'], storefrontTools: ['placeholder_image_id' => 'foreign']));
+    }
     public function testVersionedSaveWritesOnlyAppearanceThroughRevisionRepository(): void
     {
         $settings = $this->settings();

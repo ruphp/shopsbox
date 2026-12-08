@@ -405,6 +405,15 @@ final readonly class UpdateStoreAppearanceUseCase
             $themeSettings['collection_layouts'] = (new \App\Tenant\Application\Service\CollectionLayoutSettings())->normalize($input->collectionLayouts ?? $currentAppearance['collection_layouts']);
         }
 
+        if ($input->storefrontTools !== null || isset($currentAppearance['storefront_tools'])) {
+            $tools = $input->storefrontTools ?? $currentAppearance['storefront_tools'];
+            $icon = $tools['icon_set'] ?? 'cart';
+            if (!in_array($icon, ['cart', 'bag'], true)) throw InvalidTenantInput::forField('storefront_tools', 'Выберите набор иконок.');
+            $placeholderId = $tools['placeholder_image_id'] ?? '';
+            if (!is_string($placeholderId) || strlen($placeholderId) > 160) throw InvalidTenantInput::forField('placeholder_image_id', 'Выберите изображение своего магазина.');
+            $placeholder = $this->selectedImage(trim($placeholderId) ?: null, $images, 'placeholder_image_id');
+            $themeSettings['storefront_tools'] = ['icon_set' => $icon, 'placeholder_image_id' => $placeholder?->id, 'placeholder_url' => $placeholder?->publicUrl];
+        }
         return new AppearancePreviewView($current, $themeSettings);
     }
 

@@ -40,7 +40,7 @@
                             <button class="product-gallery-expand" type="button" data-gallery-expand aria-label="Открыть изображение на весь экран" title="Открыть на весь экран" {{ not firstImage ? 'hidden' : '' }}>
                                 <img class="product-zoom-icon" src="/assets/editor-icons/zoom-in.svg" alt="">
                             </button>
-                            {% include 'storefront/_image_placeholder.html.twig' with {galleryPlaceholder: true, hasPhoto: firstImage is not empty} only %}
+                            {% include 'storefront/_image_placeholder.html.twig' with {galleryPlaceholder: true, hasPhoto: firstImage is not empty, placeholderUrl: store.themeSettings.storefront_tools.placeholder_url|default('')} only %}
                     </div>
                         <div class="product-gallery-zoom" data-gallery-zoom aria-hidden="true" {{ not firstImage ? 'hidden' : '' }}></div>
                         <div class="product-gallery-thumbnails" aria-label="Фотографии товара" {{ generalImages|length < 2 ? 'hidden' : '' }}>
@@ -110,7 +110,8 @@
                             <label for="quantity">Количество</label>
                             <input id="quantity" name="quantity" type="number" min="1" max="99" value="1" required>
                         </div>
-                        <button class="button" type="{{ productPurchaseEditor ? 'button' : 'submit' }}" aria-disabled="{{ productPurchaseReadOnly ? 'true' : 'false' }}"{% if productPurchaseReadOnly %} title="Оформление заказа в предпросмотре отключено"{% endif %} {{ productPurchaseReadOnly and not productPurchaseEditor ? 'disabled' : '' }}>{{ productPurchaseReadOnly and not productPurchaseEditor ? 'Заказ в режиме проверки недоступен' : 'Добавить в корзину' }}</button>
+                        <button class="button" type="{{ productPurchaseEditor ? 'button' : 'submit' }}" aria-disabled="{{ productPurchaseReadOnly ? 'true' : 'false' }}"{% if productPurchaseReadOnly %} title="Оформление заказа в предпросмотре отключено"{% endif %} {{ productPurchaseReadOnly and not productPurchaseEditor ? 'disabled' : '' }}><img class="store-action-icon" src="{{ cartIcon }}" alt=""> {{ productPurchaseReadOnly and not productPurchaseEditor ? 'Заказ в режиме проверки недоступен' : 'Добавить в корзину' }}</button>
+                        <button class="quick-order-trigger" type="button" data-quick-order data-quick-url="{{ productPurchaseReadOnly or productPurchaseEditor ? '' : path(route_prefix ~ 'storefront_quick_order', {storeSlug: storefront_route_slug}) }}"{{ productPurchaseReadOnly and not productPurchaseEditor ? ' disabled' : '' }}>Купить в один клик</button>
                     </form>
                     {% endif %}
 

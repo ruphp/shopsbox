@@ -13,7 +13,7 @@
             <div class="product-grid catalog-product-grid catalog-columns-{{ catalog.columns }} mobile-columns-{{ catalog.mobile_columns }} ratio-{{ catalog.image_ratio }} fit-{{ catalog.image_fit }}" style="--catalog-columns:{{ catalog.columns }}">
                 {% for product in view.products %}
                     <article class="product-card">
-                        <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}" aria-label="Открыть товар «{{ product.name }}»">{% if product.imageUrl %}<img src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">{% else %}{% include 'storefront/_image_placeholder.html.twig' only %}{% endif %}</a>
+                        <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}" aria-label="Открыть товар «{{ product.name }}»">{% if product.imageUrl %}<img src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">{% else %}{% include 'storefront/_image_placeholder.html.twig' with {placeholderUrl: store.themeSettings.storefront_tools.placeholder_url|default('')} only %}{% endif %}</a>
                         <div class="product-card-body">
                             {% if catalog.show_category and product.category %}<a class="product-category" href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: product.category.slug}) }}">{{ product.category.name }}</a>{% endif %}
                             <h2><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">{{ product.name }}</a></h2>

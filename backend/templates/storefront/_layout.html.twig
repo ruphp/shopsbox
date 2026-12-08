@@ -2,11 +2,12 @@
 {% block support_widget %}{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/storefront.css?v=20261208-photo-placeholder">
+    <link rel="stylesheet" href="/assets/storefront.css?v=20261208-tools">
     <link rel="stylesheet" href="/assets/storefront-collections.css?v=20261203">
     <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261202">
     <link rel="stylesheet" href="/assets/store-chrome.css?v={{ appearanceCanvas|default(false) ? '20261206-editor' : '20261203' }}">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-dark-hero">
+    <link rel="stylesheet" href="/assets/storefront-tools.css?v=20261208">
     {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261207-dark-hero">{% endif %}
     {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261203-row-grid">{% endif %}
 {% endblock %}
@@ -33,6 +34,7 @@
     {% set storefront_checkout_route = route_prefix ~ 'storefront_checkout' %}
     {% set currency_symbol = store.currency == 'RUB' ? '₽' : store.currency %}
     {% set storefront_theme = store.themeSettings %}
+    {% set cartIcon = storefront_theme.storefront_tools.icon_set|default('cart') == 'bag' ? '/assets/editor-icons/shopping-bag.svg' : '/assets/editor-icons/shopping-cart.svg' %}
     {% set storefront_logo = storefront_theme.logo_image_url|default('') %}
     {% set show_store_name_with_logo = storefront_theme.show_store_name_with_logo|default(false) %}
     {% set design = storefront_theme.design_tokens|default({}) %}
@@ -59,7 +61,9 @@
     </main>
 
     {% include 'storefront/_chrome_footer.html.twig' %}
+    {% include 'storefront/_quick_order_dialog.html.twig' %}
     </div>
-    <script src="/assets/store-chrome.js?v=20261203" defer></script>
-    <script src="/assets/storefront-purchase.js?v=20261208-variant-photo" defer></script>
+    <script src="/assets/storefront-tools.js?v=20261208" defer></script>
+    <script src="/assets/store-chrome.js?v=20261208-cart" defer></script>
+    <script src="/assets/storefront-purchase.js?v=20261208-tools" defer></script>
 {% endblock %}

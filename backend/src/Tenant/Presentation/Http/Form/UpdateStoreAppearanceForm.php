@@ -96,6 +96,7 @@ final readonly class UpdateStoreAppearanceForm
             $request->request->has('commerce_templates_present') ? $request->request->all('commerce_templates') : null,
             $request->request->has('collection_layouts_present') ? $request->request->all('collection_layouts') : null,
             $request->request->getString('style_preset') ?: null,
+            $request->request->has('storefront_tools_present') ? $request->request->all('storefront_tools') : null,
         );
     }
 

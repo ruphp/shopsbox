@@ -143,6 +143,7 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
     {
         $usage = [];
         if (($theme['logo_image_id'] ?? null) === $fileId) { $usage[] = $prefix.'Логотип'; }
+        if (($theme['storefront_tools']['placeholder_image_id'] ?? null) === $fileId) { $usage[] = $prefix.'Заглушка фотографии'; }
         if (($theme['hero_image_id'] ?? null) === $fileId) { $usage[] = $prefix.'Баннер'; }
         foreach ((array) ($theme['hero_slides'] ?? []) as $index => $slide) {
             if (is_array($slide) && ($slide['image_id'] ?? null) === $fileId) {

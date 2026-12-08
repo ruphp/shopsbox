@@ -1,0 +1,14 @@
+<form method="post" action="{{ action }}" data-quick-checkout>
+    <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}"><input type="hidden" name="checkout_key" value="{{ checkoutKey }}">
+    {% set item = cart.items|first %}
+    <p><strong>{{ item.productName }}</strong>{% if item.variantName %}<br>{{ item.variantName }}{% endif %}<br>{{ item.quantity }} шт. - {{ (cart.totalMinor / 100)|number_format(2, ',', ' ') }} {{ cart.currency == 'RUB' ? '₽' : cart.currency }}</p>
+    <label>Имя<input name="customer_name" autocomplete="name" maxlength="120" value="{{ buyer.name|default('') }}" required></label>
+    <label>Email<input name="customer_email" type="email" autocomplete="email" maxlength="180" value="{{ buyer.email|default('') }}" required{{ buyer ? ' readonly' : '' }}></label>
+    <label>Телефон<input name="customer_phone" type="tel" autocomplete="tel" maxlength="30" value="{{ buyer.phone|default('') }}" placeholder="+79XXXXXXXXX" required></label>
+    <label>Получение<select name="delivery_method" required>{% for option in options %}<option value="{{ option.method }}" data-price="{{ option.priceMinor }}" data-instructions="{{ option.address }} {{ option.instructions }}">{{ option.label }} - {{ option.priceMinor is null ? 'стоимость согласуем' : (option.priceMinor == 0 ? 'бесплатно' : (option.priceMinor / 100)|number_format(2, ',', ' ') ~ ' ' ~ cart.currency) }}</option>{% endfor %}</select></label>
+    <p data-quick-delivery-info></p>
+    <label data-quick-address>Адрес доставки<textarea name="delivery_address" autocomplete="street-address" maxlength="1000" rows="2">{{ buyer.address|default('') }}</textarea></label>
+    <label>Комментарий<textarea name="comment" maxlength="2000" rows="2"></textarea></label>
+    <p class="quick-order-total" data-quick-total data-items-total="{{ cart.totalMinor }}" data-currency="{{ cart.currency }}"></p>
+    <button class="button" type="submit">Подтвердить заказ</button>
+</form>
