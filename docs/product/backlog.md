@@ -18,4 +18,11 @@
 - Keep accessible action names independent of icon choice. Validate merchant assets and test light/dark contrast, size, alignment and hover states. Do not accept unsanitized arbitrary SVG markup.
 - The current cart icon replacement is separate from this future customization feature.
 
+## Merchant Feedback Widget
+
+- Add an optional, lightweight storefront feedback widget for each merchant, simpler than the platform's SiteWidget support. Keep merchant/customer conversations separate from ShopsBox platform support and isolated by store and authorized staff.
+- Store all customer inquiries and conversation history in the merchant admin, with an inbox, reply flow, unread state and clear conversation status. The admin remains the central history even when a messenger is connected.
+- On a paid plan, allow the merchant to connect their own Telegram or MAX bot for customer-support conversations. Gate bot connection and operation by plan capability; the exact paid tier is to be agreed before implementation.
+- Define message routing, visitor identity/consent, delivery status, retries, duplicate prevention and webhook verification before implementation. Store bot credentials only on the backend, never in storefront markup or browser storage. Do not connect bots or send messages merely by adding this backlog item.
+
 Requested 2026-12-08. These items are backlog, not shipped functionality.
