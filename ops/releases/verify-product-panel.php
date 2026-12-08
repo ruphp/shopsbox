@@ -19,6 +19,7 @@ try {
         foreach ($db->fetchFirstColumn("SELECT slug FROM products WHERE store_id=? AND status='active' AND publication_status='published' ORDER BY id LIMIT 2",[$settings->storeId]) as $slug) $paths[]='products/'.rawurlencode($slug);
         foreach ($paths as $path) {
             $em->clear();$request=Symfony\Component\HttpFoundation\Request::create($settings->publicStorefrontUrl().$path);
+            $request->headers->set('User-Agent','ShopsBoxReleaseVerifierBot/1.0');
             $request->setSession(new Symfony\Component\HttpFoundation\Session\Session(new Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage()));
             $response=$kernel->handle($request);$kernel->terminate($request,$response);
             if ($response->getStatusCode()!==200) throw new RuntimeException('Actual public storefront failed');
