@@ -63,6 +63,7 @@ final readonly class OwnerProductController
         private CsrfTokenManagerInterface $csrfTokenManager,
         private ProductRepository $productRepository,
         private StoreLaunchFlow $launch,
+        private \App\FileStorage\Application\Contracts\MediaFolderRepository $mediaFolders,
     ) {
     }
 
@@ -469,6 +470,7 @@ final readonly class OwnerProductController
         [$settings] = $context;
         if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) return new JsonResponse(['error' => 'Форма устарела. Обновите страницу.'], 403);
         if (!\Symfony\Component\Uid\Uuid::isValid($variantId)) return new JsonResponse(['error' => 'Вариант не найден.'], 404);
+        if (!\Symfony\Component\Uid\Uuid::isValid($variantId)) return new JsonResponse(['error' => 'Вариант не найден.'], 404);
         $value = $request->request->get('active');
         if (!in_array($value, ['0', '1'], true)) return new JsonResponse(['error' => 'Некорректный статус варианта.'], 422);
         if (!$this->productStructureRepository->setVariantActive($settings->storeId, $productId, $variantId, $value === '1')) return new JsonResponse(['error' => 'Вариант не найден.'], 404);
@@ -516,29 +518,70 @@ final readonly class OwnerProductController
         return new JsonResponse(['redirect' => '/owner/products/'.$productId.'?notice=structure'.($page > 1 ? '&variant_page='.$page : '').'#variants']);
     }
 
+    #[Route('/{productId}/variants/{variantId}/gallery', name: 'owner_product_variant_gallery', methods: ['POST'])]
+    public function variantGallery(Request $request, string $productId, string $variantId): Response
+    {
+        $context = $this->structureContext($request, $productId);
+        if ($context instanceof Response) return $context;
+        [$settings] = $context;
+        if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) return new JsonResponse(['error' => 'Форма устарела. Обновите страницу.'], 403);
+        try {
+            $media = $this->mediaLibraryRepository->listByStore($settings->storeId, 'image');
+            $gallery = (new VariantGalleryNormalizer())->normalize($request->request->all('media_ids'), $media);
+            if (!$this->productStructureRepository->updateVariantGallery($settings->storeId, $productId, $variantId, $gallery)) return new JsonResponse(['error' => 'Вариант не найден.'], 404);
+            $this->entityFlusher->flush();
+            $images = [];
+            foreach ($gallery['media_ids'] as $id) foreach ($media as $image) if ($image->id === $id) $images[] = ['id' => $id, 'url' => $image->publicUrl, 'name' => $image->originalName];
+            return new JsonResponse(['variantId' => $variantId, 'images' => $images], 200, ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie']);
+        } catch (InvalidArgumentException $exception) { return new JsonResponse(['error' => $exception->getMessage()], 422); }
+    }
+
     #[Route('/{productId}/variants/{variantId}/image', name: 'owner_product_variant_image_upload', methods: ['POST'])]
     public function uploadVariantImage(Request $request, string $productId, string $variantId): Response
     {
+        $json = str_contains($request->headers->get('Accept', ''), 'application/json');
         $variantPage = max(1,$request->query->getInt('variant_page',1));
         $context = $this->structureContext($request, $productId);
         if ($context instanceof Response) return $context;
         [$settings, $product] = $context;
-        if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) return new Response('Форма устарела.', Response::HTTP_FORBIDDEN);
+        $failure = fn (string $message, int $status = 422): Response => $json ? new JsonResponse(['error' => $message], $status, ['Cache-Control' => 'private, no-store']) : ($status === 403 || $status === 404 ? new Response($message, $status) : $this->renderForm($settings, $product, $message));
+        if (!$this->validCsrf($request, 'owner_product_structure_'.$productId)) return $failure('Форма устарела. Обновите страницу.', 403);
         $variant = null;
         foreach ($this->productStructureRepository->view($settings->storeId, $productId)->variants as $item) if ($item['id'] === $variantId) $variant = $item;
-        if ($variant === null) return new Response('Вариант не найден.', Response::HTTP_NOT_FOUND);
+        if ($variant === null) return $failure('Вариант не найден.', 404);
         $gallery = $variant['gallerySettings'];
         $ids = $gallery['media_ids'] ?? [];
-        if (count($ids) >= 12) return $this->renderForm($settings, $product, 'У варианта может быть не больше 12 фотографий.');
         $file = $request->files->get('image');
-        if (!$file instanceof UploadedFile || !$file->isValid()) return $this->renderForm($settings, $product, 'Выберите фотографию варианта.');
+        if (!$file instanceof UploadedFile || !$file->isValid()) return $failure('Выберите фотографию варианта.');
+        if ($file->getSize() < 1 || $file->getSize() > 5_242_880) return $failure('Размер изображения должен быть от 1 байта до 5 МБ.');
+        if (!in_array($file->getMimeType(), ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) return $failure('Этот формат изображения не поддерживается.');
+        $contents = file_get_contents($file->getPathname());
+        if (!is_string($contents) || $contents === '') return $failure('Не удалось прочитать фотографию.');
+        $requestId = $request->request->getString('request_id');
+        $fingerprint = hash('sha256', $productId.':'.$variantId.':'.$contents);
+        $receiptKey = 'shopsbox_variant_photo_receipts_'.$settings->storeId;
+        $receipts = $request->getSession()->get($receiptKey, []);
+        if ($json) {
+            if (!\Symfony\Component\Uid\Uuid::isValid($requestId)) return $failure('Обновите страницу и повторите загрузку.');
+            if (isset($receipts[$requestId])) return $receipts[$requestId]['fingerprint'] === $fingerprint ? new JsonResponse($receipts[$requestId]['result'], 200, ['Cache-Control' => 'private, no-store']) : $failure('Повторный запрос содержит другой файл.', 409);
+        }
+        if (count($ids) >= 12) return $failure('У варианта может быть не больше 12 фотографий.');
         try {
-            $contents = file_get_contents($file->getPathname());
+            $folder = $this->mediaFolders->forProduct($settings->storeId, $settings->tenantId, $productId);
             $saved = $this->uploadStoreMediaFile->execute((string) $request->getSession()->get('shopsbox_auth_email'), $file->getClientOriginalName(), (string) $file->getMimeType(), $file->getSize(), is_string($contents) ? $contents : '');
+            $this->mediaFolders->move($settings->storeId, $settings->tenantId, $saved->id, $folder['id'], 'image');
+            if ($json) {
+                $gallery = $this->productStructureRepository->prependVariantImage($settings->storeId, $productId, $variantId, $saved->id);
+                if ($gallery === null) return $failure('Вариант не найден.', 404);
+                $result = ['variantId' => $variantId, 'image' => ['id' => $saved->id, 'url' => $saved->publicUrl, 'name' => $saved->originalName], 'media_ids' => $gallery['media_ids']];
+                $receipts[$requestId] = ['fingerprint' => $fingerprint, 'result' => $result];
+                $request->getSession()->set($receiptKey, array_slice($receipts, -20, null, true));
+                return new JsonResponse($result, 200, ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie']);
+            }
             $ids[] = $saved->id;
             $gallery = (new VariantGalleryNormalizer())->normalize($ids, $this->mediaLibraryRepository->listByStore($settings->storeId, 'image'));
             $changed = $this->productStructureRepository->updateVariantGallery($settings->storeId, $productId, $variantId, $gallery);
-        } catch (InvalidArgumentException $exception) { return $this->renderForm($settings, $product, $exception->getMessage()); }
+        } catch (InvalidArgumentException $exception) { return $failure($exception->getMessage()); }
         return $this->finishStructureChange($settings, $product, $changed, 'Вариант не найден.', 'variants', $variantPage);
     }
 

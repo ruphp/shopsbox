@@ -117,6 +117,32 @@
         .variant-editor__visibility-error { grid-column: 1 / -1; color: #b42318; font-size: 13px; }
         .variant-editor__photo { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #fff; }
         .variant-editor__photo img { width: 100%; height: 100%; object-fit: cover; }
+        button.variant-editor__photo { padding: 0; cursor: pointer; }
+        button.variant-editor__photo:focus-visible { outline: 2px solid #0077b6; outline-offset: 2px; }
+        .variant-editor__photo[aria-busy="true"] { opacity: .5; cursor: wait; }
+        .variant-photo-upload[hidden] { display: none; }
+        .variant-media-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .variant-media-actions button { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; }
+        .variant-media-actions [hidden] { display: none !important; }
+        .variant-media-actions img { width: 18px; height: 18px; }
+        .variant-upload-status { grid-column: 1 / -1; font-size: 13px; color: #11833a; }
+        .variant-upload-status.is-error { color: #b42318; }
+        .variant-media-dialog { width: min(900px, calc(100% - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; padding: 20px; border: 1px solid var(--line); border-radius: 8px; }
+        .variant-media-dialog::backdrop { background: #10263d66; }
+        .variant-media-dialog[open] { display: grid; grid-template-rows: auto auto auto minmax(80px, 1fr) auto; gap: 16px; }
+        .variant-media-dialog header, .variant-media-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .variant-media-dialog h2 { margin: 0; font-size: 20px; }
+        .variant-media-dialog .icon-button { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; padding: 0; }
+        .variant-media-dialog .icon-button img { display: block; width: 18px; height: 18px; }
+        .variant-media-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, 1fr); gap: 12px; }
+        .variant-media-filters input, .variant-media-filters select { min-width: 0; min-height: 40px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; font: inherit; background: #fff; }
+        .variant-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; overflow-y: auto; max-height: 55dvh; }
+        .variant-media-grid label { display: grid; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; min-width: 0; cursor: pointer; }
+        .variant-media-grid label:has(input:checked) { border-color: var(--brand); background: #e9f5fb; }
+        .variant-media-grid img { width: 100%; height: 100px; object-fit: contain; }
+        .variant-media-grid span { font-size: 12px; overflow-wrap: anywhere; }
+        .variant-media-dialog footer { justify-content: flex-end; padding-top: 12px; border-top: 1px solid var(--line); }
+        .variant-media-dialog [hidden] { display: none !important; }
         .variant-editor__photo.is-placeholder img { width: 24px; height: 24px; opacity: .45; }
         .variant-editor[open] > summary { border-bottom: 1px solid var(--line); }
         .variant-editor[open] > summary .variant-chevron { transform: rotate(-90deg); }
@@ -154,7 +180,7 @@
 {% endblock %}
 
 {% block owner_content %}
-    <section class="section" data-product-articles data-article-endpoint="{{ path('owner_product_article_generate') }}" data-article-token="{{ csrf_token('owner_product_article_' ~ settings.storeId) }}" data-article-error="Не удалось создать артикул. Нажмите кнопку ещё раз или введите свой.">
+    <section class="section" data-product-articles data-media-picker-url="{{ path('owner_media_picker') }}" data-store-id="{{ settings.storeId }}" data-article-endpoint="{{ path('owner_product_article_generate') }}" data-article-token="{{ csrf_token('owner_product_article_' ~ settings.storeId) }}" data-article-error="Не удалось создать артикул. Нажмите кнопку ещё раз или введите свой.">
         <div class="wrap">
             <a class="back-link" href="{{ path('owner_products') }}">← Назад к товарам</a>
             {% if error %}<p class="owner-error">{{ error }}</p>{% endif %}
@@ -383,14 +409,15 @@
                                         {% for mediaId in variant.gallerySettings.media_ids|default([]) %}{% for file in mediaFiles %}{% if variantThumbnail is null and file.id == mediaId %}{% set variantThumbnail = file.publicUrl %}{% endif %}{% endfor %}{% endfor %}
                                         <summary>
                                             <button type="button" class="variant-editor__active" data-variant-active-toggle data-visibility-url="{{ path('owner_product_variant_visibility', {productId: product.id, variantId: variant.id}) }}" aria-pressed="{{ variant.active ? 'true' : 'false' }}" aria-label="{{ variant.active ? 'Опубликован' : 'Скрыт' }}: {{ variant.name }}" title="{{ variant.active ? 'Опубликован - скрыть вариант' : 'Скрыт - опубликовать вариант' }}" disabled><span aria-hidden="true"></span></button>
-                                            <span class="variant-editor__photo{{ variantThumbnail ? '' : ' is-placeholder' }}"><img src="{{ variantThumbnail ?: '/assets/editor-icons/camera-off.svg' }}" alt="{{ variantThumbnail ? 'Фото варианта ' ~ variant.name : 'Нет фотографии' }}" loading="lazy"></span>
+                                            <button class="variant-editor__photo{{ variantThumbnail ? '' : ' is-placeholder' }}" type="button" data-variant-photo-trigger title="Загрузить фото варианта" aria-label="Загрузить фото: {{ variant.name }}" disabled><img src="{{ variantThumbnail ?: '/assets/editor-icons/camera-off.svg' }}" alt="{{ variantThumbnail ? 'Фото варианта ' ~ variant.name : 'Нет фотографии' }}" loading="lazy"></button>
                                             <span class="variant-editor__name"><small>Название</small><strong>{{ variant.name }}</strong></span>
                                             <span class="variant-editor__sku"><small>Артикул (SKU)</small><strong>{{ variant.sku }}</strong></span>
                                             <span class="variant-editor__price"><small>Цена</small><strong>{{ variant.price|number_format(2, ',', ' ') }} ₽</strong></span>
                                             <img class="variant-chevron" src="/assets/editor-icons/chevron-right.svg" alt="">
                                             <span class="variant-editor__visibility-error" data-variant-visibility-error role="alert" hidden></span>
+                                            <span class="variant-upload-status" data-variant-upload-status role="status" hidden></span>
                                         </summary>
-                                    <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" data-variant-price-form data-variant-id="{{ variant.id }}">
+                                    <form class="structure-item" method="post" action="{{ path('owner_product_variant_update', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" data-variant-price-form data-variant-id="{{ variant.id }}" data-variant-gallery-url="{{ path('owner_product_variant_gallery', {productId: product.id, variantId: variant.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
                                         <div class="structure-row structure-row--variant">
                                             <div class="form-field"><label for="variant-name-{{ variant.id }}">Название</label><input id="variant-name-{{ variant.id }}" name="name" value="{{ variant.name }}" maxlength="120" required></div>
@@ -417,10 +444,8 @@
                                             <button class="button button-danger" type="submit" name="_delete" value="1" formnovalidate>Удалить</button>
                                         </div>
                                     </form>
-                                    <form class="variant-photo-upload" method="post" enctype="multipart/form-data" action="{{ path('owner_product_variant_image_upload', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}">
+                                    <form class="variant-photo-upload" id="variant-upload-{{ variant.id }}" method="post" enctype="multipart/form-data" action="{{ path('owner_product_variant_image_upload', {productId: product.id, variantId: variant.id, variant_page: (structure.variantPage > 1 ? structure.variantPage : null)}) }}" hidden>
                                         <input type="hidden" name="_token" value="{{ csrf_token('owner_product_structure_' ~ product.id) }}">
-                                        <label class="form-field">Загрузить фото для {{ variant.name }}<input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" required></label>
-                                        <button class="button button-secondary" type="submit">Загрузить фото варианта</button>
                                     </form>
                                     </details>
                                 {% else %}
@@ -509,5 +534,7 @@
             </div>
         </div>
     </section>
+    {% include 'tenant/_variant_media_dialog.html.twig' %}
     <script src="/assets/product-form.js?v=20261208-publication-panel" defer></script>
+    <script src="/assets/variant-media.js?v=20261208" defer></script>
 {% endblock %}

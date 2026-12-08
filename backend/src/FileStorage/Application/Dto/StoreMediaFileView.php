@@ -20,6 +20,7 @@ final readonly class StoreMediaFileView
         public int $usageCount = 0,
         public array $usageLabels = [],
         public ?string $folderId = null,
+        public array $usageTree = [],
     ) {
     }
 }

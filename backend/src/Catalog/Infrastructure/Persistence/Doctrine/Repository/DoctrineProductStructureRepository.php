@@ -335,6 +335,24 @@ final readonly class DoctrineProductStructureRepository implements ProductStruct
         return true;
     }
 
+    public function prependVariantImage(string $storeId, string $productId, string $variantId, string $mediaId): ?array
+    {
+        return $this->flushTransaction(function () use ($storeId, $productId, $variantId, $mediaId): ?array {
+            $product = $this->product($storeId, $productId);
+            $this->entityManager->refresh($product, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            $variant = $this->variant($storeId, $productId, $variantId);
+            if (!$variant instanceof ProductVariant) return null;
+            $this->entityManager->refresh($variant, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            $file = $this->entityManager->getRepository(\App\FileStorage\Infrastructure\Persistence\Doctrine\Entity\MediaFile::class)->findOneBy(['id' => $mediaId, 'store' => $product->store(), 'deletedAt' => null]);
+            if ($file === null || !str_starts_with($file->mimeType(), 'image/')) throw new InvalidArgumentException('Выберите фотографию своего магазина.');
+            $ids = array_values(array_unique([$mediaId, ...($variant->gallerySettings()['media_ids'] ?? [])]));
+            if (count($ids) > 12) throw new InvalidArgumentException('У варианта может быть не больше 12 фотографий.');
+            $gallery = ['media_ids' => $ids];
+            $variant->updateGallery($gallery);
+            return $gallery;
+        });
+    }
+
     private function product(string $storeId, string $productId): Product
     {
         $product = $this->entityManager->createQueryBuilder()->select('product')->from(Product::class, 'product')

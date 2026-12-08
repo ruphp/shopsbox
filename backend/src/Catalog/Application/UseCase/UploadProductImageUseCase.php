@@ -37,6 +37,7 @@ final readonly class UploadProductImageUseCase
         private UuidGenerator $uuidGenerator,
         private StoreFileUsagePolicy $fileUsagePolicy,
         private StoreMediaLibraryRepository $mediaLibraryRepository,
+        private \App\FileStorage\Application\Contracts\MediaFolderRepository $mediaFolders,
     ) {
     }
 
@@ -56,6 +57,7 @@ final readonly class UploadProductImageUseCase
         }
 
         $fileId = $this->uuidGenerator->generate();
+        $folder = $this->mediaFolders->forProduct($input->storeId, $product->tenantId, $product->id);
         $key = sprintf(
             'stores/%s/media/%s.%s',
             $input->storeId,
@@ -72,6 +74,7 @@ final readonly class UploadProductImageUseCase
         );
 
         $this->entityFlusher->flush();
+        $this->mediaFolders->move($input->storeId, $product->tenantId, $fileId, $folder['id'], 'image');
 
         return $image;
     }

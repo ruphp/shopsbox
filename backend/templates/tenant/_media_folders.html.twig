@@ -1,9 +1,9 @@
 <div class="media-folder-toolbar">
-    <nav class="media-folder-links" aria-label="Папки медиатеки">
+    <div class="media-folder-strip" data-media-folder-strip><nav id="media-folder-links" class="media-folder-links" aria-label="Папки медиатеки">
         <a href="{{ path('owner_media_library', {type: currentType}) }}"{% if folderFilter == '' %} aria-current="page"{% endif %}>Все</a>
         <a href="{{ path('owner_media_library', {type: currentType, folder: 'none'}) }}"{% if folderFilter == 'none' %} aria-current="page"{% endif %}>Без папки</a>
         {% for folder in folders %}<a href="{{ path('owner_media_library', {type: currentType, folder: folder.id}) }}"{% if folderFilter == folder.id %} aria-current="page"{% endif %}><span>{{ folder.name }}</span><small>{{ folder.file_count }}</small></a>{% endfor %}
-    </nav>
+    </nav><button type="button" class="icon-button" data-media-folder-toggle aria-controls="media-folder-links" aria-expanded="false" title="Развернуть все папки" aria-label="Развернуть все папки" hidden><img src="/assets/editor-icons/chevron-right.svg" alt=""></button></div>
     <details class="media-folder-editor" data-folder-create>
         <summary><img src="/assets/editor-icons/plus.svg" alt="">Новая папка</summary>
         <form method="post" action="{{ path('owner_media_folder_create') }}">

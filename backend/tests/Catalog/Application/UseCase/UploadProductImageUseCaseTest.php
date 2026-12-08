@@ -30,6 +30,9 @@ final class UploadProductImageUseCaseTest extends TestCase
         $fileStorage = new FakeFileStorage();
         $flusher = new SpyUploadImageEntityFlusher();
         $mediaRepository = new EmptyStoreMediaLibraryRepository();
+        $folders = $this->createMock(\App\FileStorage\Application\Contracts\MediaFolderRepository::class);
+        $folders->expects(self::once())->method('forProduct')->with('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333')->willReturn(['id' => 'folder']);
+        $folders->expects(self::once())->method('move')->with('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', '77777777-7777-4777-8777-777777777777', 'folder', 'image');
         $useCase = new UploadProductImageUseCase(
             $productRepository,
             $imageRepository,
@@ -38,6 +41,7 @@ final class UploadProductImageUseCaseTest extends TestCase
             new StubUploadImageUuidGenerator('77777777-7777-4777-8777-777777777777'),
             new StoreFileUsagePolicy($mediaRepository),
             $mediaRepository,
+            $folders,
         );
 
         $result = $useCase->execute($this->validInput());
@@ -55,6 +59,8 @@ final class UploadProductImageUseCaseTest extends TestCase
     public function testItRejectsUnsupportedMimeType(): void
     {
         $mediaRepository = new EmptyStoreMediaLibraryRepository();
+        $folders = $this->createMock(\App\FileStorage\Application\Contracts\MediaFolderRepository::class);
+        $folders->expects(self::never())->method('forProduct');
         $useCase = new UploadProductImageUseCase(
             new FakeUploadImageProductRepository($this->product()),
             new FakeProductImageRepository(),
@@ -63,6 +69,7 @@ final class UploadProductImageUseCaseTest extends TestCase
             new StubUploadImageUuidGenerator('77777777-7777-4777-8777-777777777777'),
             new StoreFileUsagePolicy($mediaRepository),
             $mediaRepository,
+            $folders,
         );
 
         $this->expectException(InvalidProductImageInput::class);

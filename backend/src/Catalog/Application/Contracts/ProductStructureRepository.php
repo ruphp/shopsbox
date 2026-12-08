@@ -43,5 +43,8 @@ interface ProductStructureRepository
 
     public function updateVariantGallery(string $storeId, string $productId, string $variantId, array $settings): bool;
 
+    /** @return array{media_ids:list<string>}|null */
+    public function prependVariantImage(string $storeId, string $productId, string $variantId, string $mediaId): ?array;
+
     public function deleteVariant(string $storeId, string $productId, string $variantId): bool;
 }

@@ -1,11 +1,19 @@
 {% set gallery = variant.gallerySettings|default({}) %}
-<details class="variant-gallery-settings">
-    <summary>Фотографии варианта ({{ gallery.media_ids|default([])|length }})</summary>
+<details class="variant-gallery-settings" data-variant-gallery>
+    <summary>Фотографии варианта (<span data-variant-photo-count>{{ gallery.media_ids|default([])|length }}</span>)</summary>
     <input type="hidden" name="gallery_present" value="1">
-    <div class="media-picker" aria-label="Фотографии варианта">
+    <div class="variant-media-actions">
+        {% if variant.id|default('') %}
+            <button class="button button-secondary" type="button" data-variant-upload-trigger hidden><img src="/assets/editor-icons/plus.svg" alt="">Загрузить фото</button>
+            <label data-variant-upload-native>Фото<input type="file" name="image" form="variant-upload-{{ variant.id }}" accept="image/jpeg,image/png,image/webp,image/gif" data-variant-photo-file required></label>
+            <button class="button button-secondary" type="submit" form="variant-upload-{{ variant.id }}" data-variant-upload-fallback>Загрузить фото</button>
+        {% endif %}
+        <button class="button button-secondary" type="button" data-variant-media-choose hidden><img src="/assets/editor-icons/image.svg" alt="">Выбрать из медиатеки</button>
+        <button class="button button-secondary" type="button" data-variant-upload-retry hidden>Повторить загрузку</button>
+    </div>
+    <div class="media-picker" aria-label="Фотографии варианта" data-variant-selected-gallery>
         {% set galleryFiles = [] %}
         {% for id in gallery.media_ids|default([]) %}{% for file in mediaFiles %}{% if file.id == id %}{% set galleryFiles = galleryFiles|merge([file]) %}{% endif %}{% endfor %}{% endfor %}
-        {% for file in mediaFiles %}{% if file.id not in gallery.media_ids|default([]) %}{% set galleryFiles = galleryFiles|merge([file]) %}{% endif %}{% endfor %}
         {% for file in galleryFiles %}
             <label><input type="checkbox" name="gallery_media_ids[]" value="{{ file.id }}" {{ file.id in gallery.media_ids|default([]) ? 'checked' : '' }}><img src="{{ file.publicUrl }}" alt="" loading="lazy"><span>{{ file.originalName ?: file.key }}</span></label>
         {% endfor %}

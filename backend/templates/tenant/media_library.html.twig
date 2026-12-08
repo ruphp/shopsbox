@@ -2,7 +2,7 @@
 
 {% block title %}Медиатека магазина | ShopsBox{% endblock %}
 {% block meta_description %}Медиатека магазина ShopsBox.{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261207-banners">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261208-media">{% endblock %}
 
 {% block owner_content %}
     {% set systemKind = currentType == 'icons' ? 'icon' : (currentType == 'avatars' ? 'avatar' : (currentType == 'banners' ? 'banner' : '')) %}
@@ -86,7 +86,7 @@
                                     <span>{{ file.mediaType == 'image' ? 'Изображение' : (file.mediaType == 'video' ? 'Видео' : 'Документ') }}</span>
                                 </div>
                                 <p class="media-file-name" title="{{ file.key }}">{{ file.key }}</p>
-                                {% if file.usageCount %}<details class="media-file-usage" data-media-usage><summary>Где используется <span>{{ file.usageCount }}</span><img src="/assets/editor-icons/chevron-right.svg" alt=""></summary><ul>{% for label in file.usageLabels %}<li>{{ label }}</li>{% else %}<li>{{ file.usage }}</li>{% endfor %}</ul></details>{% else %}<p class="media-file-usage is-unused">Не используется</p>{% endif %}
+                                {% if file.usageCount %}<details class="media-file-usage" data-media-usage><summary>Где используется <span>{{ file.usageCount }}</span><img src="/assets/editor-icons/chevron-right.svg" alt=""></summary><ul>{% for node in file.usageTree %}<li>{% if node.href %}<a href="{{ node.href }}">{{ node.label }}</a>{% else %}{{ node.label }}{% endif %}{% if node.children %}<ul>{% for child in node.children %}<li><a href="{{ child.href }}">{{ child.label }}</a></li>{% endfor %}</ul>{% endif %}</li>{% else %}{% for label in file.usageLabels %}<li>{{ label }}</li>{% endfor %}{% endfor %}</ul></details>{% else %}<p class="media-file-usage is-unused">Не используется</p>{% endif %}
                                 {% if foldersByType[file.mediaType]|default([]) is not empty or file.folderId %}<form class="media-folder-move" method="post" action="{{ path('owner_media_folder_move', {fileId: file.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('owner_media') }}"><input type="hidden" name="type" value="{{ file.mediaType }}"><input type="hidden" name="return_folder" value="{{ folderFilter }}"><label>Папка<select name="folder_id"><option value="">Без папки</option>{% for folder in foldersByType[file.mediaType] %}<option value="{{ folder.id }}"{{ file.folderId == folder.id ? ' selected' : '' }}>{{ folder.name }}</option>{% endfor %}</select></label><button class="icon-button" type="submit" title="Переместить файл" aria-label="Переместить файл"><img src="/assets/editor-icons/arrow-right.svg" alt=""></button></form>{% endif %}
                                 <div class="media-file-meta">
                                     <span>{{ (file.size / 1024)|number_format(1, '.', ' ') }} КБ</span>
@@ -114,4 +114,5 @@
             </aside>{% endif %}
         </div>
     </section>
+    <script src="/assets/media-library-folders.js?v=20261208" defer></script>
 {% endblock %}

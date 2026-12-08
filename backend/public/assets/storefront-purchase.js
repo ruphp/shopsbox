@@ -1,4 +1,28 @@
 (() => {
+    const cardMedia = new WeakMap();
+    const updateImage = (form, option) => {
+        const media = cardMedia.get(form);
+        if (!media) return;
+        const variantImage = option?.value ? option.dataset.image : '';
+        const url = variantImage || media.source;
+        if (!url) {
+            media.image?.remove(); media.image = null;
+            if (media.placeholder) media.placeholder.hidden = false;
+            return;
+        }
+        if (!media.image) {
+            media.image = document.createElement('img');
+            media.image.loading = 'lazy'; media.image.decoding = 'async';
+            media.container.append(media.image);
+        }
+        if (media.image.getAttribute('src') !== url) media.image.setAttribute('src', url);
+        media.image.alt = variantImage ? form.dataset.productName + ' - ' + option.dataset.imageName : media.alt;
+        for (const name of ['srcset', 'sizes']) {
+            if (!variantImage && media[name]) media.image.setAttribute(name, media[name]);
+            else media.image.removeAttribute(name);
+        }
+        if (media.placeholder) media.placeholder.hidden = true;
+    };
     const updateQuantity = (form, value) => {
         const maximum = Math.max(1, Math.min(99, Number(form.dataset.quantityMax) || 99));
         const variant = form.elements.variant_id;
@@ -22,6 +46,7 @@
         const select = form.elements.variant_id;
         if (!select) return;
         const option = select.selectedOptions[0];
+        updateImage(form, option);
         const selected = Boolean(select.value && option);
         const available = selected ? Number(option.dataset.maximum) : 0;
         form.dataset.purchaseUnavailable = selected && available < 1 ? '1' : '0';
@@ -41,6 +66,11 @@
         root.querySelectorAll('[data-card-purchase]').forEach(form => {
             if (form.dataset.purchaseReady) return;
             form.dataset.purchaseReady = '1';
+            const container = form.closest('.product-card')?.querySelector('.product-media');
+            if (container) {
+                const image = container.querySelector('img');
+                cardMedia.set(form, {container, image, source: image?.getAttribute('src') || '', alt: image?.alt || form.dataset.productName, srcset: image?.getAttribute('srcset'), sizes: image?.getAttribute('sizes'), placeholder: container.querySelector('.store-image-placeholder,span')});
+            }
             form.dataset.purchaseInitialPrice = form.closest('.product-card')?.querySelector('[data-card-price]')?.textContent || '';
             const select = form.elements.variant_id;
             if (select) {

@@ -6,7 +6,7 @@ $kernel=new App\Kernel('prod',false);$kernel->boot();
 $em=$kernel->getContainer()->get('doctrine')->getManager();$db=$em->getConnection();
 $db->beginTransaction();$db->executeStatement('SET TRANSACTION READ ONLY');
 try {
-    if ((int)$db->fetchOne('SELECT COUNT(*) FROM doctrine_migration_versions')!==54) throw new RuntimeException('Schema changed');
+    if ((int)$db->fetchOne('SELECT COUNT(*) FROM doctrine_migration_versions')!==(int)(getenv('SHOPSBOX_EXPECTED_MIGRATIONS')?:54)) throw new RuntimeException('Schema changed');
     $owners=$db->fetchAllAssociative("SELECT DISTINCT u.id,u.email,u.display_name,u.verified_phone,u.phone_verified_at FROM users u JOIN user_roles a ON a.user_id=u.id AND a.tenant_id=u.tenant_id JOIN roles r ON r.id=a.role_id JOIN stores s ON s.id=a.store_id AND s.tenant_id=a.tenant_id WHERE u.status='active' AND r.code='store_owner' AND r.scope='store' ORDER BY u.id");
     $checked=0;$seen=[];$pages=[];
     foreach ($owners as $owner) {

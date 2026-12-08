@@ -75,28 +75,45 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
 
     private function map(MediaFile $file): StoreMediaFileView
     {
-        $usage = $this->usageLabels($file);
+        [$usage, $tree] = $this->usageDetails($file);
         return new StoreMediaFileView(
             $file->id(), $file->key(), $file->publicUrl(), $file->mimeType(),
             str_starts_with($file->mimeType(), 'image/') ? 'image' : (str_starts_with($file->mimeType(), 'video/') ? 'video' : 'document'),
             $file->size(), $usage === [] ? 'Не используется' : implode(', ', $usage), $file->createdAt()->format('Y-m-d H:i'),
-            $file->originalName(), count($usage), $usage, $file->folderId(),
+            $file->originalName(), count($usage), $usage, $file->folderId(), $tree,
         );
     }
 
     /** @return list<string> */
     private function usageLabels(MediaFile $file): array
     {
-        $names = $this->entityManager->createQueryBuilder()->select('DISTINCT product.name')
+        return $this->usageDetails($file)[0];
+    }
+
+    private function usageDetails(MediaFile $file): array
+    {
+        $products = $this->entityManager->createQueryBuilder()->select('DISTINCT product.id, product.name')
             ->from(ProductImage::class, 'image')->join('image.product', 'product')
             ->where('IDENTITY(image.mediaFile) = :fileId')->andWhere('image.deletedAt IS NULL')
-            ->setParameter('fileId', $file->id())->getQuery()->getSingleColumnResult();
-        $usage = array_map(static fn (string $name): string => 'Товар: '.$name, $names);
-        $variantNames = $this->entityManager->getConnection()->fetchFirstColumn(
-            'SELECT v.name FROM product_variants v JOIN products p ON p.id=v.product_id AND p.store_id=v.store_id AND p.tenant_id=v.tenant_id WHERE p.store_id=:store AND v.gallery_settings @> CAST(:gallery AS jsonb)',
+            ->andWhere('IDENTITY(product.store) = :store')
+            ->setParameter('store', $file->store()->id())
+            ->setParameter('fileId', $file->id())->getQuery()->getArrayResult();
+        $usage = [];
+        $tree = [];
+        foreach ($products as $product) {
+            $usage[] = 'Товар: '.$product['name'];
+            $tree[$product['id']] = ['label' => 'Товар: '.$product['name'], 'href' => '/owner/products/'.$product['id'], 'children' => []];
+        }
+        $variants = $this->entityManager->getConnection()->fetchAllAssociative(
+            'SELECT v.id, v.name, p.id AS product_id, p.name AS product_name FROM product_variants v JOIN products p ON p.id=v.product_id AND p.store_id=v.store_id AND p.tenant_id=v.tenant_id WHERE p.store_id=:store AND v.gallery_settings @> CAST(:gallery AS jsonb) ORDER BY p.name, v.name',
             ['store' => $file->store()->id(), 'gallery' => json_encode(['media_ids' => [$file->id()]], JSON_THROW_ON_ERROR)],
         );
-        foreach ($variantNames as $name) $usage[] = 'Вариант: '.$name;
+        foreach ($variants as $variant) {
+            $usage[] = 'Товар: '.$variant['product_name'].' / Вариант: '.$variant['name'];
+            $tree[$variant['product_id']] ??= ['label' => 'Товар: '.$variant['product_name'], 'href' => '/owner/products/'.$variant['product_id'], 'children' => []];
+            $tree[$variant['product_id']]['children'][] = ['label' => 'Вариант: '.$variant['name'], 'href' => '/owner/products/'.$variant['product_id'].'#variants'];
+        }
+        $productUsageCount = count($usage);
         $pageNames = $this->entityManager->getConnection()->fetchFirstColumn(
             'SELECT draft_title FROM store_merchant_pages WHERE store_id=:store AND (draft_layout @> CAST(:image AS jsonb) OR published_layout @> CAST(:image AS jsonb))',
             ['store' => $file->store()->id(), 'image' => json_encode(['sections' => [['rows' => [['columns' => [['elements' => [['type' => 'image', 'image_id' => $file->id()]]]]]]]]], JSON_THROW_ON_ERROR)],
@@ -111,7 +128,10 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
             $usage = [...$usage, ...$this->themeUsageLabels($file->id(), $draft, 'Черновик: ')];
         }
 
-        return array_values(array_unique($usage));
+        foreach (array_unique(array_slice($usage, $productUsageCount)) as $label) {
+            $tree[] = ['label' => $label, 'href' => null, 'children' => []];
+        }
+        return [array_values(array_unique($usage)), array_values($tree)];
     }
 
     /**

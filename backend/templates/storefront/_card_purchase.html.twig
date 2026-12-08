@@ -22,7 +22,7 @@
                         <option value="">Выберите вариант</option>
                         {% for variant in product.variants %}
                             {% set variantAvailable = stock_available(store.id, product.id, variant.id) %}
-                            <option value="{{ variant.id }}" data-price="{{ variant.finalPrice(product.price) }}" data-maximum="{{ variantAvailable is null ? 99 : min(99, max(0, variantAvailable)) }}" {{ not purchaseEditor and variantAvailable is not null and variantAvailable < 1 ? 'disabled' : '' }}>{{ variant.name }} - {{ variant.finalPrice(product.price)|number_format(2, ',', ' ') }} {{ currency_symbol }}</option>
+                            <option value="{{ variant.id }}" data-image="{{ variant.imageUrls|first|default('') }}" data-image-name="{{ variant.name }}" data-price="{{ variant.finalPrice(product.price) }}" data-maximum="{{ variantAvailable is null ? 99 : min(99, max(0, variantAvailable)) }}" {{ not purchaseEditor and variantAvailable is not null and variantAvailable < 1 ? 'disabled' : '' }}>{{ variant.name }} - {{ variant.finalPrice(product.price)|number_format(2, ',', ' ') }} {{ currency_symbol }}</option>
                         {% endfor %}
                     </select>
                     <div class="card-variant-options" data-card-variant-options role="group" aria-label="{{ variantLabel }}" hidden>
