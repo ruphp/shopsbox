@@ -17,7 +17,6 @@
             {% if cardVariants %}
                 {% set variantLabel = product.optionGroups|length == 1 ? (product.optionGroups|first).name : 'Вариант' %}
                 <div class="card-variant-picker" data-card-variant-picker>
-                    <span class="card-variant-label">{{ variantLabel }}</span>
                     <select name="variant_id" aria-label="{{ variantLabel }}" required data-card-variant-select>
                         <option value="">Выберите вариант</option>
                         {% for variant in product.variants %}

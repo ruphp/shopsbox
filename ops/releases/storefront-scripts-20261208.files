@@ -1,0 +1,4 @@
+backend/templates/base.html.twig
+backend/templates/site/home.html.twig
+backend/templates/storefront/_card_purchase.html.twig
+backend/templates/storefront/_layout.html.twig

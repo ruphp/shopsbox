@@ -26,9 +26,10 @@
         <link rel="manifest" href="/site.webmanifest">
         <meta name="theme-color" content="#F4B544">
         {% block external_head %}
-        <!-- Yandex.RTB -->
+        {# Yandex Ads is temporarily disabled site-wide.
         <script>window.yaContextCb=window.yaContextCb||[]</script>
         <script src="https://yandex.ru/ads/system/context.js" async></script>
+        #}
         {% endblock %}
         <style>
             :root {
@@ -999,6 +1000,7 @@
 <noscript><div><img src="https://mc.yandex.ru/watch/108669300" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
         {% endblock %}
+        {% block support_widget %}
         <script>
             window.SiteWidget = {
                 apiUrl: 'https://sitewidget.ru/api',
@@ -1017,6 +1019,7 @@
             siteWidgetScript.src = 'https://sitewidget.ru/static/lib.js';
             document.head.appendChild(siteWidgetScript);
         </script>
+        {% endblock %}
         {% endblock %}
     </body>
 </html>
