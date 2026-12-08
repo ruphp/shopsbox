@@ -68,7 +68,7 @@ final readonly class StoreLaunchProgress
 
     public function nextStep(): ?string
     {
-        foreach (['details', 'products', 'appearance', 'publication'] as $step) {
+        foreach (['details', 'appearance', 'products', 'publication'] as $step) {
             if (!$this->stepComplete($step)) return $step;
         }
         return null;

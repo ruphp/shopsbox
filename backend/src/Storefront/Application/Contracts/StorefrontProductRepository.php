@@ -10,7 +10,7 @@ use App\Storefront\Application\Dto\StorefrontCategoryView;
 interface StorefrontProductRepository
 {
     /** @return array{products: list<StorefrontProductView>, total: int} */
-    public function catalogPage(string $storeId, ?string $categorySlug, int $page, int $perPage): array;
+    public function catalogPage(string $storeId, ?string $categorySlug, int $page, int $perPage, bool $ownerPreview = false): array;
 
     /**
      * @return list<StorefrontCategoryView>
@@ -20,21 +20,21 @@ interface StorefrontProductRepository
     /**
      * @return list<StorefrontProductView>
      */
-    public function listActiveByStore(string $storeId): array;
+    public function listActiveByStore(string $storeId, bool $ownerPreview = false): array;
 
     /**
      * @return list<StorefrontProductView>
      */
-    public function listPopularByStore(string $storeId): array;
+    public function listPopularByStore(string $storeId, bool $ownerPreview = false): array;
 
     /**
      * @return list<StorefrontProductView>
      */
-    public function listActiveByStoreAndCategory(string $storeId, string $categorySlug): array;
+    public function listActiveByStoreAndCategory(string $storeId, string $categorySlug, bool $ownerPreview = false): array;
 
     public function findCategoryByStoreAndSlug(string $storeId, string $categorySlug): ?StorefrontCategoryView;
 
-    public function findActiveByStoreAndSlug(string $storeId, string $productSlug): ?StorefrontProductView;
+    public function findActiveByStoreAndSlug(string $storeId, string $productSlug, bool $ownerPreview = false): ?StorefrontProductView;
 
     public function incrementViewCount(string $productId): void;
 }

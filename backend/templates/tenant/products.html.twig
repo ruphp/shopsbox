@@ -43,6 +43,9 @@
             </div>
 
             {% if notice %}<p class="owner-notice">Изменения сохранены.</p>{% endif %}
+            {% if products|filter(item => item.id in settings.themeSettings.starter_product_ids|default([]) and item.publicationStatus == 'draft')|length %}
+                <p class="legal-note">Примеры пока видны только вам. Замените названия, описания, фотографии и цены своими, затем опубликуйте нужные товары. Ненужные примеры можно убрать в архив.</p>
+            {% endif %}
 
             {% if products is empty %}
                 <div class="legal-note owner-empty">
@@ -61,13 +64,14 @@
                             <div class="owner-row__main">
                                 <h2><a href="{{ path('owner_product_edit', {productId: item.id}) }}">{{ item.name }}</a></h2>
                                 <p class="owner-row__meta">
+                                    {% if item.id in settings.themeSettings.starter_product_ids|default([]) and item.publicationStatus == 'draft' %}<span class="status-label">Пример</span> · {% endif %}
                                     {{ item.price|number_format(2, ',', ' ') }} ₽ ·
                                     <span class="status-label">{{ item.status == 'archived' ? 'В архиве' : (item.status == 'active' and item.publicationStatus == 'published' ? 'Опубликован' : {'pending_review': 'На проверке', 'rejected': 'Нужны исправления', 'blocked': 'Публикация остановлена'}[item.publicationStatus]|default('Черновик')) }}</span>
                                 </p>
                             </div>
                             <div class="owner-row__actions">
-                                {% if item.status == 'active' and item.publicationStatus == 'published' %}
-                                    {% set publicStore = settings.status == 'active' and settings.publicationStatus == 'published' %}
+                                {% if (item.status == 'active' and item.publicationStatus == 'published') or (item.status == 'draft' and item.id in settings.themeSettings.starter_product_ids|default([])) %}
+                                    {% set publicStore = settings.status == 'active' and settings.publicationStatus == 'published' and item.publicationStatus == 'published' %}
                                     <a class="button button-secondary" href="{{ publicStore ? url('host_storefront_product', {storeSlug: settings.publicSubdomain ?: settings.slug, productSlug: item.slug}) : path('owner_preview_storefront_product', {storeSlug: settings.slug, productSlug: item.slug}) }}" target="_blank" rel="noopener noreferrer">{{ publicStore ? 'На витрине' : 'Предпросмотр' }}</a>
                                 {% endif %}
                                 <a class="button" href="{{ path('owner_product_edit', {productId: item.id}) }}">Редактировать</a>

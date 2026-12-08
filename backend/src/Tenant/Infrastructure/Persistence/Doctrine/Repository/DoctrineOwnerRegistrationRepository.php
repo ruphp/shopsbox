@@ -22,6 +22,7 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
         private EntityManagerInterface $entityManager,
         private string $phoneVerificationProvider,
         private UserPasswordHasherInterface $passwordHasher,
+        private \App\Tenant\Infrastructure\Persistence\Doctrine\StoreStarterContent $starterContent,
     ) {
     }
 
@@ -85,6 +86,7 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
         $this->entityManager->persist($store);
         $this->entityManager->persist($user);
         $this->entityManager->persist(new UserRoleAssignment(Uuid::v7()->toRfc4122(), $user, $role, $tenant, $store));
+        $this->starterContent->seed($store);
 
         return new RegisterOwnerResult($tenantId, $storeId, $userId, $email);
     }

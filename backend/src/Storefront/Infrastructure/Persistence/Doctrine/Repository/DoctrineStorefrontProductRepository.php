@@ -43,9 +43,9 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return array_map(fn (Category $category): StorefrontCategoryView => $this->mapCategory($category), $categories);
     }
 
-    public function catalogPage(string $storeId, ?string $categorySlug, int $page, int $perPage): array
+    public function catalogPage(string $storeId, ?string $categorySlug, int $page, int $perPage, bool $ownerPreview = false): array
     {
-        $query = $this->activeProductsQuery($storeId);
+        $query = $this->activeProductsQuery($storeId, $ownerPreview);
         if ($categorySlug !== null) $query->join('product.category', 'category')->andWhere('category.slug = :categorySlug')->setParameter('categorySlug', $categorySlug);
         $count = clone $query;
         $total = (int) $count->select('COUNT(product.id)')->getQuery()->getSingleScalarResult();
@@ -54,17 +54,9 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return ['products' => array_map(fn (Product $product): StorefrontProductView => $this->map($product), $products), 'total' => $total];
     }
 
-    public function listActiveByStore(string $storeId): array
+    public function listActiveByStore(string $storeId, bool $ownerPreview = false): array
     {
-        $products = $this->entityManager->createQueryBuilder()
-            ->select('product')
-            ->from(Product::class, 'product')
-            ->where('IDENTITY(product.store) = :storeId')
-            ->andWhere('product.status = :status')
-            ->andWhere('product.publicationStatus = :publicationStatus')
-            ->setParameter('storeId', $storeId)
-            ->setParameter('status', ProductStatus::ACTIVE)
-            ->setParameter('publicationStatus', ProductPublicationStatus::PUBLISHED)
+        $products = $this->activeProductsQuery($storeId, $ownerPreview)
             ->orderBy('product.createdAt', 'DESC')
             ->getQuery()
             ->getResult();
@@ -72,9 +64,9 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return array_map(fn (Product $product): StorefrontProductView => $this->map($product), $products);
     }
 
-    public function listPopularByStore(string $storeId): array
+    public function listPopularByStore(string $storeId, bool $ownerPreview = false): array
     {
-        $products = $this->activeProductsQuery($storeId)
+        $products = $this->activeProductsQuery($storeId, $ownerPreview)
             ->orderBy('product.viewCount', 'DESC')
             ->addOrderBy('product.createdAt', 'DESC')
             ->getQuery()
@@ -83,20 +75,12 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return array_map(fn (Product $product): StorefrontProductView => $this->map($product), $products);
     }
 
-    public function listActiveByStoreAndCategory(string $storeId, string $categorySlug): array
+    public function listActiveByStoreAndCategory(string $storeId, string $categorySlug, bool $ownerPreview = false): array
     {
-        $products = $this->entityManager->createQueryBuilder()
-            ->select('product')
-            ->from(Product::class, 'product')
+        $products = $this->activeProductsQuery($storeId, $ownerPreview)
             ->join('product.category', 'category')
-            ->where('IDENTITY(product.store) = :storeId')
             ->andWhere('category.slug = :categorySlug')
-            ->andWhere('product.status = :status')
-            ->andWhere('product.publicationStatus = :publicationStatus')
-            ->setParameter('storeId', $storeId)
             ->setParameter('categorySlug', $categorySlug)
-            ->setParameter('status', ProductStatus::ACTIVE)
-            ->setParameter('publicationStatus', ProductPublicationStatus::PUBLISHED)
             ->orderBy('product.createdAt', 'DESC')
             ->getQuery()
             ->getResult();
@@ -119,19 +103,11 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return $category instanceof Category ? $this->mapCategory($category) : null;
     }
 
-    public function findActiveByStoreAndSlug(string $storeId, string $productSlug): ?StorefrontProductView
+    public function findActiveByStoreAndSlug(string $storeId, string $productSlug, bool $ownerPreview = false): ?StorefrontProductView
     {
-        $product = $this->entityManager->createQueryBuilder()
-            ->select('product')
-            ->from(Product::class, 'product')
-            ->where('IDENTITY(product.store) = :storeId')
+        $product = $this->activeProductsQuery($storeId, $ownerPreview)
             ->andWhere('product.slug = :productSlug')
-            ->andWhere('product.status = :status')
-            ->andWhere('product.publicationStatus = :publicationStatus')
-            ->setParameter('storeId', $storeId)
             ->setParameter('productSlug', $productSlug)
-            ->setParameter('status', ProductStatus::ACTIVE)
-            ->setParameter('publicationStatus', ProductPublicationStatus::PUBLISHED)
             ->getQuery()
             ->getOneOrNullResult();
 
@@ -159,17 +135,25 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return $product instanceof Product ? $this->map($product) : null;
     }
 
-    private function activeProductsQuery(string $storeId): \Doctrine\ORM\QueryBuilder
+    private function activeProductsQuery(string $storeId, bool $ownerPreview = false): \Doctrine\ORM\QueryBuilder
     {
-        return $this->entityManager->createQueryBuilder()
+        $query = $this->entityManager->createQueryBuilder()
             ->select('product')
             ->from(Product::class, 'product')
             ->where('IDENTITY(product.store) = :storeId')
-            ->andWhere('product.status = :status')
-            ->andWhere('product.publicationStatus = :publicationStatus')
             ->setParameter('storeId', $storeId)
             ->setParameter('status', ProductStatus::ACTIVE)
             ->setParameter('publicationStatus', ProductPublicationStatus::PUBLISHED);
+        $visibility = 'product.status = :status AND product.publicationStatus = :publicationStatus';
+        if ($ownerPreview) {
+            $store = $this->entityManager->find(\App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store::class, $storeId);
+            $ids = $store?->themeSettings()['starter_product_ids'] ?? [];
+            if (is_array($ids) && $ids !== []) {
+                $query->setParameter('starterIds', array_slice($ids, 0, 4))->setParameter('draft', ProductStatus::DRAFT)->setParameter('draftPublication', ProductPublicationStatus::DRAFT);
+                $visibility = '('.$visibility.') OR (product.id IN (:starterIds) AND product.status = :draft AND product.publicationStatus = :draftPublication)';
+            }
+        }
+        return $query->andWhere('('.$visibility.')');
     }
 
     private function map(Product $product): StorefrontProductView

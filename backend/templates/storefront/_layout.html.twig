@@ -44,7 +44,7 @@
         <div class="storefront-preview-bar"><div class="wrap"><div><strong>Предпросмотр для модератора</strong><span>Витрина показывает опубликованные товары. Черновики доступны отдельно в карточке проверки. Оформление заказа отключено.</span></div><a href="{{ path('moderator_store_review', {storeId: store.id}) }}">Вернуться к проверке</a></div></div>
     {% endif %}
     {% if ownerPreview|default(false) %}
-        <div class="storefront-preview-bar"><div class="wrap"><div><strong>Технический предпросмотр владельца</strong><span>Это не публичный адрес для покупателей. Здесь показаны применённое оформление и опубликованные товары. Черновик оформления доступен в редакторе. Оформление заказа отключено.</span></div><a href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></div></div>
+        <div class="storefront-preview-bar"><div class="wrap"><div><strong>Технический предпросмотр владельца</strong><span>Это не публичный адрес для покупателей. Здесь показаны применённое оформление, опубликованные товары и ваши стартовые примеры. Черновик оформления доступен в редакторе. Оформление заказа отключено.</span></div><a href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></div></div>
     {% endif %}
     {% if appearancePreview|default(false) and not appearanceCanvas|default(false) %}
         <div class="storefront-preview-bar">

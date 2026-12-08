@@ -65,7 +65,7 @@ final readonly class StorefrontController
         foreach ($this->pages->listForOwner($email, $store->id) as $page) if ($page['published_title'] !== null) $links[] = ['slug'=>$page['slug'], 'title'=>$page['published_title']];
         $extra = [];
         if ($productSlug !== null) {
-            $product = $this->previewProducts->findActiveByStoreAndSlug($store->id, $productSlug);
+            $product = $this->previewProducts->findActiveByStoreAndSlug($store->id, $productSlug, true);
             if ($product === null) throw new NotFoundHttpException('Товар не найден.');
             $view = new \App\Storefront\Application\Dto\StorefrontProductPageView($store, $product);$template='storefront/product.html.twig';
         } elseif ($pageSlug !== null) {
@@ -74,10 +74,10 @@ final readonly class StorefrontController
             $view = null;$template='storefront/merchant_page.html.twig';
             $extra=['page'=>['title'=>$page['published_title'],'body'=>$page['published_body'],'layout'=>$page['published_layout']], 'canonicalPath'=>$request->getPathInfo()];
         } elseif ($request->attributes->get('_route') !== 'owner_preview_storefront_home') {
-            try { $view=$this->listProducts->forStore($store,$categorySlug,\App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request)); }
+            try { $view=$this->listProducts->forStore($store,$categorySlug,\App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request),true); }
             catch (StorefrontCategoryNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) { throw new NotFoundHttpException($exception->getMessage(),$exception); }
             $template='storefront/products.html.twig';
-        } else { $view=$this->showHome->forStore($store);$template='storefront/home.html.twig'; }
+        } else { $view=$this->showHome->forStore($store,true);$template='storefront/home.html.twig'; }
         return new Response($this->twig->render('tenant/storefront_preview.html.twig',$extra+['view'=>$view,'store'=>$store,'previewTemplate'=>$template,'ownerPreview'=>true,'moderationPageLinks'=>$links]),200,[
             'Cache-Control'=>'private, no-store, max-age=0','X-Robots-Tag'=>'noindex, nofollow, noarchive','Referrer-Policy'=>'no-referrer','Content-Security-Policy'=>"form-action 'none'; frame-ancestors 'self'; base-uri 'self'",
         ]);

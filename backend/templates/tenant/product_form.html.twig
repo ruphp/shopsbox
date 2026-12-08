@@ -190,6 +190,7 @@
                 <div>
                     <p class="eyebrow">{{ editing ? 'Карточка товара' : 'Каталог' }}</p>
                     <h1>{{ editing ? product.name : 'Новый товар' }}</h1>
+                    {% if editing and product.id in settings.themeSettings.starter_product_ids|default([]) and product.publicationStatus == 'draft' %}<p class="legal-note">Это готовый пример. Замените данные своими и опубликуйте товар, когда он будет готов. Пока его видите только вы.</p>{% endif %}
 
                     <form class="owner-form" method="post" action="{{ editing ? path('owner_product_update', {productId: product.id}) : path('owner_product_create') }}" data-help="product.fields">
                         <input type="hidden" name="_token" value="{{ csrf_token(editing ? 'owner_product_update_' ~ product.id : 'owner_product_create') }}">

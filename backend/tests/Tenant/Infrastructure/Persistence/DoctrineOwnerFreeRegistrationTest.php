@@ -28,7 +28,9 @@ final class DoctrineOwnerFreeRegistrationTest extends TestCase
         });
         $hasher = $this->createMock(UserPasswordHasherInterface::class);
         $hasher->expects(self::once())->method('hashPassword')->willReturn('test-hash');
-        (new DoctrineOwnerRegistrationRepository($em, 'dev_flash', $hasher))->register(
+        $em->method('wrapInTransaction')->willReturn([]);
+        $starter = new \App\Tenant\Infrastructure\Persistence\Doctrine\StoreStarterContent($em, new \App\FileStorage\Infrastructure\Persistence\Doctrine\Repository\DoctrineMediaFolderRepository($this->createStub(\Doctrine\DBAL\Connection::class)));
+        (new DoctrineOwnerRegistrationRepository($em, 'dev_flash', $hasher, $starter))->register(
             Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122(),
             'QA Owner', 'free@example.test', '+79990000000', 'QA Store', 'qa-free', 'qa-free.shopsbox.ru', 'Asia/Yekaterinburg', 'qa-password',
         );

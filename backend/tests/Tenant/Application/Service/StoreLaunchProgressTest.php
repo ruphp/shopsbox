@@ -20,6 +20,24 @@ final class StoreLaunchProgressTest extends TestCase
         self::assertSame(0, $progress->completedCount());
     }
 
+    public function testStarterContentDoesNotCompleteAnyStepAndAppearanceComesBeforeProducts(): void
+    {
+        $theme = \App\Tenant\Application\Service\StoreStylePresets::initialTheme('Мой магазин', 'sage');
+        $theme['starter_product_ids'] = ['sample-1', 'sample-2', 'sample-3', 'sample-4'];
+        $theme['hero_text'] = 'Готовое описание';
+        $theme['sections'] = ['hero', 'featured', 'benefits', 'content', 'faq'];
+        $initial = StoreLaunchProgress::fromSettings($this->settings(email: 'owner@example.test', phone: '+79990000000', theme: $theme), 4, 0);
+        self::assertSame(0, $initial->completedCount());
+        self::assertSame('details', $initial->nextStep());
+        $details = StoreLaunchProgress::fromSettings($this->settings(description: 'Своё описание', email: 'owner@example.test', phone: '+79990000000', theme: $theme), 4, 0);
+        self::assertSame('appearance', $details->nextStep());
+        self::assertSame('/owner#launch-appearance', $initial->returnAfter($details, 'details'));
+        unset($theme['starter_preset']); $theme['configured'] = true;
+        $appearance = StoreLaunchProgress::fromSettings($this->settings(description: 'Своё описание', email: 'owner@example.test', phone: '+79990000000', theme: $theme), 4, 0);
+        self::assertSame('products', $appearance->nextStep());
+        self::assertSame('/owner#launch-products', $details->returnAfter($appearance, 'appearance'));
+    }
+
     public function testDetailsRequireAllThreePersistedValuesButNotLegalOrDeliveryData(): void
     {
         foreach ([null, '', 'Описание'] as $description) {

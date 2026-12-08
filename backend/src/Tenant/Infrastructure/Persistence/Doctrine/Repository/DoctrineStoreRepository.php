@@ -16,7 +16,7 @@ use LogicException;
 
 final class DoctrineStoreRepository implements StoreRepository
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly EntityManagerInterface $entityManager, private readonly ?\App\Tenant\Infrastructure\Persistence\Doctrine\StoreStarterContent $starterContent = null)
     {
     }
 
@@ -138,6 +138,11 @@ final class DoctrineStoreRepository implements StoreRepository
 
         $store->updateThemeSettings(\App\Tenant\Application\Service\StoreStylePresets::initialTheme($name));
         $this->entityManager->persist($store);
+        $starter = $this->starterContent ?? new \App\Tenant\Infrastructure\Persistence\Doctrine\StoreStarterContent(
+            $this->entityManager,
+            new \App\FileStorage\Infrastructure\Persistence\Doctrine\Repository\DoctrineMediaFolderRepository($this->entityManager->getConnection()),
+        );
+        $starter->seed($store);
     }
 
     private function findStoreByOwnerEmail(string $email): ?Store

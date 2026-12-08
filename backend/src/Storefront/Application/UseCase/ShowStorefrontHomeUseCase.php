@@ -29,7 +29,7 @@ final readonly class ShowStorefrontHomeUseCase
         return $this->forStore($store);
     }
 
-    public function forStore(StorefrontStoreView $store): StorefrontHomeView
+    public function forStore(StorefrontStoreView $store, bool $ownerPreview = false): StorefrontHomeView
     {
         $theme = $store->themeSettings;
         $blockSettings = (array) ($theme['product_blocks'] ?? []);
@@ -60,13 +60,13 @@ final readonly class ShowStorefrontHomeUseCase
             $source = (string) ($block['source'] ?? 'latest');
             $categorySlug = (string) ($block['category_slug'] ?? '');
             if ($source === 'popular') {
-                $popularProducts ??= $this->productRepository->listPopularByStore($store->id);
+                $popularProducts ??= $this->productRepository->listPopularByStore($store->id, $ownerPreview);
                 $products = $popularProducts;
             } elseif ($source === 'category' && $categorySlug !== '') {
-                $categoryProducts[$categorySlug] ??= $this->productRepository->listActiveByStoreAndCategory($store->id, $categorySlug);
+                $categoryProducts[$categorySlug] ??= $this->productRepository->listActiveByStoreAndCategory($store->id, $categorySlug, $ownerPreview);
                 $products = $categoryProducts[$categorySlug];
             } else {
-                $activeProducts ??= $this->productRepository->listActiveByStore($store->id);
+                $activeProducts ??= $this->productRepository->listActiveByStore($store->id, $ownerPreview);
                 $products = $activeProducts;
             }
             if ($source === 'manual') {

@@ -1,0 +1,16 @@
+backend/src/Storefront/Application/Contracts/StorefrontProductRepository.php
+backend/src/Storefront/Application/UseCase/ListStorefrontProductsUseCase.php
+backend/src/Storefront/Application/UseCase/ShowStorefrontHomeUseCase.php
+backend/src/Storefront/Infrastructure/Persistence/Doctrine/Repository/DoctrineStorefrontProductRepository.php
+backend/src/Storefront/Presentation/Http/Controller/StorefrontController.php
+backend/src/Tenant/Application/Dto/StoreLaunchProgress.php
+backend/src/Tenant/Application/UseCase/UpdateStoreAppearanceUseCase.php
+backend/src/Tenant/Infrastructure/Persistence/Doctrine/Repository/DoctrineOwnerRegistrationRepository.php
+backend/src/Tenant/Infrastructure/Persistence/Doctrine/Repository/DoctrineStoreRepository.php
+backend/src/Tenant/Infrastructure/Persistence/Doctrine/StoreStarterContent.php
+backend/src/Tenant/Presentation/Http/Controller/StoreAppearanceController.php
+backend/templates/storefront/_layout.html.twig
+backend/templates/storefront/home.html.twig
+backend/templates/tenant/owner_dashboard.html.twig
+backend/templates/tenant/product_form.html.twig
+backend/templates/tenant/products.html.twig

@@ -78,7 +78,7 @@
                 <header class="launch-guide-heading">
                     <div>
                         <p class="eyebrow">План запуска</p>
-                        <h2 id="launch-guide-title">Создайте интернет-магазин по шагам</h2>
+                        <h2 id="launch-guide-title">Подготовьте магазин к запуску</h2>
                     </div>
                     <strong>{{ completedCount }} из 4</strong>
                 </header>
@@ -88,37 +88,37 @@
                         <span class="launch-step-number">{{ detailsReady ? '✓' : '1' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
-                                <h3>Заполните данные магазина</h3>
+                                <h3>Проверьте данные магазина</h3>
                                 <span>{{ detailsReady ? 'Готово' : 'Начните здесь' }}</span>
                             </div>
-                            <p>Название, описание, контакты, доставка, оплата и данные продавца.</p>
+                            <p>Укажите своё описание, контакты и данные продавца. Проверьте условия доставки и оплаты.</p>
                         </div>
                         <a class="button {{ detailsReady ? 'button-secondary' : '' }}" href="{{ path('owner_store_settings') }}">{{ detailsReady ? 'Проверить' : 'Заполнить данные' }}</a>
                     </li>
 
-                    <li id="launch-products" class="launch-step {{ catalogReady ? 'is-done' : (detailsReady ? 'is-current' : '') }}" data-help="overview.products">
-                        <span class="launch-step-number">{{ catalogReady ? '✓' : '2' }}</span>
+                    <li id="launch-appearance" class="launch-step {{ appearanceReady ? 'is-done' : (detailsReady ? 'is-current' : '') }}" data-help="overview.appearance">
+                        <span class="launch-step-number">{{ appearanceReady ? '✓' : '2' }}</span>
                         <div class="launch-step-copy">
                             <div class="launch-step-title">
-                                <h3>Добавьте товары</h3>
-                                <span>{{ catalogReady ? 'Опубликовано: ' ~ launch.publishedProductCount : 'Нет опубликованных товаров' }}</span>
+                                <h3>Выберите оформление</h3>
+                                <span>{{ appearanceReady ? 'Готово' : 'Ожидает настройки' }}</span>
                             </div>
-                            <p>Создано: {{ productCount }}. Опубликовано: {{ launch.publishedProductCount }}. {{ catalogReady ? 'Товары готовы к показу.' : 'В карточке товара нажмите «Опубликовать».' }}</p>
-                        </div>
-                        <a class="button {{ not detailsReady ? 'button-secondary' : '' }}" href="{{ path('owner_products') }}">Перейти к товарам</a>
-                    </li>
-
-                    <li id="launch-appearance" class="launch-step {{ appearanceReady ? 'is-done' : (detailsReady and catalogReady ? 'is-current' : '') }}" data-help="overview.appearance">
-                        <span class="launch-step-number">{{ appearanceReady ? '✓' : '3' }}</span>
-                        <div class="launch-step-copy">
-                            <div class="launch-step-title">
-                                <h3>Оформите витрину</h3>
-                                <span>{{ appearanceReady ? 'Готово' : 'Не начато' }}</span>
-                            </div>
-                            <p>Настройте главный блок, цвет оформления и состав разделов, затем проверьте результат.</p>
+                            <p>Выберите готовый стиль, замените тексты и блоки главной своими, затем нажмите «Опубликовать» в редакторе. Это сохранит оформление, но не откроет магазин покупателям.</p>
                             <a class="launch-preview-link" href="{{ path('owner_preview_storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener noreferrer">Открыть технический предпросмотр</a>
                         </div>
-                        <a class="button {{ not (detailsReady and catalogReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_appearance') }}">Настроить вид</a>
+                        <a class="button {{ not detailsReady ? 'button-secondary' : '' }}" href="{{ path('owner_store_appearance') }}">Выбрать оформление</a>
+                    </li>
+
+                    <li id="launch-products" class="launch-step {{ catalogReady ? 'is-done' : (detailsReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.products">
+                        <span class="launch-step-number">{{ catalogReady ? '✓' : '3' }}</span>
+                        <div class="launch-step-copy">
+                            <div class="launch-step-title">
+                                <h3>Подготовьте товары</h3>
+                                <span>{{ catalogReady ? 'Опубликовано: ' ~ launch.publishedProductCount : 'Нет опубликованных товаров' }}</span>
+                            </div>
+                            <p>{% if settings.themeSettings.starter_product_ids|default([]) %}Замените готовые примеры своими товарами или добавьте новые. Проверьте фотографии, цены и варианты, затем опубликуйте хотя бы один товар.{% else %}Добавьте свои товары, фотографии, цены и варианты. Затем опубликуйте хотя бы один товар.{% endif %} Черновики не видны покупателям.</p>
+                        </div>
+                        <a class="button {{ not (detailsReady and appearanceReady) ? 'button-secondary' : '' }}" href="{{ path('owner_products') }}">Подготовить товары</a>
                     </li>
 
                     <li id="launch-publication" class="launch-step {{ publicationSubmitted ? 'is-done' : (detailsReady and catalogReady and appearanceReady ? 'is-current' : '') }}" data-help="overview.publication"{{ settings.publicationStatus == 'pending_review' ? ' data-publication-review' : '' }}>
@@ -128,7 +128,7 @@
                                 <h3>{{ publicationSubmitted ? 'Заявка на публикацию отправлена' : 'Отправьте магазин на проверку' }}</h3>
                                 <span>{{ publicationStatuses[settings.publicationStatus]|default('Не начато') }}</span>
                             </div>
-                            <p>{{ settings.publicationStatus == 'pending_review' ? 'Заявка у модератора. Дождитесь решения, повторная отправка не нужна.' : (publicationReady ? 'Магазин опубликован и доступен покупателям.' : 'Выберите адрес, подтвердите данные и отправьте магазин на проверку.') }}</p>
+                            <p>{{ settings.publicationStatus == 'pending_review' ? 'Заявка у модератора. Дождитесь решения, повторная отправка не нужна.' : (publicationReady ? 'Магазин опубликован и доступен покупателям.' : 'Проверьте, что примеры заменены вашими данными. Выберите публичный адрес, подтвердите сведения и отправьте магазин на проверку.') }}</p>
                         </div>
                         <a class="button {{ publicationSubmitted or not (detailsReady and catalogReady and appearanceReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_publication') }}">{{ publicationSubmitted ? 'Посмотреть заявку' : 'Настроить публикацию' }}</a>
                     </li>

@@ -79,7 +79,7 @@
             {% elseif section == 'featured' or section starts with 'product:' %}
                 {% set product_block_id = section == 'featured' ? (view.productBlocks|first).id|default('featured') : section|slice(8) %}
                 {% set product_block = view.productBlocksById[product_block_id]|default(view.productBlocks|first) %}
-                {% if product_block %}
+                {% if product_block and (product_block_id != 'starter-examples' or product_block.products is not empty) %}
                 <section class="section storefront-featured" data-storefront-section="product:{{ product_block_id }}">
                     <div class="wrap">
                         <h2>{{ product_block.title }}</h2>

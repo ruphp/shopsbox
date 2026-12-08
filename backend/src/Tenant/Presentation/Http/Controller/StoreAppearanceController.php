@@ -87,7 +87,7 @@ final readonly class StoreAppearanceController
             'categories' => $this->categoryRepository->listByStore($settings->storeId),
             'products' => $this->listProducts->execute($settings->storeId),
             'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
-            'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId),
+            'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId, true),
             'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
             'stylePresets' => \App\Tenant\Application\Service\StoreStylePresets::all(),
             'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
@@ -119,12 +119,12 @@ final readonly class StoreAppearanceController
             $surface = $request->query->getString('surface', 'home');
             if (!in_array($surface, ['home', 'catalog', 'product'], true)) throw InvalidTenantInput::forField('preview_surface', 'Выберите страницу предпросмотра.');
             if ($surface === 'catalog') {
-                $view = $this->storefrontCatalog->forStore($store, page: \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+                $view = $this->storefrontCatalog->forStore($store, page: \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request), ownerPreview: true);
             } elseif ($surface === 'product') {
-                $product = $this->storefrontProducts->findActiveByStoreAndSlug($store->id, $request->query->getString('product'));
+                $product = $this->storefrontProducts->findActiveByStoreAndSlug($store->id, $request->query->getString('product'), true);
                 if ($product === null) return $this->canvasError('Выберите опубликованный товар своего магазина.', Response::HTTP_NOT_FOUND);
                 $view = new \App\Storefront\Application\Dto\StorefrontProductPageView($store, $product);
-            } else $view = $this->showStorefrontHome->forStore($store);
+            } else $view = $this->showStorefrontHome->forStore($store, true);
             $response = new Response($this->twig->render('tenant/appearance_canvas.html.twig', [
                 'view' => $view,
                 'canvasTemplate' => 'storefront/'.(['home' => 'home', 'catalog' => 'products', 'product' => 'product'][$surface]).'.html.twig',
@@ -253,7 +253,7 @@ final readonly class StoreAppearanceController
             $settings->contactCity,
             $settings->contactAddress,
         );
-        $view = $this->showStorefrontHome->forStore($store);
+        $view = $this->showStorefrontHome->forStore($store, true);
         $response = new Response($this->twig->render('tenant/appearance_canvas.html.twig', [
             'view' => $view,
             'appearancePreview' => true,
@@ -299,7 +299,7 @@ final readonly class StoreAppearanceController
                 'categories' => $this->categoryRepository->listByStore($settings->storeId),
                 'products' => $this->listProducts->execute($settings->storeId),
                 'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
-                'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId),
+                'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId, true),
                 'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
                 'stylePresets' => \App\Tenant\Application\Service\StoreStylePresets::all(),
                 'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),

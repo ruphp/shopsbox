@@ -38,7 +38,7 @@ final readonly class ListStorefrontProductsUseCase
         return $this->forStore($store, $categorySlug, $page);
     }
 
-    public function forStore(\App\Storefront\Application\Dto\StorefrontStoreView $store, ?string $categorySlug = null, int $page = 1): StorefrontProductListView
+    public function forStore(\App\Storefront\Application\Dto\StorefrontStoreView $store, ?string $categorySlug = null, int $page = 1, bool $ownerPreview = false): StorefrontProductListView
     {
         if ($page < 1 || $page > 100000) throw new \App\Storefront\Application\Exception\StorefrontPageNotFound('Страница каталога не найдена.');
         $categories = $this->productRepository->listCategoriesByStore($store->id);
@@ -51,7 +51,7 @@ final readonly class ListStorefrontProductsUseCase
 
         $perPage = $store->themeSettings['commerce_templates']['catalog']['per_page'] ?? 12;
         if (!in_array($perPage, [12, 24, 36], true)) $perPage = 12;
-        $result = $this->productRepository->catalogPage($store->id, $categorySlug, $page, $perPage);
+        $result = $this->productRepository->catalogPage($store->id, $categorySlug, $page, $perPage, $ownerPreview);
         if ($page > max(1, (int) ceil($result['total'] / $perPage))) throw new \App\Storefront\Application\Exception\StorefrontPageNotFound('Страница каталога не найдена.');
         return new StorefrontProductListView(
             $store,
