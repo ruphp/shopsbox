@@ -26,6 +26,7 @@
 .quick-order-dialog label { display: grid; gap: 6px; font-size: 14px; }
 .quick-order-dialog input, .quick-order-dialog select, .quick-order-dialog textarea { box-sizing: border-box; min-width: 0; width: 100%; min-height: 40px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface, #fff); color: inherit; font: inherit; }
 .quick-order-dialog [role=alert] { color: #b42318; }
+.scheme-dark .quick-order-dialog [role=alert] { color: #ffb4ab; }
 .quick-order-total { font-weight: 700; }
 .header-cart [hidden], .quick-order-dialog [hidden] { display: none !important; }
 .header-cart.is-pulsing > summary { animation: cart-pulse .4s ease-out; }
