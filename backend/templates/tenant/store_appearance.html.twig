@@ -121,7 +121,7 @@
                 </div>
                 <div class="appearance-heading-actions">
                     {% if hasAppearanceDraft|default(false) %}<a class="button" href="{{ path('owner_store_appearance_preview') }}">Предпросмотр черновика</a>{% endif %}
-                    <a class="button button-secondary" href="{{ storefrontViewUrl }}">{{ storefrontIsPublic ? 'Открыть витрину' : 'Предпросмотр магазина' }}</a>
+                    <a class="button button-secondary" href="{{ storefrontViewUrl }}" target="_blank" rel="noopener noreferrer">{{ storefrontIsPublic ? 'Открыть витрину' : 'Предпросмотр магазина' }}</a>
                 </div>
             </header>
 

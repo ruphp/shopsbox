@@ -32,12 +32,15 @@
         @media (prefers-reduced-motion: reduce) { .article-generate[aria-busy="true"] img { animation: none; } }
         .owner-form button, .status-actions button, .image-actions button { border: 0; cursor: pointer; font: inherit; }
         .owner-form [data-product-price-field][hidden] { display: none !important; }
-        .owner-side { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+        .owner-side { position: sticky; top: var(--product-panel-top, 20px); max-height: calc(100dvh - var(--product-panel-top, 20px) - 16px); box-sizing: border-box; overflow-y: auto; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
         .owner-side h2 { margin-top: 0; font-size: 20px; }
+        .owner-side__short { display: none; }
+        .owner-side__actions { display: grid; gap: 12px; }
+        .owner-side__actions form { margin: 0; }
         .owner-error, .owner-notice { margin: 0 0 20px; padding: 12px 14px; }
         .owner-error { border-left: 4px solid #b42318; background: #fff1f0; color: #8a1c13; }
         .owner-notice { border-left: 4px solid #0a7a3d; background: #eef9f2; }
-        .product-notice { position: fixed; top: 20px; right: 24px; z-index: 1200; width: min(560px, calc(100% - 48px)); max-height: calc(100dvh - 100px); overflow: auto; box-sizing: border-box; margin: 0; padding: 14px 48px 14px 16px; border-radius: 6px; box-shadow: 0 4px 18px #00000014; }
+        .product-notice { position: fixed; top: 20px; right: 24px; z-index: 1200; width: min(560px, calc(100% - 48px)); max-height: min(280px, calc(100dvh - 100px)); overflow: auto; box-sizing: border-box; margin: 0; padding: 14px 48px 14px 16px; border-radius: 6px; box-shadow: 0 4px 18px #00000014; }
         .product-notice__close { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
         .product-notice__close img { width: 18px; height: 18px; }
         .product-notice__close[hidden] { display: none; }
@@ -120,7 +123,23 @@
         .variant-editor > .structure-item { border: 0; }
         .variant-editor > .variant-photo-upload { padding: 0 14px 14px; }
         .owner-side__links { display: grid; gap: 6px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-        @media (max-width: 760px) { .owner-form-layout { grid-template-columns: 1fr; } .product-notice { top: 76px; left: 16px; right: 16px; width: auto; } }
+        @media (max-width: 999px) {
+            .owner-form-layout { grid-template-columns: 1fr; }
+            [data-product-articles]:has([data-product-publication-panel]) { padding-bottom: calc(var(--product-panel-height, 160px) + 24px); }
+            .owner-side { position: fixed; inset: auto 0 0; z-index: 35; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 0; background: #fff; box-shadow: 0 -4px 16px #10263d12; max-height: min(45dvh, 260px); }
+            .owner-side__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+            .owner-side__heading h2, .owner-side__heading p { margin: 0; font-size: 13px; }
+            .owner-side__long, .owner-side__description { display: none; }
+            .owner-side__short { display: inline; }
+            .owner-side__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .owner-side__actions form, .owner-side__actions .button { width: 100%; }
+            .owner-side__actions .button { min-height: 40px; padding: 8px; box-sizing: border-box; text-align: center; }
+            .owner-side__links { display: flex; gap: 16px; flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; margin-top: 8px; padding-top: 0; border: 0; font-size: 12px; }
+            .owner-side__links a { flex: 0 0 auto; }
+            .product-notice { top: 76px; left: 16px; right: 16px; width: auto; max-height: calc(100dvh - var(--product-panel-height, 160px) - 100px); }
+            html.has-product-publication-panel { scroll-padding-bottom: calc(var(--product-panel-height, 160px) + 16px); }
+            html.has-product-publication-panel [data-cookie-banner] { bottom: calc(var(--product-panel-height, 160px) + 12px); max-height: calc(100dvh - var(--product-panel-height, 160px) - 96px); overflow-y: auto; }
+        }
         @media (max-width: 560px) {
             .structure-row, .structure-row--variant, .option-value-form { grid-template-columns: 1fr; }
             .structure-actions .button { flex: 1; }
@@ -460,27 +479,29 @@
                 </div>
 
                 {% if editing %}
-                    <aside class="owner-side">
-                        <h2>Публикация</h2>
-                        <p>Сейчас: <strong>{{ product.status == 'archived' ? 'в архиве' : (product.status == 'active' and product.publicationStatus == 'published' ? 'опубликован' : {'pending_review': 'на проверке', 'rejected': 'нужны исправления', 'blocked': 'публикация остановлена'}[product.publicationStatus]|default('черновик')) }}</strong></p>
-                        {% if product.status == 'draft' %}<p>Карточка сохранена, но ещё не опубликована. Нажмите «Опубликовать», чтобы товар появился на витрине.</p>{% endif %}
+                    <aside class="owner-side" data-product-publication-panel aria-label="Публикация товара">
+                        <div class="owner-side__heading"><h2>Публикация</h2>
+                        <p><span class="owner-side__long">Сейчас: </span><strong>{{ product.status == 'archived' ? 'в архиве' : (product.status == 'active' and product.publicationStatus == 'published' ? 'опубликован' : {'pending_review': 'на проверке', 'rejected': 'нужны исправления', 'blocked': 'публикация остановлена'}[product.publicationStatus]|default('черновик')) }}</strong></p></div>
+                        {% if product.status == 'draft' %}<p class="owner-side__description">Карточка сохранена, но ещё не опубликована. Нажмите «Опубликовать», чтобы товар появился на витрине.</p>{% endif %}
+                        <div class="owner-side__actions">
                         {% if product.status != 'archived' %}
                             <form class="status-actions" method="post" action="{{ path('owner_product_status', {productId: product.id, status: product.status == 'active' ? 'draft' : 'active'}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('owner_product_status_' ~ product.id) }}">
-                                <button class="button" type="submit">{{ product.status == 'active' ? 'Скрыть с витрины' : 'Опубликовать' }}</button>
+                                <button class="button" type="submit" aria-label="{{ product.status == 'active' ? 'Скрыть с витрины' : 'Опубликовать' }}"><span class="owner-side__long">{{ product.status == 'active' ? 'Скрыть с витрины' : 'Опубликовать' }}</span><span class="owner-side__short" aria-hidden="true">{{ product.status == 'active' ? 'Скрыть' : 'Опубликовать' }}</span></button>
                             </form>
-                            <form class="status-actions" style="margin-top: 12px" method="post" action="{{ path('owner_product_status', {productId: product.id, status: 'archived'}) }}">
+                            <form class="status-actions" method="post" action="{{ path('owner_product_status', {productId: product.id, status: 'archived'}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('owner_product_status_' ~ product.id) }}">
-                                <button class="button button-danger" type="submit">Перенести в архив</button>
+                                <button class="button button-danger" type="submit" aria-label="Перенести в архив"><span class="owner-side__long">Перенести в архив</span><span class="owner-side__short" aria-hidden="true">В архив</span></button>
                             </form>
                         {% endif %}
+                        </div>
+                        <nav class="owner-side__links" aria-label="Разделы товара">
                         {% if product.status == 'active' and product.publicationStatus == 'published' %}
                             {% set publicStore = settings.status == 'active' and settings.publicationStatus == 'published' %}
-                            <p style="margin-bottom: 0"><a href="{{ publicStore ? url('host_storefront_product', {storeSlug: settings.publicSubdomain ?: settings.slug, productSlug: product.slug}) : path('owner_preview_storefront_product', {storeSlug: settings.slug, productSlug: product.slug}) }}">{{ publicStore ? 'Открыть на витрине' : 'Предпросмотр товара' }}</a></p>
+                            <a href="{{ publicStore ? url('host_storefront_product', {storeSlug: settings.publicSubdomain ?: settings.slug, productSlug: product.slug}) : path('owner_preview_storefront_product', {storeSlug: settings.slug, productSlug: product.slug}) }}" target="_blank" rel="noopener noreferrer">{{ publicStore ? 'Открыть на витрине' : 'Предпросмотр товара' }}</a>
                         {% endif %}
-                        <nav class="owner-side__links" aria-label="Разделы товара">
                             <a href="#characteristics">Характеристики</a>
-                            <a href="#options">Свойства вариантов</a>
+                            <a href="#options" aria-label="Свойства вариантов"><span class="owner-side__long">Свойства вариантов</span><span class="owner-side__short" aria-hidden="true">Свойства</span></a>
                             <a href="#variants">Варианты</a>
                         </nav>
                     </aside>
@@ -488,5 +509,5 @@
             </div>
         </div>
     </section>
-    <script src="/assets/product-form.js?v=20261208-variant-visibility" defer></script>
+    <script src="/assets/product-form.js?v=20261208-publication-panel" defer></script>
 {% endblock %}

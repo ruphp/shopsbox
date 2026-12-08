@@ -9,11 +9,11 @@
         <div class="product-grid storefront-product-grid columns-{{ block_columns }} ratio-{{ cardSettings.image_ratio }} fit-{{ cardSettings.image_fit }} {{ layoutProduct|default(false) ? 'layout-product-grid' : '' }}"{% if block_layout == 'carousel' %} data-carousel-track tabindex="0"{% endif %}>
         {% for product in product_block.products %}
             <article class="product-card">
-                <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">
+                <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}" aria-label="Открыть товар «{{ product.name }}»">
                     {% if product.imageUrl %}
                         <img src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">
                     {% else %}
-                        <span>{{ product.name }}</span>
+                        {% include 'storefront/_image_placeholder.html.twig' only %}
                     {% endif %}
                 </a>
                 <div class="product-card-body">

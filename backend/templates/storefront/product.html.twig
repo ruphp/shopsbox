@@ -40,7 +40,7 @@
                             <button class="product-gallery-expand" type="button" data-gallery-expand aria-label="Открыть изображение на весь экран" title="Открыть на весь экран" {{ not firstImage ? 'hidden' : '' }}>
                                 <img class="product-zoom-icon" src="/assets/editor-icons/zoom-in.svg" alt="">
                             </button>
-                            <span data-gallery-placeholder {{ firstImage ? 'hidden' : '' }}>{{ product.name }}</span>
+                            {% include 'storefront/_image_placeholder.html.twig' with {galleryPlaceholder: true, hasPhoto: firstImage is not empty} only %}
                     </div>
                         <div class="product-gallery-zoom" data-gallery-zoom aria-hidden="true" {{ not firstImage ? 'hidden' : '' }}></div>
                         <div class="product-gallery-thumbnails" aria-label="Фотографии товара" {{ generalImages|length < 2 ? 'hidden' : '' }}>

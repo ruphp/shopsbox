@@ -39,6 +39,28 @@
     });
     'use strict';
 
+    const publicationPanel = document.querySelector('[data-product-publication-panel]');
+    if (publicationPanel) {
+        document.documentElement.classList.add('has-product-publication-panel');
+        const productNotice = document.querySelector('[data-product-notice]');
+        const measurePanel = () => {
+            const compact = matchMedia('(max-width: 999px)').matches;
+            const box = publicationPanel.getBoundingClientRect();
+            const noticeBox = productNotice?.isConnected ? productNotice.getBoundingClientRect() : null;
+            const overlap = noticeBox && noticeBox.height > 0 && box.right > noticeBox.left && noticeBox.right > box.left;
+            publicationPanel.style.setProperty('--product-panel-top', (overlap ? Math.max(20, noticeBox.bottom + 12) : 20) + 'px');
+            document.documentElement.style.setProperty('--product-panel-height', compact ? Math.ceil(box.height) + 'px' : '0px');
+        };
+        const observer = new ResizeObserver(measurePanel);
+        observer.observe(publicationPanel);
+        if (productNotice) {
+            observer.observe(productNotice);
+            new MutationObserver(measurePanel).observe(productNotice.parentElement, {childList: true});
+        }
+        window.addEventListener('resize', measurePanel);
+        measurePanel();
+    }
+
     const initializeLink = () => {
         const name = document.getElementById('product-name');
         const link = document.getElementById('product-slug');

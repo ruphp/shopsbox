@@ -33,7 +33,7 @@
                     <p class="muted">Пройдите шаги по порядку, чтобы подготовить магазин к первым заказам.</p>
                 </div>
                 <div class="dashboard-actions">
-                    {% if settings.publicStorefrontUrl %}<a class="button button-secondary" href="{{ settings.publicStorefrontUrl }}">Посмотреть витрину</a>{% endif %}
+                    {% if settings.publicStorefrontUrl %}<a class="button button-secondary" href="{{ settings.publicStorefrontUrl }}" target="_blank" rel="noopener noreferrer">Посмотреть витрину</a>{% endif %}
                     {% if canModerate %}
                         <a class="button button-secondary" href="{{ path('moderator_queue') }}">Модерация</a>
                     {% endif %}
@@ -116,7 +116,7 @@
                                 <span>{{ appearanceReady ? 'Готово' : 'Не начато' }}</span>
                             </div>
                             <p>Настройте главный блок, цвет оформления и состав разделов, затем проверьте результат.</p>
-                            <a class="launch-preview-link" href="{{ path('owner_preview_storefront_home', {storeSlug: settings.slug}) }}">Открыть технический предпросмотр</a>
+                            <a class="launch-preview-link" href="{{ path('owner_preview_storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener noreferrer">Открыть технический предпросмотр</a>
                         </div>
                         <a class="button {{ not (detailsReady and catalogReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_appearance') }}">Настроить вид</a>
                     </li>
