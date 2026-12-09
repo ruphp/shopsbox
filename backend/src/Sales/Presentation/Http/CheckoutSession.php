@@ -20,16 +20,20 @@ final class CheckoutSession
         return hash('sha256', $binding);
     }
 
-    public function issue(SessionInterface $session, string $slug, string $signature): string
+    public function issue(SessionInterface $session, string $slug, string $signature,string $couponCode='',?string $baseSignature=null): string
     {
         $state = $this->state($session, $slug);
         $current = $state['current'] ?? '';
-        if (is_string($current) && ($state['issued'][$current] ?? null) === $signature) {
+        if (is_string($current) && ($state['issued'][$current] ?? null) === $signature && ($state['coupons'][$current] ?? '')===$couponCode) {
             return $current;
         }
         $key = bin2hex(random_bytes(32));
         $state['issued'][$key] = $signature;
+        $state['coupons'][$key]=$couponCode;
+        $state['base'][$key]=$baseSignature ?? $signature;
         $state['issued'] = array_slice($state['issued'], -20, null, true);
+        $state['coupons']=array_intersect_key($state['coupons'],$state['issued']);
+        $state['base']=array_intersect_key($state['base'],$state['issued']);
         $state['current'] = $key;
         $session->set($this->key($slug), $state);
 
@@ -41,6 +45,17 @@ final class CheckoutSession
         $value = $this->state($session, $slug)['issued'][$key] ?? null;
 
         return is_string($value) ? $value : null;
+    }
+
+    public function coupon(SessionInterface $session,string $slug,string $key): string
+    {
+        $code=$this->state($session,$slug)['coupons'][$key] ?? '';
+        return is_string($code)?$code:'';
+    }
+    public function baseSignature(SessionInterface $session,string $slug,string $key): ?string
+    {
+        $state=$this->state($session,$slug);$value=$state['base'][$key] ?? $state['issued'][$key] ?? null;
+        return is_string($value)?$value:null;
     }
 
     public function rotate(SessionInterface $session, string $slug): void

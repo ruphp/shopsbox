@@ -69,7 +69,7 @@ final class ShowStorefrontHomeUseCaseTest extends TestCase
             [
                 'product_blocks' => [
                     ['id' => 'new', 'title' => 'Новинки', 'source' => 'latest', 'limit' => 4],
-                    ['id' => 'recommended', 'title' => 'Рекомендуем', 'source' => 'manual', 'product_ids' => ['3', '1'], 'limit' => 4],
+                    ['id' => 'recommended', 'title' => 'Рекомендуем', 'source' => 'manual', 'product_ids' => ['3', '1'], 'limit' => 4, 'columns'=>3, 'mobile_columns'=>4],
                 ],
             ],
         );
@@ -79,6 +79,9 @@ final class ShowStorefrontHomeUseCaseTest extends TestCase
         self::assertCount(2, $view->productBlocks);
         self::assertSame(['1', '2', '3'], array_column($view->productBlocksById['new']->products, 'id'));
         self::assertSame(['3', '1'], array_column($view->productBlocksById['recommended']->products, 'id'));
+        self::assertSame(1,$view->productBlocksById['new']->mobileColumns);
+        self::assertSame(4,$view->productBlocksById['recommended']->mobileColumns);
+        self::assertSame(3,$view->productBlocksById['recommended']->columns);
     }
 
     private function product(string $id): StorefrontProductView

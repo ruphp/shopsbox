@@ -149,7 +149,7 @@ final readonly class RegisterOwnerController
             'privacy_accepted' => true,
         ]);
 
-        return new RedirectResponse('/owner');
+        return new RedirectResponse($this->afterRegistration($request));
     }
 
     #[Route('/owner/registration/slug/check', name: 'owner_register_slug_check', methods: ['GET'])]
@@ -227,6 +227,11 @@ final readonly class RegisterOwnerController
             );
         }
 
-        return new RedirectResponse('/owner');
+        return new RedirectResponse($this->afterRegistration($request));
+    }
+
+    private function afterRegistration(Request $request): string
+    {
+        return \App\Tenant\Presentation\Http\TemplateChoiceSession::consume($request->getSession()) ?? '/owner';
     }
 }

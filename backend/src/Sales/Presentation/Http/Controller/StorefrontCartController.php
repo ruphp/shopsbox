@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Sales\Presentation\Http\Controller;
 
 use App\Sales\Application\Dto\CartLineInput;
+use App\Sales\Application\Dto\CartView;
 use App\Sales\Application\Dto\CheckoutInput;
 use App\Sales\Application\Exception\InvalidCheckout;
 use App\Sales\Application\UseCase\BuildCartUseCase;
@@ -52,11 +53,36 @@ final readonly class StorefrontCartController
     #[Route('/cart/summary', name: 'local_host_storefront_cart_summary', host: '{storeSlug}.shopsbox.local', methods: ['GET'])]
     public function summary(Request $request, string $storeSlug): Response
     {
-        $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
+        $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug),$this->couponCode($request,$storeSlug));
         if ($cart === null) return $this->json(['error' => 'Магазин недоступен.'], 404);
         $base = substr($this->cartPath($request, $storeSlug), 0, -5);
         $items = array_map(static fn ($item): array => ['name' => $item->productName, 'variant' => $item->variantName, 'quantity' => $item->quantity, 'totalMinor' => $item->lineTotalMinor, 'image' => $item->imageUrl ?: ($cart->store->themeSettings['storefront_tools']['placeholder_url'] ?? null), 'url' => $base.'/products/'.rawurlencode($item->productSlug)], array_slice($cart->items, 0, 20));
-        return $this->json(['items' => $items, 'count' => $cart->itemCount(), 'totalMinor' => $cart->totalMinor, 'currency' => $cart->currency, 'more' => max(0, count($cart->items) - 20)]);
+        return $this->json(['items' => $items, 'count' => $cart->itemCount(), 'totalMinor' => $cart->payableItemsMinor(), 'currency' => $cart->currency, 'more' => max(0, count($cart->items) - 20),'discountMinor'=>$cart->discount?->amountMinor ?? 0,'couponError'=>$cart->couponError,'checkoutAvailable'=>$cart->couponError===null,'deliveryProgress'=>$cart->deliveryProgress()]);
+    }
+
+    #[Route('/s/{storeSlug}/cart/coupon',name:'storefront_cart_coupon',methods:['POST'])]
+    #[Route('/cart/coupon',name:'host_storefront_cart_coupon',host:'{storeSlug}.shopsbox.ru',methods:['POST'])]
+    #[Route('/cart/coupon',name:'local_host_storefront_cart_coupon',host:'{storeSlug}.shopsbox.local',methods:['POST'])]
+    public function coupon(Request $request,string $storeSlug): Response
+    {
+        $this->requireValidToken($request,'cart_coupon');
+        if($request->request->getString('action')==='remove') {
+            $request->getSession()->remove('shopsbox_coupon_'.strtolower($storeSlug));
+            $this->checkoutSession->rotate($request->getSession(),$storeSlug);
+            return new RedirectResponse($this->cartPath($request,$storeSlug));
+        }
+        try {
+            $code=\App\Commerce\Promotions\CouponRule::code($request->request->getString('coupon'));
+            $cart=$this->buildCart->execute($storeSlug,$this->lineInputs($request,$storeSlug),$code);
+            if($cart===null) return $this->privateResponse('Магазин недоступен.',404);
+            if($cart->couponError!==null || $cart->discount===null) throw new \DomainException($cart->couponError ?? 'Промокод недоступен.');
+            $request->getSession()->set('shopsbox_coupon_'.strtolower($storeSlug),$code);
+            $this->checkoutSession->rotate($request->getSession(),$storeSlug);
+        } catch(\DomainException $error) {
+            $request->getSession()->getFlashBag()->add('coupon_error',$error->getMessage());
+            $request->getSession()->getFlashBag()->add('coupon_value',mb_substr($request->request->getString('coupon'),0,40));
+        }
+        return new RedirectResponse($this->cartPath($request,$storeSlug));
     }
 
     #[Route('/s/{storeSlug}/quick-order', name: 'storefront_quick_order', methods: ['POST'])]
@@ -77,11 +103,39 @@ final readonly class StorefrontCartController
         $policy = $this->buyers?->settings($cart->store->id);
         if ($policy && !$policy['guest_allowed'] && $buyer === null) return $this->json(['error' => 'Для заказа нужно войти в кабинет покупателя.', 'loginUrl' => substr($this->cartPath($request, $storeSlug), 0, -5).'/account'], 403);
         // A quick draft shares checkout validation, but never replaces the ordinary cart.
-        $key = $this->checkoutSession->issue($request->getSession(), 'quick:'.$storeSlug, $cart->signature());
+        return $this->quickForm($request,$storeSlug,$cart,['product'=>$product,'variant'=>$variant,'quantity'=>$quantity],$buyer);
+    }
+
+    #[Route('/s/{storeSlug}/quick-order/coupon',name:'storefront_quick_coupon',methods:['POST'])]
+    #[Route('/quick-order/coupon',name:'host_storefront_quick_coupon',host:'{storeSlug}.shopsbox.ru',methods:['POST'])]
+    #[Route('/quick-order/coupon',name:'local_host_storefront_quick_coupon',host:'{storeSlug}.shopsbox.local',methods:['POST'])]
+    public function quickCoupon(Request $request,string $storeSlug): Response
+    {
+        $this->requireValidToken($request,'checkout');
+        $key=$request->request->getString('checkout_key');
+        $draft=$request->getSession()->get($this->sessionKey($storeSlug).'_quick',[])[$key] ?? null;
+        if($this->checkoutSession->signature($request->getSession(),'quick:'.$storeSlug,$key)===null || !is_array($draft)) return $this->json(['error'=>'Обновите быстрый заказ перед применением промокода.','refresh'=>true],409);
+        $code=trim($request->request->getString('coupon'));
+        if($request->request->getString('action')==='remove') $code='';
+        elseif($code==='') return $this->json(['error'=>'Введите промокод.','field'=>'coupon'],422);
+        $cart=$this->buildCart->execute($storeSlug,[new CartLineInput($draft['product'],$draft['variant'],$draft['quantity'])],$code);
+        if($cart===null || count($cart->items)!==1) return $this->json(['error'=>'Товар или вариант недоступен.','refresh'=>true],422);
+        if($cart->couponError!==null) return $this->json(['error'=>$cart->couponError,'field'=>'coupon'],422);
+        if($cart->items[0]->availableQuantity!==null && $cart->items[0]->availableQuantity<$draft['quantity']) return $this->json(['error'=>'Недостаточно товара в наличии.'],409);
+        $buyer=$this->buyers?->current($request,$cart->store->id);
+        $policy=$this->buyers?->settings($cart->store->id);
+        if($policy && !$policy['guest_allowed'] && $buyer===null) return $this->json(['error'=>'Для заказа нужно войти в кабинет покупателя.'],403);
+        return $this->quickForm($request,$storeSlug,$cart,$draft,$buyer);
+    }
+
+    private function quickForm(Request $request,string $storeSlug,CartView $cart,array $draft,?array $buyer): Response
+    {
+        $key = $this->checkoutSession->issue($request->getSession(), 'quick:'.$storeSlug, $cart->signature(),$cart->couponCode,$cart->baseSignature());
         $drafts = $request->getSession()->get($this->sessionKey($storeSlug).'_quick', []);
-        $drafts[$key] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity];
+        $drafts[$key] = $draft;
         $request->getSession()->set($this->sessionKey($storeSlug).'_quick', array_slice($drafts, -20, null, true));
-        return $this->json(['html' => $this->twig->render('storefront/_quick_order_form.html.twig', ['cart' => $cart, 'checkoutKey' => $key, 'buyer' => $buyer, 'options' => $cart->deliverySettings->options($cart->totalMinor), 'action' => substr($this->cartPath($request, $storeSlug), 0, -5).'/quick-order/checkout'])]);
+        $base=substr($this->cartPath($request,$storeSlug),0,-5).'/quick-order';
+        return $this->json(['html' => $this->twig->render('storefront/_quick_order_form.html.twig', ['cart' => $cart, 'checkoutKey' => $key, 'buyer' => $buyer, 'options' => $cart->deliverySettings->options($cart->totalMinor), 'action' => $base.'/checkout','couponAction'=>$base.'/coupon'])]);
     }
 
     #[Route('/s/{storeSlug}/quick-order/checkout', name: 'storefront_quick_checkout', methods: ['POST'])]
@@ -98,7 +152,9 @@ final readonly class StorefrontCartController
         $buyer = $buyerStore ? $this->buyers->current($request, $buyerStore['id']) : null;
         if ($buyerStore && !$this->buyers->settings($buyerStore['id'])['guest_allowed'] && $buyer === null) return $this->json(['error' => 'Для заказа нужно войти в кабинет покупателя.'], 403);
         try {
-            $order = $this->checkout->execute(new CheckoutInput($storeSlug, [new CartLineInput($draft['product'], $draft['variant'], $draft['quantity'])], $request->request->getString('customer_name'), $buyer['email'] ?? $request->request->getString('customer_email'), $request->request->getString('customer_phone'), $request->request->getString('comment'), $key, $signature, $request->request->getString('delivery_method'), $request->request->getString('delivery_address')));
+            $code=$this->checkoutSession->coupon($request->getSession(),'quick:'.$storeSlug,$key);
+            if($request->request->has('coupon') && strtoupper(trim($request->request->getString('coupon')))!==$code) throw new InvalidCheckout('coupon','Примените промокод или очистите поле перед отправкой заказа.');
+            $order = $this->checkout->execute(new CheckoutInput($storeSlug, [new CartLineInput($draft['product'], $draft['variant'], $draft['quantity'])], $request->request->getString('customer_name'), $buyer['email'] ?? $request->request->getString('customer_email'), $request->request->getString('customer_phone'), $request->request->getString('comment'), $key, $signature, $request->request->getString('delivery_method'), $request->request->getString('delivery_address'),'','',$code));
         } catch (InvalidCheckout $exception) {
             return $this->json(['error' => $exception->getMessage(), 'field' => $exception->field, 'refresh' => in_array($exception->field, ['cart', 'checkout'], true)], 422);
         }
@@ -190,7 +246,7 @@ final readonly class StorefrontCartController
     public function shipping(Request $request, string $storeSlug): Response
     {
         $this->requireValidToken($request, 'cart_shipping');
-        $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
+        $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug),$this->couponCode($request,$storeSlug));
         if ($cart === null) {
             return $this->privateResponse('Магазин не найден.', Response::HTTP_NOT_FOUND);
         }
@@ -284,6 +340,7 @@ final readonly class StorefrontCartController
                 $customer['deliveryAddress'],
                 $offerId,
                 $this->checkoutSession->shippingHash($request->getSession(), $storeSlug),
+                $this->checkoutSession->coupon($request->getSession(),$storeSlug,$checkoutKey),
             ));
         } catch (InvalidCheckout $exception) {
             if ($exception->field === 'checkout') {
@@ -295,8 +352,10 @@ final readonly class StorefrontCartController
 
         $currentCart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
         if ($buyer !== null && $buyerStore !== null) $this->buyers->linkOrder($buyerStore['id'],$buyer['id'],$order->id);
-        if ($currentCart !== null && hash_equals($signature, $currentCart->signature())) {
+        $reviewedBase=$this->checkoutSession->baseSignature($request->getSession(),$storeSlug,$checkoutKey);
+        if ($currentCart !== null && $reviewedBase!==null && hash_equals($reviewedBase,$currentCart->baseSignature()) && $this->couponCode($request,$storeSlug)===$this->checkoutSession->coupon($request->getSession(),$storeSlug,$checkoutKey)) {
             $request->getSession()->remove($this->sessionKey($storeSlug));
+            $request->getSession()->remove('shopsbox_coupon_'.strtolower($storeSlug));
         }
         $this->checkoutSession->remember($request->getSession(), $storeSlug, $order->id, $checkoutKey);
 
@@ -327,7 +386,7 @@ final readonly class StorefrontCartController
     /** @param array{name: string, email: string, phone: string, comment: string} $customer */
     private function renderCart(Request $request, string $storeSlug, ?string $error = null, array $customer = [], array $shippingValues = [], array $points = [], ?string $shippingError = null): Response
     {
-        $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug));
+        $cart = $this->buildCart->execute($storeSlug, $this->lineInputs($request, $storeSlug),$this->couponCode($request,$storeSlug));
         if ($cart === null) {
             return new Response('Магазин не найден.', Response::HTTP_NOT_FOUND);
         }
@@ -363,7 +422,8 @@ final readonly class StorefrontCartController
             'buyer' => $buyer,
             'buyerPolicy' => $this->buyers?->settings($cart->store->id) ?? ['account_enabled'=>false,'guest_allowed'=>true],
             'buyerAccountPath' => preg_replace('~/cart$~','/account',$this->cartPath($request,$storeSlug)),
-            'checkoutKey' => $this->checkoutSession->issue($request->getSession(), $storeSlug, $cart->signature()),
+            'checkoutKey' => $this->checkoutSession->issue($request->getSession(), $storeSlug, $cart->signature(),$cart->couponCode,$cart->baseSignature()),
+            'couponPath'=>$this->cartPath($request,$storeSlug).'/coupon',
             'deliveryOptions' => $deliveryOptions,
             'selectedDelivery' => $selectedDelivery,
             'shipping' => $shipping,
@@ -420,6 +480,12 @@ final readonly class StorefrontCartController
     private function sessionKey(string $storeSlug): string
     {
         return 'shopsbox_cart_' . strtolower($storeSlug);
+    }
+
+    private function couponCode(Request $request,string $storeSlug): string
+    {
+        $code=$request->getSession()->get('shopsbox_coupon_'.strtolower($storeSlug),'');
+        return is_string($code) && strlen($code)<=40 ? $code : '';
     }
 
     private function cartPath(Request $request, string $storeSlug): string

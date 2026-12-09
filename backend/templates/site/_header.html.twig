@@ -5,6 +5,7 @@
         </a>
         <button class="responsive-menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Открыть меню" data-responsive-menu-toggle><span></span><span></span><span></span></button>
         <nav class="links responsive-menu" id="site-menu" aria-label="Навигация" data-responsive-menu>
+            <a href="{{ path('site_templates') }}"{% if app.request.attributes.get('_route') == 'site_templates' %} aria-current="page"{% endif %}>Шаблоны магазинов</a>
             {% if public_navigation|default(false) %}
                 <a href="{{ path('site_home') }}#launch">Конструктор</a>
                 <a href="{{ path('site_home') }}#operations">Возможности</a>

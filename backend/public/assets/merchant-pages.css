@@ -26,4 +26,10 @@
 .merchant-document-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; margin: 24px 0 40px; }
 .merchant-footer-links { display: flex; flex-wrap: wrap; gap: 10px 22px; padding-top: 8px; padding-bottom: 22px; font-size: 14px; overflow-wrap: anywhere; }
 .merchant-footer-links a { max-width: 100%; }
+.storefront-footer .merchant-footer-links { align-items: baseline; padding-bottom: 12px; }
+.storefront-footer .merchant-cookie-settings { display: inline; min-height: 0; padding: 0; margin: 0; font: inherit; line-height: inherit; vertical-align: baseline; color: inherit; }
+.storefront-platform-credit { padding-top: 16px; padding-bottom: 20px; border-top: 1px solid var(--line,#d4deea); font-size: 13px; }
+.storefront-platform-credit a { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; color: var(--chrome-text,var(--muted,#596267)); text-decoration: none; line-height: 1.4; }
+.storefront-platform-credit a:hover { text-decoration: underline; }
+.storefront-platform-credit img { flex: none; width: 18px; height: 18px; object-fit: contain; }
 @media (max-width: 540px) { .merchant-page-row { align-items: flex-start; flex-direction: column; gap: 10px; } .merchant-editor-actions .button { width: 100%; } }

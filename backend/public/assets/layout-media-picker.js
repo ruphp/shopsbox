@@ -5,7 +5,7 @@
         const modal = editor.querySelector('[data-layout-media-dialog]'), grid = modal.querySelector('[data-layout-media-grid]'), search = modal.querySelector('[data-layout-media-search]');
         const upload = modal.querySelector('[data-layout-media-upload]'), file = modal.querySelector('[data-layout-media-file]'), close = modal.querySelector('[data-layout-media-close]'), error = modal.querySelector('[data-layout-media-error]');
         const folder = modal.querySelector('[data-layout-media-folder]');
-        const lifecycle = new AbortController(); let pending = null, current = '', busy = false, loading = false, requestId = 0, listRequest = null;
+        const lifecycle = new AbortController(); let pending = null, current = '', busy = false, loading = false, requestId = 0, listRequest = null, excludeSystem = false;
         const listen = (node, event, callback) => node.addEventListener(event, callback, { signal: lifecycle.signal });
         const fail = (message = '') => { error.hidden = !message; error.textContent = message; };
         const controls = () => { upload.disabled = busy || loading; search.disabled = busy || loading; folder.disabled = busy || loading; close.disabled = busy; grid.querySelectorAll('button').forEach(button => { button.disabled = busy || loading; }); };
@@ -22,7 +22,7 @@
         };
         const finish = item => { ++requestId; listRequest?.abort(); modal.close(); const resolve = pending; pending = null; resolve?.(item); };
         const render = () => {
-            grid.replaceChildren(); const query = search.value.trim().toLocaleLowerCase('ru'), items = [...catalog.values()].filter(item => item.label.toLocaleLowerCase('ru').includes(query) && (folder.value === '' || (folder.value === 'none' ? !item.folder_id : item.folder_id === folder.value)));
+            grid.replaceChildren(); const query = search.value.trim().toLocaleLowerCase('ru'), items = [...catalog.values()].filter(item => (!excludeSystem || !item.id.startsWith('system-banner:')) && item.label.toLocaleLowerCase('ru').includes(query) && (folder.value === '' || (folder.value === 'none' ? !item.folder_id : item.folder_id === folder.value)));
             if (!items.length) { const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = query ? 'Изображения не найдены.' : 'В медиатеке пока нет изображений.'; grid.append(empty); }
             for (const item of items) {
                 const button = document.createElement('button'); button.type = 'button'; button.dataset.layoutMediaId = item.id; button.setAttribute('aria-pressed', String(item.id === current));
@@ -48,18 +48,23 @@
         listen(modal, 'keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!busy) finish(null); } });
         listen(search, 'input', render); listen(upload, 'click', () => file.click());
         listen(folder, 'change', render);
+        const uploadFile = async (selected, folderId = '') => {
+            if (!selected || selected.size <= 0 || selected.size > 5242880) throw new Error('Размер изображения должен быть от 1 байта до 5 МБ.');
+            const data = new FormData(); data.set('_token', editor.dataset.mediaPickerToken); data.set('file', selected); data.set('folder_id', folderId);
+            return (await request(data)).item;
+        };
         listen(file, 'change', async () => {
             const selected = file.files[0]; if (!selected || busy || loading) return;
             fail(); if (selected.size <= 0 || selected.size > 5242880) { fail('Размер изображения должен быть от 1 байта до 5 МБ.'); file.value = ''; return; }
             busy = true; controls();
-            try { const data = new FormData(); data.set('_token', editor.dataset.mediaPickerToken); data.set('file', selected); data.set('folder_id', folder.value === 'none' ? '' : folder.value); const result = await request(data); catalog.set(result.item.id, result.item); finish(result.item); }
+            try { const item = await uploadFile(selected, folder.value === 'none' ? '' : folder.value); catalog.set(item.id, item); finish(item); }
             catch (failure) { if (failure.name !== 'AbortError') fail(failure.message || 'Нет связи с сервером. Проверьте медиатеку перед повторной загрузкой.'); }
             finally { busy = false; file.value = ''; controls(); }
         });
         listen(editor, 'appearance:dispose', () => { listRequest?.abort(); lifecycle.abort(); finish(null); });
-        window.ShopsBoxEditor.mediaPicker = { images: () => [...catalog.values()], pick: id => {
+        window.ShopsBoxEditor.mediaPicker = { images: () => [...catalog.values()], upload: uploadFile, pick: (id, options = {}) => {
             if (pending || busy) return Promise.resolve(null);
-            current = id; search.value = ''; folder.value = ''; file.value = ''; modal.showModal();
+            current = id; excludeSystem = options.excludeSystem === true; search.value = ''; folder.value = ''; file.value = ''; modal.showModal();
             const result = new Promise(resolve => { pending = resolve; }); load(); return result;
         } };
         modal.open && modal.close(); busy = false; loading = false; controls();

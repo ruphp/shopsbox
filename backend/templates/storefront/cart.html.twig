@@ -3,11 +3,11 @@
 {% block title %}Корзина - {{ store.name }}{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
 {% block external_head %}{% endblock %}
-{% block external_scripts %}{% endblock %}
+{% block external_scripts %}{{ block('analytics_scripts') }}{% endblock %}
 {% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/checkout-shipping.css?v=20261202">{% endblock %}
 
 {% block storefront_content %}
-    <section class="section">
+    <section class="section" data-commerce-page="cart">
         <div class="wrap cart-page">
             <div>
                 <p class="eyebrow">{{ store.name }}</p>
@@ -77,12 +77,22 @@
 
             {% if cart.items is not empty %}
                 <aside class="checkout-panel">
+                    {% set couponValues = app.flashes('coupon_value') %}
+                    <form method="post" action="{{ couponPath }}" class="cart-coupon">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cart_coupon') }}">
+                        <label>Промокод<input name="coupon" maxlength="40" value="{{ couponValues[0]|default(cart.couponCode) }}" autocomplete="off" required></label>
+                        <div class="cart-coupon-actions"><button class="button button-secondary" type="submit">Применить</button>{% if cart.couponCode %}<button class="button button-secondary" type="submit" name="action" value="remove" formnovalidate>Убрать</button>{% endif %}</div>
+                        {% for message in app.flashes('coupon_error') %}<p class="coupon-error" role="alert">{{ message }}</p>{% endfor %}
+                        {% if cart.couponError %}<p class="coupon-error" role="alert">{{ cart.couponError }}</p>{% endif %}
+                    </form>
                     <div class="checkout-total"><span>Товары</span><strong>{{ (cart.totalMinor / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>
+                    {% if cart.discount %}<div class="checkout-total coupon-applied" data-applied-coupon="{{ cart.discount.code }}"><span>Промокод {{ cart.discount.code }}</span><strong>-{{ (cart.discount.amountMinor / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>{% endif %}
                     <div class="checkout-total"><span>Доставка</span><strong data-delivery-price>{{ selectedDelivery.priceMinor is null ? 'По согласованию' : (selectedDelivery.priceMinor == 0 ? 'Бесплатно' : (selectedDelivery.priceMinor / 100)|number_format(2, ',', ' ') ~ ' ' ~ currency_symbol) }}</strong></div>
-                    <div class="checkout-total"><span data-checkout-total-label>{{ selectedDelivery.priceMinor is null ? 'Товары без доставки' : 'Итого' }}</span><strong data-checkout-total>{{ ((cart.totalMinor + (selectedDelivery.priceMinor ?? 0)) / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>
+                    <div class="checkout-total"><span data-checkout-total-label>{{ selectedDelivery.priceMinor is null ? 'Товары без доставки' : 'Итого' }}</span><strong data-checkout-total>{{ ((cart.payableItemsMinor + (selectedDelivery.priceMinor ?? 0)) / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>
+                    {% include 'storefront/_delivery_progress.html.twig' %}
                     {% if checkoutError %}<p class="form-error" role="alert">{{ checkoutError }}</p>{% endif %}
                     {% if buyerPolicy.account_enabled %}<p><a href="{{ buyerAccountPath }}">{{ buyer ? 'Кабинет покупателя' : (buyerPolicy.guest_allowed ? 'Войти, чтобы сохранить заказ в истории' : 'Войти для оформления заказа') }}</a></p>{% endif %}
-                    <form id="checkout-form" class="checkout-form" method="post" action="{{ path(storefront_checkout_route, {storeSlug: storefront_route_slug}) }}" data-checkout-delivery data-items-total="{{ cart.totalMinor }}" data-currency="{{ cart.currency }}">
+                    <form id="checkout-form" class="checkout-form" method="post" action="{{ path(storefront_checkout_route, {storeSlug: storefront_route_slug}) }}" data-checkout-delivery data-items-total="{{ cart.payableItemsMinor }}" data-currency="{{ cart.currency }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}">
                         <input type="hidden" name="checkout_key" value="{{ checkoutKey }}">
                         <label for="delivery-method">Получение</label>
@@ -108,7 +118,7 @@
                         <input id="customer_phone" name="customer_phone" type="tel" placeholder="+79XXXXXXXXX" value="{{ customer.phone|default('') }}" required>
                         <label for="comment">Комментарий</label>
                         <textarea id="comment" name="comment" maxlength="2000" rows="4">{{ customer.comment|default('') }}</textarea>
-                        <button class="button" type="submit">Оформить заказ</button>
+                        <button class="button" type="submit"{{ cart.couponError ? ' disabled' : '' }}>Оформить заказ</button>
                     </form>
                 </aside>
             {% endif %}

@@ -38,4 +38,13 @@ final class CommerceTemplateSettingsTest extends TestCase
             catch (InvalidTenantInput $error) { self::assertSame('commerce_templates', $error->field); }
         }
     }
+
+    public function testCachedEditorPayloadPreservesNewNavigationFlagsAndExplicitOffWins(): void
+    {
+        $normalizer=new CommerceTemplateSettings();$previous=['catalog'=>['search_enabled'=>true,'filters_enabled'=>true,'sort_enabled'=>true,'favorites_enabled'=>true]];
+        $value=$normalizer->normalize(['catalog'=>['columns'=>3]],$previous);self::assertTrue($value['catalog']['search_enabled']);self::assertTrue($value['catalog']['filters_enabled']);
+        self::assertFalse($normalizer->normalize(['catalog'=>['search_enabled'=>'0']],$previous)['catalog']['search_enabled']);
+        self::assertTrue($value['catalog']['favorites_enabled']);
+        self::assertFalse($normalizer->normalize(['catalog'=>['favorites_enabled'=>'0']],$previous)['catalog']['favorites_enabled']);
+    }
 }

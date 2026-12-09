@@ -86,6 +86,18 @@ final class MerchantPageDraftTest extends TestCase
         (new MerchantPageDraft('about', 'About', '', $this->layout(false)))->requirePublishable();
     }
 
+    public function testEnabledFormMakesCustomPagePublishable(): void
+    {
+        $layout=$this->layout(true);
+        $layout['sections'][0]['rows'][0]['columns'][0]['elements']=[['type'=>'form','title'=>'Contact us','enabled'=>true]];
+        $draft=new MerchantPageDraft('request','Request','',$layout);
+        $draft->requirePublishable();
+        self::assertSame($layout,$draft->layout);
+        $layout['sections'][0]['rows'][0]['columns'][0]['elements'][0]['enabled']=false;
+        $this->expectException(InvalidArgumentException::class);
+        (new MerchantPageDraft('request','Request','',$layout))->requirePublishable();
+    }
+
     private function layout(bool $enabled): array
     {
         $column = ['elements' => [['type' => 'heading', 'text' => 'Visible heading']]];

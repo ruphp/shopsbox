@@ -1,0 +1,12 @@
+{% if store.themeSettings.commerce_templates.catalog.quick_view_enabled|default(false) %}
+<a class="product-preview-trigger" href="{{ path(storefront_product_route, {storeSlug:storefront_route_slug,productSlug:product.slug}) }}" data-product-preview-open title="Быстрый просмотр" aria-label="Быстрый просмотр: {{ product.name }}"><img src="/assets/editor-icons/eye.svg" alt=""></a>
+<dialog class="product-preview-dialog" data-product-preview-dialog aria-label="{{ product.name }}">
+    <button class="product-preview-close" type="button" data-product-preview-close title="Закрыть" aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button>
+    <div class="product-preview-grid">
+        <div>{% if product.imageUrl %}<img class="product-preview-image" src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">{% else %}{% include 'storefront/_image_placeholder.html.twig' with {placeholderUrl:store.themeSettings.storefront_tools.placeholder_url|default('')} only %}{% endif %}</div>
+        <div><h2>{{ product.name }}</h2>{% include 'storefront/_product_badges.html.twig' %}<p>{{ product.description|nl2br }}</p>{% include 'storefront/_card_price.html.twig' %}
+        {% if product.attributes %}<dl class="attribute-list">{% for attribute in product.attributes %}<div><dt>{{ attribute.name }}</dt><dd>{{ attribute.value }}</dd></div>{% endfor %}</dl>{% endif %}
+        <p><a class="button" href="{{ path(storefront_product_route, {storeSlug:storefront_route_slug,productSlug:product.slug}) }}">{{ product.hasVariants ? 'Выбрать вариант' : 'Открыть товар' }}</a></p></div>
+    </div>
+</dialog>
+{% endif %}

@@ -51,6 +51,12 @@ class CustomerOrder
     #[ORM\Column(nullable: true)]
     private ?int $itemsTotalMinor = null;
 
+    #[ORM\Column]
+    private int $discountMinor = 0;
+
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $discountSnapshot = null;
+
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $deliveryMethod = null;
 
@@ -115,6 +121,8 @@ class CustomerOrder
         ?string $checkoutFingerprint = null,
         ?DeliveryQuote $delivery = null,
         ?int $itemsTotalMinor = null,
+        int $discountMinor = 0,
+        ?array $discountSnapshot = null,
     ) {
         $this->id = $id;
         $this->tenant = $tenant;
@@ -129,6 +137,8 @@ class CustomerOrder
         $this->checkoutKey = $checkoutKey;
         $this->checkoutFingerprint = $checkoutFingerprint;
         $this->itemsTotalMinor = $itemsTotalMinor;
+        $this->discountMinor = $discountMinor;
+        $this->discountSnapshot = $discountSnapshot;
         $this->deliveryMethod = $delivery?->method;
         $this->deliveryLabel = $delivery?->label;
         $this->deliveryPriceMinor = $delivery?->priceMinor;
@@ -145,6 +155,8 @@ class CustomerOrder
     public function status(): string { return $this->status; }
     public function checkoutFingerprint(): ?string { return $this->checkoutFingerprint; }
     public function itemsTotalMinor(): ?int { return $this->itemsTotalMinor; }
+    public function discountMinor(): int { return $this->discountMinor; }
+    public function discountSnapshot(): ?array { return $this->discountSnapshot; }
 
     public function delivery(): ?DeliveryQuote
     {

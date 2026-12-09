@@ -745,6 +745,7 @@ final readonly class OwnerProductController
             'price' => 'Укажите цену числом, не более двух знаков после запятой.',
             'weight' => $exception->getMessage(),
             'sku' => $exception->getMessage(),
+            'catalog_limit' => $exception->getMessage(),
             default => 'Проверьте заполненные поля.',
         };
     }

@@ -20,6 +20,7 @@ final readonly class CheckoutInput
         public string $deliveryAddress = '',
         public string $shippingOfferId = '',
         public string $shippingSessionHash = '',
+        public string $couponCode = '',
     ) {
     }
 
@@ -32,6 +33,7 @@ final readonly class CheckoutInput
         if ($this->deliveryMethod === 'apiship') {
             $values[] = $this->shippingOfferId;
         }
+        if($this->couponCode!=='') $values[]=$this->couponCode;
 
         return hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
     }

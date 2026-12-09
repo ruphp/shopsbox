@@ -30,6 +30,8 @@ final readonly class ShowStorefrontProductUseCase
             throw StorefrontProductNotFound::bySlug($productSlug);
         }
 
-        return new StorefrontProductPageView($store, $product);
+        $ids = array_values(array_filter(array_slice($product->merchandising['related_ids'] ?? [], 0, 6), static fn (mixed $id): bool => is_string($id) && $id !== $product->id));
+        $related = $ids === [] ? [] : $this->productRepository->listActiveByStoreAndIds($store->id, $ids);
+        return new StorefrontProductPageView($store, $product, $related);
     }
 }

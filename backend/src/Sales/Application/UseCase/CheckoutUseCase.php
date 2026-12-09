@@ -20,6 +20,7 @@ final readonly class CheckoutUseCase
         private EntityFlusher $entityFlusher,
         private UuidGenerator $uuidGenerator,
         private ?CheckoutShippingUseCase $shipping = null,
+        private ?\App\Commerce\Promotions\CouponService $coupons = null,
     ) {
     }
 
@@ -45,12 +46,14 @@ final readonly class CheckoutUseCase
         if (mb_strlen($comment) > 2000) {
             throw new InvalidCheckout('comment', 'Комментарий не должен превышать 2000 символов.');
         }
+        try { $couponCode=$input->couponCode===''?'':\App\Commerce\Promotions\CouponRule::code($input->couponCode); }
+        catch(\DomainException $error) { throw new InvalidCheckout('coupon',$error->getMessage()); }
 
         $normalized = new CheckoutInput(
             $input->storeSlug, $input->lines, $name, $email, $phone,
             $comment === '' ? null : $comment, $input->checkoutKey, $input->cartSignature,
             trim($input->deliveryMethod), trim($input->deliveryAddress),
-            $input->shippingOfferId, $input->shippingSessionHash,
+            $input->shippingOfferId, $input->shippingSessionHash,$couponCode,
         );
         $existing = $this->salesRepository->findCheckout($input->storeSlug, $input->checkoutKey);
         if ($existing !== null) {
@@ -67,6 +70,11 @@ final readonly class CheckoutUseCase
         }
         if ($cart->items === []) {
             throw new InvalidCheckout('cart', 'Корзина пуста или товары больше недоступны.');
+        }
+        if($normalized->couponCode!=='') {
+            if($this->coupons===null) throw new InvalidCheckout('coupon','Промокоды временно недоступны.');
+            $cart=$this->coupons->apply($cart,$normalized->couponCode);
+            if($cart->couponError!==null) throw new InvalidCheckout('coupon',$cart->couponError);
         }
         if (!hash_equals($input->cartSignature, $cart->signature())) {
             throw new InvalidCheckout('cart', 'Состав или цена корзины изменились. Проверьте обновленную сумму и оформите заказ снова.');

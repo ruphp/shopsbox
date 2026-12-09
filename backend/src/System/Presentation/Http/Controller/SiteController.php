@@ -17,7 +17,7 @@ final readonly class SiteController
     #[Route('/', name: 'site_home', methods: ['GET'])]
     public function home(): Response
     {
-        return new Response($this->twig->render('site/home.html.twig'));
+        return new Response($this->twig->render('site/home.html.twig', ['templates' => (new \App\Storefront\Application\TemplateDemoFactory())->catalog()]));
     }
 
     #[Route('/pricing', name: 'site_pricing', methods: ['GET'])]
@@ -72,6 +72,8 @@ final readonly class SiteController
                     'прием заказов, страницы продавца и доступные модули доставки',
                 ],
                 'limits' => [
+                    'до 50 товаров, включая черновики и архив; варианты не считаются отдельными товарами',
+                    'до 100 собственных файлов общим объёмом до 100 МиБ; готовые изображения ShopsBox не расходуют эти лимиты',
                     'действуют лимиты возможностей и ресурсов бесплатного тарифа',
                     'один магазин в личном кабинете владельца',
                     'договоры с банками и службами доставки продавец заключает самостоятельно',
@@ -216,6 +218,10 @@ final readonly class SiteController
     </url>
     <url>
         <loc>https://shopsbox.ru/pricing</loc>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://shopsbox.ru/templates</loc>
         <priority>0.8</priority>
     </url>
     <url>

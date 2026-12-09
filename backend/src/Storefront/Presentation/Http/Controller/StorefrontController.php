@@ -9,6 +9,7 @@ use App\Storefront\Application\Exception\StorefrontProductNotFound;
 use App\Storefront\Application\Exception\StorefrontStoreNotFound;
 use App\Storefront\Application\UseCase\ListStorefrontProductsUseCase;
 use App\Storefront\Presentation\Http\ProductViewSessionRecorder;
+use App\Storefront\Presentation\Http\CatalogCriteriaInput;
 use App\Storefront\Application\UseCase\ShowStorefrontHomeUseCase;
 use App\Storefront\Application\UseCase\ShowStorefrontProductUseCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -74,7 +75,7 @@ final readonly class StorefrontController
             $view = null;$template='storefront/merchant_page.html.twig';
             $extra=['page'=>['title'=>$page['published_title'],'body'=>$page['published_body'],'layout'=>$page['published_layout']], 'canonicalPath'=>$request->getPathInfo()];
         } elseif ($request->attributes->get('_route') !== 'owner_preview_storefront_home') {
-            try { $view=$this->listProducts->forStore($store,$categorySlug,\App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request),true); }
+            try { $view=$this->listProducts->forStore($store,$categorySlug,\App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request),true,CatalogCriteriaInput::fromRequest($request)); }
             catch (StorefrontCategoryNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) { throw new NotFoundHttpException($exception->getMessage(),$exception); }
             $template='storefront/products.html.twig';
         } else { $view=$this->showHome->forStore($store,true);$template='storefront/home.html.twig'; }
@@ -87,7 +88,7 @@ final readonly class StorefrontController
     public function products(string $storeSlug, Request $request): Response
     {
         try {
-            $view = $this->listProducts->execute($storeSlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+            $view = $this->listProducts->execute($storeSlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request),CatalogCriteriaInput::fromRequest($request));
         } catch (StorefrontStoreNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
@@ -99,7 +100,7 @@ final readonly class StorefrontController
     public function category(string $storeSlug, string $categorySlug, Request $request): Response
     {
         try {
-            $view = $this->listProducts->byCategory($storeSlug, $categorySlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+            $view = $this->listProducts->byCategory($storeSlug, $categorySlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request),CatalogCriteriaInput::fromRequest($request));
         } catch (StorefrontStoreNotFound|StorefrontCategoryNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }

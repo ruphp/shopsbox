@@ -1,4 +1,4 @@
-<form method="post" action="{{ action }}" data-quick-checkout>
+<form method="post" action="{{ action }}" data-quick-checkout data-coupon-action="{{ couponAction }}" data-applied-coupon="{{ cart.couponCode }}">
     <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}"><input type="hidden" name="checkout_key" value="{{ checkoutKey }}">
     {% set item = cart.items|first %}
     <p><strong>{{ item.productName }}</strong>{% if item.variantName %}<br>{{ item.variantName }}{% endif %}<br>{{ item.quantity }} шт. - {{ (cart.totalMinor / 100)|number_format(2, ',', ' ') }} {{ cart.currency == 'RUB' ? '₽' : cart.currency }}</p>
@@ -9,6 +9,12 @@
     <p data-quick-delivery-info></p>
     <label data-quick-address>Адрес доставки<textarea name="delivery_address" autocomplete="street-address" maxlength="1000" rows="2">{{ buyer.address|default('') }}</textarea></label>
     <label>Комментарий<textarea name="comment" maxlength="2000" rows="2"></textarea></label>
-    <p class="quick-order-total" data-quick-total data-items-total="{{ cart.totalMinor }}" data-currency="{{ cart.currency }}"></p>
+    <details class="quick-order-coupon"{{ cart.couponCode ? ' open' : '' }}><summary>Есть промокод?</summary>
+        <label>Промокод<input name="coupon" maxlength="40" value="{{ cart.couponCode }}" autocomplete="off"></label>
+        <div class="quick-coupon-actions"><button class="button button-secondary" type="button" data-quick-coupon="apply">Применить</button>{% if cart.couponCode %}<button class="button button-secondary" type="button" data-quick-coupon="remove">Убрать</button>{% endif %}</div>
+    </details>
+    {% if cart.discount %}<p class="quick-coupon-discount">Промокод {{ cart.discount.code }}: <strong>-{{ (cart.discount.amountMinor/100)|number_format(2,',',' ') }} {{ cart.currency == 'RUB' ? '₽' : cart.currency }}</strong></p>{% endif %}
+    <p class="quick-order-total" data-quick-total data-items-total="{{ cart.payableItemsMinor }}" data-currency="{{ cart.currency }}"></p>
+    {% include 'storefront/_delivery_progress.html.twig' %}
     <button class="button" type="submit">Подтвердить заказ</button>
 </form>

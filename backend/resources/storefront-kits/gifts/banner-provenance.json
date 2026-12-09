@@ -1,0 +1,65 @@
+{
+  "generator": "built-in image_gen",
+  "assets": [
+    {
+      "name": "ribbon-one",
+      "source": "exec-e53a1256-5296-45dc-9bf1-dbd82aba1d97.png",
+      "prompt": "Use case: ads-marketing. Create a very wide panoramic 2.5:1 photorealistic banner for a modern gifts and homeware online store, white-and-ruby editorial style. On the RIGHT third, an open light-gray rigid gift box with paper fill, an ivory speckled ceramic mug, an unbranded dark green glass candle with metal lid, and a completely blank ivory card; a vivid ruby red fabric ribbon curves beside the box. Cool white tabletop and wall, crisp soft daylight, realistic inspectable materials. LEFT 58 percent clean quiet very light negative space for dark HTML text. Entire products visible, tasteful contemporary product photography, not a mockup of a web page. No text, letters, logos, people, frames, collage, painted graphics, decorative gradients, or watermarks."
+    },
+    {
+      "name": "ribbon-two",
+      "source": "exec-99a7c883-9f41-4628-a88d-410eaaa5aa4d.png",
+      "prompt": "Use case: ads-marketing. Very wide panoramic 2.5:1 realistic editorial product photograph for a contemporary gifts and homeware shop, white and ruby-red palette. On the LEFT third: two carefully wrapped light-gray cardboard gift boxes, matte paper, tied with deep ruby fabric ribbon, ivory tissue paper and a small blank card, beside a graphite cloth-covered notebook. On the RIGHT 58 percent a clean cool-white tabletop and wall with quiet negative space for dark HTML text. Natural soft window shadows, full products visible, real materials and restrained styling. No text, lettering, branding, people, frames, collage, painted graphics, decorative gradients, or watermarks."
+    },
+    {
+      "name": "ribbon-three",
+      "source": "exec-cf525212-01e9-44f2-9c51-4d1260a81a9c.png",
+      "prompt": "Use case: ads-marketing. Very wide panoramic 2.5:1 photorealistic banner for a modern gift and homeware store. WHITE and RUBY RED editorial style. On RIGHT third an airy arrangement of a clear ribbed glass vase with a single green leafy branch, a small dark-green glass candle with metal lid, a stack of ivory blank greeting cards and kraft envelopes, and a loop of ruby red fabric ribbon. Products clearly visible on a cool white tabletop against a white wall. LEFT 58 percent quiet clean negative space for dark HTML text, elegant light window shadows. Sharp realistic tactile materials. No words, letters, logos, people, frames, collage, painted graphics, decorative gradients, or watermark."
+    },
+    {
+      "name": "gallery-one",
+      "source": "exec-e020afa8-ee24-410d-9795-f448b724c7c7.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 photoreal editorial banner for a modern gift and home objects storefront, contemporary gallery style. On RIGHT third: a sculptural pale speckled ceramic mug and a dusty-blue ceramic bowl, displayed on clean white low plinths, small clear ribbed glass vase beside them. Cool white wall and table, crisp architectural daylight shadows, tiny mustard-yellow paper accent, full products visible. LEFT 58 percent empty quiet pure white negative space for black HTML copy. Real product photography, tactile glaze, no CGI appearance. No text, lettering, branding, people, frames, collage, painted graphics, decorative gradients, or watermark."
+    },
+    {
+      "name": "gallery-two",
+      "source": "exec-70650a8f-3aaa-4efa-8dbb-15e9d6825dca.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 realistic editorial product banner for a contemporary gifts and homeware shop, clean monochrome gallery with a small mustard-yellow accent. On LEFT third a graphite fabric-covered notebook with elastic closure, an ivory blank card and a slim stack of kraft envelopes, an open light-gray gift box with paper fill. Products on crisp cool-white tabletop, architectural white wall and natural directional daylight shadows. RIGHT 58 percent clean quiet white negative space for black HTML copy. Entire physical products visible, detailed honest materials. No words, letters, brands, people, frames, collage, painted graphics, decorative gradients, or watermark."
+    },
+    {
+      "name": "gallery-three",
+      "source": "exec-62988dc4-442f-4049-92da-794197f59b26.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 photoreal editorial banner for a modern gift/homeware shop in monochrome gallery style. On RIGHT third: a single sage green textured cushion resting against a small white plinth, clear ribbed glass vase and closed dark green candle beside it. One small mustard-yellow ribbon accent. Cool-white wall and floor, sharp daylight architectural shadows, real visible textile weave and glass, all objects fully in frame. LEFT 58 percent clean quiet white negative space for black HTML copy. No words, lettering, branding, people, frames, collage, painted graphics, decorative gradients, or watermark."
+    },
+    {
+      "name": "bluehour-one",
+      "source": "exec-1698dab6-70ea-44b7-b4c0-c78eec5489df.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 photorealistic banner for a modern gifts and homeware store, deep midnight-blue evening style. On RIGHT third a pale speckled ceramic mug, a dark green glass candle with metal lid, and a folded sage linen cloth, on a dark blue table against a deep blue wall. Soft warm side lighting reveals the full products and honest tactile surfaces, no gloomy blur. LEFT 58 percent quiet deep blue negative space for light HTML copy. Restrained elegant editorial photography, entire objects visible. No words, lettering, branding, people, frames, collage, painted graphics, decorative gradients, bokeh, or watermark."
+    },
+    {
+      "name": "bluehour-two",
+      "source": "exec-1adf0e2b-45b2-4192-89cf-9e701796d028.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 realistic editorial banner for gifts/homeware shop, deep midnight-blue evening palette. On LEFT third an open light-gray rigid gift box containing an ivory speckled ceramic mug, dark-green glass candle with metal lid, and completely blank card, ivory paper fill, navy fabric ribbon on table beside it. Dark blue tabletop and wall. Soft warm studio side light makes all products readable and detailed. RIGHT 58 percent clean quiet deep blue negative space for light HTML text. Entire products in frame, premium realistic materials. No words, lettering, branding, people, frames, collage, painted graphics, decorative gradients, bokeh, or watermark."
+    },
+    {
+      "name": "bluehour-three",
+      "source": "exec-e1e38bbb-cb59-4607-8fdb-3100e6d1de7a.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 photoreal editorial banner for a modern gifts and homeware shop, deep midnight-blue evening style. On RIGHT third a transparent ribbed glass vase with one green branch, a dusty-blue ceramic bowl and pale speckled mug, positioned together on a dark blue table against a dark blue wall. Soft warm side lighting gives glass bright realistic edges and shows ceramic texture; all products visible, not silhouettes. LEFT 58 percent quiet deep blue negative space for light HTML text. No words, lettering, branding, people, frames, collage, painted graphics, decorative gradients, bokeh, or watermark."
+    },
+    {
+      "name": "workshop-one",
+      "source": "exec-3b08e646-3eba-47fc-a0f1-ac86e2bbe0a5.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 photoreal editorial banner for gifts and homeware, quiet forest-green workshop style. On RIGHT third a textured sage green cushion, an ivory speckled ceramic mug and dark green glass candle with metal lid, on a dark green table against a deep forest-green wall. Subtle natural linen and warm side light, tactile detailed materials, every product clearly inspectable and entirely visible. LEFT 58 percent calm deep green negative space for light HTML copy. Modern refined product photography, not rustic clutter. No words, lettering, branding, people, frames, collage, painted graphics, decorative gradients, bokeh, or watermark."
+    },
+    {
+      "name": "workshop-two",
+      "source": "exec-61c8f5cb-6040-4b58-b8ef-55df921acb80.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 photoreal editorial banner for gifts and homeware, sophisticated deep green workshop style. On LEFT third a pale speckled ceramic mug and dusty-blue ceramic bowl on folded sage linen, small clear ribbed glass vase with one green branch. Dark forest-green tabletop and wall. Soft warm side light, tactile glaze and cloth clearly visible, full objects in frame. RIGHT 58 percent clean quiet deep green negative space for light HTML text. Contemporary minimal photography, no rustic clutter. No words, lettering, branding, people, frames, collage, painted graphics, decorative gradients, bokeh, or watermark."
+    },
+    {
+      "name": "workshop-three",
+      "source": "exec-8d2d4d46-4a39-47a3-bb3c-e40b8843429a.png",
+      "prompt": "Use case: ads-marketing. Extra-wide panoramic 2.5:1 photoreal editorial banner for gifts/homeware in deep forest-green workshop style. On RIGHT third an open light-gray rigid gift box with paper fill, an ivory speckled ceramic mug, dark-green glass candle with metal lid, completely blank greeting card, olive fabric ribbon beside it. Dark forest-green tabletop and wall, soft warm side light reveals every material, full products visible. LEFT 58 percent calm deep green negative space for light HTML text. Modern minimal product photography, not rustic clutter. No words, lettering, branding, people, frames, collage, painted graphics, decorative gradients, bokeh, or watermark."
+    }
+  ]
+}

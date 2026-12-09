@@ -4,6 +4,7 @@
     <div class="header-cart-panel"><header><strong>Корзина</strong><button type="button" data-header-cart-close aria-label="Закрыть корзину" title="Закрыть корзину"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
         <p data-header-cart-status role="status">{{ cart_count > 0 ? 'Загрузка...' : 'Корзина пуста' }}</p>
         <div data-header-cart-items></div><strong data-header-cart-total></strong>
+        <div class="delivery-progress" data-header-delivery-progress hidden><p role="status"></p><progress max="100" value="0" aria-label="До бесплатной доставки курьером магазина"></progress><small></small></div>
         <button type="button" class="button button-secondary" data-header-cart-retry hidden>Повторить</button>
         <a class="button" href="{{ (readOnlyPreview|default(false) or appearancePreview|default(false)) ? '#' : path(storefront_cart_route, {storeSlug: storefront_route_slug}) }}">Открыть корзину</a>
         <a class="button button-secondary" data-header-cart-checkout href="{{ (readOnlyPreview|default(false) or appearancePreview|default(false)) ? '#' : path(storefront_cart_route, {storeSlug: storefront_route_slug}) ~ '#checkout-form' }}"{{ cart_count == 0 ? ' hidden' : '' }}>Оформить заказ</a>

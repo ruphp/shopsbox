@@ -95,6 +95,17 @@ class Product
     #[ORM\Column(options: ['default' => 0])]
     private int $viewCount = 0;
 
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $merchandising = null;
+
+    public function merchandising(): array { return $this->merchandising ?? []; }
+
+    public function changeMerchandising(array $settings): void
+    {
+        $this->merchandising = \App\Catalog\Domain\ProductMerchandising::normalize($settings);
+        $this->updatedAt = new DateTimeImmutable();
+    }
+
     public function __construct(
         string $id,
         Tenant $tenant,

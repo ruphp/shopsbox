@@ -18,7 +18,7 @@
         const library = editor.querySelector('[data-block-library-dialog]');
         library.querySelectorAll('[data-preview-add], [data-product-block-add], [data-layout-preset], [data-library-tab=presets]').forEach(button => { button.hidden = surface.value !== 'home'; });
         editor.querySelectorAll('[data-config-section]').forEach(panel => {
-            panel.dataset.templateSurface ||= ['header', 'footer'].includes(panel.dataset.configSection) ? 'shared' : (['catalog', 'product'].includes(panel.dataset.configSection) ? panel.dataset.configSection : 'home');
+            panel.dataset.templateSurface ||= ['header', 'footer', 'branding'].includes(panel.dataset.configSection) ? 'shared' : (['catalog', 'product'].includes(panel.dataset.configSection) ? panel.dataset.configSection : 'home');
         });
         sectionOptions.querySelectorAll('[data-section-control]').forEach(control => { control.dataset.templateSurface ||= 'home'; });
     };
@@ -96,9 +96,9 @@
             const toolbar = document.createElement('div');
             toolbar.className = 'builder-section-tools';
             toolbar.setAttribute('aria-label', 'Управление блоком');
-            const actions = ['hero', 'header', 'footer', 'catalog', 'product'].includes(name) ? ['edit'] : ['drag', 'up', 'down', 'edit', 'hide'];
-            const icons = { drag: 'grip-vertical', up: 'arrow-up', down: 'arrow-down', edit: 'pencil', hide: 'eye-off' };
-            const labels = { drag: 'Перетащить блок', up: 'Переместить выше', down: 'Переместить ниже', edit: 'Редактировать блок', hide: 'Скрыть блок' };
+            const actions = name.startsWith('layout:')?['edit','copy','delete']:['hero', 'header', 'footer', 'catalog', 'product'].includes(name) ? ['edit'] : ['edit', 'hide'];
+            const icons = { copy:'copy',delete:'trash-2', edit: 'pencil', hide: 'eye-off' };
+            const labels = { copy:'Копировать секцию',delete:'Удалить секцию', edit: 'Редактировать блок', hide: 'Скрыть блок' };
             actions.forEach(action => {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -127,6 +127,7 @@
                 const name = event.target.closest('[data-storefront-section]')?.dataset.storefrontSection;
                 if (event.target.closest('a') || action) event.preventDefault();
                 if (!name || action === 'drag') return;
+                if(name.startsWith('layout:')&&['copy','delete'].includes(action)){editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action,key:name.slice(7)}}));return;}
                 if (action === 'up' || action === 'down') move(name, action === 'up' ? -1 : 1);
                 else if (action === 'hide') {
                     const input = controlFor(name).querySelector('input[type=checkbox]');
@@ -136,33 +137,7 @@
             }, true);
             document.addEventListener('auxclick', event => { if (event.target.closest('a')) event.preventDefault(); });
             document.addEventListener('submit', event => event.preventDefault(), true);
-            let dragging;
-            document.addEventListener('dragstart', event => {
-                if (event.target.closest('[data-layout-element]')) return;
-                if (!event.target.closest('[data-builder-action="drag"]')) { event.preventDefault(); return; }
-                dragging = event.target.closest('[data-storefront-section]');
-                dragging.classList.add('is-builder-dragging');
-                event.dataTransfer.setData('text/plain', dragging.dataset.storefrontSection);
-            });
-            document.addEventListener('dragover', event => {
-                if (!dragging) return;
-                event.preventDefault();
-                const target = event.target.closest('[data-storefront-section]');
-                if (!target || target === dragging || ['hero', 'header', 'footer', 'catalog', 'product'].includes(target.dataset.storefrontSection)) return;
-                if (target.parentElement !== dragging.parentElement) return;
-                const bounds = target.getBoundingClientRect();
-                target.parentElement.insertBefore(dragging, event.clientY < bounds.top + bounds.height / 2 ? target : target.nextElementSibling);
-            });
-            document.addEventListener('dragend', () => {
-                if (!dragging) return;
-                const next = dragging.nextElementSibling?.dataset.storefrontSection;
-                const control = controlFor(dragging.dataset.storefrontSection);
-                if (next) sectionOptions.insertBefore(control, controlFor(next));
-                else sectionOptions.appendChild(control);
-                dragging.classList.remove('is-builder-dragging');
-                dragging = null;
-                sectionsChanged();
-            });
+            document.addEventListener('dragstart', event => event.preventDefault());
         }
         frame.contentWindow.scrollTo(0, scrollY);
         syncSlide();

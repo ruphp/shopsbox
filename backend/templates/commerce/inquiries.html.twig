@@ -1,0 +1,20 @@
+{% extends 'commerce/_layout.html.twig' %}
+{% block title %}Обращения | ShopsBox{% endblock %}
+{% block commerce_content %}
+<h1>Обращения</h1>
+{% set statusLabels = {all:'Все',new:'Новые',processing:'В работе',closed:'Закрытые'} %}
+{% set itemStatusLabels = {new:'Новое',processing:'В работе',closed:'Закрыто'} %}
+{% set kindLabels = {inquiry:'Заявка',question:'Вопрос о товаре',callback:'Обратный звонок'} %}
+<nav class="store-inquiry-tabs" aria-label="Статус обращений">{% for value,label in statusLabels %}<a href="{{ path('owner_inquiries', {status:value}) }}"{{ listing.status == value ? ' aria-current="page"' : '' }}>{{ label }}</a>{% endfor %}</nav>
+<p class="commerce-muted">Обращений: {{ listing.count }}</p>
+{% for item in listing.items %}
+<article class="store-inquiry-row">
+    <header><h2>{{ item.title }}</h2><span>{{ item.answers_snapshot ? 'Квиз-подбор' : kindLabels[item.kind] }}</span><span>{{ itemStatusLabels[item.status] }}</span><time>{{ item.created_at }} UTC</time></header>
+    <dl><dt>Имя</dt><dd>{{ item.customer_name ?: 'Не указано' }}</dd><dt>Контакт</dt><dd>{{ item.contact }}</dd>{% if item.preferred_time %}<dt>Удобное время</dt><dd>{{ item.preferred_time }}</dd>{% endif %}<dt>Страница</dt><dd>{{ item.source_path }}</dd></dl>
+    {% if item.message %}<p class="store-inquiry-message">{{ item.message }}</p>{% endif %}
+    {% if item.answers_snapshot %}<dl>{% for answer in item.answers_snapshot %}<dt>{{ answer.question }}</dt><dd>{{ answer.answer }}</dd>{% endfor %}</dl>{% endif %}
+    <form method="post" action="{{ path('owner_inquiry_status',{id:item.id}) }}" class="store-inquiry-actions"><input type="hidden" name="_token" value="{{ csrf_token('commerce_write') }}"><label>Статус<select name="status">{% for value,label in statusLabels %}{% if value != 'all' %}<option value="{{ value }}"{{ item.status == value ? ' selected' : '' }}>{{ label }}</option>{% endif %}{% endfor %}</select></label><button class="button button-secondary" type="submit">Сохранить</button></form>
+</article>
+{% else %}<p>Обращений пока нет.</p>{% endfor %}
+<nav class="store-inquiry-tabs" aria-label="Страницы">{% if listing.page > 1 %}<a href="{{ path('owner_inquiries',{status:listing.status,page:listing.page-1}) }}">Назад</a>{% endif %}<span>{{ listing.page }} / {{ listing.pages }}</span>{% if listing.page < listing.pages %}<a href="{{ path('owner_inquiries',{status:listing.status,page:listing.page+1}) }}">Далее</a>{% endif %}</nav>
+{% endblock %}

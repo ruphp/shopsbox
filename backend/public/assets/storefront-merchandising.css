@@ -1,0 +1,17 @@
+.product-card { position: relative; }
+.product-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.product-badges span { padding: 4px 8px; border-radius: 4px; background: #e4f3e8; color: #15552e; font-size: 12px; font-weight: 700; }
+.product-badges .is-sale { background: #ffe4e6; color: #8d1830; }
+.product-card > .product-badges { position: absolute; top: 8px; left: 10px; z-index: 1; pointer-events: none; max-width: calc(100% - 65px); }
+.product-previous-price { display: block; color: var(--muted, #68747b); font-size: 14px; }
+.product-preview-trigger { display: grid; place-items: center; position: absolute; top: 52px; right: 10px; width: 36px; height: 36px; border: 1px solid #d5dfe2; border-radius: 4px; background: #fff; }
+.product-preview-trigger img, .product-preview-close img { width: 20px; height: 20px; }
+.product-preview-dialog { width: min(840px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 32px; box-sizing: border-box; border: 1px solid var(--storefront-line, #d5dfe2); border-radius: 8px; background: var(--design-surface-color, #fff); color: var(--design-text-color, #17242c); }
+.product-preview-dialog::backdrop { background: #0008; }
+body:has(.product-preview-dialog[open]) { overflow: hidden; }
+.product-preview-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; background: #fff; border: 1px solid #d5dfe2; border-radius: 4px; cursor: pointer; }
+.product-preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.product-preview-grid > * { min-width: 0; overflow-wrap: anywhere; }
+.product-preview-grid h2 { font-size: 24px; margin-top: 0; padding-right: 20px; }
+.product-preview-image { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+@media (max-width: 600px) { .product-preview-dialog { padding: 40px 18px 18px; } .product-preview-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; } .product-preview-image { aspect-ratio: 4 / 3; } .product-preview-grid h2 { font-size: 22px; } }

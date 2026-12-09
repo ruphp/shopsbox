@@ -1,12 +1,13 @@
 {% extends 'storefront/_layout.html.twig' %}
 {% set store = view.store %}
 {% set page_title = view.selectedCategory ? view.selectedCategory.name : 'Товары' %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/catalog-filters.css?v=20261209">{% endblock %}
 {% block title %}{{ page_title }}{{ view.page > 1 ? ' - Страница ' ~ view.page : '' }} - {{ store.name }}{% endblock %}
 {% block og_title %}{{ block('title') }}{% endblock %}
 {% block meta_description %}Каталог товаров магазина {{ store.name }}.{{ view.page > 1 ? ' Страница ' ~ view.page ~ '.' : '' }}{% endblock %}
 {% block og_description %}{{ block('meta_description') }}{% endblock %}
-{% block meta_robots %}{{ store.slug == 'demo-store' ? 'noindex, follow' : 'index, follow' }}{% endblock %}
-{% block canonical_url %}{{ (app.request.attributes.has('storefront_host_slug') ? app.request.schemeAndHttpHost : site_public_base_url) ~ app.request.pathInfo ~ (view.page > 1 ? '?page=' ~ view.page : '') }}{% endblock %}
+{% block meta_robots %}{{ store.slug == 'demo-store' or not view.criteria.isDefault ? 'noindex, follow' : 'index, follow' }}{% endblock %}
+{% block canonical_url %}{{ (app.request.attributes.has('storefront_host_slug') ? app.request.schemeAndHttpHost : site_public_base_url) ~ app.request.pathInfo ~ view.criteria.queryString(view.page) }}{% endblock %}
 {% block storefront_content %}
     {% set templateSections = template_sections(store, 'catalog', view.page) %}
     {% set layoutProductBlocks = template_product_blocks(store, templateSections) %}
@@ -17,6 +18,6 @@
         </div>
         {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
     </div>
-    {% if not appearanceCanvas|default(false) %}<script src="/assets/catalog-pagination.js?v=20261207-card-variants" defer></script>{% endif %}
+    {% if not appearanceCanvas|default(false) %}<script src="/assets/catalog-pagination.js?v=20261209-filters" defer></script>{% endif %}
     {% if layoutProductBlocks is not empty %}<script src="/assets/storefront-carousel.js?v=20261014-multiple" defer></script>{% endif %}
 {% endblock %}

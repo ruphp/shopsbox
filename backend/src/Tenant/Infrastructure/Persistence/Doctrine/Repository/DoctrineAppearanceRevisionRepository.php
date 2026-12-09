@@ -46,6 +46,14 @@ final readonly class DoctrineAppearanceRevisionRepository implements AppearanceR
                 $this->insert($storeId, $tenantId, $published, 'baseline');
                 if (is_array($current['appearance_draft'] ?? null)) $this->insert($storeId, $tenantId, $current['appearance_draft'], 'draft');
             }
+            // A manual replacement must not hide the previous draft in autosave-only recovery records.
+            elseif ($action !== 'autosave' && is_array($current['appearance_draft'] ?? null)
+                && AppearanceVersion::token($current['appearance_draft']) !== AppearanceVersion::token($theme)) {
+                $last = $db->fetchOne("SELECT theme FROM store_appearance_revisions WHERE store_id=:store AND tenant_id=:tenant AND action<>'autosave' ORDER BY created_at DESC,id DESC LIMIT 1", ['store'=>$storeId,'tenant'=>$tenantId]);
+                if (!is_string($last) || AppearanceVersion::token(json_decode($last, true, 64, JSON_THROW_ON_ERROR)) !== AppearanceVersion::token($current['appearance_draft'])) {
+                    $this->insert($storeId, $tenantId, $current['appearance_draft'], 'draft');
+                }
+            }
             $db->executeStatement('UPDATE stores SET theme_settings=CAST(:theme AS jsonb),updated_at=CURRENT_TIMESTAMP WHERE id=:store AND tenant_id=:tenant', ['theme' => json_encode($next, JSON_THROW_ON_ERROR), 'store' => $storeId, 'tenant' => $tenantId]);
             $id = $this->insert($storeId, $tenantId, $theme, $action);
             // Recovery snapshots must not evict explicitly saved versions.

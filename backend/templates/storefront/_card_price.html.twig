@@ -1,2 +1,3 @@
 {% set priceRange = product.priceRange %}
+{% if product.previousPrice %}<del class="product-previous-price">{{ product.previousPrice|number_format(2, ',', ' ') }} {{ currency_symbol }}</del>{% endif %}
 <p class="product-price product-price-small" data-card-price aria-live="polite">{% if priceRange.min is null %}Нет доступных вариантов{% else %}{{ priceRange.min != priceRange.max ? 'от ' : '' }}{{ priceRange.min|number_format(2, ',', ' ') }} {{ currency_symbol }}{% endif %}</p>

@@ -133,6 +133,37 @@
     const updateColor = previewChanged;
     const updateGlobalStyle = previewChanged;
     const updateLogo = previewChanged;
+    const logoEditor = editor.querySelector('[data-logo-editor]');
+    if (logoEditor) {
+        const input = logoEditor.querySelector('[name=logo_image_id]'), preview = logoEditor.querySelector('[data-logo-preview]'), symbol = logoEditor.querySelector('[data-logo-symbol]'), empty = logoEditor.querySelector('[data-logo-empty]'), file = logoEditor.querySelector('[data-logo-file]'), status = logoEditor.querySelector('[data-logo-status]'), remove = logoEditor.querySelector('[data-logo-remove]');
+        let busy = false, disposed = false;
+        editor.addEventListener('appearance:dispose', () => { disposed = true; });
+        const apply = item => {
+            if (disposed || !input.isConnected) return;
+            input.value = item?.id || ''; const thematic = ['system-logo:flowers','system-logo:gifts'].includes(input.value); preview.hidden = !item || thematic; symbol.hidden = !thematic; symbol.style.color = editor.querySelector('[name=primary_color]').value;symbol.style.setProperty('--store-logo-mask',"url('/assets/system-media/logos/"+(input.value==='system-logo:gifts'?'gifts':'flowers')+"/logo.svg')"); empty.hidden = !!item; remove.hidden = !item;
+            if (item) preview.src = item.url; else preview.removeAttribute('src');
+            input.dispatchEvent(new Event('change', {bubbles:true}));
+        };
+        editor.querySelector('[name=primary_color]').addEventListener('input', event => { symbol.style.color = event.target.value; });
+        logoEditor.querySelector('[data-logo-pick]').addEventListener('click', async () => {
+            if (busy || disposed) return;
+            const item = await window.ShopsBoxEditor.mediaPicker?.pick(input.value, {excludeSystem:true}); if (item) apply(item);
+        });
+        logoEditor.querySelector('[data-logo-upload]').addEventListener('click', () => { if (!busy && !disposed) file.click(); });
+        remove.addEventListener('click', () => { if (!busy && !disposed) { apply(null); status.hidden = true; } });
+        file.addEventListener('change', async () => {
+            if (busy || disposed || !file.files[0]) return;
+            busy = true; status.hidden = false; status.textContent = 'Загрузка...';
+            const controls = [...logoEditor.querySelectorAll('button'), ...editor.querySelectorAll('button[name=appearance_action]')].map(button => [button,button.disabled]); controls.forEach(([button]) => button.disabled = true);
+            try {
+                if (!window.ShopsBoxEditor.mediaPicker?.upload) throw new Error('Обновите страницу редактора.');
+                const item = await window.ShopsBoxEditor.mediaPicker.upload(file.files[0]);
+                apply(item); if (!disposed) status.textContent = 'Логотип загружен.';
+            } catch (error) { if (!disposed) status.textContent = error.message || 'Не удалось загрузить логотип.'; }
+            finally { busy = false; file.value = ''; controls.forEach(([button,disabled]) => button.disabled = disabled); }
+        });
+        editor.querySelector('form.appearance-layout').addEventListener('submit', event => { if (busy) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
+    }
     const updateRichPreviews = previewChanged;
 
     const updateSections = () => {

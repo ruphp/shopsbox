@@ -32,6 +32,7 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
     {
         return (int) $this->entityManager->createQueryBuilder()->select('COALESCE(SUM(file.size), 0)')
             ->from(MediaFile::class, 'file')->where('IDENTITY(file.store) = :storeId')->andWhere('file.deletedAt IS NULL')
+            ->andWhere('file.key NOT LIKE :sharedKit')->setParameter('sharedKit', 'system-kit/%')
             ->setParameter('storeId', $storeId)->getQuery()->getSingleScalarResult();
     }
 
@@ -39,6 +40,7 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
     {
         return (int) $this->entityManager->createQueryBuilder()->select('COUNT(file.id)')
             ->from(MediaFile::class, 'file')->where('IDENTITY(file.store) = :storeId')->andWhere('file.deletedAt IS NULL')
+            ->andWhere('file.key NOT LIKE :sharedKit')->setParameter('sharedKit', 'system-kit/%')
             ->setParameter('storeId', $storeId)->getQuery()->getSingleScalarResult();
     }
 
@@ -58,7 +60,7 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
     public function deleteIfUnused(string $storeId, string $fileId): ?string
     {
         $file = $this->findEntity($storeId, $fileId);
-        if (!$file instanceof MediaFile || $this->usageLabels($file) !== []) {
+        if (!$file instanceof MediaFile || str_starts_with($file->key(), 'system-kit/') || $this->usageLabels($file) !== []) {
             return null;
         }
         $file->delete();
@@ -148,6 +150,9 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
         foreach ((array) ($theme['hero_slides'] ?? []) as $index => $slide) {
             if (is_array($slide) && ($slide['image_id'] ?? null) === $fileId) {
                 $usage[] = $prefix.'Баннер: слайд '.($index + 1);
+            }
+            if (is_array($slide) && ($slide['mobile_image_id'] ?? null) === $fileId) {
+                $usage[] = $prefix.'Мобильный баннер: слайд '.($index + 1);
             }
         }
         foreach ((array) ($theme['category_images'] ?? []) as $categorySlug => $categoryImage) {

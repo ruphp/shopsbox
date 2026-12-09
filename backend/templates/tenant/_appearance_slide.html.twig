@@ -30,6 +30,11 @@
     </div>
 
     <div class="appearance-field-row">
+        <label class="appearance-field"><span>Изображение на узком экране</span><select name="hero_slides[{{ index }}][mobile_image_id]" data-slide-field="mobile_image_id"><option value="">Основное изображение</option>{% for image in mediaImages %}<option value="{{ image.id }}" data-image-url="{{ image.publicUrl }}"{{ slide.mobile_image_id|default('') == image.id ? ' selected' : '' }}>{{ image.originalName ?: image.key }}</option>{% endfor %}</select></label>
+        <label class="appearance-field"><span>Баннер на узком экране</span><select name="hero_slides[{{ index }}][mobile_layout]" data-slide-field="mobile_layout"><option value="background"{{ slide.mobile_layout|default('background') == 'background' ? ' selected' : '' }}>Текст на изображении</option><option value="below"{{ slide.mobile_layout|default('background') == 'below' ? ' selected' : '' }}>Изображение под текстом</option></select></label>
+    </div>
+
+    <div class="appearance-field-row">
         <label class="appearance-field">
             <span>Надзаголовок</span>
             <input name="hero_slides[{{ index }}][eyebrow]" data-slide-field="eyebrow" type="text" maxlength="60" value="{{ slide.eyebrow|default('') }}" placeholder="Новая коллекция">

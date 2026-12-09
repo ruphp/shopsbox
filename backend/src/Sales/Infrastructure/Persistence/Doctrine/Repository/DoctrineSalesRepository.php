@@ -45,6 +45,7 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
         private ?CheckoutShippingUseCase $shipping = null,
         private ?\App\Commerce\Inventory\InventoryService $inventory = null,
         private ?\App\Commerce\Notifications\NotificationEvents $notifications = null,
+        private ?\App\Commerce\Promotions\CouponService $coupons = null,
     )
     {
     }
@@ -156,8 +157,12 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
                 return $existing->order;
             }
 
+            if(($cart->discount?->code ?? '')!==$input->couponCode) throw new InvalidCheckout('coupon','Обновите условия промокода в корзине.');
+            if($cart->discount!==null && $this->coupons===null) throw new InvalidCheckout('coupon','Промокоды временно недоступны.');
+            $this->coupons?->claim($cart);
             $order = $this->createSnapshot($id, $number, $input, $cart);
             $this->entityManager->flush();
+            $this->coupons?->record($cart,$id);
             $this->inventory?->reserve($id, $cart);
             $this->notifications?->record($cart->store->id,'order_created','order:'.$id,$id);
 
@@ -199,12 +204,14 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
             $input->customerEmail,
             $input->customerPhone,
             $input->comment,
-            $cart->totalMinor + ($delivery->priceMinor ?? 0),
+            $cart->payableItemsMinor() + ($delivery->priceMinor ?? 0),
             $cart->currency,
             $input->checkoutKey,
             $input->fingerprint(),
             $delivery,
             $cart->totalMinor,
+            $cart->discount?->amountMinor ?? 0,
+            $cart->discount?->snapshot(),
         );
         foreach ($cart->items as $position => $item) {
             $order->addItem(new CustomerOrderItem(
@@ -319,6 +326,8 @@ final readonly class DoctrineSalesRepository implements SalesRepository, OrderWo
             ), $order->statusChanges()),
             $order->delivery(),
             $order->itemsTotalMinor(),
+            $order->discountMinor(),
+            $order->discountSnapshot(),
         );
     }
 

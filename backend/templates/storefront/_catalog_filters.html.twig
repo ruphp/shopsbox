@@ -1,0 +1,9 @@
+{% if catalog.search_enabled or catalog.filters_enabled or catalog.sort_enabled %}
+{% set inert=appearancePreview|default(false) or appearanceCanvas|default(false) or ownerPreview|default(false) or moderationPreview|default(false) %}
+<form class="catalog-filters" method="get" action="{{ catalog_path }}" data-catalog-filters data-preview="{{ inert ? '1' : '0' }}">
+    {% if catalog.search_enabled %}<label class="catalog-search">Поиск<input type="search" name="q" value="{{ view.criteria.search }}" maxlength="100" placeholder="Название или артикул"{{ inert ? ' disabled' : '' }}></label>{% endif %}
+    {% if catalog.filters_enabled %}<fieldset class="catalog-price-filter"><legend>Цена, {{ currency_symbol }}</legend><div><label><span>От</span><input type="number" name="min" value="{{ view.criteria.minimumInput }}" min="0" max="9999999999.99" step="0.01" inputmode="decimal"{{ inert ? ' disabled' : '' }}></label><label><span>До</span><input type="number" name="max" value="{{ view.criteria.maximumInput }}" min="0" max="9999999999.99" step="0.01" inputmode="decimal"{{ inert ? ' disabled' : '' }}></label></div></fieldset><label class="catalog-available"><input type="checkbox" name="available" value="1"{{ view.criteria.available ? ' checked' : '' }}{{ inert ? ' disabled' : '' }}>Доступные к заказу</label>{% endif %}
+    {% if catalog.sort_enabled %}<label>Порядок<select name="sort"{{ inert ? ' disabled' : '' }}>{% for value,label in constant('App\\Storefront\\Application\\Dto\\CatalogCriteria::SORTS') %}<option value="{{ value }}"{{ view.criteria.sort == value ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
+    <div class="catalog-filter-actions"><button class="button" type="submit"{{ inert ? ' disabled' : '' }}>Найти</button>{% if not view.criteria.isDefault %}<a href="{{ catalog_path }}" data-catalog-reset>Сбросить</a>{% endif %}</div>
+</form>
+{% endif %}

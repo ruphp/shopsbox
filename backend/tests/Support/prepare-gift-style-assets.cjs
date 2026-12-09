@@ -1,0 +1,5 @@
+const path=require('node:path'),fs=require('node:fs');
+const sharp=require('C:/Users/perms/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp');
+const root=path.resolve(__dirname,'../..'),manifest=require('../../resources/storefront-kits/gifts/banner-provenance.json');
+const source='C:/Users/perms/.codex/generated_images/019db8be-11fd-73c2-831d-76e628e24ad2';
+(async()=>{const tiles=[];for(const [i,item] of manifest.assets.entries()){const input=path.join(source,item.source),out=path.join(root,'public/assets/demo/gifts',item.name+'.webp');const meta=await sharp(input).metadata();await sharp(input).resize(1920,768,{fit:'cover',position:'centre'}).webp({quality:86}).toFile(out);tiles.push({input:await sharp(out).resize(480,192).png().toBuffer(),left:(i%3)*480,top:Math.floor(i/3)*192});console.log(item.name,meta.width,meta.height,fs.statSync(out).size);}fs.mkdirSync(path.join(root,'var/gift-styles'),{recursive:true});await sharp({create:{width:1440,height:768,channels:3,background:'#fff'}}).composite(tiles).png().toFile(path.join(root,'var/gift-styles/banner-sheet.png'));})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -8,10 +8,10 @@
         const copy = editor.querySelector('[data-page-copy-fields]');
         const frame = editor.querySelector('[data-appearance-frame]');
         const events = new AbortController();
-        let root, builder, selection = initialSelection, tab = 'content', loading = false, dragging = false;
+        let root, builder, selection = initialSelection==='library'?'tree':initialSelection, tab = 'content', loading = false, dragging = false;
         let sortables = [], history = [], position = -1, lastRecord = 0;
-        const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', html: 'HTML', divider: 'Разделитель' };
-        const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', html: 'code', divider: 'minus' };
+        const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
+        const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', form: 'type', quiz:'layers', promotion:'ticket-percent', html: 'code', divider: 'minus' };
         const el = (tag, className = '', text = '') => { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; };
         const icon = name => { const image = el('img'); image.src = '/assets/editor-icons/' + name + '.svg'; image.alt = ''; return image; };
         const button = (label, callback, image = 'chevron-right') => { const node = el('button', 'navigation-item'); node.type = 'button'; node.append(el('span', '', label), icon(image)); node.addEventListener('click', callback); return node; };
@@ -31,10 +31,11 @@
             }
             return null;
         };
-        const highlight = (kind, id) => {
+        const highlight = (kind, id, scroll = false) => {
             const doc = frame.contentDocument; doc?.querySelectorAll('.navigation-highlight').forEach(node => node.classList.remove('navigation-highlight'));
             const target = kind === 'content' ? doc?.querySelector('[data-page-content]') : doc?.querySelector(`[data-layout-${kind}="${id}"]`);
             target?.classList.add('navigation-highlight');
+            if(scroll)target?.scrollIntoView({block:'center',behavior:'smooth'});
         };
         const show = value => { selection = value; tab = 'content'; render(); };
         const record = () => {
@@ -53,6 +54,7 @@
             host.replaceChildren(editor.querySelector('[data-page-layout-template]').content.cloneNode(true)); root = host.querySelector('[data-page-layout-editor]');
             root.querySelector('[data-layout-document]').value = JSON.stringify(document);
             builder = api.layout(root, { page: true, form: 'merchant-page-form', blocks: data.productBlocks, images: [...editor.querySelector('[data-slide-field=image_id]').options].filter(option => option.value).map(option => ({ id: option.value, label: option.textContent, url: option.dataset.imageUrl })), onChange: record, onError: failed, onSelect: value => { selection = value; tab = ['row', 'column'].includes(locate(value)?.kind) ? 'settings' : 'content'; render(); } });
+            root.addEventListener('appearance:open-ready-library',event=>api.readySectionLibrary.open(root,event.detail?.after || ''),{signal:events.signal});
             root.querySelector('[data-page-node-tabs]').addEventListener('click', event => { const button = event.target.closest('[data-navigation-tab]'); if (button) { tab = button.dataset.navigationTab; renderFields(); } });
             root.querySelector('[data-page-node-tabs]').addEventListener('keydown', event => {
                 if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -87,7 +89,6 @@
             if (!['tree', 'content'].includes(selection) && !locate(selection)) selection = 'tree';
             copy.hidden = selection !== 'content'; tree.hidden = selection !== 'tree';
             root.querySelector('[data-layout-add]').hidden = selection !== 'tree';
-            root.querySelector('[data-layout-library-open]').hidden = selection !== 'tree';
             path.className = 'page-composition-path';
             if (selection !== 'tree') path.append(button('Структура страницы', () => show('tree'), 'layers'));
             if (selection === 'content') path.append(el('strong', '', 'Основной текст'));
@@ -102,6 +103,7 @@
             const undo = command('undo-2', 'Отменить изменение макета страницы', () => restore(position - 1)); undo.disabled = position <= 0;
             const redo = command('redo-2', 'Повторить изменение макета страницы', () => restore(position + 1)); redo.disabled = position >= history.length - 1;
             tools.append(undo, redo); path.append(tools);
+            if (selection === 'tree') { const ready = button('Добавить секцию', () => api.readySectionLibrary.open(root), 'layers'); ready.dataset.pageReadySections = ''; path.append(ready); }
             for (const placement of ['before', 'content', 'after']) {
                 if (placement === 'content') { const content = button('Основной текст', () => show('content'), 'type'); content.dataset.pageContentEdit = ''; tree.append(content); continue; }
                 const sections = documentState().sections.filter(section => (section.placement || 'after') === placement);
@@ -113,17 +115,7 @@
                     const heading = el('div', 'navigation-tree-heading'); const link = button(section.label || 'Секция', () => builder.focus(section.id), 'layers'); heading.append(link);
                     heading.append(command('eye-off', section.enabled === false ? 'Показать секцию' : 'Скрыть секцию', () => { const check = root.querySelector(`[data-section-control="layout:${section.id}"] input[type=checkbox]`); check.checked = !check.checked; check.dispatchEvent(new Event('change', { bubbles: true })); }));
                     wrapper.append(heading); link.addEventListener('mouseenter', () => highlight('section', section.id)); link.addEventListener('mouseleave', () => highlight('none', ''));
-                    section.rows.forEach((row, index) => {
-                        wrapper.append(button('Строка ' + (index + 1), () => builder.focus(row.id), 'columns-2'));
-                        const grid = el('div', 'navigation-tree-columns'); grid.style.setProperty('--tree-columns', row.columns.length);
-                        row.columns.forEach((column, index) => {
-                            const box = el('div', 'navigation-tree-column'); box.dataset.pageColumn = column.id; box.append(button('Колонка ' + (index + 1), () => builder.focus(column.id), 'settings-2'));
-                            column.elements.forEach(node => { const link = button(labels[node.type], () => builder.focus(node.id), icons[node.type]); link.dataset.pageElement = node.id; link.addEventListener('mouseenter', () => highlight('element', node.id)); link.addEventListener('mouseleave', () => highlight('none', '')); box.append(link); });
-                            box.append(command('plus', 'Добавить элемент в колонку ' + (index + 1), () => root.dispatchEvent(new CustomEvent('appearance:add-layout-element', { detail: { column: column.id } }))));
-                            grid.append(box);
-                            sortables.push(new Sortable(box, { group: 'page-layout-elements', draggable: '[data-page-element]', animation: 150, onStart: () => { dragging = true; }, onMove: event => event.to === event.from || event.to.querySelectorAll('[data-page-element]').length < 12, onEnd: () => queueMicrotask(() => { dragging = false; const columns = [...tree.querySelectorAll('[data-page-column]')].map(column => ({ id: column.dataset.pageColumn, elements: [...column.querySelectorAll('[data-page-element]')].map(node => node.dataset.pageElement) })); root.dispatchEvent(new CustomEvent('appearance:layout-order', { detail: { columns } })); }) }));
-                        }); wrapper.append(grid);
-                    }); group.append(wrapper);
+                    api.structure(section,wrapper,{target:root,scope:tree,sortables,focus:builder.focus,highlight,page:true});group.append(wrapper);
                 }); tree.append(group);
                 sortables.push(new Sortable(group, { draggable: '[data-page-section]', handle: '.navigation-tree-heading', animation: 150, onStart: () => { dragging = true; }, onEnd: () => queueMicrotask(() => { dragging = false; const sections = [...tree.querySelectorAll('[data-page-section]')].map(node => node.dataset.pageSection); root.dispatchEvent(new CustomEvent('appearance:layout-order', { detail: { sections } })); }) }));
             }
@@ -132,7 +124,7 @@
         mount(data.layout || { version: 1, sections: [] }); history = [JSON.stringify(documentState())]; position = 0; render();
         return {
             document: documentState, selection: () => selection,
-            frameReady: frame => { root.dispatchEvent(new CustomEvent('appearance:canvas-ready', { detail: { frame } })); frame.contentDocument.addEventListener('click', event => { if (event.target.closest('[data-page-content]') && !event.target.closest('a,button')) show('content'); }, { signal: events.signal }); },
+            frameReady: frame => { root.dispatchEvent(new CustomEvent('appearance:canvas-ready', { detail: { frame } })); frame.contentDocument.addEventListener('click', event => { if (event.target.closest('[data-page-content]') && !event.target.closest('a,button')) show('content'); }, { signal: events.signal });frame.contentDocument.addEventListener('mouseover',event=>{tree.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight'));const id=event.target.closest('[data-layout-element]')?.dataset.layoutElement;if(id)tree.querySelector(`[data-page-element="${id}"]`)?.classList.add('navigation-tree-highlight');},{signal:events.signal});frame.contentDocument.addEventListener('mouseleave',()=>tree.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight')),{signal:events.signal}); },
             dispose: () => { events.abort(); builder?.dispose(); sortables.forEach(item => item.destroy()); host.replaceChildren(); tree.replaceChildren(); path.replaceChildren(); },
         };
     };

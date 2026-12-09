@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "styles": {
+    "botanical": {
+      "name": "Ботанический светлый",
+      "preset": "sage",
+      "font_family": "humanist",
+      "content_width": "standard",
+      "card_style": "outlined",
+      "content_image_position": "right",
+      "tokens": {
+        "section_space": 44,
+        "grid_gap": 24,
+        "heading_size": 28,
+        "card_padding": 20,
+        "card_radius": 6,
+        "image_radius": 6
+      },
+      "images": [
+        "botanical-one.webp",
+        "botanical-two.webp",
+        "botanical-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "carousel",
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "categories",
+        "content",
+        "layout:kit-promotion",
+        "product:kit-collection",
+        "layout:kit-selection",
+        "faq",
+        "layout:kit-contact"
+      ]
+    },
+    "powder": {
+      "name": "Пудровое ателье",
+      "preset": "rose",
+      "font_family": "serif",
+      "content_width": "compact",
+      "card_style": "flat",
+      "content_image_position": "left",
+      "tokens": {
+        "page_color": "#ffffff",
+        "surface_color": "#fff8fa",
+        "text_color": "#30262b",
+        "heading_color": "#39252d",
+        "muted_color": "#705d66",
+        "border_color": "#eadde2",
+        "section_space": 56,
+        "grid_gap": 32,
+        "heading_size": 32,
+        "card_padding": 22,
+        "card_radius": 4,
+        "image_radius": 4,
+        "button_radius": 4,
+        "card_border": 0
+      },
+      "images": [
+        "powder-one.webp",
+        "powder-two.webp",
+        "powder-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 2,
+      "collection_layout": "grid",
+      "sections": [
+        "hero",
+        "benefits",
+        "categories",
+        "product:kit-featured",
+        "content",
+        "product:kit-collection",
+        "layout:kit-promotion",
+        "layout:kit-selection",
+        "faq",
+        "layout:kit-contact"
+      ]
+    },
+    "gallery": {
+      "name": "Цветочная галерея",
+      "preset": "mono",
+      "font_family": "modern",
+      "primary_color": "#ad263e",
+      "content_width": "wide",
+      "card_style": "flat",
+      "content_image_position": "right",
+      "tokens": {
+        "page_color": "#ffffff",
+        "surface_color": "#f8f8f9",
+        "text_color": "#252528",
+        "heading_color": "#151518",
+        "muted_color": "#626267",
+        "border_color": "#dedee2",
+        "section_space": 40,
+        "grid_gap": 16,
+        "heading_size": 30,
+        "card_padding": 16,
+        "card_radius": 0,
+        "image_radius": 0,
+        "button_radius": 0,
+        "input_radius": 0,
+        "card_border": 0
+      },
+      "images": [
+        "gallery-one.webp",
+        "gallery-two.webp",
+        "gallery-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "grid",
+      "slide_overrides": [
+        {
+          "eyebrow": "Цвет как высказывание"
+        },
+        {
+          "title": "Солнечные букеты",
+          "text": "Подсолнухи, выразительная зелень и ясная форма. Цветы, которые меняют настроение дня."
+        },
+        {
+          "title": "Воздух и оттенки",
+          "text": "Гортензии и светлые цветы в свободной авторской композиции."
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "layout:kit-promotion",
+        "categories",
+        "product:kit-collection",
+        "content",
+        "layout:kit-selection",
+        "faq",
+        "layout:kit-contact"
+      ]
+    },
+    "garden": {
+      "name": "Вечерний сад",
+      "preset": "pine-night",
+      "font_family": "serif",
+      "content_width": "standard",
+      "card_style": "outlined",
+      "content_image_position": "left",
+      "tokens": {
+        "page_color": "#12201d",
+        "surface_color": "#1d302a",
+        "text_color": "#edf3ee",
+        "heading_color": "#ffffff",
+        "muted_color": "#b8cac1",
+        "border_color": "#395147",
+        "section_space": 52,
+        "grid_gap": 28,
+        "heading_size": 30,
+        "card_padding": 22,
+        "card_radius": 4,
+        "image_radius": 4,
+        "button_radius": 4
+      },
+      "images": [
+        "garden-one.webp",
+        "garden-two.webp",
+        "garden-three.webp"
+      ],
+      "tone": "light",
+      "hero_height": "tall",
+      "featured_columns": 2,
+      "collection_layout": "carousel",
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "content",
+        "categories",
+        "product:kit-collection",
+        "layout:kit-selection",
+        "layout:kit-promotion",
+        "faq",
+        "layout:kit-contact"
+      ]
+    },
+    "orchid": {
+      "name": "Ночной акцент",
+      "preset": "violet-night",
+      "font_family": "modern",
+      "primary_color": "#f2a9ce",
+      "content_width": "wide",
+      "card_style": "flat",
+      "content_image_position": "right",
+      "tokens": {
+        "page_color": "#17171c",
+        "surface_color": "#25232b",
+        "text_color": "#f2eef4",
+        "heading_color": "#ffffff",
+        "muted_color": "#c4bdcc",
+        "border_color": "#48424e",
+        "section_space": 44,
+        "grid_gap": 20,
+        "heading_size": 28,
+        "card_padding": 20,
+        "card_radius": 8,
+        "image_radius": 8,
+        "button_radius": 6,
+        "card_border": 0
+      },
+      "images": [
+        "orchid-one.webp",
+        "orchid-two.webp",
+        "orchid-three.webp"
+      ],
+      "tone": "light",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "grid",
+      "sections": [
+        "hero",
+        "benefits",
+        "categories",
+        "product:kit-featured",
+        "layout:kit-selection",
+        "product:kit-collection",
+        "layout:kit-promotion",
+        "content",
+        "faq",
+        "layout:kit-contact"
+      ]
+    }
+  }
+}

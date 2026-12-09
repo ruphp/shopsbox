@@ -1,5 +1,5 @@
 (() => {
-    const types = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', html: 'HTML', divider: 'Разделитель' };
+    const types = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
     const invalid = () => [{ code: 'invalid_document', severity: 'error', message: 'Не удалось прочитать макет. Обновите редактор.', node: '', section: '', surface: '', field: '' }];
     const safeLink = value => {
         if (!value) return true;
@@ -32,6 +32,14 @@
                             if (!safeLink(text('url'))) add('invalid_link', 'Недопустимая ссылка кнопки.', 'url', 'error');
                         }
                         if (element.type === 'html' && !text('html')) add('empty_html', 'HTML-элемент пуст.', 'html');
+                        if(element.type==='promotion') {
+                            if(!text('coupon_code')) add('promotion_code','Не указан промокод акции.','coupon_code');
+                            if(!safeLink(text('button_url'))) add('invalid_link','Недопустимая ссылка акции.','button_url','error');
+                        }
+                        if (['form','quiz'].includes(element.type) && element.enabled !== false) {
+                            if (!text('privacy_slug') || !text('consent_slug')) add('form_documents', 'Для формы выберите опубликованные страницы политики и отдельного согласия.', !text('privacy_slug') ? 'privacy_slug' : 'consent_slug');
+                        }
+                        if(element.type==='quiz' && (!Array.isArray(element.questions) || !element.questions.length || element.questions.some(q=>!q || typeof q.title!=='string' || !q.title.trim() || !Array.isArray(q.options) || q.options.length<2 || q.options.some(o=>!o || typeof o.label!=='string' || !o.label.trim())))) add('quiz_questions','Заполните вопросы и ответы квиза.','questions','error');
                     }
                 }
             }
@@ -55,7 +63,13 @@
             try {
                 const document = JSON.parse(root.querySelector('[data-layout-document]').value);
                 const enabled = root === editor ? [...editor.querySelectorAll('[data-section-control] input[type=checkbox]:checked')].map(input => input.value) : null;
-                return { root, issues: scan(document, enabled) };
+                const issues=scan(document, enabled);
+                if(root===editor && editor.querySelector('[name="storefront_tools[feedback][enabled]"][type=checkbox]')?.checked) {
+                    for(const [key,label] of [['privacy_slug','политики'],['consent_slug','согласия']]) {
+                        if(!editor.querySelector('[name="storefront_tools[feedback]['+key+']"]')?.value.trim()) issues.push({code:'widget_documents',severity:'warning',message:'Виджет связи: не указана страница '+label+'.',node:'',section:'',surface:'',field:key});
+                    }
+                }
+                return { root, issues };
             } catch { return { root, issues: invalid() }; }
         };
         const focus = issue => {

@@ -62,7 +62,7 @@ final readonly class OwnerMediaLibraryController
                 return $this->pickerResponse(['item' => $this->pickerItem($item) + ['folder_id' => $folderId ?: null]], 201);
             }
             $library = $this->listMediaLibrary->execute($email, 'image');
-            return $this->pickerResponse(['items' => array_map(fn (StoreMediaFileView $file): array => $this->pickerItem($file) + ['folder_id' => $file->folderId], array_merge($library->files, $this->systemMediaCatalog->bannerImages())), 'folders' => $this->folders->listing($settings->storeId, $settings->tenantId, 'image')]);
+            return $this->pickerResponse(['items' => array_map(fn (StoreMediaFileView $file): array => $this->pickerItem($file) + ['folder_id' => $file->folderId], array_merge($library->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->logoImages(), $this->systemMediaCatalog->kitImages())), 'folders' => $this->folders->listing($settings->storeId, $settings->tenantId, 'image')]);
         } catch (StoreSettingsAccessDenied) { return $this->pickerResponse(['error' => 'Медиатека магазина недоступна.'], 403); }
         catch (InvalidArgumentException $error) { return $this->pickerResponse(['error' => $error->getMessage()], 422); }
         catch (\RuntimeException) { return $this->pickerResponse(['error' => 'Хранилище недоступно. Проверьте медиатеку перед повторной загрузкой.'], 503); }

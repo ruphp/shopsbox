@@ -10,14 +10,17 @@ use App\Sales\Application\Dto\CartView;
 
 final readonly class BuildCartUseCase
 {
-    public function __construct(private SalesRepository $salesRepository)
+    public function __construct(private SalesRepository $salesRepository,private ?\App\Commerce\Promotions\CouponService $coupons=null)
     {
     }
 
     /** @param list<CartLineInput> $lines */
-    public function execute(string $storeSlug, array $lines): ?CartView
+    public function execute(string $storeSlug, array $lines,string $couponCode=''): ?CartView
     {
-        return $this->salesRepository->buildCart($storeSlug, $this->normalizeLines($lines));
+        $cart=$this->salesRepository->buildCart($storeSlug, $this->normalizeLines($lines));
+        if($cart===null || $couponCode==='') return $cart;
+        if($cart->items===[]) return new CartView($cart->store,[],$cart->totalMinor,$cart->currency,$cart->deliverySettings,null,$couponCode);
+        return $this->coupons!==null ? $this->coupons->apply($cart,$couponCode) : new CartView($cart->store,$cart->items,$cart->totalMinor,$cart->currency,$cart->deliverySettings,null,$couponCode,'Промокоды временно недоступны.');
     }
 
     /**

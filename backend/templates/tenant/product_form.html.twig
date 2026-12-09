@@ -526,6 +526,7 @@
                             {% set publicStore = settings.status == 'active' and settings.publicationStatus == 'published' %}
                             <a href="{{ publicStore ? url('host_storefront_product', {storeSlug: settings.publicSubdomain ?: settings.slug, productSlug: product.slug}) : path('owner_preview_storefront_product', {storeSlug: settings.slug, productSlug: product.slug}) }}" target="_blank" rel="noopener noreferrer">{{ publicStore ? 'Открыть на витрине' : 'Предпросмотр товара' }}</a>
                         {% endif %}
+                            <a href="{{ path('owner_product_merchandising', {productId:product.id}) }}">Метка, прежняя цена и сопутствующие</a>
                             <a href="#characteristics">Характеристики</a>
                             <a href="#options" aria-label="Свойства вариантов"><span class="owner-side__long">Свойства вариантов</span><span class="owner-side__short" aria-hidden="true">Свойства</span></a>
                             <a href="#variants">Варианты</a>

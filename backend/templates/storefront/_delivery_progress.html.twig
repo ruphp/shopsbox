@@ -1,0 +1,8 @@
+{% set progress=cart.deliveryProgress %}
+{% if progress %}
+<div class="delivery-progress" data-delivery-progress>
+    <p>{% if progress.remainingMinor > 0 %}До бесплатной доставки курьером магазина ещё {{ (progress.remainingMinor/100)|number_format(2,',',' ') }} {{ cart.currency == 'RUB' ? '₽' : cart.currency }}{% else %}Доставка курьером магазина бесплатна{% endif %}</p>
+    <progress max="100" value="{{ progress.percent }}" aria-label="До бесплатной доставки курьером магазина"></progress>
+    <small>Зона: {{ progress.zone }}. По сумме товаров до скидок.</small>
+</div>
+{% endif %}

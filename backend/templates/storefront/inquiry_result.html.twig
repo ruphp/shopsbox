@@ -1,0 +1,7 @@
+{% extends 'storefront/_layout.html.twig' %}
+{% block title %}Обращение | {{ store.name }}{% endblock %}
+{% block storefront_content %}
+<section class="section"><div class="wrap"><h1>{{ error ? 'Обращение не отправлено' : 'Обращение передано магазину' }}</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<a href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">На главную магазина</a></div></section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% set offer=promotion.offer %}
+<div class="store-promotion" data-store-promotion data-server-time="{{ promotion.serverNow }}"{% if offer and offer.endsAt %} data-ends-at="{{ offer.endsAt }}"{% endif %}>
+    {% if element.title %}<h3>{{ element.title }}</h3>{% endif %}
+    {% if element.text %}<p>{{ element.text|nl2br }}</p>{% endif %}
+    {% if element.coupon_code|default('') %}<p data-promo-availability role="status">{% if offer and offer.active %}Скидка {{ offer.kind == 'percent' ? (offer.value/100)|number_format(2,',',' ') ~ '%' : (offer.value/100)|number_format(2,',',' ') ~ ' ₽' }} на товары{% if offer.minimumMinor %} при сумме от {{ (offer.minimumMinor/100)|number_format(2,',',' ') }} ₽{% endif %}.{% else %}Предложение недоступно.{% endif %}</p>{% elseif element.button_label %}<a class="button" href="{{ element.button_url ?: path(storefront_products_route,{storeSlug:storefront_route_slug}) }}">{{ element.button_label }}</a>{% endif %}
+    {% if offer and offer.active %}
+        <div class="store-promo-actions" data-promo-actions><code data-promo-code>{{ offer.code }}</code><button type="button" class="store-promo-copy" data-promo-copy aria-label="Скопировать промокод" title="Скопировать промокод"><img src="/assets/editor-icons/copy.svg" width="20" height="20" alt=""></button><span data-copy-status role="status"></span>{% if element.button_label %}<a class="button" href="{{ (readOnlyPreview|default(false) or appearancePreview|default(false)) ? '#' : (element.button_url ?: path(storefront_products_route,{storeSlug:storefront_route_slug})) }}">{{ element.button_label }}</a>{% endif %}</div>
+        {% if offer.endsAt %}<p class="store-promo-deadline">До <time datetime="{{ offer.endsAt }}">{{ offer.endsAt|date('d.m.Y H:i P',offer.timezone) }}</time>{% if element.show_timer %}<output data-promo-countdown aria-live="off"></output>{% endif %}</p>{% endif %}
+    {% endif %}
+</div>

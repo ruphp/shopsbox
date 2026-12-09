@@ -1,0 +1,11 @@
+{% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}
+    {% do app.request.attributes.set('store_favorites_rendered', true) %}
+    {% set favoritePreview = readOnlyPreview|default(false) or appearancePreview|default(false) %}
+    {% set favoriteSelected = product.id in app.session.get('shopsbox_favorites_' ~ store.id, []) %}
+    <form class="favorite-form{{ favoriteCard|default(false) ? ' favorite-card' : '' }}" method="post" action="{{ favoritePreview ? '#' : path(route_prefix|default('') ~ 'storefront_favorites', {storeSlug: storefront_route_slug}) }}" data-favorite-form data-product-id="{{ product.id }}">
+        {% if not favoritePreview %}<input type="hidden" name="_token" value="{{ csrf_token('favorites_' ~ store.id) }}">{% endif %}
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="action" value="{{ favoriteSelected ? 'remove' : 'add' }}">
+        <button type="submit" class="favorite-button" aria-pressed="{{ favoriteSelected ? 'true' : 'false' }}" aria-label="{{ favoriteSelected ? 'Убрать из избранного' : 'В избранное' }}" title="{{ favoriteSelected ? 'Убрать из избранного' : 'В избранное' }}" {{ favoritePreview ? 'disabled' : '' }}><img src="/assets/editor-icons/heart.svg" alt=""></button>
+    </form>
+{% endif %}

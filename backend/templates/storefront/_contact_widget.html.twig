@@ -1,0 +1,4 @@
+{% set contactWidget = store_contact_widget(store, readOnlyPreview|default(false) or appearancePreview|default(false)) %}
+{% if contactWidget %}
+    {% include 'storefront/_lead_popup.html.twig' with {lead:contactWidget.lead,definition:contactWidget.lead.definition,widget:true,widgetSettings:contactWidget.settings} %}
+{% endif %}

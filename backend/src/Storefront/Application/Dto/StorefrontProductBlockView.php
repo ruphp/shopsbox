@@ -18,6 +18,7 @@ final readonly class StorefrontProductBlockView
         public bool $autoplay,
         public int $interval,
         public array $products,
+        public int $mobileColumns = 1,
     ) {
     }
 }

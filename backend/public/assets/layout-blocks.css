@@ -1,5 +1,7 @@
 .layout-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--layout-gap, 24px); }
 .layout-row + .layout-row { margin-top: 24px; }
+.layout-section:not(:has(.layout-element:not([data-layout-empty="1"]))), .layout-row:not(:has(.layout-element:not([data-layout-empty="1"]))) { display:none; }
+.layout-element[data-layout-empty="1"] { display:none; }
 .layout-column { grid-column: span var(--layout-span, 12); min-width: 0; container: layout-column / inline-size; display: flex; flex-direction: column; gap: 16px; }
 .layout-column.align-center { justify-content: center; }
 .layout-column.align-bottom { justify-content: flex-end; }
@@ -25,7 +27,6 @@
 .layout-products.columns-2 { --layout-product-columns: 2; }
 .layout-products.columns-3 { --layout-product-columns: 3; }
 .layout-products .layout-product-grid { grid-template-columns: repeat(var(--layout-product-columns), minmax(0, 1fr)); }
-.layout-products .is-carousel .layout-product-grid .product-card { flex: 0 0 calc((100% - (var(--layout-product-columns) - 1) * 18px) / var(--layout-product-columns)); }
 .layout-element .button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .layout-element.has-responsive { text-align: var(--element-align-desktop); margin-block: var(--element-before-desktop) var(--element-after-desktop); --element-font-size: var(--element-size-desktop); }
 .layout-element.has-responsive > .layout-heading, .layout-element.has-responsive > .layout-text { font-size: var(--element-font-size); }

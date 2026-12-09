@@ -46,6 +46,7 @@
                             </header>
                             <p>{{ order.customerName }} · <a href="tel:{{ order.customerPhone }}">{{ order.customerPhone }}</a> · <a href="mailto:{{ order.customerEmail }}">{{ order.customerEmail }}</a></p>
                             {% if order.comment %}<p class="muted">Комментарий: {{ order.comment }}</p>{% endif %}
+                            {% if order.discountSnapshot %}<p>Промокод <strong>{{ order.discountSnapshot.code }}</strong>: -{{ (order.discountMinor/100)|number_format(2,',',' ') }} {{ order.currency }}</p>{% endif %}
                             {% if order.delivery %}
                                 <p><strong>{{ order.delivery.label }}</strong> · {{ order.delivery.priceMinor is null ? 'Стоимость не согласована' : (order.delivery.priceMinor == 0 ? 'Бесплатно' : (order.delivery.priceMinor / 100)|number_format(2, ',', ' ') ~ ' ' ~ order.currency) }}</p>
                                 {% if order.delivery.address %}<p>{{ order.delivery.address }}</p>{% endif %}

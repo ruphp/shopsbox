@@ -1,0 +1,12 @@
+<input type="hidden" name="_token" value="{{ csrf_token('commerce_write') }}">
+<input type="hidden" name="page" value="{{ listing.page }}">
+{% if values.revision is defined %}<input type="hidden" name="coupon[revision]" value="{{ values.revision }}">{% endif %}
+<label>Промокод<input name="coupon[code]" maxlength="40" value="{{ values.code|default('') }}" pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,39}" required{{ existing ? ' readonly' : '' }}></label>
+<label>Скидка на товары<select name="coupon[kind]">{% for key,label in {percent:'Процент',fixed:'Сумма, ₽'} %}<option value="{{ key }}"{{ values.kind|default('percent') == key ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+<label>Размер скидки<input name="coupon[value]" type="number" step="0.01" min="0.01" max="9999999.99" value="{{ values.value|default('10.00') }}" required></label>
+<label>Минимум товаров, ₽<input name="coupon[minimum]" type="number" step="0.01" min="0" max="9999999.99" value="{{ values.minimum|default('0.00') }}" required></label>
+<label>Начало, {{ settings.timezone }}<input name="coupon[starts_at]" type="datetime-local" value="{{ values.starts_at|default('') }}"></label>
+<label>Окончание, {{ settings.timezone }}<input name="coupon[ends_at]" type="datetime-local" value="{{ values.ends_at|default('') }}"></label>
+<label>Лимит созданных заказов, включая отменённые<input name="coupon[max_orders]" type="number" min="1" max="999999999" value="{{ values.max_orders|default('') }}"></label>
+<label class="coupon-active"><input type="hidden" name="coupon[enabled]" value="0"><input type="checkbox" name="coupon[enabled]" value="1"{{ values.enabled is not defined or values.enabled in ['1',1,true] ? ' checked' : '' }}>Включён</label>
+<div class="coupon-actions"><button class="button" type="submit">{{ existing ? 'Сохранить' : 'Создать промокод' }}</button></div>

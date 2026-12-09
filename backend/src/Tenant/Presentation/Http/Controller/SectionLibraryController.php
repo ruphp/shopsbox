@@ -28,6 +28,7 @@ final readonly class SectionLibraryController
         try {
             if (!is_string($email) || $email === '') return $this->response(['error' => 'Сессия завершена. Войдите снова.'], 401);
             $store = $this->stores->execute($email);
+            if ($request->isMethod('GET') && $id === null && $request->query->get('catalog') === 'ready') return $this->response(\App\Tenant\Application\Service\LandingSectionPresets::catalog());
             if ($request->isMethod('POST')) {
                 if (!$this->tokens->isTokenValid(new CsrfToken('section_library', $request->request->getString('_token')))) return $this->response(['error' => 'Обновите страницу перед продолжением.'], 403);
                 $action = $request->request->getString('action', 'create');

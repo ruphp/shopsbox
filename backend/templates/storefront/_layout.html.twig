@@ -1,28 +1,34 @@
 {% extends 'base.html.twig' %}
 {% block support_widget %}{% endblock %}
+{% block favicon %}{% set icon=store_brand_icon(store.themeSettings.logo_image_id|default(null),'favicon',store.themeSettings.primary_color|default('#0077b6')) %}{% if icon %}<link rel="icon" type="image/svg+xml" href="{{ icon }}">{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/storefront.css?v=20261208-tools">
+    {% if templateDemo|default(false) %}<link rel="stylesheet" href="/assets/site/template-gallery.css?v=20261209">{% endif %}
+    <link rel="stylesheet" href="/assets/storefront.css?v=20261209-carousel-mobile">
     <link rel="stylesheet" href="/assets/storefront-collections.css?v=20261203">
-    <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261202">
+    <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261209-platform-credit">
     <link rel="stylesheet" href="/assets/store-chrome.css?v={{ appearanceCanvas|default(false) ? '20261206-editor' : '20261203' }}">
-    <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-dark-hero">
-    <link rel="stylesheet" href="/assets/storefront-tools.css?v=20261208-contrast">
-    {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261207-dark-hero">{% endif %}
-    {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261203-row-grid">{% endif %}
+    <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261209-carousel-mobile">
+    <link rel="stylesheet" href="/assets/storefront-tools.css?v=20261209-cart-progress">
+    <link rel="stylesheet" href="/assets/storefront-leads.css?v=20261209-quiz">
+    <link rel="stylesheet" href="/assets/storefront-promotions.css?v=20261208">
+    <link rel="stylesheet" href="/assets/storefront-merchandising.css?v=20261209">
+    {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}<link rel="stylesheet" href="/assets/storefront-favorites.css?v=20261209">{% endif %}
+    {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261209-carousel-mobile">{% endif %}
+    {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261209-carousel-mobile">{% endif %}
 {% endblock %}
 
 {% block cookie_notice %}
-    {% if not (moderationPreview|default(false) or ownerPreview|default(false) or appearancePreview|default(false)) %}{% include 'storefront/_cookie_notice.html.twig' %}{% endif %}
+    {% if not (moderationPreview|default(false) or ownerPreview|default(false) or appearancePreview|default(false) or templateDemo|default(false)) %}{% include 'storefront/_cookie_notice.html.twig' %}{% endif %}
 {% endblock %}
 {% block analytics_scripts %}
-    {% if not (moderationPreview|default(false) or ownerPreview|default(false) or appearancePreview|default(false)) %}<script src="/assets/storefront-cookies.js?v=20261208" data-store-cookie-scope="{{ store.id }}" data-analytics-counter="108669300" defer></script>{% endif %}
+    {% if not (moderationPreview|default(false) or ownerPreview|default(false) or appearancePreview|default(false) or templateDemo|default(false)) %}<script src="/assets/storefront-cookies.js?v=20261209-merchant-analytics" data-store-cookie-scope="{{ store.id }}" data-analytics-counter="{{ store.themeSettings.storefront_tools.analytics.counter|default('') }}" data-analytics-events="{{ store.themeSettings.storefront_tools.analytics.events|default(false) ? '1' : '0' }}" defer></script>{% endif %}
 {% endblock %}
 
 {% block body %}
     {% set current_route = app.request.attributes.get('_route')|default('') %}
-    {% set readOnlyPreview = moderationPreview|default(false) or ownerPreview|default(false) %}
-    {% set route_prefix = ownerPreview|default(false) ? 'owner_preview_' : (moderationPreview|default(false) ? 'moderator_' : (current_route starts with 'local_host_' ? 'local_host_' : (current_route starts with 'host_' ? 'host_' : ''))) %}
+    {% set readOnlyPreview = moderationPreview|default(false) or ownerPreview|default(false) or templateDemo|default(false) %}
+    {% set route_prefix = templateDemo|default(false) ? 'template_demo_' : (ownerPreview|default(false) ? 'owner_preview_' : (moderationPreview|default(false) ? 'moderator_' : (current_route starts with 'local_host_' ? 'local_host_' : (current_route starts with 'host_' ? 'host_' : '')))) %}
     {% set storefront_route_slug = moderationPreview|default(false) ? store.id : app.request.attributes.get('storefront_host_slug', store.slug) %}
     {% set storefront_home_route = route_prefix ~ 'storefront_home' %}
     {% set storefront_products_route = route_prefix ~ 'storefront_products' %}
@@ -40,6 +46,7 @@
     {% set design = storefront_theme.design_tokens|default({}) %}
     <div class="storefront-shell scheme-{{ storefront_theme.color_scheme|default('light') }} font-{{ storefront_theme.font_family|default('system') }} width-{{ storefront_theme.content_width|default('standard') }} background-{{ storefront_theme.page_background|default('white') }} corners-{{ storefront_theme.corner_style|default('soft') }} spacing-{{ storefront_theme.section_spacing|default('standard') }} cards-{{ storefront_theme.card_style|default('outlined') }}{% for key, value in design %} design-{{ key }}{% endfor %}" style="--storefront-accent: {{ storefront_theme.primary_color|default('#0077b6') }};--storefront-button-text:{{ storefront_theme.button_text_color|default('#ffffff') }};--storefront-button-icon-filter:{{ storefront_theme.button_text_color|default('#ffffff') == '#101518' ? 'brightness(0)' : 'brightness(0) invert(1)' }};{% for key, value in design %}{% if key != 'card_shadow' %}--design-{{ key|replace({'_':'-'}) }}:{{ key == 'line_height' ? value / 100 : value }}{{ key ends with '_color' or key == 'line_height' ? '' : 'px' }};{% endif %}{% endfor %}" data-card-shadow="{{ design.card_shadow|default('') }}">
     {% if current_route starts with 'storefront_' %}<aside class="storefront-preview-bar storefront-technical-bar" data-technical-storefront><div class="wrap"><div><strong>Технический адрес витрины</strong><span>Публичный адрес магазина для покупателей: <a href="https://{{ store.domain }}/">{{ store.domain }}</a>.</span></div></div></aside>{% endif %}
+    {% if templateDemo|default(false) %}<aside class="template-demo-bar"><div class="wrap"><strong>{{ demoSelection.name }} · Демо без приёма заказов</strong><nav aria-label="Шаблон"><a href="{{ path('site_templates', {theme: demoSelection.theme, (demoSelection.theme ~ '_style'): demoSelection.style}) }}">Все шаблоны</a><a href="{{ path('site_template_use', {storeSlug: store.slug}) }}">Выбрать шаблон</a></nav></div></aside>{% endif %}
     {% if moderationPreview|default(false) %}
         <div class="storefront-preview-bar"><div class="wrap"><div><strong>Предпросмотр для модератора</strong><span>Витрина показывает опубликованные товары. Черновики доступны отдельно в карточке проверки. Оформление заказа отключено.</span></div><a href="{{ path('moderator_store_review', {storeId: store.id}) }}">Вернуться к проверке</a></div></div>
     {% endif %}
@@ -62,8 +69,15 @@
 
     {% include 'storefront/_chrome_footer.html.twig' %}
     {% include 'storefront/_quick_order_dialog.html.twig' %}
+    {% include 'storefront/_contact_widget.html.twig' %}
+    {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}<p class="favorite-status" data-favorites-status role="status" aria-live="polite"></p>{% endif %}
     </div>
-    <script src="/assets/storefront-tools.js?v=20261208" defer></script>
-    <script src="/assets/store-chrome.js?v=20261208-cart" defer></script>
+    <script src="/assets/storefront-tools.js?v=20261209-cart-progress" defer></script>
+    <script src="/assets/storefront-leads.js?v=20261209-quiz" defer></script>
+    <script src="/assets/storefront-quiz.js?v=20261209-quiz" defer></script>
+    <script src="/assets/storefront-promotions.js?v=20261208" defer></script>
+    <script src="/assets/store-chrome.js?v=20261209-favorites" defer></script>
     <script src="/assets/storefront-purchase.js?v=20261208-tools" defer></script>
+    {% if store.themeSettings.commerce_templates.catalog.quick_view_enabled|default(false) %}<script src="/assets/storefront-merchandising.js?v=20261209" defer></script>{% endif %}
+    {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) and not (readOnlyPreview|default(false) or appearancePreview|default(false)) %}<script src="/assets/storefront-favorites.js?v=20261209" defer></script>{% endif %}
 {% endblock %}

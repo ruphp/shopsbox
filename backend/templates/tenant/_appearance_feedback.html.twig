@@ -1,0 +1,18 @@
+{% set feedback = theme.storefront_tools.feedback|default({}) %}
+<fieldset class="appearance-group" data-config-section="feedback-widget" data-editor-panel="layout">
+    <legend>Виджет связи</legend>
+    <input type="hidden" name="storefront_tools[feedback][enabled]" value="0">
+    <label class="active-check"><input type="checkbox" name="storefront_tools[feedback][enabled]" value="1"{{ feedback.enabled|default(false) ? ' checked' : '' }}>Показывать виджет</label>
+    <label class="appearance-field"><span>Подпись кнопки</span><input name="storefront_tools[feedback][trigger_label]" maxlength="60" value="{{ feedback.trigger_label|default('Связаться с магазином') }}"></label>
+    <label class="appearance-field"><span>Расположение</span><select name="storefront_tools[feedback][position]">{% for key,label in {right:'Справа',left:'Слева'} %}<option value="{{ key }}"{{ feedback.position|default('right') == key ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="appearance-field"><span>Тип формы</span><select name="storefront_tools[feedback][kind]">{% for key,label in {inquiry:'Заявка',question:'Вопрос о товаре',callback:'Жду звонка'} %}<option value="{{ key }}"{{ feedback.kind|default('inquiry') == key ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="appearance-field"><span>Заголовок</span><input name="storefront_tools[feedback][title]" maxlength="120" value="{{ feedback.title|default('Связаться с магазином') }}"></label>
+    <label class="appearance-field"><span>Текст</span><textarea name="storefront_tools[feedback][description]" maxlength="400">{{ feedback.description|default('') }}</textarea></label>
+    <label class="appearance-field"><span>Кнопка отправки</span><input name="storefront_tools[feedback][submit_label]" maxlength="60" value="{{ feedback.submit_label|default('Отправить') }}"></label>
+    <label class="appearance-field"><span>Адрес страницы политики</span><input name="storefront_tools[feedback][privacy_slug]" maxlength="64" value="{{ feedback.privacy_slug|default('privacy') }}"></label>
+    <label class="appearance-field"><span>Адрес страницы согласия</span><input name="storefront_tools[feedback][consent_slug]" maxlength="64" value="{{ feedback.consent_slug|default('') }}"></label>
+    <input type="hidden" name="storefront_tools[feedback][show_phone]" value="0">
+    <label class="active-check"><input type="checkbox" name="storefront_tools[feedback][show_phone]" value="1"{{ feedback.show_phone is not defined or feedback.show_phone ? ' checked' : '' }}>Показывать телефон магазина</label>
+    <input type="hidden" name="storefront_tools[feedback][show_email]" value="0">
+    <label class="active-check"><input type="checkbox" name="storefront_tools[feedback][show_email]" value="1"{{ feedback.show_email is not defined or feedback.show_email ? ' checked' : '' }}>Показывать email магазина</label>
+</fieldset>

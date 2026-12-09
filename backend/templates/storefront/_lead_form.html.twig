@@ -1,0 +1,10 @@
+{% set definition = lead.definition %}
+{% if definition.display == 'popup' %}
+    {% include 'storefront/_lead_popup.html.twig' with {widget:false} %}
+{% else %}
+<div class="store-lead-block" data-lead-block>
+    <h3>{{ definition.title }}</h3>
+    {% if definition.description %}<p>{{ definition.description }}</p>{% endif %}
+    {% include 'storefront/_lead_fields.html.twig' %}
+</div>
+{% endif %}

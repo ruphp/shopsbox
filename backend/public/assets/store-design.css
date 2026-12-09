@@ -8,12 +8,11 @@
 .storefront-shell.design-section_space { --storefront-section-space: var(--design-section-space); }
 .storefront-shell.design-text_size { font-size: var(--design-text-size); }
 .storefront-shell.design-line_height { line-height: var(--design-line-height); }
-.storefront-shell.design-heading_size :is(.storefront-featured h2, .storefront-benefits h2, .storefront-reviews h2, .storefront-faq h2, .storefront-content-layout h2, .layout-heading.size-normal) { font-size: var(--design-heading-size); }
+.storefront-shell.design-heading_size :is(.storefront-featured h2, .storefront-benefits h2, .storefront-reviews h2, .storefront-faq h2, .storefront-content-layout h2, .layout-heading.size-normal):not(.product-preview-dialog *) { font-size: var(--design-heading-size); }
 .storefront-shell.design-grid_gap :is(.storefront-product-grid, .storefront-category-grid, .storefront-benefit-grid, .storefront-review-grid) { gap: var(--design-grid-gap); }
 .storefront-shell.design-grid_gap .storefront-product-grid.columns-3 { --design-cols: 3; }
 .storefront-shell.design-grid_gap .storefront-product-grid.columns-4 { --design-cols: 4; }
 .storefront-shell.design-grid_gap .storefront-product-grid.columns-5 { --design-cols: 5; }
-.storefront-shell.design-grid_gap .is-carousel .storefront-product-grid .product-card { flex-basis: calc((100% - (var(--design-cols, 3) - 1) * var(--design-grid-gap)) / var(--design-cols, 3)); }
 .storefront-shell.design-grid_gap .layout-products .layout-product-grid { --design-cols: var(--layout-product-columns, 1); }
 .storefront-shell.design-card_padding :is(.product-card-body, .storefront-benefit-grid article, .storefront-review-grid article, .storefront-faq-list details) { padding: var(--design-card-padding); }
 .storefront-shell.design-card_radius :is(.product-card, .variant-row, .storefront-category-grid a, .storefront-benefit-grid article, .storefront-review-grid article, .storefront-faq-list details, .checkout-panel) { border-radius: var(--design-card-radius); }

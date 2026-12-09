@@ -1,0 +1,80 @@
+{
+  "generator": "built-in image_gen",
+  "assets": [
+    {
+      "name": "powder-one",
+      "source": "exec-880c702c-29e8-4467-a1d9-bb0833c9236a.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront, powder-pink light atelier style. A real airy bouquet of pale blush peonies and white lisianthus in matte pale gray paper with rose ribbon rests on the RIGHT third of a cool off-white textured florist table; subtle pale pink wall, morning window light, natural detailed botanical shapes, not plastic. LEFT 58 percent clean quiet very light negative space for dark HTML text. Entire bouquet visible and inspectable. No text, letters, logos, people, frames, collage, painted graphics, gradients or watermarks. Flat editorial photographic scene, sophisticated soft pink/white/green palette."
+    },
+    {
+      "name": "powder-two",
+      "source": "exec-8162dfb8-c568-4eec-8849-1103e9258752.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Powder-pink light atelier style: a real wide fluted clear glass vase of pale pink and ivory tulips standing on LEFT third of a cool off-white florist table, pale blush plaster wall, soft sunlight. RIGHT 58 percent clean quiet very light negative space for dark HTML text. Entire flower arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, gradients or watermarks. Not an illustration; real sophisticated editorial product photography."
+    },
+    {
+      "name": "powder-three",
+      "source": "exec-52b060fb-16e9-4d03-9702-e0d484bb1ae4.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Powder-pink light atelier style: real ivory round hatbox filled with blush roses, white lisianthus, eucalyptus, small burgundy scabiosa on RIGHT third of light gray florist counter, rose ribbon and blank envelope nearby. LEFT 58 percent very light quiet negative space for dark HTML text. Entire flower arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, gradients or watermarks. Not an illustration; real sophisticated editorial product photography."
+    },
+    {
+      "name": "gallery-one",
+      "source": "exec-86a3cc4c-642f-4809-9b46-ebbcb050c2e6.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Contemporary gallery style: bold scarlet red rose bouquet in crisp matte white paper sits on RIGHT third of a pure cool white gallery plinth and wall, crisp studio daylight, precise architectural shadows, very clean and inspectable. LEFT 58 percent pure quiet white negative space for black HTML text. Entire flower arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, gradients or watermarks. Not an illustration; real sophisticated editorial product photography."
+    },
+    {
+      "name": "gallery-two",
+      "source": "exec-aa617430-12f0-455a-8349-2b1c91f0a216.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Contemporary gallery style: a real bouquet of bright sunflowers, blue eryngium and eucalyptus, white matte paper, on LEFT third of a white architectural plinth and wall. Crisp studio daylight and sculptural shadow. RIGHT 58 percent clean quiet white negative space for black HTML copy. Entire flower arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, artificial glow, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "gallery-three",
+      "source": "exec-9362b635-ad4b-443a-a1d2-582f5ba3759a.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Contemporary gallery style: a sculptural real arrangement of blue hydrangeas, white lisianthus and green eucalyptus in pale gray wrapping, on RIGHT third of a cool white tabletop and gallery wall. Clear studio light. LEFT 58 percent clean white negative space for black HTML copy. Entire flower arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, artificial glow, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "garden-one",
+      "source": "exec-961c9e6d-0461-41f2-b19f-8ba0c8d38a5a.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Evening botanical garden style: a real refined bouquet of ivory and pale blush roses with fresh eucalyptus, matte charcoal wrapping and muted green ribbon, on RIGHT third of a deep evergreen florist table and seamless wall. Directional soft studio lighting illuminates every petal, rich emerald shadow but flowers bright and inspectable. LEFT 58 percent calm dark evergreen negative space for white HTML text. Entire flower arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, artificial glow, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "garden-two",
+      "source": "exec-3bf5264c-ccf6-4bb8-be01-a63720f73461.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Evening botanical garden style: real ivory and pale yellow tulips in a clear ribbed glass vase on LEFT third of a deep evergreen florist tabletop and wall. Soft directional lighting, petals vivid and clearly visible. RIGHT 58 percent calm dark evergreen negative space for white HTML text. Entire arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, bokeh, glowing orbs, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "garden-three",
+      "source": "exec-f88eae80-e75c-453e-8a39-700c5653bb62.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Evening botanical garden style: real charcoal round hatbox filled with blush roses, white lisianthus, eucalyptus, burgundy scabiosa on RIGHT third of a deep emerald tabletop and wall, muted green ribbon and blank envelope nearby. Soft directed light clearly reveals flowers. LEFT 58 percent quiet dark green negative space for white HTML text. Entire arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, bokeh, glowing orbs, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "orchid-one",
+      "source": "exec-7e255728-5daf-4bae-a220-f79adea6f272.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Nocturnal floral atelier style: a real refined bouquet of lilac lisianthus, pale blush roses, burgundy scabiosa and blue hydrangeas with eucalyptus in charcoal paper on RIGHT third of an almost black plum-gray tabletop and wall. Subtle real magenta rim light and soft white key light keep all flowers clear, not a neon illustration. LEFT 58 percent quiet deep graphite-plum negative space for white HTML text. Entire arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, bokeh, glowing orbs, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "orchid-two",
+      "source": "exec-0f72a55e-b074-406a-afbf-771e540a1644.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Nocturnal floral atelier style: real rich plum, pale pink and ivory tulips in a clear ribbed glass vase on LEFT third of a graphite-plum tabletop and almost black plum-gray wall. Subtle real magenta rim light and soft white key light keep all petals inspectable, no artificial glow. RIGHT 58 percent calm dark negative space for white HTML text. Entire arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, bokeh, glowing orbs, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "orchid-three",
+      "source": "exec-f75ec07d-4cbc-421e-8054-e701affd34d9.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Nocturnal floral atelier style: a real charcoal round hatbox filled with blush roses, white lisianthus, lavender flowers and burgundy scabiosa on RIGHT third of a graphite-plum tabletop and wall. A restrained magenta ribbon and blank gray envelope nearby. Soft directed white key light and slight purple edge light, flowers clear and realistic. LEFT 58 percent quiet dark graphite-plum negative space for white HTML copy. Entire arrangement visible, natural botanical detail. No text, letters, logos, people, frames, collage, painted graphics, bokeh, glowing orbs, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "botanical-one",
+      "source": "exec-17abdc91-ec61-459a-96fb-1127b27db3b3.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Botanical daylight style: a real airy bouquet of pale blush roses, white lisianthus, pale blue hydrangeas and eucalyptus in light gray matte paper, tied with sage ribbon, sits small on the RIGHTMOST 30 percent of a white florist table. Cool off-white wall, fresh natural daylight. LEFT 62 percent must be completely empty quiet light wall and table with absolutely no leaves, branches, tools or objects. Entire bouquet fits top to bottom with generous margins. Natural inspectable botanical detail. No text, letters, logos, people, frames, collage, painted graphics, bokeh, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "botanical-two",
+      "source": "exec-c12dee07-9be1-4fae-bf63-778d8b3ed9e1.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Botanical daylight style: a real clear glass vase of pink and pale yellow tulips stands small on LEFTMOST 30 percent of a cool white florist table. Cool off-white wall, natural daylight. RIGHT 62 percent must be completely empty quiet light wall and table with absolutely no leaves, branches, tools or objects. Entire vase and all tulips fit top to bottom with generous margins. Natural inspectable botanical detail. No text, letters, logos, people, frames, collage, painted graphics, bokeh, gradients or watermarks. Real sophisticated editorial product photography."
+    },
+    {
+      "name": "botanical-three",
+      "source": "exec-8cf3cf30-bbae-4de1-871b-f82405129a6f.png",
+      "prompt": "Use case: ads-marketing. Asset: extra-wide panoramic 2.5:1 photorealistic banner for a premium flower storefront. Botanical daylight style: a real ivory round hatbox filled with blush roses, white lisianthus and a little eucalyptus stands small on RIGHTMOST 30 percent of a white florist table. Cool off-white wall, natural daylight. LEFT 62 percent must be completely empty quiet light wall and table, no leaves, branches or objects. Entire hatbox arrangement fits top to bottom with generous margins. Natural inspectable botanical detail. No text, letters, logos, people, frames, collage, painted graphics, bokeh, gradients or watermarks. Real sophisticated editorial product photography."
+    }
+  ]
+}

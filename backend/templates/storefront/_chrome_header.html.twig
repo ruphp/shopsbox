@@ -26,7 +26,14 @@
             {% if not readOnlyPreview|default(false) and buyer_account_enabled(store.id) %}<a href="{{ path(route_prefix ~ 'storefront_buyer_account', {storeSlug: storefront_route_slug}) }}">Кабинет покупателя</a>{% endif %}
             {% if not readOnlyPreview|default(false) and app.session.get('shopsbox_auth_email') %}<a href="{{ path('owner_dashboard') }}">{{ store.slug == 'demo-store' ? 'Выйти из демо-витрины' : 'Выйти из витрины' }}</a>{% endif %}
         </nav>
+        {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}
+            <div class="favorite-header-tools">
+            {% do app.request.attributes.set('store_favorites_rendered', true) %}
+            {% set favoritePreview = readOnlyPreview|default(false) or appearancePreview|default(false) %}
+            <a class="favorite-header" href="{{ favoritePreview ? '#' : path(route_prefix ~ 'storefront_favorites', {storeSlug: storefront_route_slug}) }}" data-favorites-link aria-label="Избранное" title="Избранное"{% if favoritePreview %} aria-disabled="true" tabindex="-1"{% endif %}><img src="/assets/editor-icons/heart.svg" alt=""><span data-favorites-count>{{ app.session.get('shopsbox_favorites_' ~ store.id, [])|length }}</span></a>
+        {% endif %}
         {% if not header or header.show_cart %}{% set cart_count = 0 %}{% for line in app.session.get('shopsbox_cart_' ~ store.slug)|default([]) %}{% set cart_count = cart_count + line.quantity|default(0) %}{% endfor %}{% include 'storefront/_header_cart.html.twig' %}{% endif %}
+        {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}</div>{% endif %}
     </div>
     <button type="button" class="chrome-menu-backdrop" data-chrome-backdrop aria-label="Закрыть меню" tabindex="-1"></button>
 </header>

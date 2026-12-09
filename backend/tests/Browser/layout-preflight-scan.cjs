@@ -18,4 +18,14 @@ for (const url of ['', '/products?q=1&sort=price', '#catalog', 'https://example.
 for (const url of ['javascript:alert(1)', '//example.test', '/\\example.test', 'https://good.test/\nwrong', 'data:text/html,test', 'ftp://example.test', 'https://', '#', 'https://a.test/' + 'a'.repeat(500)]) assert.deepEqual(codes(document([{ type: 'button', label: 'Browse', url }])), ['invalid_link'], url);
 for (const value of [null, {}, { version: 2, sections: [] }, { version: 1, sections: [null] }, { version: 1, sections: [{ rows: [{}] }] }, document([{ type: '__proto__' }]), document([{ type: 'script' }]), document(Array.from({ length: 101 }, () => ({ type: 'text' })))]) assert.deepEqual(codes(value), ['invalid_document']);
 const before = JSON.stringify(empty); Object.freeze(empty); scan(empty); assert.equal(JSON.stringify(empty), before, 'scan never modifies its source');
+assert.deepEqual(codes(document([{type:'form',title:'Contact',enabled:true,privacy_slug:'privacy',consent_slug:''}])),['form_documents']);
+assert.deepEqual(codes(document([{type:'form',enabled:false}])),[]);
+assert.deepEqual(codes(document([{type:'form',title:'Contact',privacy_slug:'privacy',consent_slug:'data-consent'}])),[]);
+assert.deepEqual(codes(document([{type:'promotion',title:'Offer',coupon_code:'SALE',button_url:'/products'}])),[]);
+assert.deepEqual(codes(document([{type:'promotion',coupon_code:'',button_url:'javascript:alert(1)'}])),['promotion_code','invalid_link']);
+const quiz={type:'quiz',privacy_slug:'privacy',consent_slug:'data-consent',questions:[{title:'Повод?',options:[{label:'Подарок'},{label:'Для себя'}]}]};
+assert.deepEqual(codes(document([quiz])),[]);
+assert.deepEqual(codes(document([{...quiz,questions:[null]}])),['quiz_questions']);
+assert.deepEqual(codes(document([{...quiz,questions:[{title:'Question',options:[null,null]}]}])),['quiz_questions']);
+assert.deepEqual(codes(document([{...quiz,questions:[]}])),['quiz_questions']);
 console.log('PASS layout preflight scan: warnings, field paths, disabled sections, decorative images, safe links, malformed documents and read-only source');

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "theme": "flowers",
+  "currency": "RUB",
+  "demo_only": true,
+  "products": [
+    {
+      "slug": "rozy-tihoye-priznanie",
+      "category": "monobukety",
+      "name": "Розы «Тихое признание»",
+      "sku": "DEMO-ROSES",
+      "price": "3990.00",
+      "description": "Бархатные бутоны роз, свежая зелень и лаконичная матовая упаковка. Выразительный монобукет для признания, благодарности или тёплой встречи.",
+      "images": ["roses-red.webp", "roses-white.webp"],
+      "attributes": {"Состав": "Розы, зелень", "Упаковка": "Матовая бумага, атласная лента"},
+      "option": "Цвет роз",
+      "variants": [
+        {"code": "red", "name": "Красные", "sku": "DEMO-ROSES-RED", "price": "3990.00", "images": ["roses-red.webp"]},
+        {"code": "white", "name": "Белые", "sku": "DEMO-ROSES-WHITE", "price": "4290.00", "images": ["roses-white.webp"]}
+      ]
+    },
+    {
+      "slug": "tyulpany-teplyy-den",
+      "category": "monobukety",
+      "name": "Тюльпаны «Тёплый день»",
+      "sku": "DEMO-TULIPS",
+      "price": "4390.00",
+      "description": "Охапка тюльпанов с сочными листьями и мягкими линиями бутонов. Спокойная упаковка оставляет всё внимание цветам - нежно-розовым или солнечно-жёлтым.",
+      "images": ["tulips-pink.webp", "tulips-yellow.webp"],
+      "attributes": {"Состав": "Тюльпаны", "Упаковка": "Матовая бумага, атласная лента"},
+      "option": "Цвет тюльпанов",
+      "variants": [
+        {"code": "pink", "name": "Розовые", "sku": "DEMO-TULIPS-PINK", "price": "4390.00", "images": ["tulips-pink.webp"]},
+        {"code": "yellow", "name": "Жёлтые", "sku": "DEMO-TULIPS-YELLOW", "price": "4390.00", "images": ["tulips-yellow.webp"]}
+      ]
+    },
+    {
+      "slug": "buket-nezhnyy-vozduh",
+      "category": "avtorskie",
+      "name": "Букет «Нежный воздух»",
+      "sku": "DEMO-HYDRANGEA",
+      "price": "4790.00",
+      "description": "Голубая гортензия, белая и пудровая эустома, веточки эвкалипта. Воздушный букет в прохладной палитре с мягким силуэтом и сдержанной лентой.",
+      "images": ["hydrangea.webp", "hydrangea-detail.webp"],
+      "attributes": {"Состав": "Гортензия, эустома, эвкалипт", "Упаковка": "Матовая бумага, атласная лента"},
+      "variants": []
+    },
+    {"slug":"kustovye-rozy-persikovyy-svet","category":"monobukety","name":"Кустовые розы «Персиковый свет»","sku":"DEMO-SPRAY","price":"4590.00","description":"Небольшие персиковые бутоны на ветвистых стеблях и лёгкие веточки эвкалипта. Мягкая палитра и свободная форма для нежного поздравления.","images":["spray-roses.webp"],"attributes":{"Состав":"Кустовые розы, эвкалипт","Упаковка":"Матовая бумага, лента"},"variants":[]},
+    {"slug":"piony-rozovoe-utro","category":"monobukety","name":"Пионы «Розовое утро»","sku":"DEMO-PEONIES","price":"6990.00","description":"Пышные розовые пионы с многослойными лепестками и естественной зеленью. Сезонный монобукет в спокойной упаковке.","images":["peonies.webp"],"attributes":{"Состав":"Пионы, зелень","Сезонность":"Наличие уточняется при заказе"},"variants":[]},
+    {"slug":"alstromerii-korallovyy-ritm","category":"avtorskie","name":"Альстромерии «Коралловый ритм»","sku":"DEMO-ALSTRO","price":"2990.00","description":"Коралловые и молочные альстромерии с тонким рисунком на лепестках. Живой, лёгкий букет для тёплого повседневного повода.","images":["alstroemeria.webp"],"attributes":{"Состав":"Альстромерии","Упаковка":"Матовая бумага, лента"},"variants":[]},
+    {"slug":"hrizantemy-belyy-sad","category":"monobukety","name":"Хризантемы «Белый сад»","sku":"DEMO-CHRYS","price":"2790.00","description":"Белые кустовые хризантемы с зелёными серединками и свежей листвой. Непринуждённая садовая композиция с аккуратной лентой.","images":["chrysanthemums.webp"],"attributes":{"Состав":"Кустовые хризантемы","Упаковка":"Матовая бумага, лента"},"variants":[]},
+    {"slug":"korobka-pudrovyy-akkord","category":"kompozitsii","name":"Композиция «Пудровый аккорд»","sku":"DEMO-HATBOX","price":"5890.00","description":"Розы и эустомы в светлой круглой коробке. Бордовые акценты и эвкалипт придают нежной композиции глубину.","images":["hatbox.webp"],"attributes":{"Состав":"Розы, эустома, скабиоза, эвкалипт","Основа":"Шляпная коробка"},"variants":[]},
+    {"slug":"suhotsvety-tihiy-vecher","category":"kompozitsii","name":"Сухоцветы «Тихий вечер»","sku":"DEMO-DRIED","price":"2490.00","description":"Фактурный букет из лагуруса, колосьев, рускуса и статицы. Льняная лента и лёгкий силуэт для спокойного домашнего уголка.","images":["dried.webp"],"attributes":{"Состав":"Сухоцветы","Особенность":"Без воды, беречь от влаги"},"variants":[]},
+    {"slug":"podsolnuhi-solnechnyy-privet","category":"avtorskie","name":"Подсолнухи «Солнечный привет»","sku":"DEMO-SUN","price":"3590.00","description":"Яркие подсолнухи, синие акценты эрингиума и прохладная зелень эвкалипта. Букет с летним настроением и выразительным контрастом.","images":["sunflowers.webp"],"attributes":{"Состав":"Подсолнухи, эрингиум, эвкалипт","Сезонность":"Наличие уточняется при заказе"},"variants":[]}
+  ]
+}

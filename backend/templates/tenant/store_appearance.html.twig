@@ -9,12 +9,12 @@
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
-    <link rel="stylesheet" href="/assets/layout-editor.css?v=20261204-widths">
+    <link rel="stylesheet" href="/assets/layout-editor.css?v=20261209-two-themes">
     <link rel="stylesheet" href="/assets/appearance-design.css?v=20261208-tools">
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261203">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-card-variants">
-    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261207-mobile-notices">
+    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261209-structure">
     <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261208-dialog-icons">
     <link rel="stylesheet" href="/assets/layout-media-picker.css?v=20261203-folders">
     <link rel="stylesheet" href="/assets/layout-preflight.css?v=20261204">
@@ -128,6 +128,7 @@
             {% set editorNotices = [
                 {id: 'error', show: error is defined, text: error|default(''), kind: 'is-error'},
                 {id: 'revision', show: openedRevision|default(false), text: 'Открыта сохранённая версия. Текущее оформление не изменится, пока вы не нажмёте «Опубликовать».', kind: ''},
+                {id: 'kit', show: openedKit|default(false), text: 'Открыта исходная заготовка. Товары и данные магазина не изменены. Сохраните черновик или опубликуйте оформление после проверки.', kind: ''},
                 {id: 'saved', show: draftSaved|default(false), text: 'Черновик сохранён. Изменения ещё не применены к оформлению.', kind: 'is-success'},
                 {id: 'published', show: published|default(false), text: appearancePublishedNotice, kind: 'is-success'},
                 {id: 'missing', show: previewMissing|default(false), text: 'Сначала сохраните оформление как черновик.', kind: 'is-error'},
@@ -314,34 +315,22 @@
                     <fieldset class="appearance-group" data-config-section="header" data-editor-panel="layout">
                         <legend>Шапка</legend>
                         {% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'header'} %}
-                        {% if uploadedMediaImages is empty %}
-                            <p class="muted">В медиатеке пока нет изображений.</p>
-                            <a href="{{ path('owner_products') }}">Загрузить изображения к товарам</a>
-                        {% else %}
-                            <div class="media-picker">
-                                <h3>Логотип</h3>
-                                <p class="field-hint">Лучше использовать компактное изображение на светлом фоне.</p>
-                                <div class="media-options" role="radiogroup" aria-label="Логотип магазина">
-                                    <label class="media-option media-option-none">
-                                        <input type="radio" name="logo_image_id" value="" data-image-url="" {{ logoImageId == '' ? 'checked' : '' }}>
-                                        <span>Без логотипа</span>
-                                    </label>
-                                    {% for image in uploadedMediaImages %}
-                                        <label class="media-option" title="{{ image.usage }}">
-                                            <input type="radio" name="logo_image_id" value="{{ image.id }}" data-image-url="{{ image.publicUrl }}" {{ logoImageId == image.id ? 'checked' : '' }}>
-                                            <span><img src="{{ image.publicUrl }}" alt="" loading="lazy"></span>
-                                        </label>
-                                    {% endfor %}
-                                </div>
-                                <label class="active-check">
-                                    <input type="checkbox" name="show_store_name_with_logo" value="1" {{ showStoreNameWithLogo ? 'checked' : '' }}>
-                                    Показывать название магазина рядом с логотипом
-                                </label>
-                            </div>
-
-                        {% endif %}
+                    </fieldset>
+                    <fieldset class="appearance-group" data-config-section="branding" data-editor-panel="layout">
+                        <legend>Логотип</legend>
+                        <div class="store-logo-editor" data-logo-editor>
+                            <input type="hidden" name="logo_image_id" value="{{ logoImageId }}">
+                            <div class="store-logo-preview"><img data-logo-preview{% if logoImageId %} src="{{ theme.logo_image_url|default('') }}"{% endif %} alt="Логотип магазина"{{ logoImageId and logoImageId not in ['system-logo:flowers','system-logo:gifts'] ? '' : ' hidden' }}><span class="store-logo-symbol" data-logo-symbol style="color:{{ primaryColor }};--store-logo-mask:url('/assets/system-media/logos/{{ logoImageId == 'system-logo:gifts' ? 'gifts' : 'flowers' }}/logo.svg')"{{ logoImageId in ['system-logo:flowers','system-logo:gifts'] ? '' : ' hidden' }}></span><span data-logo-empty{{ logoImageId ? ' hidden' : '' }}>Без логотипа</span></div>
+                            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-logo-file hidden>
+                            <button class="button" type="button" data-logo-upload>Загрузить логотип</button>
+                            <button class="button button-secondary" type="button" data-logo-pick>Выбрать из медиатеки</button>
+                            <button class="button button-secondary" type="button" data-logo-remove{{ logoImageId ? '' : ' hidden' }}>Убрать логотип</button>
+                            <p data-logo-status role="status" hidden></p>
+                        </div>
+                        <label class="active-check"><input type="checkbox" name="show_store_name_with_logo" value="1"{{ showStoreNameWithLogo ? ' checked' : '' }}>Название рядом с логотипом</label>
                     </fieldset>
 
+                    {% include 'tenant/_appearance_feedback.html.twig' %}
                     <fieldset class="appearance-group" data-config-section="hero" data-editor-panel="layout">
                         <legend>Баннеры</legend>
                         <p class="field-hint">Первый слайд содержит единственный H1 страницы. Остальные заголовки выводятся как H2, чтобы сохранить правильную SEO-структуру.</p>
@@ -628,7 +617,7 @@
                     </div>
                     <nav class="appearance-library-tabs" aria-label="Разделы библиотеки">
                         <button type="button" class="is-active" data-library-tab="blocks" aria-pressed="true">Блоки</button>
-                        <button type="button" data-library-tab="presets" aria-pressed="false">Готовые наборы</button>
+                        <button type="button" data-library-tab="presets" aria-pressed="false">Структуры страницы</button>
                     </nav>
                     <div data-library-panel="blocks">
                         <div class="appearance-block-grid" data-preview-block-library>
@@ -701,7 +690,6 @@
                     <nav class="navigation-node-tabs" role="tablist" aria-label="Настройки объекта страницы" data-page-node-tabs hidden><button type="button" role="tab" data-navigation-tab="content">Содержимое</button><button type="button" role="tab" data-navigation-tab="settings">Настройки</button><button type="button" role="tab" data-navigation-tab="advanced">Дополнительно</button></nav>
                     <div data-layout-editors></div>
                     <button type="button" class="navigation-item" data-layout-add><span>Добавить секцию</span><img src="/assets/editor-icons/plus.svg" alt=""></button>
-                    <button type="button" class="navigation-item" data-layout-library-open><span>Мои секции</span><img src="/assets/editor-icons/layers.svg" alt=""></button>
                     <dialog class="appearance-block-dialog layout-element-dialog" data-layout-element-dialog aria-labelledby="page-layout-element-title"><div class="appearance-block-dialog-head"><h2 id="page-layout-element-title">Добавить элемент</h2><button type="button" class="icon-button" data-layout-dialog-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button></div><div class="layout-element-library" data-layout-element-library></div></dialog>
                 </div>
             </template>
@@ -731,18 +719,20 @@
     </section>
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
-    <script src="/assets/store-appearance.js?v=20261206-empty-media" defer></script>
-    <script src="/assets/layout-media-picker.js?v=20261203-folders" defer></script>
-    <script src="/assets/layout-editor.js?v=20261204-widths" defer></script>
-    <script src="/assets/editor-object-fields.js?v=20261204-preflight" defer></script>
+    <script src="/assets/store-appearance.js?v=20261209-carousel-mobile" defer></script>
+    <script src="/assets/layout-media-picker.js?v=20261209-logo" defer></script>
+    <script src="/assets/layout-editor.js?v=20261209-structure" defer></script>
+    <script src="/assets/layout-structure.js?v=20261209-structure" defer></script>
+    <script src="/assets/editor-object-fields.js?v=20261209-quiz" defer></script>
     <script src="/assets/appearance-design.js?v=20261208-tools" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203-pages" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261203-responsive" defer></script>
-    <script src="/assets/page-layout-editor.js?v=20261203-library" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261209-left-drag" defer></script>
+    <script src="/assets/page-layout-editor.js?v=20261209-structure" defer></script>
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261203-composed" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261207-presets" defer></script>
-    <script src="/assets/layout-preflight.js?v=20261204" defer></script>
+    <script src="/assets/landing-section-presets.js?v=20261209-two-themes" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261209-structure" defer></script>
+    <script src="/assets/layout-preflight.js?v=20261209-quiz" defer></script>
     <script src="/assets/appearance-history.js?v=20261207-launch-flow" defer></script>
     {% include 'tenant/_owner_help_scripts.html.twig' %}
 {% endblock %}

@@ -36,4 +36,12 @@ $bItems = $repository->list($b['store'], $b['tenant']);
 $check(count($bItems) === 3, 'Pre-existing draft was not retained');
 $themes = array_map(static fn (array $row): array => $repository->find($b['store'], $b['tenant'], $row['id']), $bItems);
 $check(in_array(['hero_title' => 'Existing old draft'], $themes, true), 'Old draft missing from history');
-echo "PASS synthetic revisions: baseline, draft-only save, stale publish guard, no-op, 30-version retention, store/tenant isolation and explicit publication\n";
+
+$before = json_decode($db->fetchOne('SELECT theme_settings FROM stores WHERE id=:id',['id'=>$b['store']]),true,flags:JSON_THROW_ON_ERROR);
+$repository->autosave($b['store'],$b['tenant'],AppearanceVersion::token($before),['hero_title'=>'Autosaved before template replacement']);
+$before = json_decode($db->fetchOne('SELECT theme_settings FROM stores WHERE id=:id',['id'=>$b['store']]),true,flags:JSON_THROW_ON_ERROR);
+$repository->save($b['store'],$b['tenant'],AppearanceVersion::token($before),['hero_title'=>'Original template restored'],'draft');
+$themes = array_map(static fn(array $row):array=>$repository->find($b['store'],$b['tenant'],$row['id']),$repository->list($b['store'],$b['tenant']));
+$check(in_array(['hero_title'=>'Autosaved before template replacement'],$themes,true),'Previous autosave not promoted to visible recovery history');
+$check(in_array(['hero_title'=>'Original template restored'],$themes,true),'Replacement missing from history');
+echo "PASS synthetic revisions: baseline, draft-only save, stale publish guard, no-op, 30-version retention, store/tenant isolation, previous-autosave recovery and explicit publication\n";

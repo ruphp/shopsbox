@@ -43,8 +43,22 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return array_map(fn (Category $category): StorefrontCategoryView => $this->mapCategory($category), $categories);
     }
 
-    public function catalogPage(string $storeId, ?string $categorySlug, int $page, int $perPage, bool $ownerPreview = false): array
+    public function listActiveByStoreAndIds(string $storeId, array $ids): array
     {
+        if ($ids === []) return [];
+        $products = $this->activeProductsQuery($storeId)
+            ->andWhere('product.id IN (:ids)')->setParameter('ids', array_slice($ids, 0, 50))
+            ->getQuery()->getResult();
+        $byId = [];
+        foreach ($products as $product) $byId[$product->id()] = $this->map($product);
+        $result = [];
+        foreach (array_unique($ids) as $id) if (isset($byId[$id])) $result[] = $byId[$id];
+        return $result;
+    }
+
+    public function catalogPage(string $storeId, ?string $categorySlug, int $page, int $perPage, bool $ownerPreview = false,?\App\Storefront\Application\Dto\CatalogCriteria $criteria=null): array
+    {
+        if($criteria!==null && !$criteria->isDefault()) return $this->filteredCatalogPage($storeId,$categorySlug,$page,$perPage,$ownerPreview,$criteria);
         $query = $this->activeProductsQuery($storeId, $ownerPreview);
         if ($categorySlug !== null) $query->join('product.category', 'category')->andWhere('category.slug = :categorySlug')->setParameter('categorySlug', $categorySlug);
         $count = clone $query;
@@ -52,6 +66,40 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         $products = $query->orderBy('product.createdAt', 'DESC')->addOrderBy('product.id', 'DESC')
             ->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage)->getQuery()->getResult();
         return ['products' => array_map(fn (Product $product): StorefrontProductView => $this->map($product), $products), 'total' => $total];
+    }
+
+    private function filteredCatalogPage(string $storeId,?string $categorySlug,int $page,int $perPage,bool $ownerPreview,\App\Storefront\Application\Dto\CatalogCriteria $criteria): array
+    {
+        if($page<1 || $page>100000 || !in_array($perPage,[12,24,36],true))throw new \InvalidArgumentException('Invalid catalog page bounds.');
+        $params=['store'=>$storeId,'active'=>ProductStatus::ACTIVE->value,'published'=>ProductPublicationStatus::PUBLISHED->value];$types=[];
+        $visibility='p.status=:active AND p.publication_status=:published';
+        if($ownerPreview){$ids=$this->entityManager->find(\App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store::class,$storeId)?->themeSettings()['starter_product_ids'] ?? [];if(is_array($ids) && $ids!==[]){$params['starters']=array_slice($ids,0,4);$types['starters']=\Doctrine\DBAL\ArrayParameterType::STRING;$params['draft']=ProductStatus::DRAFT->value;$params['draft_publication']=ProductPublicationStatus::DRAFT->value;$visibility='('.$visibility.') OR (p.id IN (:starters) AND p.status=:draft AND p.publication_status=:draft_publication)';}}
+        $where=['p.store_id=:store','('.$visibility.')'];$offerWhere=['o.price IS NOT NULL'];
+        if($categorySlug!==null){$where[]='c.slug=:category';$params['category']=$categorySlug;}
+        if($criteria->search!==''){
+            $params['term']='%'.strtr($criteria->search,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
+            $base="(p.name ILIKE :term ESCAPE '!' OR p.sku ILIKE :term ESCAPE '!')";
+            $offerWhere[]="($base OR o.sku ILIKE :term ESCAPE '!' OR o.name ILIKE :term ESCAPE '!')";
+            $where[]='('.$base.' OR offers.minimum_price IS NOT NULL)';
+        }
+        if($criteria->minimum!==null){$offerWhere[]='o.price>=:minimum';$params['minimum']=$criteria->minimumInput();}
+        if($criteria->maximum!==null){$offerWhere[]='o.price<=:maximum';$params['maximum']=$criteria->maximumInput();}
+        if($criteria->available)$offerWhere[]='NOT EXISTS (SELECT 1 FROM stock_items si WHERE si.store_id=p.store_id AND si.product_id=p.id AND si.variant_key=o.variant_key AND si.tracked=TRUE AND COALESCE((SELECT SUM(sb.on_hand-sb.reserved) FROM stock_balances sb WHERE sb.item_id=si.id AND sb.store_id=p.store_id),0)<=0)';
+        if($criteria->minimum!==null || $criteria->maximum!==null || $criteria->available)$where[]='offers.minimum_price IS NOT NULL';
+        // All offer conditions apply to the same active variant, before product pagination.
+        $from=" FROM products p LEFT JOIN categories c ON c.id=p.category_id AND c.store_id=p.store_id LEFT JOIN LATERAL (
+            SELECT MIN(o.price) AS minimum_price,jsonb_agg(o.variant_key) AS variant_keys FROM (
+                SELECT p.price AS price,''::text AS variant_key,p.sku AS sku,''::text AS name WHERE p.pricing_mode='simple'
+                UNION ALL SELECT CASE WHEN p.pricing_mode='shared' THEN COALESCE(v.price,p.price) ELSE v.price END,CAST(v.id AS text),v.sku,v.name
+                FROM product_variants v WHERE p.pricing_mode<>'simple' AND v.product_id=p.id AND v.store_id=p.store_id AND v.tenant_id=p.tenant_id AND v.active=TRUE
+            ) o WHERE ".implode(' AND ',$offerWhere).') offers ON TRUE WHERE '.implode(' AND ',$where);
+        $db=$this->entityManager->getConnection();$total=(int)$db->fetchOne('SELECT COUNT(*)'.$from,$params,$types);
+        $order=match($criteria->sort){'price_asc'=>'offers.minimum_price ASC NULLS LAST,p.id ASC','price_desc'=>'offers.minimum_price DESC NULLS LAST,p.id ASC','name'=>'LOWER(p.name) ASC,p.id ASC',default=>'p.created_at DESC,p.id DESC'};
+        $rows=$db->fetchAllAssociative('SELECT p.id,offers.variant_keys'.$from.' ORDER BY '.$order.' LIMIT :limit OFFSET :offset',$params+['limit'=>$perPage,'offset'=>($page-1)*$perPage],$types+['limit'=>\Doctrine\DBAL\ParameterType::INTEGER,'offset'=>\Doctrine\DBAL\ParameterType::INTEGER]);
+        if($rows===[])return ['products'=>[],'total'=>$total];
+        $products=$this->activeProductsQuery($storeId,$ownerPreview)->andWhere('product.id IN (:ids)')->setParameter('ids',array_column($rows,'id'))->getQuery()->getResult();$byId=[];foreach($products as $product)$byId[$product->id()]=$product;
+        $views=[];foreach($rows as $row)if(isset($byId[$row['id']])){$ids=$row['variant_keys']===null ? [] : json_decode($row['variant_keys'],true,8,JSON_THROW_ON_ERROR);$views[]=$this->map($byId[$row['id']],array_values(array_filter($ids,static fn(string $id):bool=>$id!=='')));}
+        return ['products'=>$views,'total'=>$total];
     }
 
     public function listActiveByStore(string $storeId, bool $ownerPreview = false): array
@@ -156,10 +204,10 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         return $query->andWhere('('.$visibility.')');
     }
 
-    private function map(Product $product): StorefrontProductView
+    private function map(Product $product,?array $variantIds=null): StorefrontProductView
     {
         $imageUrls = $this->imageUrls($product);
-        $variants = $this->variants($product);
+        $variants = $this->variants($product,$variantIds);
         $cardImage = $imageUrls[0] ?? null;
         if ($cardImage === null) foreach ($variants as $variant) {
             if ($variant->imageUrls !== []) { $cardImage = $variant->imageUrls[0]; break; }
@@ -179,6 +227,7 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             $product->price(),
             $imageUrls,
             $product->usesVariants(),
+            $product->merchandising(),
         );
     }
 
@@ -271,15 +320,17 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
     /**
      * @return list<StorefrontProductVariantView>
      */
-    private function variants(Product $product): array
+    private function variants(Product $product,?array $ids=null): array
     {
-        $variants = $this->entityManager->createQueryBuilder()
+        if($ids===[])return [];
+        $query = $this->entityManager->createQueryBuilder()
             ->select('variant')
             ->from(ProductVariant::class, 'variant')
             ->where('variant.product = :product')
             ->andWhere('variant.active = true')
-            ->setParameter('product', $product)
-            ->orderBy('variant.name', 'ASC')->addOrderBy('variant.id', 'ASC')
+            ->setParameter('product', $product);
+        if($ids!==null)$query->andWhere('variant.id IN (:matchedIds)')->setParameter('matchedIds',$ids);
+        $variants=$query->orderBy('variant.name', 'ASC')->addOrderBy('variant.id', 'ASC')
             ->getQuery()
             ->getResult();
 

@@ -13,6 +13,7 @@ final class LayoutDocumentNormalizer
     public function normalize(array $document, array $images, array $productBlockIds, bool $page = false): array
     {
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->bannerImages() as $image) $images[$image->id] = $image;
+        foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->kitImages() as $image) $images[$image->id] = $image;
         if (($document['version'] ?? null) !== 1) $this->invalid('Версия макета не поддерживается. Обновите редактор.');
         try {
             if (strlen(json_encode($document, JSON_THROW_ON_ERROR)) > 131072) $this->invalid('Макет слишком большой.');
@@ -40,7 +41,7 @@ final class LayoutDocumentNormalizer
                     foreach ($this->items($column['elements'] ?? [], 12) as $element) {
                         if (++$elementCount > 100) $this->invalid('В макете может быть не больше 100 элементов.');
                         $elementId = $this->id($element, $seen);
-                        $type = $this->choice($element['type'] ?? null, ['heading', 'text', 'image', 'button', 'products', 'html', 'divider']);
+                        $type = $this->choice($element['type'] ?? null, ['heading', 'text', 'image', 'button', 'products', 'html', 'divider', 'form', 'quiz', 'promotion']);
                         $value = ['id' => $elementId, 'type' => $type, 'align' => $this->choice($element['align'] ?? 'left', ['left', 'center', 'right'])];
                         if ($type === 'heading' || $type === 'text') {
                             $value['text'] = $this->text($element['text'] ?? '', $type === 'heading' ? 160 : 4000);
@@ -66,6 +67,18 @@ final class LayoutDocumentNormalizer
                             $value['url'] = $this->url($element['url'] ?? '');
                             $value['style'] = $this->choice($element['style'] ?? 'primary', ['primary', 'secondary', 'link']);
                             $value['new_tab'] = ($element['new_tab'] ?? false) === true;
+                        } elseif ($type === 'form' || $type==='quiz') {
+                            try { $value = array_merge($value, $type==='quiz' ? \App\Commerce\Leads\QuizDefinition::normalize($element) : \App\Commerce\Leads\LeadFormDefinition::normalize($element)); }
+                            catch (\DomainException $error) { $this->invalid($error->getMessage()); }
+                        } elseif ($type === 'promotion') {
+                            $value['title']=$this->text($element['title'] ?? 'Специальное предложение',120);
+                            $value['text']=$this->text($element['text'] ?? '',400);
+                            $value['coupon_code']=$this->text($element['coupon_code'] ?? '',40);
+                            if($value['coupon_code']!=='') { try {$value['coupon_code']=\App\Commerce\Promotions\CouponRule::code($value['coupon_code']);} catch(\DomainException $error){$this->invalid($error->getMessage());} }
+                            if(!is_bool($element['show_timer'] ?? true)) $this->invalid('Проверьте настройку таймера.');
+                            $value['show_timer']=$element['show_timer'] ?? true;
+                            $value['button_label']=$this->text($element['button_label'] ?? 'Смотреть товары',60);
+                            $value['button_url']=$this->url($element['button_url'] ?? '');
                         } elseif ($type === 'html') {
                             $value['html'] = $this->text($element['html'] ?? '', 16000);
                             $height = $element['height'] ?? 240;
@@ -103,6 +116,11 @@ final class LayoutDocumentNormalizer
                 'background' => $this->color($section['background'] ?? ''),
                 'padding' => isset($section['padding']) ? $this->integer($section['padding'], [0, 16, 32, 48, 64]) : null, 'rows' => $rows,
             ];
+            if (array_key_exists('source_preset', $section)) {
+                $source=$section['source_preset'];
+                if(!is_array($source)||($source['version']??null)!==1||!is_string($source['id']??null)||!in_array($source['id'],array_column(LandingSectionPresets::catalog()['items'],'id'),true))$this->invalid('Исходная заготовка секции не поддерживается.');
+                $sections[array_key_last($sections)]['source_preset']=['id'=>$source['id'],'version'=>1];
+            }
             if ($surface !== 'home') {
                 $sections[array_key_last($sections)]['surface'] = $surface;
                 $sections[array_key_last($sections)]['placement'] = $this->choice($section['placement'] ?? 'after', ['before', 'after']);

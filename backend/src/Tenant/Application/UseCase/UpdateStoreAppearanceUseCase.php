@@ -69,6 +69,8 @@ final readonly class UpdateStoreAppearanceUseCase
 
         $images = [];
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->bannerImages() as $image) $images[$image->id] = $image;
+        foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->logoImages() as $image) $images[$image->id] = $image;
+        foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->kitImages() as $image) $images[$image->id] = $image;
         foreach ($this->mediaLibraryRepository->listByStore($current->storeId, 'image') as $image) {
             $images[$image->id] = $image;
         }
@@ -106,7 +108,7 @@ final readonly class UpdateStoreAppearanceUseCase
             ? $input->heroAlignment
             : 'left';
         $heroOverlay = max(0, min(90, $input->heroOverlay));
-        $featuredColumns = in_array($input->featuredColumns, [3, 4, 5], true)
+        $featuredColumns = in_array($input->featuredColumns, [2, 3, 4, 5], true)
             ? $input->featuredColumns
             : 4;
         $featuredLayout = in_array($input->featuredLayout, ['grid', 'carousel'], true)
@@ -312,6 +314,12 @@ final readonly class UpdateStoreAppearanceUseCase
                 throw InvalidTenantInput::forField('hero_slides', 'В баннере может быть не больше пяти слайдов.');
             }
             foreach ($input->heroSlides as $index => $slide) {
+                if (!is_array($slide)) throw InvalidTenantInput::forField('hero_slides','Проверьте данные слайда.');
+                $previousSlide = $currentAppearance['hero_slides'][$index] ?? [];
+                if (!is_array($previousSlide)) $previousSlide=[];
+                if (($slide['image_id'] ?? '') === ($previousSlide['image_id'] ?? '') && ($slide['title'] ?? '') === ($previousSlide['title'] ?? '')) {
+                    foreach (['mobile_image_id','mobile_layout'] as $field) if (!array_key_exists($field,$slide) && array_key_exists($field,$previousSlide)) $slide[$field]=$previousSlide[$field];
+                }
                 $heroSlides[] = $this->normalizeSlide($slide, $images, $index);
             }
             $firstSlide = $heroSlides[0];
@@ -374,7 +382,7 @@ final readonly class UpdateStoreAppearanceUseCase
             'faqs' => $faqs,
             'sections' => $sections,
             'logo_image_id' => $logo?->id,
-            'logo_image_url' => $logo?->publicUrl,
+            'logo_image_url' => \App\FileStorage\Application\SystemMediaCatalog::brandIcon($logo?->id,'logo',$primaryColor) ?? $logo?->publicUrl,
             'show_store_name_with_logo' => $input->showStoreNameWithLogo,
             'hero_image_id' => $heroImage?->id,
             'hero_image_url' => $heroImage?->publicUrl,
@@ -400,7 +408,7 @@ final readonly class UpdateStoreAppearanceUseCase
             );
         }
         if ($input->commerceTemplates !== null || array_key_exists('commerce_templates', $currentAppearance)) {
-            $themeSettings['commerce_templates'] = (new \App\Tenant\Application\Service\CommerceTemplateSettings())->normalize($input->commerceTemplates ?? $currentAppearance['commerce_templates']);
+            $themeSettings['commerce_templates'] = (new \App\Tenant\Application\Service\CommerceTemplateSettings())->normalize($input->commerceTemplates ?? $currentAppearance['commerce_templates'],$currentAppearance['commerce_templates'] ?? []);
         }
         if ($input->collectionLayouts !== null || array_key_exists('collection_layouts', $currentAppearance)) {
             $themeSettings['collection_layouts'] = (new \App\Tenant\Application\Service\CollectionLayoutSettings())->normalize($input->collectionLayouts ?? $currentAppearance['collection_layouts']);
@@ -414,6 +422,22 @@ final readonly class UpdateStoreAppearanceUseCase
             if (!is_string($placeholderId) || strlen($placeholderId) > 160) throw InvalidTenantInput::forField('placeholder_image_id', 'Выберите изображение своего магазина.');
             $placeholder = $this->selectedImage(trim($placeholderId) ?: null, $images, 'placeholder_image_id');
             $themeSettings['storefront_tools'] = ['icon_set' => $icon, 'placeholder_image_id' => $placeholder?->id, 'placeholder_url' => $placeholder?->publicUrl];
+            $analytics = $tools['analytics'] ?? $currentAppearance['storefront_tools']['analytics'] ?? null;
+            if ($analytics !== null) {
+                try { $themeSettings['storefront_tools']['analytics'] = \App\Tenant\Application\Service\StoreAnalyticsSettings::normalize($analytics); }
+                catch (\DomainException $error) { throw InvalidTenantInput::forField('storefront_tools', $error->getMessage()); }
+            }
+            $progress=$tools['delivery_progress'] ?? $currentAppearance['storefront_tools']['delivery_progress'] ?? null;
+            if($progress!==null) {
+                if(!in_array($progress,[true,false,'0','1'],true)) throw InvalidTenantInput::forField('storefront_tools','Проверьте настройку индикатора доставки.');
+                $themeSettings['storefront_tools']['delivery_progress']=in_array($progress,[true,'1'],true);
+            }
+            $feedback=$tools['feedback'] ?? $currentAppearance['storefront_tools']['feedback'] ?? null;
+            if ($feedback!==null) {
+                if (!is_array($feedback)) throw InvalidTenantInput::forField('storefront_tools', 'Проверьте настройки виджета связи.');
+                try { $themeSettings['storefront_tools']['feedback']=\App\Commerce\Leads\ContactWidgetSettings::normalize($feedback); }
+                catch (\DomainException $error) { throw InvalidTenantInput::forField('storefront_tools',$error->getMessage()); }
+            }
         }
         return new AppearancePreviewView($current, $themeSettings);
     }
@@ -524,7 +548,8 @@ final readonly class UpdateStoreAppearanceUseCase
             $normalized[] = [
                 'id' => $id,
                 'title' => $title,
-                'columns' => in_array((int) ($block['columns'] ?? 4), [3, 4, 5], true) ? (int) $block['columns'] : 4,
+                'columns' => in_array((int) ($block['columns'] ?? 4), [2, 3, 4, 5], true) ? (int) ($block['columns'] ?? 4) : 4,
+                'mobile_columns' => in_array((int) ($block['mobile_columns'] ?? 1), [1, 2, 3, 4], true) ? (int) ($block['mobile_columns'] ?? 1) : 1,
                 'show_description' => filter_var($block['show_description'] ?? false, FILTER_VALIDATE_BOOL),
                 'layout' => in_array(($block['layout'] ?? null), ['grid', 'carousel'], true) ? (string) $block['layout'] : 'carousel',
                 'limit' => max(4, min(12, (int) ($block['limit'] ?? 6))),
@@ -532,7 +557,7 @@ final readonly class UpdateStoreAppearanceUseCase
                 'category_slug' => $categorySlug,
                 'product_ids' => $productIds,
                 'autoplay' => filter_var($block['autoplay'] ?? false, FILTER_VALIDATE_BOOL),
-                'interval' => in_array((int) ($block['interval'] ?? 5), [3, 5, 7, 10], true) ? (int) $block['interval'] : 5,
+                'interval' => in_array((int) ($block['interval'] ?? 5), [3, 5, 7, 10], true) ? (int) ($block['interval'] ?? 5) : 5,
             ];
         }
 
@@ -625,6 +650,10 @@ final readonly class UpdateStoreAppearanceUseCase
 
         $imageId = trim((string) ($slide['image_id'] ?? '')) ?: null;
         $image = $this->selectedImage($imageId, $images, 'hero_slides');
+        if (isset($slide['mobile_image_id']) && !is_string($slide['mobile_image_id'])) throw InvalidTenantInput::forField('hero_slides','Выберите мобильное изображение.');
+        $mobileImage = $this->selectedImage(trim($slide['mobile_image_id'] ?? '') ?: null, $images, 'hero_slides');
+        $mobileLayout = $slide['mobile_layout'] ?? 'background';
+        if (!in_array($mobileLayout,['background','below'],true)) throw InvalidTenantInput::forField('hero_slides','Проверьте вид баннера на узком экране.');
         $alignment = in_array(($slide['alignment'] ?? null), ['left', 'center', 'right'], true)
             ? (string) $slide['alignment']
             : 'left';
@@ -669,6 +698,9 @@ final readonly class UpdateStoreAppearanceUseCase
             'overlay' => max(0, min(90, (int) ($slide['overlay'] ?? 60))),
             'image_id' => $image?->id,
             'image_url' => $image?->publicUrl,
+            'mobile_image_id' => $mobileImage?->id,
+            'mobile_image_url' => $mobileImage?->publicUrl,
+            'mobile_layout' => $mobileLayout,
         ];
     }
 

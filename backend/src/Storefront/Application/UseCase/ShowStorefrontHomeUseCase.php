@@ -85,12 +85,13 @@ final readonly class ShowStorefrontHomeUseCase
             $productBlocks[] = new StorefrontProductBlockView(
                 (string) ($block['id'] ?? 'products-'.($index + 1)),
                 (string) ($block['title'] ?? 'Товары'),
-                in_array($columns, [3, 4, 5], true) ? $columns : 4,
+                in_array($columns, [2, 3, 4, 5], true) ? $columns : 4,
                 (bool) ($block['show_description'] ?? true),
                 in_array(($block['layout'] ?? null), ['grid', 'carousel'], true) ? (string) $block['layout'] : 'carousel',
                 (bool) ($block['autoplay'] ?? true),
                 in_array($interval, [3, 5, 7, 10], true) ? $interval : 5,
                 array_slice($products, 0, $limit),
+                in_array((int) ($block['mobile_columns'] ?? 1), [1, 2, 3, 4], true) ? (int) ($block['mobile_columns'] ?? 1) : 1,
             );
         }
         $featuredProducts = $productBlocks[0]->products ?? [];

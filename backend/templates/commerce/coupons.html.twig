@@ -1,0 +1,11 @@
+{% extends 'commerce/_layout.html.twig' %}
+{% block title %}Промокоды | ShopsBox{% endblock %}
+{% block commerce_content %}
+<h1>Промокоды</h1>
+{% if error %}<p role="alert" class="form-error">{{ error }}</p>{% endif %}
+<section class="coupon-create"><h2>Новый промокод</h2><form method="post" action="{{ path('owner_coupons') }}" class="coupon-fields">{% include 'commerce/_coupon_fields.html.twig' with {values:newValues,existing:false} %}</form></section>
+<section class="coupon-list"><h2>Промокоды магазина</h2>
+{% for coupon in listing.items %}<details{{ error and failedId == coupon.id ? ' open' : '' }} data-coupon-id="{{ coupon.id }}"><summary><strong>{{ coupon.code }}</strong><span>{{ coupon.kind == 'percent' ? (coupon.value/100)|number_format(2,',',' ') ~ '%' : (coupon.value/100)|number_format(2,',',' ') ~ ' ₽' }}</span><span>{{ coupon.form.enabled in ['1',1,true] ? 'Включён' : 'Выключен' }}</span><span>Заказов: {{ coupon.used_count }}{{ coupon.max_orders is not null ? ' / ' ~ coupon.max_orders : '' }}</span></summary><form method="post" action="{{ path('owner_coupon_edit',{id:coupon.id}) }}" class="coupon-fields">{% include 'commerce/_coupon_fields.html.twig' with {values:coupon.form,existing:true} %}</form></details>{% else %}<p>Промокодов пока нет.</p>{% endfor %}
+</section>
+<nav class="store-inquiry-tabs" aria-label="Страницы">{% if listing.page>1 %}<a href="{{ path('owner_coupons',{page:listing.page-1}) }}">Назад</a>{% endif %}<span>{{ listing.page }} / {{ listing.pages }}</span>{% if listing.page<listing.pages %}<a href="{{ path('owner_coupons',{page:listing.page+1}) }}">Далее</a>{% endif %}</nav>
+{% endblock %}

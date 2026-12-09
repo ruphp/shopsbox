@@ -9,6 +9,7 @@ final readonly class StorefrontProductPageView
     public function __construct(
         public StorefrontStoreView $store,
         public StorefrontProductView $product,
+        public array $relatedProducts = [],
     ) {
     }
 }

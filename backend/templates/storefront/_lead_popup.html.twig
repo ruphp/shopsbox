@@ -1,0 +1,12 @@
+<div class="store-lead-block store-lead-popup{{ widget ? ' store-contact-widget position-' ~ widgetSettings.position : '' }}" data-lead-block data-lead-popup{{ widget ? ' data-store-contact-widget' : '' }}>
+    <button type="button" class="button store-lead-launch" data-lead-open hidden aria-haspopup="dialog" aria-controls="{{ lead.dialog_id }}" aria-label="{{ definition.trigger_label }}" title="{{ definition.trigger_label }}">{% if widget %}<img src="/assets/editor-icons/message-circle.svg" width="24" height="24" alt="">{% else %}{{ definition.trigger_label }}{% endif %}</button>
+    <details data-lead-fallback>
+        <summary>{{ definition.trigger_label }}</summary>
+        <div data-lead-dialog-content>
+            <header class="store-lead-dialog-header"><h3 id="{{ lead.dialog_id }}-title">{{ definition.title }}</h3><button type="button" class="store-lead-close" data-lead-close hidden aria-label="Закрыть" title="Закрыть"><img src="/assets/editor-icons/x.svg" width="20" height="20" alt=""></button></header>
+            {% if definition.description %}<p>{{ definition.description }}</p>{% endif %}
+            {% if widget %}<nav class="store-lead-channels" aria-label="Контакты магазина">{% if widgetSettings.show_phone and store.contactPhone %}<a href="tel:{{ store.contactPhone }}">{{ store.contactPhone }}</a>{% endif %}{% if widgetSettings.show_email and store.contactEmail %}<a href="mailto:{{ store.contactEmail }}">{{ store.contactEmail }}</a>{% endif %}</nav>{% endif %}
+            {% include 'storefront/_lead_fields.html.twig' with {showFallbackContact:not widget} %}
+        </div>
+    </details>
+</div>

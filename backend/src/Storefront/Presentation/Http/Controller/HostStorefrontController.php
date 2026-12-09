@@ -9,6 +9,7 @@ use App\Storefront\Application\Exception\StorefrontProductNotFound;
 use App\Storefront\Application\Exception\StorefrontStoreNotFound;
 use App\Storefront\Application\UseCase\ListStorefrontProductsUseCase;
 use App\Storefront\Presentation\Http\ProductViewSessionRecorder;
+use App\Storefront\Presentation\Http\CatalogCriteriaInput;
 use App\Storefront\Application\UseCase\ShowStorefrontHomeUseCase;
 use App\Storefront\Application\UseCase\ShowStorefrontProductUseCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,7 +50,7 @@ final readonly class HostStorefrontController
     public function products(string $storeSlug, Request $request): Response
     {
         try {
-            $view = $this->listProducts->execute($storeSlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+            $view = $this->listProducts->execute($storeSlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request),CatalogCriteriaInput::fromRequest($request));
         } catch (StorefrontStoreNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }
@@ -62,7 +63,7 @@ final readonly class HostStorefrontController
     public function category(string $storeSlug, string $categorySlug, Request $request): Response
     {
         try {
-            $view = $this->listProducts->byCategory($storeSlug, $categorySlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request));
+            $view = $this->listProducts->byCategory($storeSlug, $categorySlug, \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request),CatalogCriteriaInput::fromRequest($request));
         } catch (StorefrontStoreNotFound|StorefrontCategoryNotFound|\App\Storefront\Application\Exception\StorefrontPageNotFound $exception) {
             throw new NotFoundHttpException($exception->getMessage(), $exception);
         }

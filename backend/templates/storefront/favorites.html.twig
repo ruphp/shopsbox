@@ -1,0 +1,14 @@
+{% extends 'storefront/_layout.html.twig' %}
+{% block title %}Избранное - {{ store.name }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+{% block storefront_content %}
+<section class="section wrap favorites-page" data-favorites-page>
+    <h1>Избранное</h1>
+    {% if favoriteError %}<p role="alert">{{ favoriteError }}</p>{% endif %}
+    <p class="muted" data-favorites-empty {{ favorites is not empty ? 'hidden' : '' }}>В избранном пока нет товаров.</p>
+    {% if favorites is not empty %}
+        {% include 'storefront/_product_cards.html.twig' with {product_block: {products: favorites, layout: 'grid', columns: 4, showDescription: false}} %}
+    {% endif %}
+    <p><a href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Перейти в каталог</a></p>
+</section>
+{% endblock %}

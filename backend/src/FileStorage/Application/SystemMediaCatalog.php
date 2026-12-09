@@ -6,6 +6,33 @@ namespace App\FileStorage\Application;
 
 final class SystemMediaCatalog
 {
+    public function kitImages(): array
+    {
+        $root = dirname(__DIR__, 3); $items = [];
+        foreach (['flowers'=>'Цветы','gifts'=>'Подарки и дом'] as $theme=>$label) foreach (glob($root.'/public/assets/demo/'.$theme.'/*.webp') as $path) {
+            $name = basename($path);
+            if (!preg_match('/^[a-z0-9-]+\.webp$/D', $name)) continue;
+            $items[] = new \App\FileStorage\Application\Dto\StoreMediaFileView('system-kit:'.$theme.':'.$name, $theme.'/'.$name, '/assets/demo/'.$theme.'/'.$name, 'image/webp', 'image', 0, 'Заготовка: '.$label, '2026-12-09 00:00:00', $label.': '.$name);
+        }
+        return $items;
+    }
+
+    public function logoImages(): array
+    {
+        $items=[];foreach(['flowers'=>'Цветы','gifts'=>'Подарки и дом'] as $theme=>$label)$items[]=new \App\FileStorage\Application\Dto\StoreMediaFileView('system-logo:'.$theme,$theme,'/assets/system-media/logos/'.$theme.'/logo.svg','image/svg+xml','image',0,$label,'2026-12-09 00:00:00','Логотип тематики: '.$label);return $items;
+    }
+
+    public static function brandIcon(?string $id, string $purpose, string $color): ?string
+    {
+        $themes=['system-logo:flowers'=>'flowers','system-logo:gifts'=>'gifts'];
+        if (!isset($themes[$id ?? '']) || !in_array($purpose,['logo','favicon'],true) || !preg_match('/^#[a-f0-9]{6}$/iD',$color)) return null;
+        $path=dirname(__DIR__,3).'/public/assets/system-media/logos/'.$themes[$id].'/'.$purpose.'.svg';
+        if (!is_readable($path)) return null;
+        $svg=file_get_contents($path);
+        if (!is_string($svg)) return null;
+        return 'data:image/svg+xml,'.rawurlencode(str_replace('currentColor',strtolower($color),$svg));
+    }
+
     public function banners(): array
     {
         $names=['sage'=>'Светлый зелёный','forest'=>'Лесной','rose'=>'Светлый красный','burgundy'=>'Бордовый','sky'=>'Небесный','graphite'=>'Графитовый','lilac'=>'Лавандовый','teal'=>'Морской','sun'=>'Солнечный','mono'=>'Монохромный','mint-night'=>'Графит и мята','violet-night'=>'Фиолетовый неон','blue-night'=>'Ночной синий','pine-night'=>'Тёмная хвоя'];

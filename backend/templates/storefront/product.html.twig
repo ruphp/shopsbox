@@ -62,6 +62,9 @@
                         <a class="product-category" href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: product.category.slug}) }}">{{ product.category.name }}</a>
                     {% endif %}
                     <h1>{{ product.name }}</h1>
+                    {% include 'storefront/_product_badges.html.twig' %}
+                    {% if product.previousPrice %}<del class="product-previous-price">{{ product.previousPrice|number_format(2, ',', ' ') }} {{ currency_symbol }}</del>{% endif %}
+                    {% include 'storefront/_favorite_button.html.twig' %}
                     {% if productTemplate.description == 'summary' %}<p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
 
                     <p class="product-price" data-variant-price aria-live="polite">{% if product.hasVariants and product.variants is empty %}Нет доступных вариантов{% elseif variantPrices %}{{ min(variantPrices) != max(variantPrices) ? 'от ' : '' }}{{ min(variantPrices)|number_format(2, ',', ' ') }} {{ currency_symbol }}{% else %}{{ product.price|number_format(2, ',', ' ') }} {{ currency_symbol }}{% endif %}</p>
@@ -81,7 +84,7 @@
                                     <option value="">Выберите вариант</option>
                                     {% for variant in product.variants %}
                                         <option value="{{ variant.id }}">
-                                            {{ variant.name }}{% if variant.optionValues %} / {{ variant.optionValues|join(' / ') }}{% endif %} - {{ variant.finalPrice(product.price)|number_format(2, ',', ' ') }} {{ currency_symbol }}{% set available = stock_available(store.id, product.id, variant.id) %}{% if available is not null %} · {{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}{% endif %}
+                                            {{ variant.name }}{% if variant.optionValues %} / {{ variant.optionValues|join(' / ') }}{% endif %} - {{ variant.finalPrice(product.price)|number_format(2, ',', ' ') }} {{ currency_symbol }}{% set available = templateDemo|default(false) ? null : stock_available(store.id, product.id, variant.id) %}{% if available is not null %} · {{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}{% endif %}
                                         </option>
                                     {% endfor %}
                                 </select>
@@ -104,7 +107,7 @@
                                 <p class="variant-picker-error" data-variant-error role="alert" hidden>Выберите вариант товара.</p>
                             </div>
                         {% else %}
-                            {% set available = stock_available(store.id, product.id) %}{% if available is not null %}<p>{{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}</p>{% endif %}
+                            {% set available = templateDemo|default(false) ? null : stock_available(store.id, product.id) %}{% if available is not null %}<p>{{ available > 0 ? 'Доступно: ' ~ available : 'Нет в наличии' }}</p>{% endif %}
                         {% endif %}
                         <div class="product-field product-field-quantity">
                             <label for="quantity">Количество</label>
@@ -136,6 +139,7 @@
     </section>
     </div>
     {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
+    {% if view.relatedProducts|default([]) %}<section class="section"><div class="wrap"><h2>Дополните заказ</h2>{% include 'storefront/_product_cards.html.twig' with {product_block:{products:view.relatedProducts,layout:'grid',columns:3,showDescription:false}} %}</div></section>{% endif %}
     </div>
     <script src="/assets/product-gallery.js?v=20261203" defer></script>
     <script src="/assets/variant-gallery.js?v=20261207-auto-gallery" defer></script>

@@ -11,6 +11,18 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 final class CheckoutSessionTest extends TestCase
 {
+    public function testCouponSelectionIsBoundToIssuedFormAndSurvivesCompletion(): void
+    {
+        $tokens=new CheckoutSession();$session=new Session(new MockArraySessionStorage());
+        $a=$tokens->issue($session,'a','signature','SALE','base');
+        self::assertSame('base',$tokens->baseSignature($session,'a',$a));
+        self::assertSame('SALE',$tokens->coupon($session,'a',$a));self::assertSame('',$tokens->coupon($session,'b',$a));
+        $b=$tokens->issue($session,'a','signature','OTHER');self::assertNotSame($a,$b);
+        $tokens->remember($session,'a','order',$a);self::assertSame('SALE',$tokens->coupon($session,'a',$a));
+        self::assertSame('OTHER',$tokens->coupon($session,'a',$b));
+        for($i=0;$i<21;$i++) $tokens->issue($session,'a',(string)$i,'NEW');
+        self::assertSame('',$tokens->coupon($session,'a',$a));
+    }
     public function testIssuedKeyIsBoundToSessionStoreAndReviewedCart(): void
     {
         $tokens = new CheckoutSession();

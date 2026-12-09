@@ -1,10 +1,10 @@
 {% extends 'tenant/_owner_layout.html.twig' %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/commerce.css?v=20261207-controls">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/commerce.css?v=20261207-controls"><link rel="stylesheet" href="/assets/storefront-leads.css?v=20261208"><link rel="stylesheet" href="/assets/storefront-promotions.css?v=20261208">{% endblock %}
 {% block owner_content %}
 <section class="section"><div class="wrap commerce-workspace">
     <p class="eyebrow">{{ settings.name }}</p>
     {% for message in app.flashes('commerce_success') %}<p class="commerce-notice" role="status">{{ message }}</p>{% endfor %}
     {% for message in app.flashes('commerce_error') %}<p class="commerce-notice commerce-error" role="alert">{{ message }}</p>{% endfor %}
-    {% block commerce_content %}{% endblock %}
+{% block commerce_content %}{% endblock %}
 </div></section>
 {% endblock %}

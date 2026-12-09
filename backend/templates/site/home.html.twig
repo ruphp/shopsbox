@@ -8,6 +8,7 @@
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="/assets/site/shopsbox-landing-hero.css?v=20261204-builder">
+    <link rel="stylesheet" href="/assets/site/template-gallery.css?v=20261209">
 {% endblock %}
 
 {% block body %}
@@ -24,6 +25,18 @@
                         <a class="button" href="{{ path('owner_register_form') }}">Начать бесплатно</a>
                         <a class="button button-secondary" href="{{ url('host_storefront_home', {storeSlug: 'demo-store'}) }}">Посмотреть демомагазин</a>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="site-band">
+            <div class="wrap">
+                <div class="template-heading"><div><h2>Готовые шаблоны магазинов</h2><p class="muted">Выберите близкую тематику и свой характер оформления.</p></div><a href="{{ path('site_templates') }}">Смотреть все шаблоны</a></div>
+                <div class="template-showcase">
+                    {% for sample in [{theme: templates[0], index: 0}, {theme: templates[1], index: 0}, {theme: templates[0], index: 3}] %}
+                        {% set style = sample.theme.styles[sample.index] %}
+                        <a class="template-sample" href="{{ path('template_demo_storefront_home', {storeSlug: style.slug}) }}"><img src="{{ style.preview }}" alt="{{ sample.theme.name }} - {{ style.name }}" width="640" height="480" loading="lazy"><strong>{{ style.name }}</strong><span>{{ sample.theme.name }}</span></a>
+                    {% endfor %}
                 </div>
             </div>
         </section>

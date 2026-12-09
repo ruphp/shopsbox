@@ -1,5 +1,126 @@
 # Product Backlog
 
+## Active Sequence: Native Storefront Components, Then 35 x 5 Kits
+
+Pre-release owner correction: mobile carousels now default to one full card plus a next-card hint, with an independent per-block 1..4 mobile-column setting. Desktop columns remain separate. [Implementation and QA](../releases/carousel-mobile-columns-20261209.md). The owner paused public template-catalog/release work while clarifying this defect; this local fix does not claim that production was updated.
+
+Second complete local theme: [Gifts And Homeware - Five Styles](../releases/gifts-five-styles-20261209.md). Five styles/15 banners, 10 cards/14 buyable positions, two-property packaging combinations, corporate gift inquiry, thematic logo/favicon, shared library and original recovery. Next gate is the owner's requested production/user test, not immediate unreviewed mass rollout. After this gate, continue the registry from 03 Cosmetics/Perfume downward; do not skip around or silently claim 35 kits ready.
+
+Local update 2026-12-09: native favorites, forms/quiz, coupons/promotion/delivery progress, catalog search, product badges/previous prices/related products, quick view and consent-gated merchant analytics are implemented. Flowers now has 10 products and five complete native styles, three distinct photo banners each. [Current scope and checks](../releases/storefront-flower-styles-and-merchandising-20261209.md). Kit adoption and production release remain pending.
+
+Branding follow-up, local: dedicated logo selection/upload in the native editor; one thematic SVG with identical logo/favicon files, colored by style; mandatory final footer credit on effective Free, hidden on active paid plans. [Rules and QA](../releases/storefront-branding-20261209.md). No arbitrary user favicon customization or uploaded SVG execution.
+
+Latest owner direction, 2026-12-08: [Frontend Components And 35 x 5 Plan](storefront-components-35x5-plan.md) is the current sequencing and scope reference. This supersedes the earlier 25-theme/three-palette production estimate, not the underlying market evidence.
+
+- [x] Audit existing storefront blocks and competitor-facing conversion patterns. Existing hero slider, categories, collections, benefits, editorial content, manual reviews and FAQ must be reused, not counted as missing.
+- [ ] Extend the native editor component library: forms/callbacks, merchant feedback widget, promotions/coupons, real-deadline timers, optional counters/analytics, popups and guided selection; follow the phased component matrix rather than installing arbitrary third-party scripts.
+- [ ] Ship the minimum receiving/configuration backend required by working components; advanced CRM, campaigns, channel integrations and unrelated back-office work can follow the kits.
+- [ ] Revise the appearance onboarding step: choose theme and one of five styles, optionally populate demo products/content with a recommended explanation, or choose no demo content. Examples/defaults do not complete the four steps.
+- Latest sequencing correction 2026-12-09: finish the agreed shared landing elements, then ALL FIVE Flowers styles and their checks before continuing Gifts/Home. Preserve the earlier second-theme pilot without expanding it now. Keep all four onboarding steps unchanged.
+- [x] Local pilot of both confirmed themes: 10 product cards, three photographic banners, categories/curated blocks, real demo coupon, quiz, callback, FAQ, editable native settings. [Scope and provenance](../releases/storefront-kits-pilot-20261209.md). Not deployed or wired into default store creation; no new onboarding completion flags.
+- [x] Local Flowers pilot: five populated styles, one shared source catalog, 15 distinct banners, native editor draft/publish and desktop/mobile checks. No automatic changes to merchant stores.
+- [ ] Expand to 35 themes x 5 styles = 175 kits, each with three banners = 525 banner compositions. Reuse one demo catalog/content base per theme across its five styles, with meaningful layout/type/photo differences and safe store-scoped adoption.
+- [ ] Add components to the editor as configurable, optional native blocks/widgets, not just fixed elements embedded in demos. Public kit selection/demos and adoption must match what the editor can actually produce.
+
+All unchecked items remain planned. The agreed local constructor/first-theme baseline is now covered by [Constructor And Flowers Baseline](../releases/constructor-flower-baseline-20261209.md); it is not deployed. Remaining theme adoption/demo-seeding, onboarding, production gates and broader components are not implied complete. No legal guarantee is implied.
+
+### Local Implementation: Forms And Inquiries
+
+- [x] Add one native form element with inquiry/question/callback modes and editor settings, preview protection, draft persistence and published-store submission gates.
+- [x] Add store-isolated owner inquiries with bounded listing and new/processing/closed status handling.
+- [x] Add CSRF, bounded input/rates, honeypot, receipt deduplication and separate published policy/consent snapshots with unchecked consent.
+- [ ] Publish the form package after a separately authorized release, migration/backup checks and production verification. Local implementation is not production availability.
+- [x] Add manual popup placement and a store-wide merchant contact widget locally, using this receiving mechanism rather than the platform SiteWidget embed. Native dialog enhancement, no-JS disclosure fallback, preserved drafts/focus and cookie/cart spacing are included; not deployed.
+- [ ] Add direct product association for product-question forms; this package retains the source URL only.
+- [ ] Add retention/deletion workflows before broader CRM/history expansion; storage is not automatically purged by this package.
+
+Implementation notes: [Storefront Lead Forms](../releases/storefront-lead-forms-20261208.md). Paid bot connections and replies remain separate backlog items.
+
+## Foundational Competitor Gaps - 2026-12-08
+
+### Local Implementation: Coupons And Promotion Block - 2026-12-09
+
+- [x] Ordinary-cart percent/fixed RUB coupons, expiry/start/minimum, global created-order limit, store-scoped owner CRUD and stale-revision protection.
+- [x] Server pricing, immutable order discount snapshots, atomic usage/redemption with stock rollback and same-receipt retry; exhausted-code cart clearing uses the reviewed base signature.
+- [x] Native editor promotion block with an actual store coupon, copy feedback, configurable CTA and a countdown bound to its true expiry. Public dynamic offer responses are not cached.
+- [ ] Production release after a separate backup/migration/runtime/HTTPS gate; local QA is not production availability.
+- [x] Independent coupon entry in quick orders, local draft preservation, quote/checkout retry and no ordinary-cart mutation.
+- [x] Optional real own-courier free-delivery indicator in header/cart/quick order, with editor draft/publication and no artificial threshold.
+- [x] Native linear quiz inquiry: bounded question/answer editor, inline/manual popup, HTML fallback, frozen answer history and existing receipt/consent safeguards. Local QA only.
+- [x] Native catalog literal search, same-variant price/availability filters and stable sorting/pagination/history, with owner opt-in and HTML fallback. Local QA only.
+- [ ] Attribute/option facets, category-specific filters, fuzzy/full-text search and autocomplete, separate from the completed base catalog controls.
+- [ ] Quiz branching/scoring and actual catalog/variant recommendation rules, distinct from the completed linear inquiry flow.
+- [ ] Per-customer rules, combinations, fiscal line allocation and tested 1C discount export.
+- [ ] Preserve unsent checkout contact drafts across coupon/cart updates without sending PII before the customer submits the order.
+
+Contract and QA: [Storefront Promotions](../releases/storefront-promotions-20261209.md). The broader dynamic-discount and marketing workstreams below remain planned.
+
+Status: planned following the competitor audit. These items complement, not replace, the growth workstreams below. Prioritize a reliable ordinary sale before advanced automation; no runtime or pricing changes are implied.
+
+- [ ] Registration/onboarding reliability: actionable verification failures, accurate delivery states and a recoverable launch flow. Provider acceptance must not be presented as delivery to the merchant's phone.
+- [ ] Online payment by card/SBP through a supported provider: server-confirmed payment state, verified callbacks, idempotency, cancellation/refund reconciliation and receipt/fiscalization integration boundaries. Current payment instructions are not online acquiring.
+- [ ] Self-service own-domain connection: ownership/DNS verification, TLS, canonical routing, clear pending/error states and safe disconnection. Existing subdomains continue to work; current support-assisted domain terms are not a completed self-service workflow.
+- [ ] Storefront search, relevant filters and sorting: name/SKU queries, price, availability and applicable product/variant properties, with mobile controls and understandable empty results.
+- [ ] Complete the delivery lifecycle beyond existing ApiShip quotes/PVZ: create shipments, obtain labels, expose tracking/status changes and handle cancellation/retries without duplicating shipments.
+- [ ] Product trust/retention: genuine customer reviews with moderation and clear provenance; assess favorites separately after the essential discovery/purchase flow. Never populate merchant kits with invented real testimonials.
+
+Later integration-platform research: assess a documented, scoped merchant API/webhooks after stable payment/order/catalog contracts exist. Do not equate internal endpoints with a supported public API or promise all marketplace integrations in the first connector release.
+
+## Commerce Growth And Plan Packaging - 2026-12-08
+
+Status: planned, not shipped. The owner requested all workstreams below, with a competitor-based free minimum rather than a blanket paid section. Detailed scope, pricing evidence, uncertainties and release gates: [Commerce Growth Plan](commerce-growth-plan.md).
+
+- [ ] Dynamic discounts and promotion rules.
+- [ ] Multiple sales channels with shared catalog, stock and order handling.
+- [ ] Marketplace connectors, offered as separate optional paid add-ons; prices and billing terms remain undecided.
+- [ ] Marketing: coupons, related products, optional paid extras, abandoned-cart and back-in-stock flows.
+- [ ] Catalog productivity: bounded bulk edits, duplication, completeness checks and full product import/export.
+- [ ] Daily operations: order editing, payment/delivery lifecycle, returns, audit and staff workflows, preserving existing inventory/reservation behavior.
+- [ ] Customer segments: basic groups/filters, then saved rules and automation.
+- [ ] Bonus loyalty: accrual, redemption, ledger and return adjustments, then advanced campaigns.
+- [ ] Complete the 1C exchange and decide module packaging separately from marketplace connectors. Existing Start/Business exchange access is unchanged by this plan.
+
+Commercial rule: when comparable functionality is genuinely usable on at least one competitor's permanent free commercial store, target a useful Free minimum in ShopsBox. A trial, free source for development, free plugin requiring a paid host, conditional bank/turnover offer and fee-per-sale channel are different evidence categories. Unverified availability must not be presented as "paid everywhere". Exact quotas, paid tiers and prices require a separate decision before implementation. This entry does not change entitlements, publish pricing or enable integrations.
+
+## Ready Thematic Storefront Kits - After Shared Frontend Components
+
+### Library Scope And Style Adoption - 2026-12-09
+
+Local constructor/Flowers baseline completed and verified separately: [Constructor And Flowers Baseline](../releases/constructor-flower-baseline-20261209.md). Large modal library with five original pages and 78 section records, general elements/presets, left-only structural drag, contextual insertion, reciprocal hover, section-source reset and full appearance reopening as an unpublished candidate. No sublayouts, personal-library UI/export or onboarding rewrite. Whole-page appearance selection does not seed products/legal documents or record factual production adoption. The broader adoption, version-retention and usage-count gates below remain separate, not silently marked shipped.
+
+- [ ] System library: keep original ShopsBox storefronts, page/section compositions and element presets unchanged; insertion creates an independent editable copy on a merchant page, not a live synchronized reference. A designed landing section is itself a reusable system preset. Track stable source/theme/style/layout IDs and source version for reliable recovery, without overwriting existing merchant edits when system presets change.
+- [ ] Safe recovery: reset a property/component style, restore an original section or restore the selected complete kit as separate operations. Snapshot the current state first, show a draft/preview and require explicit publication. Never reset products, orders, stock, owner/customer data, credentials or merchant legal documents as a side effect of restoring a design. Existing undo/history is not a permanent immutable kit baseline.
+- [ ] Track real adoption by stable theme + style identity, with separate composition identity where applicable. Count distinct production stores that explicitly apply and save a kit, not clicks, previews, QA fixtures, platform demos or repeated/reset applications by the same store. Aggregate style versions consistently rather than making an updated version appear unused. User-visible wording must say stores, not people; do not expose merchant identities or URLs.
+- [ ] In the kit chooser show factual labels such as "Выбрали 12 магазинов" or "Этот стиль ещё не выбирали. Станьте первым" when a complete measured zero is known. Add a least-used ordering/filter. No fake adoption counts, guaranteed exclusivity or "unique design" claim: templates are reusable and may be customized. Unknown/pre-tracking historical usage is unknown, not zero. Current usage and cumulative adoption must not be mixed under one label; publication-only counts, if added, need their own wording.
+- [ ] Personal "Моя библиотека" of merchant-authored sections/elements/styles: BACKLOG ONLY, reserved for the highest paid tier by the owner's latest explicit decision. Do not implement/expand this commercial feature now, grant it to Free/other tiers, or silently change existing entitlements. Existing saved-section records must not be deleted to enforce this scope; assess their compatibility and UI handling before a future authorized rollout. Current focus is the system preset library and editing page copies, not saving merchant variants back to a personal library.
+
+These are planned requirements, not implemented counters, reset controls or paid-plan gates. Style-adoption accounting belongs with the future guarded kit-adoption workflow; do not infer real production usage from local fixture stores. Reference patterns reviewed in official YOOtheme documentation: [Layout Library](https://yootheme.com/docs/joomla/layout-library), [Element Library](https://yootheme.com/docs/joomla/element-library), [Style Editor](https://yootheme.com/features/style-editor).
+
+### Deferred Until All 35 Themes Are Created
+
+- [ ] Optional native storefront video module. Owner explicitly deferred it on 2026-12-09 until AFTER creation of all 35 themes, not merely after the flower pilot or second theme. Do not include video in the current ready-section library or auto-fill demo storefronts with videos. Reassess demand and storage/traffic cost first; if approved later, cover merchant-owned media, posters, accessibility, no autoplay/preload by default, tenant isolation, quota/deletion protection and desktop/mobile QA. The local experimental runtime was removed from the current scope; prior video tests are not evidence of a shipped feature.
+
+### Media Capacity Gate - 2026-12-09
+
+- [ ] After all themes are complete, measure the largest complete kit and a realistic merchant catalog with product/variant photos. Provide at least 2x measured headroom in both file count and storage bytes; raise limits where needed before release, not arbitrary unlimited uploads.
+- [x] Local: shared built-in kit assets do not consume merchant upload quotas by bytes or file count and cannot be deleted through merchant actions. Existing shared files are not copied per store. Merchants may detach demo images and replace them with their own. Production adoption remains separate.
+- Owner reconfirmed this quota exclusion on 2026-12-09. Requested a read-only server capacity audit from the existing "Сервер: техштаб проектов" chat. At the current flower theme footprint, 35 complete themes x 5 styles project to 97,578,950 bytes (93.06 MiB), or 186.12 MiB with 2x headroom. This is a linear planning estimate for shared optimized images only, not a measured final collection or server capacity; originals, video, backups, database and merchant uploads require separate budgets.
+- [x] Local quota accounting corrected: the trusted `system-kit/` storage-key namespace is excluded from both usage aggregates, including nonzero-size future references. Every style fixture still registers all 31 flower images, not just active ones, but these no longer consume merchant quotas.
+- [x] Local Free catalog limit: 50 product cards including drafts/archived cards and demo products, variants not counted as separate cards. Serialize creation under a store row lock, preserve edits and existing over-limit catalogs, keep paid plans unchanged. Merchant uploads retain the independent 100-file / 100-MiB limits. Owner confirmed the intended example is 50 products x one 2-MiB photo; this is not a per-photo size guarantee or an extra storage allocation. See [Free Catalog Capacity](../releases/free-catalog-capacity-20261209.md).
+- [ ] Assess bounded image optimization on upload, with safe decoding, dimensions, orientation and format handling. Current uploads retain their input size, allow at most 5 MiB per file, and share a 100-file / 100-MiB store limit.
+
+Measured flower media, excluding shared application code/database records: 13 unique product photos = 1,224,864 bytes (1.17 MiB). One active style uses 17 unique photos including its three banners and the common story image: botanical 1,548,828 bytes; powder 1,680,066; gallery 1,598,852; garden 1,657,562; orchid 1,664,776. All 31 flower WebP files together = 2,787,970 bytes (2.66 MiB), stored once as shared static assets, not once per merchant. Reused photo references do not duplicate file bytes. These figures are storage footprints, not initial page transfer sizes or a promise about merchants' original uploads. Example: 100 products x 3 unique uploads x 300 KiB = 87.9 MiB but 300 files, already above the current file-count limit.
+
+Status: requested; latest scope is 35 themes with five styles and three banners per style, following the shared-component stage and one-theme pilot. Do not start mass image generation or replace live merchant designs in this analysis task.
+
+- Product goal: sell the complete storefront experience, not a banner pack. Provide impressive public demo stores with coherent products, content, pages and editable modules that merchants can adopt and adapt. See [Storefront Kits Plan](storefront-kits-plan.md) for composition, demo safety and Russian legal-review gates. Separate template pricing remains undecided.
+- [x] Initial research expanded to 25 Russian retail themes with sourced numerical anchors, periods, scope and explicit parent-category proxies: [Russian Retail Niches](russian-retail-niches-20261208.md). This is a recommended kit portfolio, not a fabricated top-25 turnover ranking; narrow-market gaps and follow-up validation remain documented.
+- [ ] Validate theme demand with real merchant interest/conversion and settle the final production order; retain the initial 25-theme evidence and the additional ten candidates in the current 35-theme registry.
+- [ ] Replace the dated abstract-fold/wave visual direction with modern photographic subject-led compositions, comparable in quality to the ShopsBox homepage. Produce several distinct banner compositions and coordinated palettes per theme, not just recolored copies.
+- [ ] Prepare three complementary banners per style, five styles per theme, with subjects placed on different sides and deliberate space for editable HTML copy. Keep copy outside bitmap assets. Support suitable image mirroring without flipping text/UI; do not mirror lettering, labels or asymmetric products incorrectly.
+- [ ] Treat theme, color palette and demo content as separate choices. Preserve existing merchant-authored text, photos, published appearance and draft history; make kits explicit selectable replacements, not silent mass overwrites.
+- [ ] Validate actual desktop/mobile crops, text contrast, CTA readability and image quality in the editor and public storefront before release. Generate project-bound bitmap assets through the image-generation workflow, optimize delivery and retain source/prompt metadata.
+
 ## Shipped 2026-12-08
 
 - Header cart module: icon/count, expandable items/quantities/total, cart and checkout links, empty/error/retry states, ACK refresh, pulse/optional image flight, reduced-motion support and cookie-banner spacing. Existing Show Cart setting remains authoritative.
@@ -17,4 +138,4 @@ Release details: [Storefront Tools](../releases/storefront-tools-20261208.md).
 - On a paid plan, allow the merchant to connect their own Telegram or MAX bot for customer-support conversations. Gate bot connection and operation by plan capability; the exact paid tier is to be agreed before implementation.
 - Define message routing, visitor identity/consent, delivery status, retries, duplicate prevention and webhook verification before implementation. Store bot credentials only on the backend, never in storefront markup or browser storage. Do not connect bots or send messages merely by adding this backlog item.
 
-The Merchant Feedback Widget and paid Telegram/MAX connections above remain backlog, not shipped functionality.
+The lightweight contact entry widget is now implemented locally with inquiry/callback/question forms and configured public phone/email links. It is not a two-way chat. Reply conversations, unread state, delivery notifications and paid Telegram/MAX connections remain backlog; no production widget or bot connection is implied.

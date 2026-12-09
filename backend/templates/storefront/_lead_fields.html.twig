@@ -1,0 +1,30 @@
+{% if lead.ready or lead.preview %}
+<form class="store-lead-form" action="{{ lead.preview ? '#' : path(route_prefix ~ 'storefront_inquiry_submit', {storeSlug: storefront_route_slug}) }}" method="post" data-store-lead-form data-preview="{{ lead.preview ? '1' : '0' }}"{% if definition.questions is defined %} data-store-quiz{% endif %}>
+    <input type="hidden" name="_token" value="{{ lead.preview ? '' : csrf_token('store_inquiry_' ~ store.id) }}">
+    <input type="hidden" name="form_ref" value="{{ lead.reference }}">
+    <input type="hidden" name="receipt" value="{{ lead.receipt }}">
+    <input type="hidden" name="documents_hash" value="{{ lead.document_hash }}">
+    <input type="hidden" name="source_path" value="{{ app.request.pathInfo }}">
+    <div class="store-lead-trap" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    {% if definition.questions is defined %}
+        <input type="hidden" name="quiz_hash" value="{{ lead.quiz_hash }}">
+        <p data-quiz-counter aria-live="polite" hidden></p>
+        {% for question in definition.questions %}<fieldset class="store-quiz-question" data-quiz-step tabindex="-1"><legend>{{ question.title }}</legend>
+            {% for option in question.options %}<label class="store-quiz-option"><input type="radio" name="answers[{{ question.id }}]" value="{{ option.id }}" required><span>{{ option.label }}</span></label>{% endfor %}
+        </fieldset>{% endfor %}
+        <div class="store-quiz-contact" data-quiz-contact>
+    {% endif %}
+    <label>Имя<input name="customer_name" maxlength="120" autocomplete="name"></label>
+    <label>{{ definition.kind == 'callback' ? 'Телефон' : 'Телефон или email' }}<input name="contact" type="{{ definition.kind == 'callback' ? 'tel' : 'text' }}" maxlength="180" autocomplete="{{ definition.kind == 'callback' ? 'tel' : 'off' }}" required></label>
+    {% if definition.kind == 'callback' %}<label>Удобное время для звонка<input name="preferred_time" maxlength="120"></label>{% endif %}
+    <label>{{ definition.questions is defined ? 'Комментарий' : (definition.kind == 'question' ? 'Ваш вопрос' : 'Сообщение') }}<textarea name="message" rows="3" maxlength="3000"{{ definition.kind != 'callback' and definition.questions is not defined ? ' required' : '' }}></textarea></label>
+    <label class="store-lead-consent"><input type="checkbox" name="consent" value="1" required><span>Согласен на обработку данных обращения{% if lead.documents %} на условиях <a href="{{ lead.documents.consent_slug.path }}" target="_blank" rel="noopener">согласия</a>{% endif %}</span></label>
+    {% if lead.documents %}<a class="store-lead-policy" href="{{ lead.documents.privacy_slug.path }}" target="_blank" rel="noopener">Политика обработки персональных данных</a>{% endif %}
+    <button class="button" type="submit"{{ lead.preview ? ' aria-disabled="true"' : '' }}>{{ definition.submit_label }}</button>
+    {% if definition.questions is defined %}</div><div class="store-quiz-navigation" data-quiz-navigation hidden><button type="button" class="button" data-quiz-back>Назад</button><button type="button" class="button" data-quiz-next>Далее</button></div>{% endif %}
+    <p data-lead-status role="status" aria-live="polite" hidden></p>
+</form>
+{% else %}
+    <p class="muted">Форма временно недоступна.</p>
+    {% if showFallbackContact is not defined or showFallbackContact %}{% if store.contactPhone %}<a href="tel:{{ store.contactPhone }}">{{ store.contactPhone }}</a>{% elseif store.contactEmail %}<a href="mailto:{{ store.contactEmail }}">{{ store.contactEmail }}</a>{% endif %}{% endif %}
+{% endif %}

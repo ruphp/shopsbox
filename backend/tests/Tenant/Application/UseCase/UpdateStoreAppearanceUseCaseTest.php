@@ -16,6 +16,99 @@ use PHPUnit\Framework\TestCase;
 
 final class UpdateStoreAppearanceUseCaseTest extends TestCase
 {
+    public function testTwoColumnProductBlockSurvivesAppearanceSave(): void
+    {
+        $repository=$this->createStub(StoreRepository::class);$repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $media=$this->createStub(StoreMediaLibraryRepository::class);$media->method('listByStore')->willReturn([]);
+        $case=new UpdateStoreAppearanceUseCase($repository,$this->createStub(EntityFlusher::class),$media);
+        $result=$case->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],productBlocks:[['id'=>'featured','title'=>'Collection','source'=>'latest','columns'=>2]]));
+        self::assertSame(2,$result->theme['product_blocks'][0]['columns']);
+        self::assertSame(5,$result->theme['product_blocks'][0]['interval']);
+        self::assertSame(1,$result->theme['product_blocks'][0]['mobile_columns']);
+    }
+
+    public function testCarouselMobileColumnsAreIndependentAndBounded(): void
+    {
+        $repository=$this->createStub(StoreRepository::class);$repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $media=$this->createStub(StoreMediaLibraryRepository::class);$media->method('listByStore')->willReturn([]);
+        $case=new UpdateStoreAppearanceUseCase($repository,$this->createStub(EntityFlusher::class),$media);
+        foreach([1,2,3,4,0,5] as $mobile){
+            $result=$case->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],productBlocks:[['id'=>'featured','title'=>'Collection','source'=>'latest','columns'=>3,'mobile_columns'=>$mobile,'layout'=>'carousel']]));
+            self::assertSame(3,$result->theme['product_blocks'][0]['columns']);
+            self::assertSame(in_array($mobile,[1,2,3,4],true)?$mobile:1,$result->theme['product_blocks'][0]['mobile_columns']);
+        }
+    }
+
+    public function testMerchantAnalyticsPreservesCachedPayloadAndClearsExplicitly(): void
+    {
+        $repository=$this->createStub(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings(['storefront_tools'=>['analytics'=>['counter'=>'123456','events'=>true]]]));
+        $media=$this->createStub(StoreMediaLibraryRepository::class);$media->method('listByStore')->willReturn([]);
+        $case=new UpdateStoreAppearanceUseCase($repository,$this->createStub(EntityFlusher::class),$media);
+        $preview=fn(array $tools)=>$case->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],storefrontTools:$tools))->theme['storefront_tools']['analytics'];
+        self::assertSame(['counter'=>'123456','events'=>true],$preview(['icon_set'=>'cart']));
+        self::assertSame(['counter'=>'','events'=>false],$preview(['analytics'=>['counter'=>'','events'=>'0']]));
+        $this->expectException(InvalidTenantInput::class);$preview(['analytics'=>['counter'=>[]]]);
+    }
+
+    public function testMobileHeroMediaIsResolvedFromOwnLibraryAndCachedFieldsArePreserved(): void
+    {
+        $slide=['title'=>'Hero','image_id'=>'desktop','mobile_image_id'=>'mobile','mobile_layout'=>'below'];
+        $repository=$this->createStub(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings(['appearance_draft'=>['hero_slides'=>[$slide]]]));
+        $media=$this->createStub(StoreMediaLibraryRepository::class);$media->method('listByStore')->willReturn([$this->image('desktop','/files/desktop.jpg'),$this->image('mobile','/files/mobile.jpg')]);
+        $useCase=new UpdateStoreAppearanceUseCase($repository,$this->createStub(EntityFlusher::class),$media);
+        $preview=fn(array $input)=>$useCase->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],heroSlides:[$input]))->theme['hero_slides'][0];
+        self::assertSame('/files/mobile.jpg',$preview($slide)['mobile_image_url']);
+        $cached=$preview(['title'=>'Hero','image_id'=>'desktop']);self::assertSame('below',$cached['mobile_layout']);self::assertSame('mobile',$cached['mobile_image_id']);
+        $clear=$preview(['title'=>'Hero','image_id'=>'desktop','mobile_image_id'=>'','mobile_layout'=>'background']);self::assertNull($clear['mobile_image_url']);self::assertSame('background',$clear['mobile_layout']);
+        $changed=$preview(['title'=>'Changed','image_id'=>'desktop']);self::assertNull($changed['mobile_image_id'],'Do not carry an unrelated slide mobile image by index');
+    }
+
+    public function testMobileHeroRejectsForeignMediaAndMalformedFields(): void
+    {
+        $repository=$this->createStub(StoreRepository::class);$repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $media=$this->createStub(StoreMediaLibraryRepository::class);$media->method('listByStore')->willReturn([]);
+        $useCase=new UpdateStoreAppearanceUseCase($repository,$this->createStub(EntityFlusher::class),$media);
+        foreach([['title'=>'Hero','mobile_image_id'=>'foreign'],['title'=>'Hero','mobile_image_id'=>[]],['title'=>'Hero','mobile_layout'=>'unsafe'],'malformed'] as $slide){
+            try{$useCase->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],heroSlides:[$slide]));self::fail('Malformed hero accepted');}
+            catch(InvalidTenantInput $error){self::assertSame('hero_slides',$error->field);}
+        }
+    }
+
+    public function testCachedCatalogEditorPreservesSearchSettings(): void
+    {
+        $repository=$this->createStub(StoreRepository::class);$repository->method('findSettingsByOwnerEmail')->willReturn($this->settings(['commerce_templates'=>['catalog'=>['search_enabled'=>true,'filters_enabled'=>true,'sort_enabled'=>true]]]));
+        $media=$this->createStub(StoreMediaLibraryRepository::class);$media->method('listByStore')->willReturn([]);
+        $useCase=new UpdateStoreAppearanceUseCase($repository,$this->createStub(EntityFlusher::class),$media);
+        $result=$useCase->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],commerceTemplates:['catalog'=>['columns'=>3]]));
+        self::assertTrue($result->theme['commerce_templates']['catalog']['search_enabled']);self::assertTrue($result->theme['commerce_templates']['catalog']['filters_enabled']);
+    }
+    public function testDeliveryProgressPreservesCachedPayloadAndSupportsExplicitDisable(): void
+    {
+        $repository=$this->createStub(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings(['storefront_tools'=>['delivery_progress'=>true]]));
+        $media=$this->createStub(StoreMediaLibraryRepository::class);$media->method('listByStore')->willReturn([]);
+        $useCase=new UpdateStoreAppearanceUseCase($repository,$this->createStub(EntityFlusher::class),$media);
+        $old=$useCase->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],storefrontTools:['icon_set'=>'cart']));
+        self::assertTrue($old->theme['storefront_tools']['delivery_progress']);
+        $off=$useCase->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],storefrontTools:['delivery_progress'=>'0']));
+        self::assertFalse($off->theme['storefront_tools']['delivery_progress']);
+        $this->expectException(InvalidTenantInput::class);
+        $useCase->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],storefrontTools:['delivery_progress'=>'yes']));
+    }
+    public function testCachedToolsPayloadPreservesWidgetAndExplicitDisableIsRespected(): void
+    {
+        $feedback=\App\Commerce\Leads\ContactWidgetSettings::normalize(['enabled'=>true,'consent_slug'=>'data-consent']);
+        $repository=$this->createStub(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings(['storefront_tools'=>['feedback'=>$feedback]]));
+        $media=$this->createStub(StoreMediaLibraryRepository::class);$media->method('listByStore')->willReturn([]);
+        $useCase=new UpdateStoreAppearanceUseCase($repository,$this->createStub(EntityFlusher::class),$media);
+        $old=$useCase->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],storefrontTools:['icon_set'=>'cart']));
+        self::assertSame($feedback,$old->theme['storefront_tools']['feedback']);
+        $off=$useCase->preview(new UpdateStoreAppearanceInput('owner@example.test','classic','#0077b6','Hero','',['hero'],storefrontTools:['feedback'=>array_replace($feedback,['enabled'=>'0'])]));
+        self::assertFalse($off->theme['storefront_tools']['feedback']['enabled']);
+    }
     public function testStorefrontToolsValidateOwnMediaAndFixedIcons(): void
     {
         $repository = $this->createMock(StoreRepository::class);
@@ -191,6 +284,9 @@ final class UpdateStoreAppearanceUseCaseTest extends TestCase
                             'overlay' => 70,
                             'image_id' => 'hero-id',
                             'image_url' => '/media/hero.jpg',
+                            'mobile_image_id' => null,
+                            'mobile_image_url' => null,
+                            'mobile_layout' => 'background',
                         ],
                         [
                             'eyebrow' => '',
@@ -211,6 +307,9 @@ final class UpdateStoreAppearanceUseCaseTest extends TestCase
                             'overlay' => 40,
                             'image_id' => null,
                             'image_url' => null,
+                            'mobile_image_id' => null,
+                            'mobile_image_url' => null,
+                            'mobile_layout' => 'background',
                         ],
                     ],
                     'hero_autoplay' => false,
@@ -226,6 +325,7 @@ final class UpdateStoreAppearanceUseCaseTest extends TestCase
                         'id' => 'featured',
                         'title' => 'Выбор покупателей',
                         'columns' => 5,
+                        'mobile_columns' => 1,
                         'show_description' => false,
                         'layout' => 'carousel',
                         'limit' => 10,

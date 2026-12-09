@@ -48,7 +48,7 @@
     <label class="appearance-field">
         <span>Колонок на большом экране</span>
         <select name="product_blocks[{{ blockId }}][columns]" data-product-columns>
-            {% for columns in [3, 4, 5] %}<option value="{{ columns }}" {{ block.columns|default(4) == columns ? 'selected' : '' }}>{{ columns }}</option>{% endfor %}
+            {% for columns in [2, 3, 4, 5] %}<option value="{{ columns }}" {{ block.columns|default(4) == columns ? 'selected' : '' }}>{{ columns }}</option>{% endfor %}
         </select>
     </label>
     <div class="appearance-field-row">
@@ -67,6 +67,12 @@
         </label>
     </div>
     <div class="appearance-slider-settings" data-product-carousel-settings {{ layout != 'carousel' ? 'hidden' : '' }}>
+        <label class="appearance-field">
+            <span>Колонок на мобильном экране</span>
+            <select name="product_blocks[{{ blockId }}][mobile_columns]" data-product-mobile-columns>
+                {% for columns in [1, 2, 3, 4] %}<option value="{{ columns }}" {{ block.mobile_columns|default(1) == columns ? 'selected' : '' }}>{{ columns }}</option>{% endfor %}
+            </select>
+        </label>
         <label class="active-check">
             <input type="checkbox" name="product_blocks[{{ blockId }}][autoplay]" value="1" {{ block.autoplay|default(true) ? 'checked' : '' }}>
             Прокручивать товары автоматически

@@ -47,6 +47,7 @@ final readonly class OwnerDashboardController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
+        if ($templateTarget = \App\Tenant\Presentation\Http\TemplateChoiceSession::consume($request->getSession())) return new RedirectResponse($templateTarget);
         $launch = $this->launch->forSettings($settings);
         $request->attributes->set('_shopsbox_launch_progress', $launch);
         $success = $request->getSession()->remove('shopsbox_publication_success');

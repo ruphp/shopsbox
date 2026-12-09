@@ -26,6 +26,7 @@ final readonly class StorefrontProductView
         public string $price = '0.00',
         public array $imageUrls = [],
         public bool $usesVariants = false,
+        public array $merchandising = [],
     ) {
     }
 
@@ -38,4 +39,15 @@ final readonly class StorefrontProductView
     }
 
     public function hasVariants(): bool { return $this->usesVariants || $this->variants !== []; }
+
+    public function previousPrice(): ?string
+    {
+        $previous = $this->merchandising['previous_price'] ?? null;
+        return !$this->hasVariants() && is_string($previous) && (float)$previous > (float)$this->price ? $previous : null;
+    }
+
+    public function badge(): ?string
+    {
+        return \App\Catalog\Domain\ProductMerchandising::BADGES[$this->merchandising['badge'] ?? ''] ?? null;
+    }
 }

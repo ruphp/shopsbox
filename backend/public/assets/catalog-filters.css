@@ -1,0 +1,15 @@
+.catalog-filters { display:flex; flex-wrap:wrap; align-items:end; gap:16px; padding:16px 0 24px; margin-bottom:24px; border-bottom:1px solid var(--line,#d4deeb); }
+.catalog-filters>label:not(.catalog-available) { display:grid; gap:6px; flex:1 1 180px; min-width:0; font-size:14px; font-weight:600; }
+.catalog-filters>label.catalog-search { flex:2 1 220px; }
+.catalog-filters :is(input:not([type=checkbox]),select) { width:100%; min-width:0; min-height:44px; padding:10px 12px; box-sizing:border-box; border:1px solid var(--line,#d4deeb); border-radius:6px; background:var(--surface,#fff); color:inherit; font:inherit; font-size:16px; font-weight:400; }
+.catalog-price-filter { flex:1 1 220px; min-width:0; margin:0; padding:0; border:0; }
+.catalog-price-filter legend { padding:0; margin-bottom:6px; font-size:14px; font-weight:600; }
+.catalog-price-filter>div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.catalog-price-filter label { display:grid; gap:4px; min-width:0; font-size:13px; }
+.catalog-available { display:flex; align-items:center; gap:8px; flex:1 1 180px; min-height:44px; line-height:1.4; font-size:14px; }
+.catalog-available input { width:18px; height:18px; flex:none; margin:0; accent-color:var(--storefront-accent,#0077b6); }
+.catalog-filter-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.catalog-filters .button { min-height:44px; font:inherit; font-weight:700; border:1px solid var(--storefront-accent,#0077b6); background:var(--storefront-accent,#0077b6); color:var(--storefront-button-text,#fff); }
+.catalog-filters .button:not(:disabled):hover { background:color-mix(in srgb,var(--storefront-accent,#0077b6) 88%,#000); }
+.catalog-filters :is(button,input,select):focus-visible { outline:2px solid var(--storefront-accent,#0077b6); outline-offset:2px; }
+@media(max-width:600px){.catalog-filters>label:not(.catalog-available),.catalog-price-filter { flex-basis:100%; }.catalog-filter-actions{width:100%;}.catalog-filter-actions .button{flex:1;}}

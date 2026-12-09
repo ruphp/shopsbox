@@ -47,6 +47,24 @@ final class DeliverySettingsTest extends TestCase
         yield [300001, 0];
     }
 
+    public function testProgressUsesTheCourierRuleAndCapsAtTheThreshold(): void
+    {
+        $settings=new DeliverySettings(courierEnabled:true,courierZone:'Пермь',courierPriceMinor:35000,freeFromMinor:300000);
+        self::assertSame(['thresholdMinor'=>300000,'remainingMinor'=>60000,'percent'=>80,'zone'=>'Пермь'],$settings->freeDeliveryProgress(240000));
+        self::assertSame(1,$settings->freeDeliveryProgress(299999)['remainingMinor']);
+        self::assertSame(100,$settings->freeDeliveryProgress(300000)['percent']);
+        self::assertSame(0,$settings->freeDeliveryProgress(PHP_INT_MAX)['remainingMinor']);
+        self::assertSame(300000,$settings->freeDeliveryProgress(-1)['remainingMinor']);
+    }
+
+    public function testProgressDoesNotInventFreeDeliveryForUnconfiguredMethods(): void
+    {
+        self::assertNull((new DeliverySettings())->freeDeliveryProgress(500000));
+        self::assertNull((new DeliverySettings(courierEnabled:true,courierZone:'Пермь',courierPriceMinor:35000))->freeDeliveryProgress(500000));
+        self::assertNull((new DeliverySettings(courierEnabled:true,courierZone:'Пермь',freeFromMinor:300000))->freeDeliveryProgress(100000));
+        self::assertNull((new DeliverySettings(courierEnabled:true,courierZone:'Пермь',courierPriceMinor:35000,freeFromMinor:0))->freeDeliveryProgress(100000));
+    }
+
     public function testCourierRequiresAddress(): void
     {
         $settings = new DeliverySettings(courierEnabled: true, courierZone: 'Пермь');

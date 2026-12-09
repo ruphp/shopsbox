@@ -35,3 +35,14 @@
     <div class="store-action-icon-preview" aria-hidden="true"><img src="/assets/editor-icons/shopping-{{ tools.icon_set|default('cart') }}.svg" alt=""><img src="/assets/editor-icons/plus.svg" alt=""><img src="/assets/editor-icons/minus.svg" alt=""></div>
     <label class="appearance-field"><span>Заглушка фотографии</span><select name="storefront_tools[placeholder_image_id]"><option value="">Системная - фотоаппарат</option>{% for image in mediaImages %}<option value="{{ image.id }}"{{ tools.placeholder_image_id|default('') == image.id ? ' selected' : '' }}>{{ image.originalName ?: image.key }}</option>{% endfor %}</select></label>
 </fieldset>
+<fieldset class="appearance-group" data-config-section="cart-tools" data-editor-panel="layout">
+    <legend>Корзина</legend>
+    <input type="hidden" name="storefront_tools[delivery_progress]" value="0">
+    <label class="active-check"><input type="checkbox" name="storefront_tools[delivery_progress]" value="1"{{ theme.storefront_tools.delivery_progress|default(false) ? ' checked' : '' }}>Индикатор до бесплатной доставки</label>
+</fieldset>
+<fieldset class="appearance-group design-group" data-editor-panel="style">
+    <legend>Аналитика магазина</legend>
+    <label class="appearance-field"><span>ID счётчика Яндекс Метрики</span><input name="storefront_tools[analytics][counter]" inputmode="numeric" pattern="[1-9][0-9]{0,11}" value="{{ tools.analytics.counter|default('') }}"></label>
+    <input type="hidden" name="storefront_tools[analytics][events]" value="0">
+    <label class="active-check"><input type="checkbox" name="storefront_tools[analytics][events]" value="1"{{ tools.analytics.events|default(false) ? ' checked' : '' }}>События воронки</label>
+</fieldset>

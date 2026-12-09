@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "styles": {
+    "daylight": {
+      "name": "Лист и свет",
+      "preset": "sky",
+      "theme": "gifts",
+      "font_family": "humanist",
+      "content_width": "standard",
+      "card_style": "outlined",
+      "content_image_position": "right",
+      "tokens": {
+        "section_space": 44,
+        "grid_gap": 24,
+        "heading_size": 28,
+        "card_padding": 20,
+        "card_radius": 6,
+        "image_radius": 6
+      },
+      "images": [
+        "hero-one.webp",
+        "hero-two.webp",
+        "hero-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "carousel",
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "categories",
+        "content",
+        "layout:kit-promotion",
+        "product:kit-collection",
+        "layout:kit-selection",
+        "layout:kit-corporate",
+        "faq",
+        "layout:kit-contact"
+      ]
+    },
+    "ribbon": {
+      "name": "Красная лента",
+      "preset": "rose",
+      "theme": "gifts",
+      "font_family": "serif",
+      "content_width": "compact",
+      "card_style": "flat",
+      "content_image_position": "left",
+      "primary_color": "#a92d45",
+      "tokens": {
+        "page_color": "#ffffff",
+        "surface_color": "#fff5f6",
+        "text_color": "#34252a",
+        "heading_color": "#34252a",
+        "muted_color": "#735d65",
+        "border_color": "#ead9de",
+        "section_space": 52,
+        "grid_gap": 28,
+        "heading_size": 30,
+        "card_padding": 22,
+        "card_radius": 4,
+        "image_radius": 4,
+        "card_border": 0
+      },
+      "images": [
+        "ribbon-one.webp",
+        "ribbon-two.webp",
+        "ribbon-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 2,
+      "collection_layout": "grid",
+      "slide_overrides": [
+        {
+          "eyebrow": "Подарок с личным вниманием"
+        },
+        {
+          "title": "Красивое завершение",
+          "text": "Упаковка, лента и несколько слов от вас. Все детали подарка можно выбрать отдельно."
+        },
+        {
+          "title": "Детали для своих людей",
+          "text": "Стекло, мягкий свет и открытка с вашими словами."
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "categories",
+        "product:kit-featured",
+        "layout:kit-selection",
+        "content",
+        "product:kit-collection",
+        "layout:kit-promotion",
+        "layout:kit-corporate",
+        "faq",
+        "layout:kit-contact"
+      ]
+    },
+    "object-gallery": {
+      "name": "Галерея предметов",
+      "preset": "mono",
+      "theme": "gifts",
+      "font_family": "modern",
+      "content_width": "wide",
+      "card_style": "flat",
+      "content_image_position": "right",
+      "primary_color": "#272c31",
+      "tokens": {
+        "page_color": "#ffffff",
+        "surface_color": "#f4f5f6",
+        "text_color": "#252a2e",
+        "heading_color": "#181c20",
+        "muted_color": "#5b6269",
+        "border_color": "#dce1e4",
+        "section_space": 48,
+        "grid_gap": 24,
+        "heading_size": 30,
+        "card_padding": 18,
+        "card_radius": 0,
+        "image_radius": 0,
+        "button_radius": 2,
+        "card_border": 0
+      },
+      "images": [
+        "gallery-one.webp",
+        "gallery-two.webp",
+        "gallery-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "grid",
+      "slide_overrides": [
+        {
+          "eyebrow": "Форма. Фактура. Характер."
+        },
+        {
+          "title": "Место для ваших идей",
+          "text": "Блокноты, бумага и аккуратное оформление. Простые вещи для важных слов."
+        },
+        {
+          "title": "Предметы, которые остаются",
+          "text": "Текстиль, стекло и спокойные формы для своего пространства."
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "layout:kit-promotion",
+        "content",
+        "categories",
+        "product:kit-collection",
+        "layout:kit-selection",
+        "layout:kit-corporate",
+        "faq",
+        "layout:kit-contact"
+      ]
+    },
+    "bluehour": {
+      "name": "Синий час",
+      "preset": "blue-night",
+      "theme": "gifts",
+      "font_family": "modern",
+      "content_width": "standard",
+      "card_style": "outlined",
+      "content_image_position": "left",
+      "primary_color": "#8ccbf0",
+      "tokens": {
+        "page_color": "#111c29",
+        "surface_color": "#1c2b3c",
+        "text_color": "#eef3f8",
+        "heading_color": "#ffffff",
+        "muted_color": "#becbd9",
+        "border_color": "#3b4e63",
+        "section_space": 48,
+        "grid_gap": 28,
+        "heading_size": 30,
+        "card_padding": 22,
+        "card_radius": 4,
+        "image_radius": 4,
+        "button_radius": 4
+      },
+      "images": [
+        "bluehour-one.webp",
+        "bluehour-two.webp",
+        "bluehour-three.webp"
+      ],
+      "tone": "light",
+      "hero_height": "tall",
+      "featured_columns": 2,
+      "collection_layout": "carousel",
+      "slide_overrides": [
+        {
+          "eyebrow": "Время для себя",
+          "title": "Небольшие вечерние ритуалы"
+        },
+        {
+          "title": "Подарок без лишних слов",
+          "text": "Собранный набор с понятным составом. Для человека, которому хочется сказать спасибо."
+        },
+        {
+          "title": "Свет и фактура",
+          "text": "Рифлёное стекло и любимая керамика. Вещи для спокойного вечера."
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "content",
+        "categories",
+        "product:kit-collection",
+        "layout:kit-selection",
+        "layout:kit-promotion",
+        "layout:kit-corporate",
+        "faq",
+        "layout:kit-contact"
+      ]
+    },
+    "workshop": {
+      "name": "Тихая мастерская",
+      "preset": "pine-night",
+      "theme": "gifts",
+      "font_family": "serif",
+      "content_width": "wide",
+      "card_style": "flat",
+      "content_image_position": "right",
+      "primary_color": "#b5d68e",
+      "tokens": {
+        "page_color": "#14221b",
+        "surface_color": "#22342a",
+        "text_color": "#eff3e9",
+        "heading_color": "#fcfff5",
+        "muted_color": "#c0cebb",
+        "border_color": "#435543",
+        "section_space": 52,
+        "grid_gap": 28,
+        "heading_size": 30,
+        "card_padding": 22,
+        "card_radius": 2,
+        "image_radius": 2,
+        "button_radius": 4,
+        "card_border": 0
+      },
+      "images": [
+        "workshop-one.webp",
+        "workshop-two.webp",
+        "workshop-three.webp"
+      ],
+      "tone": "light",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "grid",
+      "slide_overrides": [
+        {
+          "eyebrow": "Тёплые вещи с характером"
+        },
+        {
+          "title": "Тактильная повседневность",
+          "text": "Керамика, ткань и мягкий свет. Выбирайте вещи, к которым приятно возвращаться."
+        },
+        {
+          "title": "Подарки, близкие по духу",
+          "text": "Подберите готовое сочетание или обсудите свой набор с магазином."
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "content",
+        "product:kit-featured",
+        "categories",
+        "layout:kit-selection",
+        "product:kit-collection",
+        "layout:kit-promotion",
+        "layout:kit-corporate",
+        "faq",
+        "layout:kit-contact"
+      ]
+    }
+  }
+}

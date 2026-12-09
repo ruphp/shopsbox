@@ -3,15 +3,16 @@
 {% block title %}Заказ принят - {{ store.name }}{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
 {% block external_head %}{% endblock %}
-{% block external_scripts %}{% endblock %}
+{% block external_scripts %}{{ block('analytics_scripts') }}{% endblock %}
 
 {% block storefront_content %}
     {% set order_currency_symbol = order.currency == 'RUB' ? '₽' : order.currency %}
     <section class="section">
-        <div class="wrap order-success">
+        <div class="wrap order-success" data-order-analytics-key="{{ order.number }}">
             <p class="eyebrow">Заказ {{ order.number }}</p>
             <h1>Заказ принят</h1>
             <p>Статус: {{ order.statusLabel }}</p>
+            {% if order.discountSnapshot %}<p>Товары: {{ (order.itemsTotalMinor/100)|number_format(2,',',' ') }} {{ order_currency_symbol }}. Промокод {{ order.discountSnapshot.code }}: -{{ (order.discountMinor/100)|number_format(2,',',' ') }} {{ order_currency_symbol }}.</p>{% endif %}
             <p>{{ order.isTotalFinal ? 'Сумма заказа' : 'Стоимость товаров без доставки' }}: <strong>{{ (order.totalMinor / 100)|number_format(2, ',', ' ') }} {{ order_currency_symbol }}</strong>.</p>
             {% if order.delivery %}
                 <h2>{{ order.delivery.label }}</h2>

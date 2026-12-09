@@ -23,20 +23,31 @@
             const first = next.dataset.catalogPage === '1';
             page.querySelectorAll('[data-template-visibility=first]').forEach(section => { section.hidden = !first; });
             document.title = data.title;
-            for (const [selector, value] of [['link[rel=canonical]', data.canonical], ['meta[name=description]', data.description], ['meta[property="og:title"]', data.title], ['meta[property="og:url"]', data.canonical], ['meta[property="og:description"]', data.description]]) {
+            for (const [selector, value] of [['link[rel=canonical]', data.canonical], ['meta[name=description]', data.description], ['meta[name=robots]', data.robots], ['meta[property="og:title"]', data.title], ['meta[property="og:url"]', data.canonical], ['meta[property="og:description"]', data.description]]) {
                 const target = document.querySelector(selector);
-                if (target) target.setAttribute(target.tagName === 'LINK' ? 'href' : 'content', value);
+                if (target && typeof value === 'string') target.setAttribute(target.tagName === 'LINK' ? 'href' : 'content', value);
             }
-            if (push) history.pushState({ shopsboxCatalog: true }, '', url);
+            const normalized=new URL(data.url || url.href,location.href);
+            if(normalized.origin!==location.origin || normalized.pathname!==component.dataset.catalogBase)throw new Error('catalog');
+            if (push) history.pushState({ shopsboxCatalog: true }, '', normalized);
             next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'start', behavior: 'instant' });
         } catch (error) {
             if (error.name !== 'AbortError' && own === generation) location.assign(url.href);
         }
     };
     page.addEventListener('click', event => {
-        const link = event.target.closest('.catalog-pagination a');
+        const link = event.target.closest('.catalog-pagination a,[data-catalog-reset]');
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault(); load(new URL(link.href), true);
+    });
+    page.addEventListener('input',event=>{if(event.target.matches('[data-catalog-filters] [name=min],[data-catalog-filters] [name=max]'))event.target.form.elements.max.setCustomValidity('');});
+    page.addEventListener('submit',event=>{
+        const form=event.target.closest('[data-catalog-filters]');if(!form)return;
+        event.preventDefault();if(form.dataset.preview==='1')return;
+        const min=form.elements.min,max=form.elements.max;
+        if(min && max && min.value!=='' && max.value!=='' && Number(min.value)>Number(max.value)){max.setCustomValidity('Цена до должна быть не меньше цены от.');max.reportValidity();return;}
+        if(!form.reportValidity())return;
+        const url=new URL(form.action,location.href);url.search=new URLSearchParams(new FormData(form)).toString();load(url,true);
     });
     window.addEventListener('popstate', () => load(new URL(location.href), false));
 })();

@@ -73,17 +73,24 @@ final readonly class StoreAppearanceController
             $theme = $this->revisions->find($settings->storeId, $settings->tenantId, $openedRevision);
             if ($theme === null) return $this->privateEditorResponse(new Response('Версия не найдена.', Response::HTTP_NOT_FOUND));
         }
+        $kitId=$request->query->getString('kit');
+        $openedKit = isset(\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES[$kitId]);
+        if ($openedKit) {
+            try { $theme = \App\Tenant\Application\Service\StorefrontKitBlueprint::build($theme, $settings->name, $kitId, $request->query->getString('kit_style')); }
+            catch (\InvalidArgumentException $error) { return $this->privateEditorResponse(new Response($error->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY)); }
+        }
         $response = new Response($this->twig->render('tenant/store_appearance.html.twig', [
             'settings' => $settings,
             'appearanceTheme' => $theme,
             'appearanceVersion' => AppearanceVersion::token($settings->themeSettings),
             'editingToken' => $this->editSessions->begin($request->getSession(), $settings->storeId, $settings->tenantId, $settings->themeSettings),
             'openedRevision' => $openedRevision !== '',
+            'openedKit' => $openedKit,
             'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
             'draftSaved' => $request->query->getBoolean('draft_saved'),
             'published' => $request->query->getBoolean('published'),
             'previewMissing' => $request->query->getBoolean('preview_missing'),
-            'mediaImages' => array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages()),
+            'mediaImages' => array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages()),
             'categories' => $this->categoryRepository->listByStore($settings->storeId),
             'products' => $this->listProducts->execute($settings->storeId),
             'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
@@ -295,7 +302,7 @@ final readonly class StoreAppearanceController
                 'editingToken' => $this->editSessions->begin($request->getSession(), $settings->storeId, $settings->tenantId, $settings->themeSettings),
                 'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
                 'error' => $exception->getMessage(),
-                'mediaImages' => array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages()),
+                'mediaImages' => array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages()),
                 'categories' => $this->categoryRepository->listByStore($settings->storeId),
                 'products' => $this->listProducts->execute($settings->storeId),
                 'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),

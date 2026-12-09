@@ -28,6 +28,8 @@ final readonly class OrderView
         public array $history = [],
         public ?DeliveryQuote $delivery = null,
         public ?int $itemsTotalMinor = null,
+        public int $discountMinor = 0,
+        public ?array $discountSnapshot = null,
     ) {
     }
 

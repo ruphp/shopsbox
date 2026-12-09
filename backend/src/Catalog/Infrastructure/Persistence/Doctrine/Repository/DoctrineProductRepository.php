@@ -108,6 +108,14 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         ProductPricingMode $pricingMode = ProductPricingMode::SIMPLE,
     ): ProductView {
         try { return $this->entityManager->getConnection()->transactional(function () use ($id,$tenantId,$storeId,$categoryId,$name,$slug,$description,$status,$price,$weight,$sku,$pricingMode): ProductView {
+        $db = $this->entityManager->getConnection();
+        $plan = $db->fetchAssociative('SELECT plan,plan_expires_at FROM stores WHERE id=? AND tenant_id=? FOR UPDATE', [$storeId, $tenantId]);
+        if (!$plan) throw new LogicException('Catalog store must belong to its tenant.');
+        $expires = $plan['plan_expires_at'] === null ? null : new \DateTimeImmutable($plan['plan_expires_at'], new \DateTimeZone('UTC'));
+        $limit = \App\Catalog\Domain\ProductCountLimit::forPlan($plan['plan'], $expires);
+        if ($limit !== null && $this->countByStore($storeId) >= $limit) {
+            throw \App\Catalog\Application\Exception\InvalidProductInput::forField('catalog_limit', 'На тарифе Free можно создать до '.$limit.' товаров. Измените существующий товар или выберите платный тариф.');
+        }
         $slug = $this->resolveSlug($storeId, $id, $name, $slug);
         $tenant = $this->entityManager->getReference(Tenant::class, $tenantId);
         $store = $this->entityManager->getReference(Store::class, $storeId);
@@ -270,6 +278,7 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
             $product->sku(),
             $product->publicationStatus()->value,
             $product->pricingMode()->value,
+            $product->merchandising(),
         );
     }
 }

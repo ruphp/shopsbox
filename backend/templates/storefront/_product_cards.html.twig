@@ -1,14 +1,17 @@
 {% set block_layout = displayLayout|default(product_block.layout) %}
 {% set block_columns = displayColumns|default(product_block.columns) %}
 {% set cardSettings = constant('App\\Tenant\\Application\\Service\\CommerceTemplateSettings::DEFAULTS').catalog|merge(store.themeSettings.commerce_templates.catalog|default({})) %}
+{% set mobileColumns = block_layout == 'carousel' ? product_block.mobileColumns|default(1) : cardSettings.mobile_columns %}
 {% if product_block.products is empty %}
     <p class="muted">Пока нет опубликованных товаров.</p>
 {% else %}
     <div class="storefront-product-block {{ block_layout == 'carousel' ? 'is-carousel' : '' }}"{% if block_layout == 'carousel' %} data-product-carousel data-autoplay="{{ product_block.autoplay ? '1' : '0' }}" data-interval="{{ product_block.interval * 1000 }}"{% endif %}>
         {% if block_layout == 'carousel' %}<button type="button" class="product-carousel-arrow is-prev" data-carousel-prev aria-label="Показать предыдущие товары">‹</button>{% endif %}
-        <div class="product-grid storefront-product-grid columns-{{ block_columns }} ratio-{{ cardSettings.image_ratio }} fit-{{ cardSettings.image_fit }} {{ layoutProduct|default(false) ? 'layout-product-grid' : '' }}"{% if block_layout == 'carousel' %} data-carousel-track tabindex="0"{% endif %}>
+        <div class="product-grid storefront-product-grid columns-{{ block_columns }} mobile-columns-{{ mobileColumns }} ratio-{{ cardSettings.image_ratio }} fit-{{ cardSettings.image_fit }} {{ layoutProduct|default(false) ? 'layout-product-grid' : '' }}"{% if block_layout == 'carousel' %} data-carousel-track tabindex="0"{% endif %}>
         {% for product in product_block.products %}
             <article class="product-card">
+                {% include 'storefront/_product_badges.html.twig' %}
+                {% include 'storefront/_favorite_button.html.twig' with {favoriteCard: true} %}
                 <a class="product-media" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}" aria-label="Открыть товар «{{ product.name }}»">
                     {% if product.imageUrl %}
                         <img src="{{ product.imageUrl }}" alt="{{ product.name }}" loading="lazy">
@@ -20,6 +23,7 @@
                     <h3><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: product.slug}) }}">{{ product.name }}</a></h3>
                     {% if product_block.showDescription %}<p class="muted">{{ product.description ?: 'Описание появится позже.' }}</p>{% endif %}
                     {% include 'storefront/_card_price.html.twig' %}
+                    {% include 'storefront/_quick_view.html.twig' %}
                     {% include 'storefront/_card_purchase.html.twig' with {purchaseMode: cardSettings.purchase_controls, showVariantPicker: cardSettings.show_variant_picker} %}
                 </div>
             </article>

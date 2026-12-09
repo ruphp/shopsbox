@@ -50,8 +50,9 @@
                     <div class="storefront-hero-slides">
                         {% for slide in hero_slides %}
                             {% set slide_image = slide.image_url|default('') %}
+                            {% set mobile_image = slide.mobile_image_url|default('') ?: slide_image %}
                             {% set primary_url = slide.button_url|default('') ?: path(storefront_products_route, {storeSlug: storefront_route_slug}) %}
-                            <article class="hero storefront-hero storefront-hero-slide align-{{ slide.alignment|default('left') }} vertical-{{ slide.vertical_alignment|default('center') }} content-{{ slide.content_width|default('medium') }} height-{{ slide.height|default('regular') }} tone-{{ slide.text_tone|default('auto') }} buttons-{{ slide.button_style|default('accent') }} order-{{ slide.content_order|default('text-first') }} {{ slide_image ? 'has-image' : '' }} {{ loop.first ? 'is-active' : '' }}" data-hero-slide aria-hidden="{{ loop.first ? 'false' : 'true' }}" style="--storefront-hero-overlay: {{ slide.overlay|default(60) / 100 }}; --storefront-hero-position: {{ slide.image_position|default('center') }}{% if slide_image %}; --storefront-hero-image: url('{{ slide_image }}'){% endif %}">
+                            <article class="hero storefront-hero storefront-hero-slide align-{{ slide.alignment|default('left') }} vertical-{{ slide.vertical_alignment|default('center') }} content-{{ slide.content_width|default('medium') }} height-{{ slide.height|default('regular') }} tone-{{ slide.text_tone|default('auto') }} buttons-{{ slide.button_style|default('accent') }} order-{{ slide.content_order|default('text-first') }} mobile-{{ slide.mobile_layout|default('background') }} {{ slide_image ? 'has-image' : '' }} {{ loop.first ? 'is-active' : '' }}" data-hero-slide aria-hidden="{{ loop.first ? 'false' : 'true' }}" style="--storefront-hero-overlay: {{ slide.overlay|default(60) / 100 }}; --storefront-hero-position: {{ slide.image_position|default('center') }}{% if slide_image %}; --storefront-hero-image: url('{{ slide_image }}'){% endif %}{% if mobile_image %}; --storefront-hero-mobile-image: url('{{ mobile_image }}'){% endif %}">
                                 <div class="wrap">
                                     <div class="storefront-hero-content">
                                         {% if slide.eyebrow|default('') %}<p class="storefront-hero-eyebrow">{{ slide.eyebrow }}</p>{% endif %}
@@ -65,12 +66,13 @@
                                         {% endif %}
                                     </div>
                                 </div>
+                                {% if slide.mobile_layout|default('background') == 'below' and mobile_image %}<picture class="storefront-hero-mobile-media" aria-hidden="true"><source media="(min-width: 601px)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><img src="{{ mobile_image }}" alt="" decoding="async" loading="{{ loop.first ? 'eager' : 'lazy' }}"></picture>{% endif %}
                             </article>
                         {% endfor %}
                     </div>
                     {% if hero_slides|length > 1 %}
-                        <button class="storefront-slider-arrow is-prev" type="button" data-slider-prev aria-label="Предыдущий слайд">‹</button>
-                        <button class="storefront-slider-arrow is-next" type="button" data-slider-next aria-label="Следующий слайд">›</button>
+                        <button class="storefront-slider-arrow is-prev" type="button" data-slider-prev aria-label="Предыдущий слайд"><img src="/assets/editor-icons/chevron-right.svg" alt=""></button>
+                        <button class="storefront-slider-arrow is-next" type="button" data-slider-next aria-label="Следующий слайд"><img src="/assets/editor-icons/chevron-right.svg" alt=""></button>
                         <div class="storefront-slider-dots" role="tablist" aria-label="Выбор слайда">
                             {% for slide in hero_slides %}<button type="button" class="{{ loop.first ? 'is-active' : '' }}" data-slider-dot="{{ loop.index0 }}" aria-label="Слайд {{ loop.index }}" aria-selected="{{ loop.first ? 'true' : 'false' }}"></button>{% endfor %}
                         </div>

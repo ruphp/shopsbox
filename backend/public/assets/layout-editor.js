@@ -6,8 +6,8 @@
     const options = editor.querySelector('.section-options');
     const dialog = editor.querySelector('[data-layout-element-dialog]');
     const pageMode = configuration.page === true;
-    const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', html: 'HTML', divider: 'Разделитель' };
-    const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', html: 'code', divider: 'minus' };
+    const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
+    const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', form: 'type', quiz:'layers', promotion:'ticket-percent', html: 'code', divider: 'minus' };
     const presets = { one: [12], two: [6, 6], wideLeft: [8, 4], wideRight: [4, 8], three: [4, 4, 4], four: [3, 3, 3, 3] };
     let state;
     try { state = JSON.parse(field.value); } catch { state = null; }
@@ -25,12 +25,13 @@
     let selected = '';
     let responsiveDevice = editor.closest('[data-appearance-editor]')?.querySelector('[data-preview-stage]')?.dataset.previewDevice || 'desktop';
     let targetColumn = '';
+    let targetBefore = '';
+    let pickerTab = 'elements';
     let sortables = [];
-    let frameSortables = [];
     const events = new AbortController();
     let activeFrame = null;
     const boundDocuments = new WeakSet();
-    editor.addEventListener('appearance:dispose', () => { sortables.forEach(item => item.destroy()); frameSortables.forEach(item => item.destroy()); events.abort(); });
+    editor.addEventListener('appearance:dispose', () => { sortables.forEach(item => item.destroy()); events.abort();dialog.close(); });
     const id = prefix => `${prefix}-${crypto.randomUUID().slice(0, 12)}`;
     const columns = () => state.sections.flatMap(section => section.rows.flatMap(row => row.columns));
     const columnById = key => columns().find(column => column.id === key);
@@ -75,7 +76,7 @@
         const copy = structuredClone(node);
         const renew = item => {
             item.id = id(item.type ? 'element' : (item.rows ? 'section' : (item.columns ? 'row' : 'column')));
-            for (const key of ['rows', 'columns', 'elements']) (item[key] || []).forEach(renew);
+            for (const key of ['rows', 'columns', 'elements']) if (Array.isArray(item[key])) item[key].forEach(renew);
         };
         renew(copy);
         return copy;
@@ -166,7 +167,7 @@
         }), input);
         return group;
     };
-    const openPicker = columnId => { targetColumn = columnId; dialog.showModal(); };
+    const openPicker = (columnId, before = '') => { targetColumn = columnId;targetBefore=before;dialog.showModal(); };
     const deviceHeader = (group, subject) => {
         const devices = [['desktop', 'Компьютер', 'monitor'], ['tablet', 'Планшет', 'tablet'], ['mobile', 'Телефон', 'smartphone']];
         const toggle = el('div', { class: 'layout-responsive-switch', role: 'group', 'aria-label': 'Устройство для настроек ' + subject });
@@ -352,6 +353,40 @@
             body.append(textField('Ссылка', element.url, value => { element.url = value; }, 500, false, 'url'));
             body.append(choiceField('Вид кнопки', element.style, [['primary', 'Основная'], ['secondary', 'Дополнительная'], ['link', 'Ссылка']], value => commit(() => { element.style = value; }, false), 'style'));
             body.append(checkField('Открывать в новой вкладке', element.new_tab, value => commit(() => { element.new_tab = value; }, false)));
+        } else if (element.type === 'form' || element.type==='quiz') {
+            body.append(choiceField('Размещение', element.display || 'inline', [['inline', 'На странице'], ['popup', 'По кнопке']], value => commit(() => { element.display = value; }, true, element.id), 'display'));
+            if (element.display === 'popup') body.append(textField('Кнопка открытия', element.trigger_label || 'Оставить заявку', value => { element.trigger_label = value; }, 60, false, 'trigger_label'));
+            if(element.type==='form') body.append(choiceField('Тип формы', element.kind, [['inquiry', 'Заявка'], ['question', 'Вопрос о товаре'], ['callback', 'Жду звонка']], value => commit(() => { element.kind = value; }, false), 'kind'));
+            body.append(textField('Заголовок', element.title, value => { element.title = value; }, 120, false, 'title'));
+            body.append(textField('Текст', element.description, value => { element.description = value; }, 400, true, 'description'));
+            body.append(textField('Текст кнопки', element.submit_label, value => { element.submit_label = value; }, 60, false, 'submit_label'));
+            if(element.type==='quiz') {
+                const questions=el('div',{class:'layout-quiz-questions'});questions.append(el('h4',{},'Вопросы'));
+                element.questions.forEach((question,index)=>{
+                    const group=el('fieldset',{'data-quiz-question-editor':question.id});group.append(el('legend',{},'Вопрос '+(index+1)));
+                    group.append(textField('Вопрос',question.title,value=>{question.title=value;},160,false,'questions'));
+                    const tools=el('div',{class:'layout-tools'});
+                    const move=(delta)=>commit(()=>{[element.questions[index],element.questions[index+delta]]=[element.questions[index+delta],element.questions[index]];},true,element.id);
+                    const up=button('arrow-up','Переместить вопрос выше',()=>move(-1)),down=button('arrow-down','Переместить вопрос ниже',()=>move(1)),remove=button('trash-2','Удалить вопрос',()=>commit(()=>element.questions.splice(index,1),true,element.id));
+                    up.disabled=index===0;down.disabled=index===element.questions.length-1;remove.disabled=element.questions.length===1;tools.append(up,down,remove);group.append(tools);
+                    question.options.forEach((option,optionIndex)=>{
+                        const row=el('div',{class:'layout-quiz-answer'});row.append(textField('Ответ '+(optionIndex+1),option.label,value=>{option.label=value;},120,false,'questions'));
+                        const remove=button('trash-2','Удалить ответ '+(optionIndex+1),()=>commit(()=>question.options.splice(optionIndex,1),true,element.id));remove.disabled=question.options.length===2;row.append(remove);group.append(row);
+                    });
+                    const add=button('plus','Добавить ответ',()=>commit(()=>question.options.push({id:id('answer'),label:'Ответ '+(question.options.length+1)}),true,element.id),'Добавить ответ');add.disabled=question.options.length>=6;group.append(add);questions.append(group);
+                });
+                const add=button('plus','Добавить вопрос',()=>commit(()=>element.questions.push({id:id('question'),title:'Новый вопрос',options:[{id:id('answer'),label:'Ответ 1'},{id:id('answer'),label:'Ответ 2'}]}),true,element.id),'Добавить вопрос');add.disabled=element.questions.length>=6;questions.append(add);body.append(questions);
+            }
+            body.append(textField('Адрес страницы политики', element.privacy_slug, value => { element.privacy_slug = value; }, 64, false, 'privacy_slug'));
+            body.append(textField('Адрес страницы согласия', element.consent_slug, value => { element.consent_slug = value; }, 64, false, 'consent_slug'));
+            body.append(checkField('Принимать обращения', element.enabled !== false, value => commit(() => { element.enabled = value; }, false)));
+        } else if (element.type === 'promotion') {
+            body.append(textField('Заголовок',element.title,value=>{element.title=value;},120,false,'title'));
+            body.append(textField('Текст',element.text,value=>{element.text=value;},400,true,'text'));
+            body.append(textField('Промокод',element.coupon_code,value=>{element.coupon_code=value;},40,false,'coupon_code'));
+            body.append(textField('Кнопка',element.button_label,value=>{element.button_label=value;},60,false,'button_label'));
+            body.append(textField('Ссылка кнопки',element.button_url,value=>{element.button_url=value;},500,false,'button_url'));
+            body.append(checkField('Таймер до окончания промокода',element.show_timer!==false,value=>commit(()=>{element.show_timer=value;},false)));
         } else if (element.type === 'html') {
             body.append(textField('HTML', element.html, value => { element.html = value; }, 16000, true, 'html'));
             body.append(numberField('Высота блока', element.height, 80, 1200, 1, value => { element.height = value; }, 'height'));
@@ -401,7 +436,21 @@
             }), button('trash-2', 'Удалить секцию', () => {
                 if (window.confirm('Удалить секцию со всеми строками и элементами?')) commit(() => state.sections.splice(state.sections.indexOf(section), 1));
             }));
-            tools.append(button('layers', 'Сохранить секцию в библиотеку', () => window.ShopsBoxEditor.sectionLibrary.save(structuredClone(section))));
+            if(section.source_preset) {
+                const reset=button('refresh-cw','Вернуть исходную секцию',async()=>{
+                    if(!window.confirm('Заменить содержимое и оформление этой секции исходной заготовкой?'))return;
+                    reset.disabled=true;
+                    try {
+                        const original=clone(await window.ShopsBoxEditor.readySectionLibrary.original(section.source_preset.id));
+                        if(events.signal.aborted)return;
+                        original.id=section.id;original.source_preset=structuredClone(section.source_preset);
+                        for(const key of ['surface','placement','visibility','enabled'])if(Object.hasOwn(section,key))original[key]=section[key];
+                        original.rows.forEach(row=>row.columns.forEach(column=>column.elements.forEach(element=>{if(element.type==='products'&&element.block_id==='@first'){if(!blocks().length)throw new Error('Сначала добавьте товарную подборку.');element.block_id=blocks()[0].id;}})));
+                        commit(()=>state.sections.splice(state.sections.indexOf(section),1,original),true,section.id);
+                    }catch(failure){if(failure.name!=='AbortError')error(failure.message);}finally{reset.disabled=false;}
+                });
+                reset.dataset.layoutResetPreset=section.id;tools.append(reset);
+            }
             panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
             tools.children[0].disabled = state.sections.filter(item => (item.surface || 'home') === (section.surface || 'home')).length >= 8;
             if (!pageMode) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар']], value => {
@@ -483,15 +532,46 @@
         if (type === 'products') Object.assign(element, { block_id: blocks()[0]?.id || 'featured', columns: 1, layout: 'grid' });
         if (type === 'html') Object.assign(element, { html: '<p>Содержимое HTML-блока</p>', height: 240 });
         if (type === 'divider') Object.assign(element, { color: '' });
-        dialog.close();
-        commit(() => column.elements.push(element), true, element.id);
+        if (type === 'form' || type==='quiz') Object.assign(element, {kind: 'inquiry', display: 'inline', trigger_label: 'Оставить заявку', title: 'Связаться с магазином', description: '', submit_label: 'Отправить', privacy_slug: 'privacy', consent_slug: '', enabled: true});
+        if(type==='quiz') Object.assign(element,{title:'Поможем подобрать',trigger_label:'Подобрать',submit_label:'Отправить ответы',questions:[{id:id('question'),title:'Для кого выбираете?',options:[{id:id('answer'),label:'Для себя'},{id:id('answer'),label:'В подарок'}]},{id:id('question'),title:'Что важнее при выборе?',options:[{id:id('answer'),label:'Практичность'},{id:id('answer'),label:'Впечатление'}]}]});
+        if (type === 'promotion') Object.assign(element,{title:'Специальное предложение',text:'',coupon_code:'',button_label:'Смотреть товары',button_url:'',show_timer:true});
+        if(commit(() => {const at=column.elements.findIndex(item=>item.id===targetBefore);column.elements.splice(at<0?column.elements.length:at,0,element);}, true, element.id))dialog.close();
     };
-    dialog.querySelector('[data-layout-element-library]').replaceChildren();
+    const library=dialog.querySelector('[data-layout-element-library]');dialog.append(library);dialog.querySelectorAll('.layout-picker-tabs,.layout-picker-content').forEach(node=>node.remove());library.replaceChildren();
     Object.keys(labels).forEach(type => {
         const choice = button(icons[type], labels[type], () => addElement(type), labels[type]);
         choice.dataset.layoutAddType = type;
-        dialog.querySelector('[data-layout-element-library]').append(choice);
+        library.append(choice);
     });
+    const pickerTabs=el('div',{class:'layout-picker-tabs',role:'tablist','aria-label':'Способ добавления'}),pickerContent=el('div',{class:'layout-picker-content'});
+    const presetGrid=el('div',{class:'layout-preset-library',hidden:true}),filter=el('select',{class:'layout-picker-filter','aria-label':'Тип элемента',hidden:true});
+    filter.append(el('option',{value:''},'Все типы'));Object.entries(labels).forEach(([key,label])=>filter.append(el('option',{value:key},label)));
+    const pickerStatus=el('p',{role:'status'});pickerContent.append(filter,library,presetGrid,pickerStatus);dialog.append(pickerTabs,pickerContent);
+    const renderPresets=async()=>{
+        pickerStatus.textContent='Загрузка...';
+        try {
+            const data=await window.ShopsBoxEditor.readySectionLibrary.catalog();if(events.signal.aborted)return;
+            presetGrid.replaceChildren();const seen=new Set();
+            for(const recipe of data.items.filter(item=>item.theme==='common'))for(const row of recipe.section.rows)for(const col of row.columns)for(const source of col.elements){
+                if(filter.value&&source.type!==filter.value)continue;
+                const signature=JSON.stringify({...source,id:''});if(seen.has(signature))continue;seen.add(signature);
+                const choice=el('button',{type:'button',class:'layout-preset-choice','data-layout-preset-element':source.type});
+                choice.append(window.ShopsBoxEditor.readySectionLibrary.preview({rows:[{columns:[{span:12,elements:[source]}]}]}),el('strong',{},labels[source.type]+' - '+recipe.title));
+                choice.addEventListener('click',()=>{
+                    const column=columnById(targetColumn);if(!column)return;const copy=clone(source);
+                    if(copy.type==='products'&&copy.block_id==='@first')copy.block_id=blocks()[0]?.id || '';
+                    if(copy.type==='products'&&!blocks().some(block=>block.id===copy.block_id)){pickerStatus.textContent='Сначала добавьте товарную подборку.';return;}
+                    if(commit(()=>{const at=column.elements.findIndex(item=>item.id===targetBefore);column.elements.splice(at<0?column.elements.length:at,0,copy);},true,copy.id))dialog.close();
+                },{signal:events.signal});presetGrid.append(choice);
+            }
+            pickerStatus.textContent=seen.size?'':'Нет подходящих пресетов.';
+        }catch(failure){if(failure.name!=='AbortError')pickerStatus.textContent=failure.message;}
+    };
+    for(const [key,label] of [['elements','Элементы'],['presets','Пресеты']]){
+        const tab=el('button',{type:'button',role:'tab','aria-selected':key===pickerTab,'data-layout-picker-tab':key},label);
+        tab.addEventListener('click',()=>{pickerTab=key;pickerTabs.querySelectorAll('button').forEach(button=>button.setAttribute('aria-selected',button===tab));library.hidden=key!=='elements';presetGrid.hidden=filter.hidden=key!=='presets';pickerStatus.textContent='';if(key==='presets')renderPresets();});pickerTabs.append(tab);
+    }
+    filter.addEventListener('change',renderPresets,{signal:events.signal});
     dialog.querySelector('[data-layout-dialog-close]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     editor.querySelector('[data-layout-add]').addEventListener('click', () => {
@@ -503,34 +583,28 @@
         if (pageMode) selectNode(section.id); else editor.dispatchEvent(new CustomEvent('appearance:select-section', { detail: { name: `layout:${section.id}` } }));
     });
     editor.addEventListener('appearance:canvas-ready', event => {
-        frameSortables.forEach(sortable => sortable.destroy()); frameSortables = [];
         activeFrame = event.detail.frame;
         const doc = activeFrame.contentDocument;
-        if (!doc || !activeFrame.contentWindow.Sortable) return;
+        if (!doc) return;
         doc.querySelectorAll('.layout-element-tools, .layout-column-add, .layout-empty-edit').forEach(node => node.remove());
         doc.querySelectorAll('[data-layout-element]').forEach(element => {
             element.classList.toggle('is-layout-selected', element.dataset.layoutElement === selected);
             const tools = doc.createElement('div'); tools.className = 'layout-element-tools';
-            for (const [action, image, title] of [['drag', 'grip-vertical', 'Перетащить элемент'], ['edit', 'pencil', 'Редактировать элемент'], ['copy', 'copy', 'Копировать элемент'], ['delete', 'trash-2', 'Удалить элемент']]) {
-                const tool = doc.createElement(action === 'drag' ? 'span' : 'button');
-                if (action !== 'drag') tool.type = 'button';
+            for (const [action, image, title] of [['edit', 'pencil', 'Редактировать элемент'], ['copy', 'copy', 'Копировать элемент'], ['delete', 'trash-2', 'Удалить элемент']]) {
+                const tool = doc.createElement('button');tool.type = 'button';
                 tool.dataset.layoutAction = action; tool.title = title; tool.setAttribute('aria-label', title);
-                if (action === 'drag') tool.className = 'layout-canvas-handle';
                 const imageNode = doc.createElement('img'); imageNode.src = `/assets/editor-icons/${image}.svg`; imageNode.alt = '';
                 tool.append(imageNode); tools.append(tool);
             }
             element.append(tools);
-            if (element.dataset.layoutEmpty === '1') {
-                const empty = doc.createElement('button'); empty.type = 'button'; empty.className = 'layout-empty-edit'; empty.dataset.layoutAction = 'edit';
-                empty.textContent = element.dataset.layoutType === 'image' ? 'Выбрать изображение' : 'Редактировать элемент'; element.append(empty);
-            }
         });
         doc.querySelectorAll('[data-layout-column]').forEach(column => {
-            const add = doc.createElement('button'); add.type = 'button'; add.className = 'layout-column-add'; add.dataset.layoutColumnAdd = column.dataset.layoutColumn; add.textContent = '+ Добавить элемент'; column.append(add);
-            frameSortables.push(new activeFrame.contentWindow.Sortable(column, { group: 'layout-canvas-elements', draggable: '[data-layout-element]', handle: '.layout-canvas-handle', animation: 150, fallbackOnBody: true, swapThreshold: 0.65, onStart: dragStart, onMove: event => event.to === event.from || event.to.querySelectorAll('[data-layout-element]').length < 12, onEnd: () => queueMicrotask(() => { updateFromLists(doc.querySelectorAll('[data-layout-column]'), 'data-layout-element'); dragEnd(); }) }));
+            const add = doc.createElement('button'); add.type = 'button'; add.className = 'layout-column-add'; add.dataset.layoutColumnAdd = column.dataset.layoutColumn;add.title='Добавить элемент';add.setAttribute('aria-label','Добавить элемент');
+            const image=doc.createElement('img');image.src='/assets/editor-icons/plus.svg';image.alt='';add.append(image);column.append(add);
         });
         if (!boundDocuments.has(doc)) {
             boundDocuments.add(doc);
+            doc.addEventListener('dragstart',event=>event.preventDefault(),{signal:events.signal});
             doc.addEventListener('click', event => {
                 const add = event.target.closest('[data-layout-column-add]');
                 if (add) { event.preventDefault(); openPicker(add.dataset.layoutColumnAdd); return; }
@@ -556,30 +630,70 @@
         });
     });
     editor.addEventListener('appearance:focus-layout-node', event => selectNode(event.detail.key));
-    editor.addEventListener('appearance:add-layout-element', event => openPicker(event.detail.column));
+    editor.addEventListener('appearance:add-layout-element', event => openPicker(event.detail.column,event.detail.before));
     editor.addEventListener('appearance:layout-order', event => {
-        if (pageMode && event.detail.sections) { const byId = new Map(state.sections.map(section => [section.id, section])); commit(() => { state.sections = event.detail.sections.map(id => byId.get(id)).filter(Boolean); }); return; }
+        if (pageMode && event.detail.sections) {
+            const order=event.detail.sections,byId=new Map(state.sections.map(section=>[section.id,section]));
+            commit(()=>{let cursor=0;state.sections=state.sections.map(section=>order.includes(section.id)?byId.get(order[cursor++]):section);});return;
+        }
+        if(event.detail.rows){
+            const rows=new Map(state.sections.flatMap(section=>section.rows.map(row=>[row.id,row])));
+            commit(()=>event.detail.rows.forEach(value=>{const section=state.sections.find(section=>section.id===value.id);if(section){section.rows=value.rows.map(id=>rows.get(id)).filter(Boolean);if(!section.rows.length)section.rows=[newRow()];}}));return;
+        }
         const map = elementMap();
-        commit(() => event.detail.columns.forEach(value => { const column = columnById(value.id); if (column) column.elements = value.elements.map(id => map.get(id)).filter(Boolean); }));
+        commit(() => (event.detail.columns || []).forEach(value => { const column = columnById(value.id); if (column) column.elements = value.elements.map(id => map.get(id)).filter(Boolean); }));
+    });
+    editor.addEventListener('appearance:layout-command',event=>{
+        const {action,key}=event.detail,where=locate(key);
+        if(action==='add-section'){
+            const section={id:id('section'),label:'Свободная секция',background:'',padding:null,rows:[newRow()]};
+            const surface=pageMode?'page':editor.querySelector('[data-preview-surface]')?.value || 'home';
+            if(surface!=='home')Object.assign(section,{surface,placement:where?.section.placement || 'after',visibility:'first'});
+            if(pageMode)section.enabled=true;
+            if(commit(()=>{const at=state.sections.indexOf(where?.section);state.sections.splice(at<0?state.sections.length:at+1,0,section);} )&&!pageMode&&(where||event.detail.after)){const source=controlFor(event.detail.after || 'layout:'+where.section.id),created=controlFor('layout:'+section.id);source?.after(created);notify();}
+            return;
+        }
+        if(!where)return;
+        if(action==='add-row'){commit(()=>where.section.rows.push(newRow()));return;}
+        if(action==='copy'){
+            if(where.element){duplicateElement(key);return;}
+            if(where.row){commit(()=>where.section.rows.splice(where.section.rows.indexOf(where.row)+1,0,clone(where.row)));return;}
+            const copy=clone(where.section);copy.label=(copy.label+' - копия').slice(0,80);
+            if(commit(()=>state.sections.splice(state.sections.indexOf(where.section)+1,0,copy))&&!pageMode){controlFor('layout:'+where.section.id)?.after(controlFor('layout:'+copy.id));notify();}return;
+        }
+        if(action==='delete'){
+            if(where.element){removeElement(key);return;}
+            if(!window.confirm(where.row?'Удалить строку с элементами?':'Удалить секцию со всеми строками и элементами?'))return;
+            commit(()=>{if(where.row){where.section.rows.splice(where.section.rows.indexOf(where.row),1);if(!where.section.rows.length)where.section.rows.push(newRow());}else state.sections.splice(state.sections.indexOf(where.section),1);});
+        }
     });
     editor.querySelector('[data-layout-library-open]')?.addEventListener('click', () => window.ShopsBoxEditor.sectionLibrary.open(editor));
     editor.addEventListener('appearance:insert-layout-section', event => {
         let success = false, message = '';
         try {
             const copy = clone(event.detail.section);
+            if(event.detail.preset)copy.source_preset={id:event.detail.preset,version:1};
             const knownImages = new Map(images().map(image => [image.id, image.url])), knownBlocks = new Set(blocks().map(block => block.id));
             copy.rows.forEach(row => row.columns.forEach(column => column.elements.forEach(element => {
                 if (element.type === 'image' && element.image_id) {
                     if (!knownImages.has(element.image_id)) throw new Error('Обновите редактор, чтобы загрузить изображения этой секции из медиатеки.');
                     element.image_url = knownImages.get(element.image_id);
                 }
-                if (element.type === 'products' && !knownBlocks.has(element.block_id)) throw new Error('Товарная подборка секции недоступна на этой странице. Сначала опубликуйте её в оформлении магазина.');
+                if (element.type === 'products' && element.block_id === '@first') element.block_id = blocks()[0]?.id || '';
+                if (element.type === 'products' && !knownBlocks.has(element.block_id)) throw new Error('Товарная подборка секции недоступна на этой странице. Сначала добавьте подборку товаров.');
             })));
             delete copy.surface; delete copy.placement; delete copy.visibility; delete copy.enabled;
             const surface = pageMode ? 'page' : editor.querySelector('[data-preview-surface]')?.value || 'home';
             if (surface !== 'home') Object.assign(copy, { surface, placement: 'after', visibility: 'first' });
             if (pageMode) copy.enabled = true;
-            success = commit(() => state.sections.push(copy));
+            const after = String(event.detail.after || '').replace(/^layout:/,'');
+            const anchor = state.sections.find(section => section.id===after);
+            if (pageMode && anchor) copy.placement=anchor.placement || 'after';
+            success = commit(() => { const index=state.sections.findIndex(section=>section.id===after); if(index<0)state.sections.push(copy);else state.sections.splice(index+1,0,copy); });
+            if (success && !pageMode && event.detail.after) {
+                const anchorControl=controlFor(event.detail.after),copyControl=controlFor('layout:'+copy.id);
+                if(anchorControl && copyControl) { anchorControl.after(copyControl);editor.dispatchEvent(new Event('appearance:sections-changed')); }
+            }
             if (success) selectNode(copy.id); else message = 'Достигнут лимит макета. Освободите место для секции.';
         } catch (error) { message = error.message; }
         editor.dispatchEvent(new CustomEvent('appearance:section-inserted', { detail: { success, message } }));

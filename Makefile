@@ -13,6 +13,7 @@ BACKUP_DIR=var\backups
 BACKUP_FILE=$(BACKUP_DIR)\shopsbox-dev.sql
 DOCKER_PROJECT=shopsbox
 COMPOSE=docker compose -p $(DOCKER_PROJECT)
+LOG_TAIL?=100
 
 .PHONY: help docs-list docs-check github-auth-status github-pr-create-current github-pr-merge-current git-status git-commit git-push-current git-push-master git-switch-master git-pull-master backend-create composer-require composer-require-dev composer-update composer-update-lock up down logs ps backend-shell health-check static-assets-check db-dump db-restore composer-install migration-diff migrate fixtures-load backend-check backend-routes unit-test test
 
@@ -132,7 +133,7 @@ down:
 	@$(COMPOSE) down
 
 logs:
-	@$(COMPOSE) logs --tail=100
+	@$(COMPOSE) logs --tail=$(LOG_TAIL)
 
 ps:
 	@$(COMPOSE) ps
@@ -182,5 +183,11 @@ backend-routes:
 
 unit-test:
 	@$(COMPOSE) run --rm backend php bin/phpunit --testsuite "Project Test Suite"
+
+backend-exec:
+	@$(COMPOSE) exec -T backend $(BACKEND_COMMAND)
+
+qa-dependencies:
+	@$(COMPOSE) run --rm dependencies
 
 test: docs-check backend-check unit-test

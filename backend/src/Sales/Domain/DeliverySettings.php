@@ -77,6 +77,18 @@ final readonly class DeliverySettings
         throw new InvalidArgumentException('Этот способ получения недоступен. Обновите корзину.');
     }
 
+    public function freeDeliveryProgress(int $itemsTotalMinor): ?array
+    {
+        if (!$this->courierEnabled || $this->courierPriceMinor === 0 || $this->freeFromMinor === null || $this->freeFromMinor < 1) return null;
+        $subtotal = max(0, $itemsTotalMinor);
+        return [
+            'thresholdMinor' => $this->freeFromMinor,
+            'remainingMinor' => max(0, $this->freeFromMinor - $subtotal),
+            'percent' => $subtotal >= $this->freeFromMinor ? 100 : intdiv($subtotal * 100, $this->freeFromMinor),
+            'zone' => $this->courierZone,
+        ];
+    }
+
     public function toArray(): array
     {
         return get_object_vars($this);

@@ -43,7 +43,7 @@ final readonly class MerchantPageDraft
         foreach ($this->layout['sections'] ?? [] as $section) {
             if (!($section['enabled'] ?? true)) continue;
             foreach ($section['rows'] as $row) foreach ($row['columns'] as $column) foreach ($column['elements'] as $element) {
-                $key = match ($element['type']) { 'heading', 'text' => 'text', 'image' => 'image_id', 'button' => 'label', 'html' => 'html', 'products' => 'block_id', default => null };
+                $key = match ($element['type']) { 'heading', 'text' => 'text', 'image' => 'image_id', 'button' => 'label', 'html' => 'html', 'products' => 'block_id', 'promotion'=>'title', 'form','quiz' => ($element['enabled'] ?? true) ? 'title' : null, default => null };
                 if ($key !== null && trim((string) ($element[$key] ?? '')) !== '') return true;
             }
         }
