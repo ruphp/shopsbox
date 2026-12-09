@@ -167,7 +167,7 @@ final readonly class RegisterOwnerController
         if (in_array($slug, self::RESERVED_STORE_SLUGS, true)) {
             return new JsonResponse([
                 'available' => false,
-                'message' => 'Этот логин зарезервирован.',
+                'message' => 'Это имя для поддомена зарезервировано.',
             ]);
         }
 
@@ -175,7 +175,7 @@ final readonly class RegisterOwnerController
         if ($this->registrationRepository->storeSlugExists($slug) || $this->registrationRepository->storeDomainExists($domain)) {
             return new JsonResponse([
                 'available' => false,
-                'message' => 'Этот логин уже занят.',
+                'message' => 'Это имя для поддомена уже занято.',
             ]);
         }
 
