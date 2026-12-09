@@ -73,7 +73,7 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
         if($page<1 || $page>100000 || !in_array($perPage,[12,24,36],true))throw new \InvalidArgumentException('Invalid catalog page bounds.');
         $params=['store'=>$storeId,'active'=>ProductStatus::ACTIVE->value,'published'=>ProductPublicationStatus::PUBLISHED->value];$types=[];
         $visibility='p.status=:active AND p.publication_status=:published';
-        if($ownerPreview){$ids=$this->entityManager->find(\App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store::class,$storeId)?->themeSettings()['starter_product_ids'] ?? [];if(is_array($ids) && $ids!==[]){$params['starters']=array_slice($ids,0,4);$types['starters']=\Doctrine\DBAL\ArrayParameterType::STRING;$params['draft']=ProductStatus::DRAFT->value;$params['draft_publication']=ProductPublicationStatus::DRAFT->value;$visibility='('.$visibility.') OR (p.id IN (:starters) AND p.status=:draft AND p.publication_status=:draft_publication)';}}
+        if($ownerPreview){$ids=$this->entityManager->find(\App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store::class,$storeId)?->themeSettings()['starter_product_ids'] ?? [];if(is_array($ids) && $ids!==[]){$params['starters']=array_slice($ids,0,50);$types['starters']=\Doctrine\DBAL\ArrayParameterType::STRING;$params['draft']=ProductStatus::DRAFT->value;$params['draft_publication']=ProductPublicationStatus::DRAFT->value;$visibility='('.$visibility.') OR (p.id IN (:starters) AND p.status=:draft AND p.publication_status=:draft_publication)';}}
         $where=['p.store_id=:store','('.$visibility.')'];$offerWhere=['o.price IS NOT NULL'];
         if($categorySlug!==null){$where[]='c.slug=:category';$params['category']=$categorySlug;}
         if($criteria->search!==''){
@@ -197,7 +197,7 @@ final readonly class DoctrineStorefrontProductRepository implements StorefrontPr
             $store = $this->entityManager->find(\App\Tenant\Infrastructure\Persistence\Doctrine\Entity\Store::class, $storeId);
             $ids = $store?->themeSettings()['starter_product_ids'] ?? [];
             if (is_array($ids) && $ids !== []) {
-                $query->setParameter('starterIds', array_slice($ids, 0, 4))->setParameter('draft', ProductStatus::DRAFT)->setParameter('draftPublication', ProductPublicationStatus::DRAFT);
+                $query->setParameter('starterIds', array_slice($ids, 0, 50))->setParameter('draft', ProductStatus::DRAFT)->setParameter('draftPublication', ProductPublicationStatus::DRAFT);
                 $visibility = '('.$visibility.') OR (product.id IN (:starterIds) AND product.status = :draft AND product.publicationStatus = :draftPublication)';
             }
         }

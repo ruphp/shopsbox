@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {chromium}=require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
+const origin='http://127.0.0.1:18103',out=path.resolve(__dirname,'../../var/thematic-start');fs.mkdirSync(out,{recursive:true});
+const fixture=()=>JSON.parse(execFileSync('make',['backend-exec','COMPOSE=docker compose -p shopsbox-lead-forms -f backend/var/lead-forms.compose.yaml','BACKEND_COMMAND=php tests/Support/thematic-start-fixture.php'],{encoding:'utf8'}));
+const ready=async p=>{await p.waitForFunction(()=>['Готово','Не сохранено'].includes(document.querySelector('[data-preview-status]')?.textContent));await p.locator('[data-appearance-frame].is-ready').waitFor();};
+async function login(browser,store,width){const c=await browser.newContext({viewport:{width,height:width===320?640:950}});await c.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await c.addInitScript(id=>localStorage.setItem('shopsbox-appearance-autosave:'+id,'off'),store.store);const token=(await(await c.request.get(origin+'/auth/login/csrf')).json()).token;assert.equal((await c.request.post(origin+'/auth/login',{form:{email:store.email,password:'Workflow-local-2026!',_token:token},maxRedirects:0})).status(),302);return c;}
+(async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});try{
+ for(const width of [1440,390,320]){
+  const f=fixture();fs.writeFileSync(path.join(out,'fixture-'+width+'.json'),JSON.stringify(f,null,2));const c=await login(browser,f.fresh,width),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(origin+'/owner');await p.waitForURL('**/owner/store/appearance/start');
+  assert.deepEqual(await p.locator('.start-theme-tile strong').allTextContents(),['Косметика и парфюмерия','Подарки и товары для дома','Цветы']);
+  await p.locator('img').evaluateAll(nodes=>nodes.forEach(n=>n.loading='eager'));await p.waitForFunction(()=>[...document.images].every(i=>!i.src||i.complete&&i.naturalWidth));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:path.join(out,'themes-'+width+'.png'),fullPage:true});
+  assert.equal((await c.request.post(origin+'/owner/store/appearance/start',{form:{kit:'flowers',kit_style:'botanical'}})).status(),403);
+  await p.locator('[data-start-theme]').selectOption('flowers');await p.waitForURL(/kit=flowers/);assert.equal(await p.locator('.start-style-tile').count(),5);
+  await p.locator('[name=kit_style][value=botanical]').check();await p.locator('[data-start-empty]').check();assert.equal(await p.locator('[name=demo_products]').isChecked(),false);assert.equal(await p.locator('[name=demo_content]').isChecked(),false);await p.locator('[name=demo_products]').check();assert.equal(await p.locator('[data-start-empty]').isChecked(),false);await p.locator('[name=demo_content]').check();
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:path.join(out,'styles-'+width+'.png'),fullPage:true});
+  await p.getByRole('button',{name:'Применить и открыть конструктор',exact:true}).click();await p.waitForURL(/setup_saved=1/);await ready(p);
+  assert.equal(await p.getByRole('button',{name:'Готовые оформления',exact:true}).count(),0);
+  const frame=p.frameLocator('[data-appearance-frame]');assert.equal(await frame.locator('.product-card').count(),10);assert.equal(await frame.locator('.storefront-category-grid a.has-image').count(),3);
+  await p.locator('button[name=appearance_action][value=draft]').first().click();await p.waitForURL(/draft_saved=1/);await ready(p);
+  const dash=await c.newPage();await dash.goto(origin+'/owner');assert.equal(await dash.locator('.launch-step.is-done').count(),0);assert.deepEqual(await dash.locator('.launch-step').evaluateAll(nodes=>nodes.map(n=>n.id)),['launch-appearance','launch-details','launch-products','launch-publication']);await dash.screenshot({path:path.join(out,'steps-'+width+'.png'),fullPage:true});await dash.close();
+  await p.locator('button[name=appearance_action][value=publish]').first().click();await p.waitForURL(/\/owner#launch-details/);assert.equal(await p.locator('.launch-step.is-done').count(),1);assert.equal(await p.locator('.launch-step.is-done').getAttribute('id'),'launch-appearance');
+  assert.deepEqual(errors,[]);await c.close();console.log('PASS alphabetic themes, five styles, optional demo, private complete catalog, draft and step order',width);
+  if(width===1440)for(const mode of ['no-products-no-content','no-products-content','products-no-content']){const other=await login(browser,f[mode],1440),page=await other.newPage();await page.goto(origin+'/owner/store/appearance');await ready(page);await page.locator('button[name=appearance_action][value=draft]').first().click();await page.waitForURL(/draft_saved=1/);await ready(page);await other.close();console.log('PASS editor accepts fill mode',mode);}
+ }
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

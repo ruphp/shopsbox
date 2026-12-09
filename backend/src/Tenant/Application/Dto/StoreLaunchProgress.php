@@ -15,6 +15,7 @@ final readonly class StoreLaunchProgress
         public bool $publicationSubmitted,
         public string $contextKey,
         public bool $launchCompleted,
+        public bool $thematicStart,
     ) {
     }
 
@@ -38,6 +39,7 @@ final readonly class StoreLaunchProgress
             in_array($settings->publicationStatus, ['pending_review', 'published'], true),
             hash('sha256', 'shopsbox-launch:v1:'.$settings->tenantId.':'.$settings->storeId),
             $launchCompleted,
+            ($theme['launch_setup']['version'] ?? 0) === 2,
         );
     }
 
@@ -68,7 +70,7 @@ final readonly class StoreLaunchProgress
 
     public function nextStep(): ?string
     {
-        foreach (['details', 'appearance', 'products', 'publication'] as $step) {
+        foreach ($this->thematicStart ? ['appearance', 'details', 'products', 'publication'] : ['details', 'appearance', 'products', 'publication'] as $step) {
             if (!$this->stepComplete($step)) return $step;
         }
         return null;

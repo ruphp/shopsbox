@@ -50,7 +50,36 @@ final readonly class StoreAppearanceController
         private \App\Storefront\Application\UseCase\ListStorefrontProductsUseCase $storefrontCatalog,
         private \App\Tenant\Presentation\Http\AppearanceEditSession $editSessions,
         private StoreLaunchFlow $launch,
+        private \App\Tenant\Infrastructure\Persistence\Doctrine\StoreStarterContent $starterContent,
     ) {
+    }
+
+    #[Route('/start', name: 'owner_store_start', methods: ['GET','POST'])]
+    public function start(Request $request): Response
+    {
+        $email=$this->ownerEmail($request);
+        if ($email===null) return new RedirectResponse('/auth/login');
+        try {$settings=$this->showStoreSettings->execute($email);}
+        catch (StoreSettingsAccessDenied $error) {return new Response($error->getMessage(),403);}
+        if (($settings->themeSettings['launch_setup']['version'] ?? 0)!==2) return new RedirectResponse('/owner/store/appearance');
+        $error=null;$selected=$request->query->getString('kit');$style=$request->query->getString('kit_style');
+        $withProducts=true;$withContent=true;
+        if ($request->isMethod('POST')) {
+            if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('store_start_'.$settings->storeId,$request->request->getString('_token')))) throw new AccessDeniedHttpException('Обновите страницу перед продолжением.');
+            $selected=$request->request->getString('kit');$style=$request->request->getString('kit_style');
+            $empty=$request->request->get('empty')==='1';
+            $withProducts=!$empty && $request->request->get('demo_products')==='1';$withContent=!$empty && $request->request->get('demo_content')==='1';
+            try {
+                $this->starterContent->applyKit($settings->storeId,$settings->tenantId,$selected,$style,$withProducts,$withContent);
+                return new RedirectResponse('/owner/store/appearance?setup_saved=1',303);
+            } catch (\InvalidArgumentException $exception) {$error=$exception->getMessage();}
+        } elseif (isset($settings->themeSettings['launch_setup']['theme'])) return new RedirectResponse('/owner/store/appearance');
+        $themes=(new \App\Storefront\Application\TemplateDemoFactory())->catalog();
+        usort($themes,static fn(array $a,array $b):int=>strcmp($a['name'],$b['name']));
+        $theme=null;foreach ($themes as $item) if ($item['id']===$selected) $theme=$item;
+        return $this->privateEditorResponse(new Response($this->twig->render('tenant/store_start.html.twig',[
+            'settings'=>$settings,'themes'=>$themes,'selectedTheme'=>$theme,'selectedStyle'=>$style,'demoProducts'=>$withProducts,'demoContent'=>$withContent,'error'=>$error,
+        ]),$error===null?200:422));
     }
 
     #[Route('', name: 'owner_store_appearance', methods: ['GET'])]
@@ -67,6 +96,10 @@ final readonly class StoreAppearanceController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
+        if (($settings->themeSettings['launch_setup']['version'] ?? 0)===2 && !isset($settings->themeSettings['launch_setup']['theme'])) {
+            $query=array_filter(['kit'=>$request->query->getString('kit'),'kit_style'=>$request->query->getString('kit_style')]);
+            return new RedirectResponse('/owner/store/appearance/start'.($query?'?'.http_build_query($query):''));
+        }
         $theme = $this->appearanceTheme($settings->themeSettings);
         $openedRevision = $request->query->getString('revision');
         if ($openedRevision !== '') {

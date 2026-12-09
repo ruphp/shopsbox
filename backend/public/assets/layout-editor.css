@@ -72,7 +72,9 @@
 .appearance-library-tabs { flex-wrap: wrap; gap: 8px 20px; }
 .ready-library-dialog, .layout-element-dialog { width:min(1320px,calc(100vw - 32px)); max-width:calc(100vw - 32px); max-height:calc(100dvh - 32px); padding:0; color:#10263d; }
 .ready-library-dialog::backdrop { background:rgb(10 25 35 / 35%); }
-.ready-library-dialog .appearance-block-dialog-head { position:sticky; top:0; z-index:2; background:#fff; }
+.ready-library-dialog[open], .layout-element-dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+.ready-library-dialog .appearance-block-dialog-head, .layout-element-dialog .appearance-block-dialog-head, .layout-element-dialog > .layout-picker-tabs { flex:none; background:#fff; }
+.ready-library-body, .layout-element-dialog > .layout-picker-content { min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
 .ready-library-body { padding:24px; }
 .ready-library-dialog .ready-section-filters { grid-template-columns:repeat(2,minmax(0,240px)); }
 .layout-picker-tabs { display:flex; gap:20px; padding:0 24px; border-bottom:1px solid #d8e1e8; }

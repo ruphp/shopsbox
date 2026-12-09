@@ -20,5 +20,9 @@ try {
         $result = json_decode($response->getContent(), true, 32, JSON_THROW_ON_ERROR);
         if ($response->getStatusCode() !== 200 || $result['available'] !== false || $result['message'] !== $expected) throw new RuntimeException('Availability message mismatch');
     }
-    echo "PASS actual registration form and reserved/occupied names; READ ONLY, no SMS or registration submitted\n";
+    $session->set('shopsbox_auth_email','deleted-owner@example.test');
+    $request=Symfony\Component\HttpFoundation\Request::create('http://127.0.0.1:18103/register');$request->setSession($session);
+    $response=$kernel->handle($request);$kernel->terminate($request,$response);
+    if ($response->getStatusCode()!==200 || $session->get('shopsbox_auth_email')!==null || $session->get('shopsbox_auth_phone')!==null) throw new RuntimeException('Deleted account session did not reset');
+    echo "PASS actual registration form, reserved/occupied names and deleted-account session; READ ONLY, no SMS or registration submitted\n";
 } finally { $db->rollBack(); }

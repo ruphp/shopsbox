@@ -102,6 +102,7 @@
             const close = el('button','icon-button'); close.type='button';close.setAttribute('aria-label','Закрыть библиотеку');close.title='Закрыть библиотеку';
             const cross = el('img');cross.src='/assets/editor-icons/x.svg';cross.alt='';close.append(cross);head.append(title,close);
             const body = el('div','ready-library-body'),empty=el('button','layout-command','Пустая секция'),host=el('div');empty.type='button';empty.dataset.readyEmpty='';
+            body.tabIndex=0;body.setAttribute('role','region');body.setAttribute('aria-label','Содержимое библиотеки');
             empty.addEventListener('click',()=>{target.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:after.replace(/^layout:/,''),after}}));dialog.close();});
             body.append(empty,host);dialog.append(head,body);document.body.append(dialog);currentDialog=dialog;
             close.addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});

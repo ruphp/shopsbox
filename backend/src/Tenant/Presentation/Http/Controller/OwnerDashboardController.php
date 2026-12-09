@@ -47,7 +47,12 @@ final readonly class OwnerDashboardController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
-        if ($templateTarget = \App\Tenant\Presentation\Http\TemplateChoiceSession::consume($request->getSession())) return new RedirectResponse($templateTarget);
+        $templateTarget = \App\Tenant\Presentation\Http\TemplateChoiceSession::consume($request->getSession());
+        if (($settings->themeSettings['launch_setup']['version'] ?? 0)===2 && !isset($settings->themeSettings['launch_setup']['theme'])) {
+            $query=[];if ($templateTarget!==null) parse_str(parse_url($templateTarget,PHP_URL_QUERY) ?? '',$query);
+            return new RedirectResponse('/owner/store/appearance/start'.($query?'?'.http_build_query($query):''));
+        }
+        if ($templateTarget) return new RedirectResponse($templateTarget);
         $launch = $this->launch->forSettings($settings);
         $request->attributes->set('_shopsbox_launch_progress', $launch);
         $success = $request->getSession()->remove('shopsbox_publication_success');

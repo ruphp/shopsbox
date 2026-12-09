@@ -142,7 +142,7 @@ final class DoctrineStoreRepository implements StoreRepository
             $this->entityManager,
             new \App\FileStorage\Infrastructure\Persistence\Doctrine\Repository\DoctrineMediaFolderRepository($this->entityManager->getConnection()),
         );
-        $starter->seed($store);
+        $starter->initialize($store);
     }
 
     private function findStoreByOwnerEmail(string $email): ?Store

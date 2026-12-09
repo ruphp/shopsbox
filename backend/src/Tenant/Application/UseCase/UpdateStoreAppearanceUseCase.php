@@ -388,6 +388,7 @@ final readonly class UpdateStoreAppearanceUseCase
             'hero_image_url' => $heroImage?->publicUrl,
         ];
         if (isset($current->themeSettings['starter_product_ids'])) $themeSettings['starter_product_ids'] = $current->themeSettings['starter_product_ids'];
+        if (isset($current->themeSettings['launch_setup'])) $themeSettings['launch_setup'] = $current->themeSettings['launch_setup'];
 
         if ($input->stylePreset !== null) {
             if (!isset(\App\Tenant\Application\Service\StoreStylePresets::all()[$input->stylePreset])) throw InvalidTenantInput::forField('style_preset', 'Выберите готовое оформление.');

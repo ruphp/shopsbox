@@ -83,6 +83,9 @@
                     <strong>{{ completedCount }} из 4</strong>
                 </header>
 
+                {% if launch.thematicStart %}
+                    {% include 'tenant/_thematic_launch_steps.html.twig' %}
+                {% else %}
                 <ol class="launch-steps">
                     <li id="launch-details" class="launch-step {{ detailsReady ? 'is-done' : 'is-current' }}" data-help="overview.details">
                         <span class="launch-step-number">{{ detailsReady ? '✓' : '1' }}</span>
@@ -133,6 +136,7 @@
                         <a class="button {{ publicationSubmitted or not (detailsReady and catalogReady and appearanceReady) ? 'button-secondary' : '' }}" href="{{ path('owner_store_publication') }}">{{ publicationSubmitted ? 'Посмотреть заявку' : 'Настроить публикацию' }}</a>
                     </li>
                 </ol>
+                {% endif %}
             </section>
 
             <section class="dashboard-work" aria-labelledby="dashboard-work-title" data-help="overview.work">

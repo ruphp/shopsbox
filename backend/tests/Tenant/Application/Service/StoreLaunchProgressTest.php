@@ -20,6 +20,21 @@ final class StoreLaunchProgressTest extends TestCase
         self::assertSame(0, $progress->completedCount());
     }
 
+    public function testThematicStartBeginsWithAppearanceAndDemoDoesNotCompleteSteps(): void
+    {
+        $theme=\App\Tenant\Application\Service\StorefrontKitBlueprint::build([],'Новый магазин','flowers','botanical');
+        $theme['launch_setup']=['version'=>2,'theme'=>'flowers','style'=>'botanical','products'=>true,'content'=>true];
+        $theme['starter_preset']=true;$theme['configured']=false;
+        $initial=StoreLaunchProgress::fromSettings($this->settings(email:'owner@example.test',phone:'+79990000000',theme:$theme),10,0);
+        self::assertTrue($initial->thematicStart);
+        self::assertSame(0,$initial->completedCount());
+        self::assertSame('appearance',$initial->nextStep());
+        unset($theme['starter_preset']);$theme['configured']=true;
+        $confirmed=StoreLaunchProgress::fromSettings($this->settings(email:'owner@example.test',phone:'+79990000000',theme:$theme),10,0);
+        self::assertSame('details',$confirmed->nextStep());
+        self::assertSame('/owner#launch-details',$initial->returnAfter($confirmed,'appearance'));
+    }
+
     public function testStarterContentDoesNotCompleteAnyStepAndAppearanceComesBeforeProducts(): void
     {
         $theme = \App\Tenant\Application\Service\StoreStylePresets::initialTheme('Мой магазин', 'sage');

@@ -39,5 +39,7 @@ final class DoctrineOwnerFreeRegistrationTest extends TestCase
         self::assertNull($store->planExpiresAt());
         self::assertNull($store->trialStartedAt());
         self::assertFalse($store->trialActive());
+        self::assertSame(['version'=>2], $store->themeSettings()['launch_setup']);
+        self::assertArrayNotHasKey('starter_product_ids', $store->themeSettings());
     }
 }

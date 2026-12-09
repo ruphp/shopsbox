@@ -21,6 +21,100 @@ final readonly class StoreStarterContent
 {
     public function __construct(private EntityManagerInterface $em, private DoctrineMediaFolderRepository $folders) {}
 
+    public function initialize(Store $store): void
+    {
+        $theme = $store->themeSettings();
+        $theme['launch_setup'] = ['version'=>2];
+        $store->updateThemeSettings($theme);
+    }
+
+    /** Explicit first-run POST only. A store row lock makes retries idempotent. */
+    public function applyKit(string $storeId, string $tenantId, string $themeId, string $styleId, bool $withProducts, bool $withContent): void
+    {
+        $styles = \App\Tenant\Application\Service\StorefrontKitCatalog::styles($themeId);
+        if (!isset($styles[$styleId])) throw new \InvalidArgumentException('Выберите доступный стиль.');
+        $this->em->getConnection()->transactional(function () use ($storeId,$tenantId,$themeId,$styleId,$withProducts,$withContent): void {
+            $store = $this->em->find(Store::class, $storeId);
+            if (!$store instanceof Store || $store->tenant()->id() !== $tenantId) throw new \InvalidArgumentException('Магазин недоступен.');
+            $this->em->refresh($store, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            $current = $store->themeSettings();
+            $setup = $current['launch_setup'] ?? [];
+            if (($setup['version'] ?? 0) !== 2) throw new \InvalidArgumentException('Стартовая настройка доступна только новому магазину.');
+            $choice = ['version'=>2,'theme'=>$themeId,'style'=>$styleId,'products'=>$withProducts,'content'=>$withContent];
+            if (isset($setup['theme'])) {
+                if ($setup == $choice) return;
+                throw new \InvalidArgumentException('Стартовая настройка уже сохранена. Оформление можно изменить в конструкторе.');
+            }
+            if ($store->publicationStatus() !== 'draft' || isset($current['appearance_draft']) || (!empty($current['configured']) && empty($current['starter_preset']))) throw new \InvalidArgumentException('В магазине уже есть изменения. Начальное наполнение не применено.');
+            if ($withProducts && ($this->em->getRepository(Product::class)->count(['store'=>$store]) > 0 || $this->em->getRepository(\App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Category::class)->count(['store'=>$store]) > 0)) throw new \InvalidArgumentException('В каталоге уже есть данные. Демо-товары не добавлены, ваши данные сохранены.');
+            $root = dirname(__DIR__,5).'/resources/storefront-kits/'.$themeId.'/';
+            $kit = json_decode(file_get_contents($root.'kit.json'),true,32,JSON_THROW_ON_ERROR);
+            $catalog = json_decode(file_get_contents($root.'catalog.json'),true,32,JSON_THROW_ON_ERROR);
+            $products = []; $media = []; $categories = [];
+            if ($withProducts) {
+                foreach ($kit['categories'] as $slug=>$name) {
+                    $category = new \App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Category(Uuid::v7()->toRfc4122(),$store->tenant(),$store,$name,$slug);
+                    $this->em->persist($category); $categories[$slug]=$category;
+                }
+                $image = function (string $name) use (&$media,$store,$themeId): MediaFile {
+                    if (!isset($media[$name])) {
+                        if (!preg_match('/^[a-z0-9-]+\.webp$/D',$name) || !is_file(dirname(__DIR__,5).'/public/assets/demo/'.$themeId.'/'.$name)) throw new \DomainException('Demo image missing');
+                        $media[$name] = new MediaFile(Uuid::v7()->toRfc4122(),$store,'system-kit/'.$store->id().'/'.$themeId.'/'.$name,'/assets/demo/'.$themeId.'/'.$name,$name,'image/webp',0);
+                        $this->em->persist($media[$name]);
+                    }
+                    return $media[$name];
+                };
+                foreach ($catalog['products'] as $item) {
+                    $product = new Product(Uuid::v7()->toRfc4122(),$store->tenant(),$store,$categories[$item['category']],$item['name'],$item['slug'],$item['description'],ProductStatus::DRAFT,$item['price'],$item['variants'] ? \App\Catalog\Domain\ProductPricingMode::INDIVIDUAL : \App\Catalog\Domain\ProductPricingMode::SIMPLE);
+                    $product->changeSku($item['sku']); $this->em->persist($product); $products[$item['slug']]=$product;
+                    foreach ($item['images'] as $position=>$name) {
+                        $link = new ProductImage(Uuid::v7()->toRfc4122(),$product,$image($name));$link->changePosition($position);if ($position===0) $link->makePrimary();$this->em->persist($link);
+                    }
+                    $position=0;
+                    foreach ($item['attributes'] as $name=>$value) $this->em->persist(new \App\Catalog\Infrastructure\Persistence\Doctrine\Entity\ProductAttribute(Uuid::v7()->toRfc4122(),$store->tenant(),$store,$product,'attr-'.$position,$name,$value,$position++));
+                    $options = $item['options'] ?? ($item['variants'] ? ['choice'=>['name'=>$item['option'],'values'=>array_column($item['variants'],'name','code')]] : []);
+                    $values=[];
+                    foreach ($options as $code=>$option) {
+                        $group=new ProductOptionGroup(Uuid::v7()->toRfc4122(),$store->tenant(),$store,$product,$code,$option['name'],count($values));$this->em->persist($group);
+                        foreach ($option['values'] as $valueCode=>$label) {$value=new ProductOptionValue(Uuid::v7()->toRfc4122(),$store->tenant(),$store,$group,$valueCode,$label,count($values[$code] ?? []));$this->em->persist($value);$values[$code][$valueCode]=$value;}
+                    }
+                    foreach ($item['variants'] as $variantData) {
+                        $variant = new ProductVariant(Uuid::v7()->toRfc4122(),$store->tenant(),$store,$product,$variantData['name'],$variantData['sku'],'0.00',true);$variant->setPrice($variantData['price']);
+                        $variant->updateGallery(['media_ids'=>array_map(static fn(string $name):string=>$image($name)->id(),$variantData['images'])]);$this->em->persist($variant);
+                        foreach ($variantData['selection'] ?? ['choice'=>$variantData['code']] as $code=>$valueCode) $this->em->persist(new ProductVariantOptionValue(Uuid::v7()->toRfc4122(),$variant,$values[$code][$valueCode]));
+                    }
+                }
+                $this->em->flush();
+                foreach ($products as $slug=>$product) {
+                    $folder=$this->folders->forProduct($store->id(),$tenantId,$product->id());
+                    $item=array_values(array_filter($catalog['products'],static fn(array $p):bool=>$p['slug']===$slug))[0];
+                    $names=$item['images'];foreach ($item['variants'] as $variant) $names=array_merge($names,$variant['images']);
+                    foreach (array_unique($names) as $name) $this->folders->move($store->id(),$tenantId,$media[$name]->id(),$folder['id'],'image');
+                }
+            }
+            $theme = \App\Tenant\Application\Service\StorefrontKitBlueprint::build($current,$store->name(),$themeId,$styleId);
+            $theme['starter_product_ids']=array_map(static fn(Product $p):string=>$p->id(),array_values($products));
+            $theme['category_images']=[];
+            if ($withProducts) {
+                foreach ($kit['category_images'] as $slug=>$name) $theme['category_images'][$slug]=['image_id'=>'system-kit:'.$themeId.':'.$name,'image_url'=>'/assets/demo/'.$themeId.'/'.$name];
+                foreach ($theme['product_blocks'] as &$block) {$pick=$block['id']==='kit-featured'?'featured':'collection';$block['source']='manual';$block['product_ids']=array_map(static fn(string $slug):string=>$products[$slug]->id(),$kit[$pick]);$block['limit']=count($kit[$pick]);}unset($block);
+            }
+            if (!$withContent) {
+                $theme['hero_slides']=[];$theme['hero_title']=mb_substr($store->name(),0,120);$theme['hero_text']='';$theme['hero_image_id']=null;$theme['hero_image_url']=null;
+                $theme['sections']=$withProducts?['product:kit-featured','categories','product:kit-collection']:['featured'];
+                foreach (['benefits','faqs'] as $key) $theme[$key]=[];
+                $theme['content_title']='О магазине';$theme['content_text']='';$theme['content_button_label']='';$theme['content_button_url']='';$theme['content_image_id']=null;$theme['content_image_url']=null;
+                $theme['layout_document']=['version'=>1,'sections'=>[]];$theme['storefront_tools']['feedback']['enabled']=false;
+                if (!$withProducts) $theme['product_blocks']=[];
+            } elseif (!$withProducts) {
+                $theme['sections']=array_values(array_filter($theme['sections'],static fn(string $section):bool=>$section!=='categories'&&!str_starts_with($section,'product:')));
+                $theme['product_blocks']=[];
+            }
+            $theme['starter_preset']=true;$theme['configured']=false;$theme['launch_setup']=$choice;
+            $store->updateThemeSettings($theme);$this->em->flush();
+        });
+    }
+
     /** Called only by creation, or the explicitly targeted operator command. Never on GET. */
     public function seed(Store $store, bool $existingStore = false): array
     {

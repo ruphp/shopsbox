@@ -149,7 +149,7 @@ final readonly class RegisterOwnerController
             'privacy_accepted' => true,
         ]);
 
-        return new RedirectResponse($this->afterRegistration($request));
+        return new RedirectResponse('/owner');
     }
 
     #[Route('/owner/registration/slug/check', name: 'owner_register_slug_check', methods: ['GET'])]
@@ -214,6 +214,11 @@ final readonly class RegisterOwnerController
     {
         $email = $request->getSession()->get('shopsbox_auth_email');
         if (!is_string($email) || $email === '') {
+            return null;
+        }
+
+        if (!$this->registrationRepository->emailExists($email)) {
+            foreach (['shopsbox_auth_email','shopsbox_auth_phone','shopsbox_auth_phone_verified_at'] as $key) $request->getSession()->remove($key);
             return null;
         }
 

@@ -43,6 +43,7 @@ final readonly class UpdateStoreSettingsUseCase
         $themeSettings = $input->themeSettings === []
             ? $current->themeSettings
             : $this->normalizeThemeSettings($input->themeSettings);
+        foreach (['launch_setup','starter_product_ids'] as $key) if (isset($current->themeSettings[$key])) $themeSettings[$key]=$current->themeSettings[$key];
 
         if ($name === '' || strlen($name) > 160) {
             throw InvalidTenantInput::forField('name', 'Название магазина должно содержать от 1 до 160 символов.');
