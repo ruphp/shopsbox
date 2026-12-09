@@ -90,6 +90,11 @@
         frame.classList.add('is-ready');
         document.querySelectorAll('[data-storefront-section]').forEach(section => {
             const name = section.dataset.storefrontSection;
+            if (['header','footer'].includes(name)) {
+                section.classList.remove('is-builder-section','is-builder-selected');
+                section.querySelector(':scope > .builder-section-tools')?.remove();
+                return;
+            }
             section.classList.add('is-builder-section');
             section.classList.toggle('is-builder-selected', name === selected);
             section.querySelector(':scope > .builder-section-tools')?.remove();
