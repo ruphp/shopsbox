@@ -54,7 +54,7 @@
         const resolveConfirm = value => { confirmation.close(); confirmResolve?.(value); confirmResolve = null; };
         const leave = async callback => {
             if (busy || confirmation.open) return;
-            if (dirty() && !await confirm('Выйти без сохранения?', 'Несохранённые изменения этой страницы будут отменены. Сохранённый черновик и опубликованная версия останутся.', 'Выйти без сохранения')) return;
+            if (dirty() && !await confirm('Выйти без сохранения?', 'Несохранённые изменения этой страницы будут отменены. Содержимое сайта не изменится.', 'Выйти без сохранения')) return;
             skipUnload = true; callback();
         };
         const updateCanvas = async () => {
@@ -109,10 +109,10 @@
             if (document) data.set('layout_document', JSON.stringify(document));
             return request(endpoint(source.slug), { method: 'POST', body: data });
         };
-        const save = async action => {
+        const save = async () => {
             if (!page || busy) return;
-            setBusy(true); status(action === 'publish' ? 'Публикация страницы...' : 'Сохранение страницы...');
-            try { const data = await write(page, action, title.value, body.value, layout()); setPage(data); status(action === 'publish' ? (data.storePublished ? 'Страница опубликована' : 'Страница появится после публикации магазина') : 'Черновик страницы сохранён'); }
+            setBusy(true); status('Сохранение страницы...');
+            try { const data = await write(page, 'publish', title.value, body.value, layout()); setPage(data); status(data.storePublished ? 'Изменения сохранены на сайте' : 'Страница появится после публикации магазина'); }
             catch (error) { status(error.message, true); editor.querySelector('[data-page-reload]').hidden = !error.conflict; }
             finally { setBusy(false); }
         };
@@ -155,7 +155,7 @@
                 if (error.name !== 'AbortError' && sequence === listingSequence) { loading.textContent = error.message; container.append(button('Повторить загрузку', () => { container.replaceChildren(); renderList(container, navigate); })); }
             }
         };
-        listen(editor.querySelector('[data-merchant-page-form]'), 'submit', event => { event.preventDefault(); save(event.submitter?.value || 'save'); });
+        listen(editor.querySelector('[data-merchant-page-form]'), 'submit', event => { event.preventDefault(); save(); });
         for (const field of [title, body]) listen(field, 'input', () => { skipUnload = false; status(dirty() ? 'Есть несохранённые изменения страницы' : page?.status || ''); scheduleCanvas(); });
         listen(editor.querySelector('[data-page-properties-open]'), 'click', () => { if (activeSlug) showProperties(activeSlug); });
         listen(editor.querySelector('[data-page-reload]'), 'click', () => leave(() => { const slug = activeSlug; activeSlug = null; open(slug); }));
@@ -172,7 +172,7 @@
             event.preventDefault(); if (!propertyPage || busy) return;
             const errorNode = properties.querySelector('[data-page-properties-error]'); errorNode.hidden = true; setBusy(true);
             try {
-                const data = await write(propertyPage, 'save', properties.querySelector('[data-page-properties-title]').value);
+                const data = await write(propertyPage, 'publish', properties.querySelector('[data-page-properties-title]').value);
                 properties.close(); if (activeSlug === data.slug) setPage(data); else announce(data);
             } catch (error) { errorNode.hidden = false; errorNode.textContent = error.message; }
             finally { setBusy(false); }
@@ -180,7 +180,7 @@
         for (const action of ['unpublish', 'delete']) listen(properties.querySelector('[data-page-' + action + ']'), 'click', async () => {
             if (!propertyPage || busy) return;
             properties.close();
-            if (!await confirm(action === 'delete' ? 'Удалить черновик?' : 'Снять страницу с публикации?', action === 'delete' ? 'Удалённую страницу нельзя будет восстановить.' : 'Покупатели перестанут видеть эту страницу. Черновик останется.', action === 'delete' ? 'Удалить черновик' : 'Снять с публикации')) { properties.showModal(); return; }
+            if (!await confirm(action === 'delete' ? 'Удалить страницу?' : 'Снять страницу с публикации?', action === 'delete' ? 'Удалённую страницу нельзя будет восстановить.' : 'Покупатели перестанут видеть эту страницу. Её содержимое останется в редакторе.', action === 'delete' ? 'Удалить страницу' : 'Снять с публикации')) { properties.showModal(); return; }
             setBusy(true);
             try {
                 const localDraft = activeSlug === propertyPage.slug && dirty() ? [title.value, body.value, layout()] : null;
