@@ -1,34 +1,34 @@
 {% extends 'tenant/_owner_layout.html.twig' %}
 {% block title %}Тематика и стиль | ShopsBox{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/store-start.css?v=20261209-start-v2">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/store-start.css?v=20261209-style-choice">{% endblock %}
 {% block owner_content %}
 <section class="section store-start" data-store-start>
-    <header><p class="eyebrow">Первый шаг из четырёх</p><h1>Выберите тематику магазина</h1></header>
+    <header><h1>{{ selectedTheme ? 'Выберите стиль магазина' : 'Выберите тематику магазина' }}</h1><p class="start-choice-note">{{ selectedTheme ? 'Выберите наиболее близкий вам стиль. Цвета, шрифты, изображения и расположение блоков можно изменить позже под свой магазин.' : 'Не нашли свою тематику? Выберите ближайшую по смыслу. Товары, тексты и оформление потом можно изменить под свой магазин.' }}</p></header>
     {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
     <form method="get" action="{{ path('owner_store_start') }}" class="start-theme-filter">
         <label for="start-theme">Тематика</label>
-        <div><select id="start-theme" name="kit" data-start-theme><option value="">Все тематики</option>{% for theme in themes %}<option value="{{ theme.id }}" {{ selectedTheme and selectedTheme.id == theme.id ? 'selected' : '' }}>{{ theme.name }}</option>{% endfor %}</select><button type="submit" class="icon-button" aria-label="Показать тематику" title="Показать тематику"><img src="/assets/editor-icons/arrow-right.svg" alt=""></button></div>
+        <div><select id="start-theme" name="kit" data-start-theme><option value="">Все тематики</option>{% for theme in themes %}<option value="{{ theme.id }}" {{ selectedTheme and selectedTheme.id == theme.id ? 'selected' : '' }}>{{ theme.name }}</option>{% endfor %}</select><noscript><button type="submit">Выбрать</button></noscript></div>
     </form>
     {% if not selectedTheme %}
     <div class="start-theme-grid" aria-label="Тематики по алфавиту">
-        {% for theme in themes %}<a class="start-theme-tile" href="{{ path('owner_store_start', {kit:theme.id}) }}"><img src="{{ theme.styles[0].preview }}" alt="" width="460" height="320"><strong>{{ theme.name }}</strong><span>5 стилей</span></a>{% endfor %}
+        {% for theme in themes %}<a class="start-theme-tile" href="{{ path('owner_store_start', {kit:theme.id}) }}"><strong>{{ theme.name }}</strong></a>{% endfor %}
     </div>
     {% else %}
     <form method="post" action="{{ path('owner_store_start') }}" data-start-form>
         <input type="hidden" name="_token" value="{{ csrf_token('store_start_' ~ settings.storeId) }}"><input type="hidden" name="kit" value="{{ selectedTheme.id }}">
         <fieldset class="start-style-fieldset"><legend>{{ selectedTheme.name }} - стиль</legend>
             <div class="start-style-grid">
-            {% for style in selectedTheme.styles %}<label class="start-style-tile"><input type="radio" name="kit_style" value="{{ style.id }}" required {{ selectedStyle == style.id ? 'checked' : '' }}><img src="{{ style.preview }}" alt="" width="460" height="320"><strong>{{ style.name }}</strong><a href="{{ path('template_demo_storefront_home', {storeSlug:style.slug}) }}" target="_blank" rel="noopener">Посмотреть витрину</a></label>{% endfor %}
+            {% for style in selectedTheme.styles %}<label class="start-style-tile"><input type="radio" name="kit_style" value="{{ style.id }}" required {{ selectedStyle == style.id or (not selectedStyle and loop.first) ? 'checked' : '' }}><span class="start-style-check" aria-hidden="true"><img src="/assets/editor-icons/check.svg" alt=""></span><img src="{{ style.preview }}" alt="" width="460" height="320"><strong>{{ style.name }}</strong><a href="{{ path('template_demo_storefront_home', {storeSlug:style.slug}) }}" target="_blank" rel="noopener">Посмотреть в новой вкладке</a></label>{% endfor %}
             </div>
         </fieldset>
         <fieldset class="start-content"><legend>С чего начать</legend>
             <label><input type="checkbox" name="demo_products" value="1" data-start-demo {{ demoProducts ? 'checked' : '' }}><span><strong>Демо-товары</strong><small>Товары, варианты, категории и фотографии. Все товары - черновики.</small></span></label>
             <label><input type="checkbox" name="demo_content" value="1" data-start-demo {{ demoContent ? 'checked' : '' }}><span><strong>Демо-контент</strong><small>Баннеры, тексты и секции выбранной тематики.</small></span></label>
-            <label><input type="checkbox" name="empty" value="1" data-start-empty {{ not demoProducts and not demoContent ? 'checked' : '' }}><span><strong>Не заполнять демо-содержимым</strong><small>Только стиль, без примеров товаров и секций.</small></span></label>
+            <div class="start-demo-note"><p>При первом знакомстве с интерфейсом рекомендуем использовать демо-содержимое, чтобы увидеть все возможности магазина. Позже его можно отключить полностью или по частям.</p><p>Чтобы начать с пустого сайта, снимите оба флажка. Если нужны только товары или только блоки, оставьте соответствующий пункт.</p></div>
         </fieldset>
-        <div class="start-actions"><a href="{{ path('owner_store_start') }}">Другие тематики</a><button type="submit" class="button"><img src="/assets/editor-icons/arrow-right.svg" alt="">Применить и открыть конструктор</button></div>
+        <div class="start-actions"><button type="submit" class="button"><img src="/assets/editor-icons/arrow-right.svg" alt="">Применить и открыть конструктор</button></div>
     </form>
     {% endif %}
 </section>
-<script src="/assets/store-start.js?v=20261209-start-v2" defer></script>
+<script src="/assets/store-start.js?v=20261209-style-choice" defer></script>
 {% endblock %}

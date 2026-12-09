@@ -10,10 +10,11 @@ async function login(browser,store,width){const c=await browser.newContext({view
   await p.goto(origin+'/owner');await p.waitForURL('**/owner/store/appearance/start');
   if(await p.locator('[data-cookie-accept]').isVisible())await p.locator('[data-cookie-accept]').click();
   assert.deepEqual(await p.locator('.start-theme-tile strong').allTextContents(),['Косметика и парфюмерия','Подарки и товары для дома','Цветы']);
+  assert.equal(await p.locator('.start-theme-tile img').count(),0);
   await p.locator('img').evaluateAll(nodes=>nodes.forEach(n=>n.loading='eager'));await p.waitForFunction(()=>[...document.images].every(i=>!i.src||i.complete&&i.naturalWidth));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:path.join(out,'themes-'+width+'.png'),fullPage:true});
   assert.equal((await c.request.post(origin+'/owner/store/appearance/start',{form:{kit:'flowers',kit_style:'botanical'}})).status(),403);
   await p.locator('[data-start-theme]').selectOption('flowers');await p.waitForURL(/kit=flowers/);assert.equal(await p.locator('.start-style-tile').count(),5);
-  await p.locator('[name=kit_style][value=botanical]').check();await p.locator('[data-start-empty]').check();assert.equal(await p.locator('[name=demo_products]').isChecked(),false);assert.equal(await p.locator('[name=demo_content]').isChecked(),false);await p.locator('[name=demo_products]').check();assert.equal(await p.locator('[data-start-empty]').isChecked(),false);await p.locator('[name=demo_content]').check();
+  assert.equal(await p.locator('[name=kit_style][value=botanical]').isChecked(),true);assert.equal(await p.locator('[data-start-empty]').count(),0);await p.locator('[name=demo_products]').uncheck();await p.locator('[name=demo_content]').uncheck();assert.equal(await p.locator('[name=kit_style][value=botanical]').isChecked(),true);await p.locator('[name=demo_products]').check();await p.locator('[name=demo_content]').check();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:path.join(out,'styles-'+width+'.png'),fullPage:true});
   await p.getByRole('button',{name:'Применить и открыть конструктор',exact:true}).click();await p.waitForURL(/setup_saved=1/);await ready(p);
   assert.equal(await p.getByRole('button',{name:'Готовые оформления',exact:true}).count(),0);
