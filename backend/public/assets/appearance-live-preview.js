@@ -18,7 +18,7 @@
         const library = editor.querySelector('[data-block-library-dialog]');
         library.querySelectorAll('[data-preview-add], [data-product-block-add], [data-layout-preset], [data-library-tab=presets]').forEach(button => { button.hidden = surface.value !== 'home'; });
         editor.querySelectorAll('[data-config-section]').forEach(panel => {
-            panel.dataset.templateSurface ||= ['header', 'footer', 'branding'].includes(panel.dataset.configSection) ? 'shared' : (['catalog', 'product'].includes(panel.dataset.configSection) ? panel.dataset.configSection : 'home');
+            panel.dataset.templateSurface ||= ['header', 'footer', 'branding'].includes(panel.dataset.configSection) || panel.dataset.configSection?.startsWith('header-') ? 'shared' : (['catalog', 'product'].includes(panel.dataset.configSection) ? panel.dataset.configSection : 'home');
         });
         sectionOptions.querySelectorAll('[data-section-control]').forEach(control => { control.dataset.templateSurface ||= 'home'; });
     };
@@ -129,7 +129,7 @@
                 if (pagination) { event.preventDefault(); previewPage = Number(new URL(pagination.href).searchParams.get('page') || 1); scrollY = 0; schedule(true); return; }
                 if (event.target.closest('[data-layout-element]')) return;
                 const action = event.target.closest('[data-builder-action]')?.dataset.builderAction;
-                const name = event.target.closest('[data-storefront-section]')?.dataset.storefrontSection;
+                const name = event.target.closest('[data-header-module]')?.dataset.headerModule || event.target.closest('[data-storefront-section]')?.dataset.storefrontSection;
                 if (event.target.closest('a') || action) event.preventDefault();
                 if (!name || action === 'drag') return;
                 if(name.startsWith('layout:')&&['copy','delete'].includes(action)){editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action,key:name.slice(7)}}));return;}

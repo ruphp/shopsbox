@@ -66,6 +66,43 @@ additional modules such as contacts and commerce tools, preserving existing
 merchant content and independent mobile behavior. This is the basis for the
 requested correction, not a claim that the modular header has been implemented.
 
+## Sidebar Header Navigation Refresh 2026-12-09
+
+Implemented the first scoped correction after studying the provided source and
+the official Page Builder, Customizer, Menus, Modules and Header documentation:
+`https://yootheme.com/docs/joomla/page-builder`,
+`https://yootheme.com/docs/joomla/customizer`,
+`https://yootheme.com/docs/joomla/menus`,
+`https://yootheme.com/docs/joomla/widgets-and-modules`,
+`https://yootheme.com/docs/joomla/header-and-navbar`.
+
+- Layout -> Header is a compact submenu: layout/background, logo/name,
+  navigation, contacts and shop buttons. Opening one part displays only its
+  fields. Clicking the logo, navigation, contacts or commerce group in the
+  preview opens that corresponding part. Header-wide clicks open the submenu.
+- Header and footer navigation are compact item lists. Selecting an item opens
+  its own fields; adding, reordering and deleting keep existing link validation
+  and serialization. Invalid hidden items are opened before native form
+  validation focuses them. Back navigation preserves in-memory unsaved values.
+- Logo/name/size and contact controls have moved, not been duplicated. Existing
+  persisted `chrome` fields remain the storage contract, with no new migration,
+  default-content replacement or forced reapplication of a starter kit.
+- Contacts now render outside `nav.storefront-menu`, separately from cart and
+  favorites tools. The responsive menu accounts for independent module widths.
+  On small screens the brand/toggle and contact/tools occupy separate rows.
+  Demo numbers remain non-actionable. Existing menu destinations and phones
+  are preserved.
+- The left panel uses more horizontal inset and clearer spacing between field
+  groups. Menus remain compact while item/part editing uses the contextual
+  wider panel. No personal library, module marketplace, mega-menu builder or
+  arbitrary position editor is claimed as implemented by this change.
+
+Current browser checks: `header-navigation.cjs`, `header-style-matrix.cjs`,
+`editor-panel-width.cjs` and `manual-appearance-save.cjs`. They cover focused
+editing, preservation/save, validation, header/footer links, mobile navigation
+and all 15 styles. Production release evidence is recorded separately in
+`docs/releases/thematic-start-20261209.md` after deployment.
+
 ## Landing Constructor Refresh 2026-12-04
 
 Current published runtime: `030b129b79810aee586b0c9f20e8854067487ed2`, at

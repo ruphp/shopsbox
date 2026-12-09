@@ -13,11 +13,16 @@
             row.append(measure);
             const needed = measure.getBoundingClientRect().width;
             measure.remove();
-            const cartWidth = row.querySelector('.favorite-header-tools, [data-header-cart]')?.getBoundingClientRect().width || 0;
-            const available = row.clientWidth - (header.classList.contains('chrome-stacked') ? 0 : Math.min(brand.getBoundingClientRect().width, 500) + 24 + (cartWidth ? cartWidth + 24 : 0));
+            const modules = [...row.querySelectorAll(':scope > .chrome-header-contacts,:scope > .chrome-header-tools')];
+            const modulesWidth = modules.reduce((sum, module) => {
+                if (!module.classList.contains('chrome-header-contacts')) return sum + module.getBoundingClientRect().width;
+                const copy = module.cloneNode(true); copy.classList.add('chrome-measure-contacts'); copy.inert = true; copy.setAttribute('aria-hidden', 'true'); row.append(copy);
+                const width = copy.getBoundingClientRect().width; copy.remove(); return sum + width;
+            }, 0);
+            const available = row.clientWidth - (header.classList.contains('chrome-stacked') ? 0 : Math.min(brand.getBoundingClientRect().width, 500) + modulesWidth + 24 * (modules.length + 1));
             const hasLinks = !!menu.querySelector('a');
             header.classList.toggle('has-no-store-menu', !hasLinks);
-            const collapsed = hasLinks && (window.matchMedia('(max-width: 900px)').matches || needed > available || header.classList.contains('is-menu-open'));
+            const collapsed = window.matchMedia('(max-width: 900px)').matches || hasLinks && (needed > available || header.classList.contains('is-menu-open'));
             header.classList.toggle('is-collapsed-menu', collapsed);
             if (!collapsed) close();
         };

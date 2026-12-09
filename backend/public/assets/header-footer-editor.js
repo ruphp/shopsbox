@@ -15,6 +15,7 @@
                     row.querySelector('[data-link-down]').disabled = i === rows().length - 1;
                 });
                 root.querySelector('[data-link-add]').disabled = rows().length >= 8;
+                editor.dispatchEvent(new CustomEvent('appearance:chrome-links-changed', { detail: { part } }));
             };
             const target = row => {
                 const type = row.querySelector('[data-link-field=type]').value;
@@ -31,7 +32,16 @@
                 field.value = value; field.disabled = ['home', 'catalog'].includes(type); field.required = !field.disabled;
                 wrap.hidden = field.disabled; previous.replaceWith(field); number();
             };
-            const bind = row => row.querySelector('[data-link-field=type]').addEventListener('change', () => { row.querySelector('[data-link-field=target]').value = ''; target(row); changed(); });
+            const open = row => editor.dispatchEvent(new CustomEvent('appearance:chrome-link-open', { detail: { part, id: row.dataset.chromeLinkId } }));
+            const bind = row => {
+                row.dataset.chromeLinkId ||= crypto.randomUUID();
+                const entry = document.createElement('button'); entry.type = 'button'; entry.className = 'chrome-link-open navigation-item'; entry.dataset.linkOpen = '';
+                const label = document.createElement('span'), image = document.createElement('img'); image.src = '/assets/editor-icons/chevron-right.svg'; image.alt = '';
+                const update = () => { label.textContent = row.querySelector('[data-link-field=label]').value || 'Новый пункт'; editor.dispatchEvent(new CustomEvent('appearance:chrome-link-label', { detail: { part, id: row.dataset.chromeLinkId, label: label.textContent } })); };
+                update(); entry.append(label, image); row.prepend(entry); entry.addEventListener('click', () => open(row));
+                row.querySelector('[data-link-field=label]').addEventListener('input', update);
+                row.querySelector('[data-link-field=type]').addEventListener('change', () => { row.querySelector('[data-link-field=target]').value = ''; target(row); changed(); });
+            };
             editor.addEventListener('appearance:merchant-page-updated', event => {
                 const page = event.detail;
                 choices.page = choices.page.filter(choice => choice.value !== page.slug);
@@ -67,7 +77,7 @@
                     wrap.append(title, field); row.append(wrap);
                 }
                 const label = document.createElement('label'); label.className = 'active-check'; const check = document.createElement('input'); check.type = 'checkbox'; check.value = '1'; check.dataset.linkField = 'new_tab'; label.append(check, document.createTextNode(' В новой вкладке')); row.append(label);
-                list.append(row); target(row); bind(row); number(); changed();
+                list.append(row); target(row); bind(row); number(); changed(); open(row); row.querySelector('[data-link-field=label]').focus();
             });
             number();
         });

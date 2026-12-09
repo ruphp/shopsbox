@@ -33,6 +33,8 @@ const ready = async page => {
             await menu.getByRole('button', { name: 'Макет', exact: true }).click();
             await checkWidth(320);
             await menu.getByRole('button', { name: 'Шапка', exact: true }).click();
+            await checkWidth(320);
+            await menu.getByRole('button', { name: 'Логотип и название', exact: true }).click();
         };
         await checkWidth(320);
         await page.screenshot({ path: path.join(output, 'menu-1440.png') });
@@ -51,7 +53,7 @@ const ready = async page => {
         await checkWidth(500);
         await page.locator('[data-navigation-back]').click();
         await checkWidth(320);
-        await menu.getByRole('button', { name: 'Шапка', exact: true }).click();
+        await menu.getByRole('button', { name: 'Логотип и название', exact: true }).click();
         await checkWidth(500);
         await resizer.dblclick();
         await checkWidth(500);
@@ -73,6 +75,7 @@ const ready = async page => {
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert.ok(await page.locator('[data-preview-stage]').evaluate(node => node.getBoundingClientRect().width >= 360));
         }
+        await page.locator('[data-navigation-back]').click();
         await page.locator('[data-navigation-back]').click();
         await page.locator('[data-navigation-back]').click();
         await checkWidth(320);

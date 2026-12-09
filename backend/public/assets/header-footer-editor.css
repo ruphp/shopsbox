@@ -1,5 +1,10 @@
 .chrome-editor-title { margin: 22px 0 8px; font-size: 16px; }
-.chrome-link-row { padding: 12px 0; border-bottom: 1px solid #d4deea; }
+.chrome-link-row { padding: 0; }
+.chrome-link-row:not(.is-editing) > :not([data-link-open]) { display: none; }
+.chrome-link-row.is-editing { display: grid; gap: 22px; }
+.chrome-link-row.is-editing > [data-link-open], .is-editing-link .chrome-link-row:not(.is-editing), .is-editing-link > .chrome-add-link { display: none; }
+.chrome-link-row.is-editing .appearance-field { margin: 0; }
+.chrome-link-open { min-height: 54px; }
 .chrome-link-tools { display: flex; justify-content: flex-end; gap: 4px; }
 .chrome-link-tools img, .chrome-add-link img { width: 17px; height: 17px; }
 .chrome-add-link { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; margin-top: 12px; border: 1px solid #bfd2df; border-radius: 4px; background: #fff; color: #07547d; cursor: pointer; font: inherit; }
