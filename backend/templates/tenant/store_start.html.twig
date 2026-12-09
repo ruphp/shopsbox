@@ -1,6 +1,6 @@
 {% extends 'tenant/_owner_layout.html.twig' %}
 {% block title %}Тематика и стиль | ShopsBox{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/store-start.css?v=20261209-style-choice">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/store-start.css?v=20261209-style-choice-tick">{% endblock %}
 {% block owner_content %}
 <section class="section store-start" data-store-start>
     <header><h1>{{ selectedTheme ? 'Выберите стиль магазина' : 'Выберите тематику магазина' }}</h1><p class="start-choice-note">{{ selectedTheme ? 'Выберите наиболее близкий вам стиль. Цвета, шрифты, изображения и расположение блоков можно изменить позже под свой магазин.' : 'Не нашли свою тематику? Выберите ближайшую по смыслу. Товары, тексты и оформление потом можно изменить под свой магазин.' }}</p></header>
@@ -18,7 +18,7 @@
         <input type="hidden" name="_token" value="{{ csrf_token('store_start_' ~ settings.storeId) }}"><input type="hidden" name="kit" value="{{ selectedTheme.id }}">
         <fieldset class="start-style-fieldset"><legend>{{ selectedTheme.name }} - стиль</legend>
             <div class="start-style-grid">
-            {% for style in selectedTheme.styles %}<label class="start-style-tile"><input type="radio" name="kit_style" value="{{ style.id }}" required {{ selectedStyle == style.id or (not selectedStyle and loop.first) ? 'checked' : '' }}><span class="start-style-check" aria-hidden="true"><img src="/assets/editor-icons/check.svg" alt=""></span><img src="{{ style.preview }}" alt="" width="460" height="320"><strong>{{ style.name }}</strong><a href="{{ path('template_demo_storefront_home', {storeSlug:style.slug}) }}" target="_blank" rel="noopener">Посмотреть в новой вкладке</a></label>{% endfor %}
+            {% for style in selectedTheme.styles %}<label class="start-style-tile"><input type="radio" name="kit_style" value="{{ style.id }}" required {{ selectedStyle == style.id or (not selectedStyle and loop.first) ? 'checked' : '' }}><span class="start-style-check" aria-hidden="true"><img src="/assets/editor-icons/check.svg?v=20261209-bold" alt=""></span><img src="{{ style.preview }}" alt="" width="460" height="320"><strong>{{ style.name }}</strong><a href="{{ path('template_demo_storefront_home', {storeSlug:style.slug}) }}" target="_blank" rel="noopener">Посмотреть в новой вкладке</a></label>{% endfor %}
             </div>
         </fieldset>
         <fieldset class="start-content"><legend>С чего начать</legend>

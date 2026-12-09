@@ -16,11 +16,10 @@
 .start-style-fieldset legend,.start-content legend { font-size:20px; font-weight:700; margin-bottom:16px; }
 .start-style-tile { display:grid; grid-template-rows:auto 1fr auto; padding-bottom:12px; cursor:pointer; }
 .start-style-tile > input { position:absolute; top:10px; left:10px; width:40px; height:40px; margin:0; opacity:0; }
-.start-style-check { position:absolute; top:10px; left:10px; display:grid; place-items:center; width:40px; height:40px; border:2px solid #536b7d; border-radius:50%; background:#fff; pointer-events:none; }
-.start-style-check img { width:28px; height:28px; opacity:0; }
+.start-style-check { position:absolute; top:10px; left:10px; display:grid; place-items:center; width:40px; height:40px; pointer-events:none; }
+.start-style-check img { width:40px; height:40px; opacity:0; filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
 .start-style-tile:has(input:checked) { border-color:#16834b; box-shadow:0 0 0 2px #16834b; }
-.start-style-tile input:checked + .start-style-check { background:#16834b; border-color:#16834b; }
-.start-style-tile input:checked + .start-style-check img { opacity:1; filter:brightness(0) invert(1); }
+.start-style-tile input:checked + .start-style-check img { opacity:1; }
 .start-style-tile:has(input:focus-visible) { outline:3px solid #0077b6; outline-offset:4px; }
 .start-style-tile strong { padding:12px; font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
 .start-style-tile a { padding:0 12px; font-size:13px; }
@@ -30,7 +29,7 @@
 .start-content small { display:block; margin-top:4px; color:#536b7d; font-size:14px; }
 .start-demo-note { max-width:820px; color:#536b7d; font-size:14px; line-height:1.6; }
 .start-demo-note p { margin:0 0 8px; }
-.start-actions { display:flex; justify-content:flex-end; align-items:center; gap:16px; padding-top:12px; }
+.start-actions { display:flex; justify-content:flex-start; align-items:center; gap:16px; padding-top:12px; }
 .start-actions button { display:flex; align-items:center; justify-content:center; gap:8px; white-space:normal; }
 .start-actions button img { width:20px; height:20px; filter:brightness(0) invert(1); }
 @media(max-width:1100px) { .start-style-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
