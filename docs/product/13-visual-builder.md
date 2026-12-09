@@ -32,6 +32,40 @@ The older installation is also present under `D:/Projects/roofperm/site/template
   did not request implementing all YOOtheme controls now. No vendor code, new
   editor framework or personal preset library is imported by this change.
 
+## Header Composition Reference 2026-12-09
+
+Studied the provided YOOtheme source and the public `https://roofperm.ru/` page
+using GET-only browser inspection, with third-party requests blocked. No live
+site settings, Joomla modules or ShopsBox runtime were changed by this study.
+
+- `templates/header.php` composes module positions `logo`, `navbar`, `header`,
+  plus split/push positions, into left/center/right layout regions. These are
+  containers for independent modules, not one array of navigation links.
+- `templates/toolbar.php` separately renders `toolbar-left` and `toolbar-right`.
+  `templates/header-mobile.php` has `logo-mobile`, `navbar-mobile`,
+  `header-mobile` and dialog positions. Desktop and mobile placement are distinct.
+- `templates/menu/navbar.php` renders menu items and children, with item-specific
+  subtitle/icon/dropdown settings. It does not insert a telephone module between
+  navigation items. `header-logo.php` handles logo content independently.
+- `theme-joomla-modules/src/ModulesListener.php` and `ModulesHelper.php` provide
+  module types, content, position and ordering, with independent edit permissions.
+  Header layout, menu content, logo content and module content are separate concerns.
+- On the live RoofPerm desktop header, the logo is in `.uk-navbar-left`.
+  `.uk-navbar-right` contains a `ul.uk-navbar-nav` and a separate sibling
+  `div.uk-navbar-item` holding the telephone. The mobile logo and toggle use the
+  mobile header, not the desktop navigation list. GET-only inspection screenshots
+  are in ignored `backend/var/yootheme-reference/`.
+- Confirmed ShopsBox mismatch: `_chrome_header.html.twig` currently puts phone
+  and email inside `nav.storefront-menu`, followed by account/owner links.
+  `_appearance_chrome_fields.html.twig` combines brand, layout, contacts, cart and
+  menu settings and labels contacts as being in the menu. Moving or renaming a
+  checkbox alone does not provide the composition model requested by the owner.
+
+Future header work must separate layout/positions, logo, navigation items and
+additional modules such as contacts and commerce tools, preserving existing
+merchant content and independent mobile behavior. This is the basis for the
+requested correction, not a claim that the modular header has been implemented.
+
 ## Landing Constructor Refresh 2026-12-04
 
 Current published runtime: `030b129b79810aee586b0c9f20e8854067487ed2`, at
