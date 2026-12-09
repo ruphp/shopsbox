@@ -55,6 +55,10 @@ final class StorefrontKitBlueprint
             ['id'=>'corporate-title','type'=>'heading','text'=>$kit['corporate_title'],'level'=>2],['id'=>'corporate-copy','type'=>'text','text'=>$kit['corporate_text']],
             ['id'=>'corporate-inquiry','type'=>'form','kind'=>'inquiry','title'=>'Обсудить подарочную партию','description'=>'Укажите количество, бюджет и желаемую дату. Это запрос на согласование, не подтверждённый заказ.','display'=>'popup','trigger_label'=>'Обсудить партию','submit_label'=>'Передать пожелания','privacy_slug'=>$privacy,'consent_slug'=>$consent],
         ]);
+        if($themeId==='cosmetics')$document['sections'][]=$section('guide','Перед выбором',[
+            ['id'=>'guide-title','type'=>'heading','text'=>$kit['guide_title'],'level'=>2],['id'=>'guide-copy','type'=>'text','text'=>$kit['guide_text']],
+            ['id'=>'guide-question','type'=>'form','kind'=>'question','title'=>'Вопрос о средстве','description'=>'Укажите название средства и вопрос о составе, формате или применении.','display'=>'popup','trigger_label'=>'Уточнить о продукте','submit_label'=>'Отправить вопрос','privacy_slug'=>$privacy,'consent_slug'=>$consent],
+        ]);
         $theme['layout_document'] = (new LayoutDocumentNormalizer())->normalize($document,[],['kit-featured','kit-collection']);
         $theme = StorefrontKitStyle::apply($theme, $styles[$styleId], $media, $themeId);
         $theme['hero_title'] = $theme['hero_slides'][0]['title']; $theme['hero_text'] = $theme['hero_slides'][0]['text'];

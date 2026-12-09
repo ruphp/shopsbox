@@ -5,10 +5,10 @@ use PHPUnit\Framework\TestCase;
 
 final class StorefrontKitsDataTest extends TestCase
 {
-    public function testBothThemesContainCompleteDistinctCatalogsAndValidMediaReferences(): void
+    public function testAllThemesContainCompleteDistinctCatalogsAndValidMediaReferences(): void
     {
         $root=dirname(__DIR__,4);
-        foreach (['flowers','gifts'] as $key) {
+        foreach (array_keys(\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES) as $key) {
             $kit=json_decode(file_get_contents($root.'/resources/storefront-kits/'.$key.'/kit.json'),true,32,JSON_THROW_ON_ERROR);
             $catalog=json_decode(file_get_contents($root.'/resources/storefront-kits/'.$key.'/catalog.json'),true,32,JSON_THROW_ON_ERROR);
             self::assertCount(10,$catalog['products']); self::assertCount(3,$kit['slides']); self::assertCount(3,$kit['categories']);

@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "theme": "cosmetics",
+  "currency": "RUB",
+  "demo_only": true,
+  "products": [
+    {
+      "slug": "gel-utrennyaya-rosa",
+      "category": "dlya-litsa",
+      "name": "Гель «Утренняя роса»",
+      "sku": "DEMO-CLEANSE",
+      "price": "890.00",
+      "description": "Гель для очищения в прозрачном флаконе с помпой. Спокойный зелёный оттенок и удобный формат для привычного утреннего ритуала.",
+      "images": [
+        "cleanser.webp"
+      ],
+      "attributes": {
+        "Объём": "200 мл",
+        "Упаковка": "Флакон с помпой"
+      },
+      "variants": []
+    },
+    {
+      "slug": "krem-tihiy-svet",
+      "category": "dlya-litsa",
+      "name": "Крем «Тихий свет»",
+      "sku": "DEMO-CREAM",
+      "price": "1290.00",
+      "description": "Крем для лица в лаконичной матовой баночке. Небольшая деталь на полке, к которой приятно возвращаться каждый день.",
+      "images": [
+        "cream.webp"
+      ],
+      "attributes": {
+        "Объём": "50 мл",
+        "Формат": "Баночка с крышкой"
+      },
+      "variants": []
+    },
+    {
+      "slug": "syvorotka-prozrachnaya-liniya",
+      "category": "dlya-litsa",
+      "name": "Сыворотка «Прозрачная линия»",
+      "sku": "DEMO-SERUM",
+      "price": "1590.00",
+      "description": "Лёгкая текстура в стеклянном флаконе с пипеткой. Полный состав и подходящий способ применения уточняйте перед выбором.",
+      "images": [
+        "serum.webp"
+      ],
+      "attributes": {
+        "Объём": "30 мл",
+        "Упаковка": "Флакон с пипеткой"
+      },
+      "variants": []
+    },
+    {
+      "slug": "molocko-morskaya-pauza",
+      "category": "dlya-tela",
+      "name": "Молочко «Морская пауза»",
+      "sku": "DEMO-LOTION",
+      "price": "1190.00",
+      "description": "Молочко для тела во флаконе прохладного аквамаринового оттенка. Помпа помогает отмерить нужное количество средства.",
+      "images": [
+        "lotion.webp"
+      ],
+      "attributes": {
+        "Объём": "250 мл",
+        "Формат": "Флакон с помпой"
+      },
+      "variants": []
+    },
+    {
+      "slug": "krem-dlya-ruk-lepestok",
+      "category": "dlya-tela",
+      "name": "Крем для рук «Лепесток»",
+      "sku": "DEMO-HAND",
+      "price": "490.00",
+      "description": "Небольшой тюбик в мягком розовом оттенке. Удобный формат для сумки, рабочего стола и поездок.",
+      "images": [
+        "hand-cream.webp"
+      ],
+      "attributes": {
+        "Объём": "50 мл",
+        "Упаковка": "Тюбик"
+      },
+      "variants": []
+    },
+    {
+      "slug": "mylo-belaya-forma",
+      "category": "dlya-tela",
+      "name": "Мыло «Белая форма»",
+      "sku": "DEMO-SOAP",
+      "price": "390.00",
+      "description": "Лаконичный белый брусок с гладкой поверхностью. Простая форма для повседневного ритуала; мыльница на фото служит фоном и не входит в комплект.",
+      "images": [
+        "soap.webp"
+      ],
+      "attributes": {
+        "Масса": "100 г",
+        "Комплект": "Один брусок без мыльницы"
+      },
+      "variants": []
+    },
+    {
+      "slug": "parfyum-lichnaya-nota",
+      "category": "aromaty-i-nabory",
+      "name": "Парфюм «Личная нота»",
+      "sku": "DEMO-SCENT",
+      "price": "990.00",
+      "description": "Свежая цитрусовая нота с мягким древесным продолжением. Выберите небольшой дорожный атомайзер или один из двух полноразмерных флаконов.",
+      "images": [
+        "perfume-50.webp",
+        "perfume-30.webp",
+        "perfume-10.webp"
+      ],
+      "attributes": {
+        "Направление": "Цитрусово-древесное",
+        "Формат": "Спрей"
+      },
+      "option": "Объём",
+      "variants": [
+        {
+          "code": "ml10",
+          "name": "10 мл",
+          "sku": "DEMO-SCENT-10",
+          "price": "990.00",
+          "images": [
+            "perfume-10.webp"
+          ]
+        },
+        {
+          "code": "ml30",
+          "name": "30 мл",
+          "sku": "DEMO-SCENT-30",
+          "price": "2490.00",
+          "images": [
+            "perfume-30.webp"
+          ]
+        },
+        {
+          "code": "ml50",
+          "name": "50 мл",
+          "sku": "DEMO-SCENT-50",
+          "price": "3590.00",
+          "images": [
+            "perfume-50.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "balzam-ton",
+      "category": "dlya-litsa",
+      "name": "Бальзам «Тон»",
+      "sku": "DEMO-BALM",
+      "price": "590.00",
+      "description": "Компактный бальзам в белом футляре. Прозрачный, розовый или ягодный вариант: выберите оттенок и рассмотрите его отдельно.",
+      "images": [
+        "balm-clear.webp",
+        "balm-rose.webp",
+        "balm-berry.webp"
+      ],
+      "attributes": {
+        "Масса": "4 г",
+        "Формат": "Стик"
+      },
+      "option": "Оттенок",
+      "variants": [
+        {
+          "code": "clear",
+          "name": "Прозрачный",
+          "sku": "DEMO-BALM-CLEAR",
+          "price": "590.00",
+          "images": [
+            "balm-clear.webp"
+          ]
+        },
+        {
+          "code": "rose",
+          "name": "Розовый",
+          "sku": "DEMO-BALM-ROSE",
+          "price": "690.00",
+          "images": [
+            "balm-rose.webp"
+          ]
+        },
+        {
+          "code": "berry",
+          "name": "Ягодный",
+          "sku": "DEMO-BALM-BERRY",
+          "price": "690.00",
+          "images": [
+            "balm-berry.webp"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "nabor-tri-noty",
+      "category": "aromaty-i-nabory",
+      "name": "Набор «Три ноты»",
+      "sku": "DEMO-DISCOVERY",
+      "price": "2390.00",
+      "description": "Три небольших аромата для знакомства с разными настроениями: цитрусовым, цветочным и древесным. В белой коробке, которую удобно подарить.",
+      "images": [
+        "discovery-set.webp"
+      ],
+      "attributes": {
+        "Комплект": "Три спрея по 10 мл",
+        "Упаковка": "Подарочная коробка"
+      },
+      "variants": []
+    },
+    {
+      "slug": "nabor-v-dorogu",
+      "category": "aromaty-i-nabory",
+      "name": "Набор «В дорогу»",
+      "sku": "DEMO-TRAVEL",
+      "price": "1990.00",
+      "description": "Мини-форматы геля для очищения, крема для лица и крема для рук в тканевой косметичке. Небольшое готовое сочетание для поездки.",
+      "images": [
+        "travel-set.webp"
+      ],
+      "attributes": {
+        "Состав набора": "Гель 50 мл, крем 15 мл, крем для рук 20 мл",
+        "Комплект": "Три средства и косметичка"
+      },
+      "variants": []
+    }
+  ]
+}

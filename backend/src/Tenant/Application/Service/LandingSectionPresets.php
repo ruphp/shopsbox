@@ -10,14 +10,19 @@ final class LandingSectionPresets
         foreach (self::all() as $recipe) $items[] = $recipe + ['theme'=>'common', 'style'=>'', 'style_name'=>'Универсальный'];
         $allStyles=[];
         foreach (StorefrontKitCatalog::THEMES as $themeId=>$themeName) foreach (StorefrontKitCatalog::styles($themeId) as $styleId=>$style) {
+            $kit=json_decode(file_get_contents(dirname(__DIR__,4).'/resources/storefront-kits/'.$themeId.'/kit.json'),true,32,JSON_THROW_ON_ERROR);
             $allStyles[$themeId.':'.$styleId]=['id'=>$styleId,'theme'=>$themeId,'name'=>$style['name']];
             $recipes=self::all();
             if($themeId==='gifts'){
                 $corporate=array_values(array_filter($recipes,static fn(array $item):bool=>$item['id']==='inquiry'))[0];
                 $corporate['id']='corporate';$corporate['title']=$corporate['section']['label']='Корпоративные подарки';$recipes[]=$corporate;
             }
+            if($themeId==='cosmetics'){
+                $guide=array_values(array_filter($recipes,static fn(array $item):bool=>$item['id']==='materials'))[0];
+                $guide['id']='guide';$guide['title']=$guide['section']['label']='Перед выбором';$recipes[]=$guide;
+            }
             foreach ($recipes as $recipe) {
-                $corporate=$recipe['id']==='corporate';
+                $corporate=$recipe['id']==='corporate';$guide=$recipe['id']==='guide';
                 $recipe['id'] = $themeId.'-'.$styleId.'-'.$recipe['id'];
                 $recipe += ['theme'=>$themeId,'style'=>$styleId,'style_name'=>$style['name']];
                 $photo = 0;
@@ -34,9 +39,12 @@ final class LandingSectionPresets
                             if($element['type']==='heading')$element['text']='Подарки для команды и партнёров';
                             if($element['type']==='text')$element['text']='Укажите повод, количество наборов, бюджет и желаемую дату. Состав и сроки подтверждаются отдельно.';
                             if($element['type']==='form')$element['title']='Обсудить подарочную партию';
+                        }elseif($guide){
+                            if($element['type']==='heading')$element['text']=$kit['guide_title'];
+                            if($element['type']==='text')$element['text']=$kit['guide_text'];
                         }else{
-                            if ($element['type'] === 'heading' && $element['text'] === 'Найдите свою вещь') $element['text'] = $themeId==='flowers'?'Цветы для ваших людей':'Подарки с вниманием к деталям';
-                            if ($element['type'] === 'form' && $element['kind'] === 'inquiry') $element['title'] = $themeId==='flowers'?'Поможем выбрать букет':'Поможем подобрать подарок';
+                            if ($element['type'] === 'heading' && $element['text'] === 'Найдите свою вещь') $element['text'] = $kit['library_heading'] ?? ($themeId==='flowers'?'Цветы для ваших людей':'Подарки с вниманием к деталям');
+                            if ($element['type'] === 'form' && $element['kind'] === 'inquiry') $element['title'] = $kit['library_inquiry_title'] ?? ($themeId==='flowers'?'Поможем выбрать букет':'Поможем подобрать подарок');
                         }
                     }
                     unset($column,$element);

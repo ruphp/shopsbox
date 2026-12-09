@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "styles": {
+    "dew": {
+      "name": "Утренняя роса",
+      "preset": "sage",
+      "theme": "cosmetics",
+      "font_family": "humanist",
+      "content_width": "standard",
+      "card_style": "outlined",
+      "content_image_position": "right",
+      "primary_color": "#24645a",
+      "tokens": {
+        "page_color": "#ffffff",
+        "surface_color": "#f0f7f4",
+        "text_color": "#253a34",
+        "heading_color": "#183a30",
+        "muted_color": "#536d61",
+        "border_color": "#d5e5dd",
+        "section_space": 44,
+        "grid_gap": 24,
+        "heading_size": 28,
+        "card_padding": 20,
+        "card_radius": 6,
+        "image_radius": 6
+      },
+      "images": [
+        "dew-one.webp",
+        "dew-two.webp",
+        "dew-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "carousel",
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "categories",
+        "content",
+        "layout:kit-guide",
+        "product:kit-collection",
+        "layout:kit-selection",
+        "layout:kit-promotion",
+        "faq",
+        "layout:kit-contact"
+      ],
+      "collection_layouts": {
+        "benefits": {
+          "columns": 4,
+          "tablet_columns": 2,
+          "mobile_columns": 1,
+          "gap": 16
+        }
+      }
+    },
+    "petal": {
+      "name": "Розовый штрих",
+      "preset": "rose",
+      "theme": "cosmetics",
+      "font_family": "serif",
+      "content_width": "compact",
+      "card_style": "flat",
+      "content_image_position": "left",
+      "primary_color": "#a33755",
+      "tokens": {
+        "page_color": "#ffffff",
+        "surface_color": "#fff5f7",
+        "text_color": "#3b2831",
+        "heading_color": "#5b283d",
+        "muted_color": "#765765",
+        "border_color": "#ead4dc",
+        "section_space": 52,
+        "grid_gap": 28,
+        "heading_size": 30,
+        "card_padding": 22,
+        "card_radius": 4,
+        "image_radius": 4,
+        "card_border": 0
+      },
+      "images": [
+        "petal-one.webp",
+        "petal-two.webp",
+        "petal-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 2,
+      "collection_layout": "grid",
+      "slide_overrides": [
+        {
+          "eyebrow": "Ритуалы с личным настроением",
+          "title": "Внимание к себе"
+        },
+        {
+          "title": "Аромат вашего дня"
+        },
+        {
+          "title": "Маленький знак внимания"
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "categories",
+        "product:kit-featured",
+        "layout:kit-selection",
+        "content",
+        "product:kit-collection",
+        "layout:kit-guide",
+        "layout:kit-promotion",
+        "faq",
+        "layout:kit-contact"
+      ],
+      "collection_layouts": {
+        "benefits": {
+          "columns": 2,
+          "tablet_columns": 2,
+          "mobile_columns": 1,
+          "gap": 24
+        }
+      }
+    },
+    "atelier": {
+      "name": "Чистая линия",
+      "preset": "graphite",
+      "theme": "cosmetics",
+      "font_family": "modern",
+      "content_width": "wide",
+      "card_style": "flat",
+      "content_image_position": "right",
+      "primary_color": "#284f68",
+      "tokens": {
+        "page_color": "#ffffff",
+        "surface_color": "#f2f6f8",
+        "text_color": "#26343d",
+        "heading_color": "#152b38",
+        "muted_color": "#566d7a",
+        "border_color": "#d5e1e7",
+        "section_space": 48,
+        "grid_gap": 24,
+        "heading_size": 30,
+        "card_padding": 18,
+        "card_radius": 0,
+        "image_radius": 0,
+        "button_radius": 2,
+        "card_border": 0
+      },
+      "images": [
+        "atelier-one.webp",
+        "atelier-two.webp",
+        "atelier-three.webp"
+      ],
+      "tone": "dark",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "grid",
+      "slide_overrides": [
+        {
+          "eyebrow": "Форма. Текстура. Ваш выбор.",
+          "title": "Просто ваш ритуал"
+        },
+        {
+          "title": "Выберите свой формат"
+        },
+        {
+          "title": "Знакомые детали дня"
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "layout:kit-guide",
+        "content",
+        "categories",
+        "product:kit-collection",
+        "layout:kit-selection",
+        "layout:kit-promotion",
+        "faq",
+        "layout:kit-contact"
+      ],
+      "collection_layouts": {
+        "benefits": {
+          "columns": 4,
+          "tablet_columns": 2,
+          "mobile_columns": 1,
+          "gap": 16
+        }
+      }
+    },
+    "lagoon": {
+      "name": "Тихая лагуна",
+      "preset": "mint-night",
+      "theme": "cosmetics",
+      "font_family": "humanist",
+      "content_width": "standard",
+      "card_style": "outlined",
+      "content_image_position": "left",
+      "primary_color": "#8dd8cd",
+      "tokens": {
+        "page_color": "#09282b",
+        "surface_color": "#12383b",
+        "text_color": "#e8f4f2",
+        "heading_color": "#f5fffd",
+        "muted_color": "#b3cfcd",
+        "border_color": "#386166",
+        "section_space": 48,
+        "grid_gap": 28,
+        "heading_size": 30,
+        "card_padding": 22,
+        "card_radius": 6,
+        "image_radius": 6,
+        "button_radius": 4
+      },
+      "images": [
+        "lagoon-one.webp",
+        "lagoon-two.webp",
+        "lagoon-three.webp"
+      ],
+      "tone": "light",
+      "hero_height": "tall",
+      "featured_columns": 2,
+      "collection_layout": "carousel",
+      "slide_overrides": [
+        {
+          "eyebrow": "Пауза только для вас",
+          "title": "Ритуалы без спешки"
+        },
+        {
+          "title": "Нота спокойного вечера"
+        },
+        {
+          "title": "Маленькие привычки"
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "content",
+        "product:kit-featured",
+        "categories",
+        "layout:kit-selection",
+        "product:kit-collection",
+        "layout:kit-guide",
+        "layout:kit-promotion",
+        "faq",
+        "layout:kit-contact"
+      ],
+      "collection_layouts": {
+        "benefits": {
+          "columns": 2,
+          "tablet_columns": 2,
+          "mobile_columns": 1,
+          "gap": 24
+        }
+      }
+    },
+    "ink": {
+      "name": "Чернила и шёлк",
+      "preset": "mint-night",
+      "theme": "cosmetics",
+      "font_family": "serif",
+      "content_width": "wide",
+      "card_style": "flat",
+      "content_image_position": "right",
+      "primary_color": "#d7e5df",
+      "tokens": {
+        "page_color": "#181b1c",
+        "surface_color": "#272c2d",
+        "text_color": "#eff2f0",
+        "heading_color": "#ffffff",
+        "muted_color": "#c0cbc7",
+        "border_color": "#4b5651",
+        "section_space": 52,
+        "grid_gap": 28,
+        "heading_size": 30,
+        "card_padding": 22,
+        "card_radius": 2,
+        "image_radius": 2,
+        "button_radius": 2,
+        "card_border": 0
+      },
+      "images": [
+        "ink-one.webp",
+        "ink-two.webp",
+        "ink-three.webp"
+      ],
+      "tone": "light",
+      "hero_height": "tall",
+      "featured_columns": 3,
+      "collection_layout": "grid",
+      "slide_overrides": [
+        {
+          "eyebrow": "Сдержанный характер",
+          "title": "Ваш личный акцент"
+        },
+        {
+          "title": "Аромат как подпись"
+        },
+        {
+          "title": "Подарок с настроением"
+        }
+      ],
+      "sections": [
+        "hero",
+        "benefits",
+        "product:kit-featured",
+        "content",
+        "layout:kit-guide",
+        "categories",
+        "product:kit-collection",
+        "layout:kit-promotion",
+        "layout:kit-selection",
+        "faq",
+        "layout:kit-contact"
+      ],
+      "collection_layouts": {
+        "benefits": {
+          "columns": 2,
+          "tablet_columns": 2,
+          "mobile_columns": 1,
+          "gap": 24
+        }
+      }
+    }
+  }
+}

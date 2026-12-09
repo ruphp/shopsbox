@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
-const origin='http://127.0.0.1:18103',gifts=process.argv.includes('--gifts'),theme=gifts?'gifts':'flowers',out=path.resolve(__dirname,'../../var/'+(gifts?'gift-sections':'landing-sections'));fs.mkdirSync(out,{recursive:true});
-const store=gifts?require('../../var/gift-styles/fixture.json').daylight:JSON.parse(fs.readFileSync(path.join(out,'fixture.json'),'utf8')).flowers;
+const origin='http://127.0.0.1:18103',gifts=process.argv.includes('--gifts'),cosmetics=process.argv.includes('--cosmetics'),theme=cosmetics?'cosmetics':gifts?'gifts':'flowers',out=path.resolve(__dirname,'../../var/'+(cosmetics?'cosmetics-sections':gifts?'gift-sections':'landing-sections'));fs.mkdirSync(out,{recursive:true});
+const store=cosmetics?require('../../var/cosmetics-styles/fixture.json').dew:gifts?require('../../var/gift-styles/fixture.json').daylight:JSON.parse(fs.readFileSync(path.join(out,'fixture.json'),'utf8')).flowers;
 const styles=require('../../resources/storefront-kits/'+theme+'/styles.json').styles;
 const ready=async p=>{await p.waitForFunction(()=>['Готово','Не сохранено'].includes(document.querySelector('[data-preview-status]')?.textContent));await p.locator('[data-appearance-frame].is-ready').waitFor();};
 const documentState=p=>p.locator('form.appearance-layout [data-layout-document]').inputValue().then(JSON.parse);
@@ -13,7 +13,7 @@ const elements=section=>section.rows.flatMap(row=>row.columns.flatMap(column=>co
   const token=(await(await c.request.get(origin+'/auth/login/csrf')).json()).token;assert.equal((await c.request.post(origin+'/auth/login',{form:{email:store.email,password:'Workflow-local-2026!',_token:token},maxRedirects:0})).status(),302);
   await p.goto(origin+'/owner/store/appearance');await ready(p);const before=await documentState(p),menu=p.locator('[data-navigation-screen]');
   await menu.getByRole('button',{name:'Страницы',exact:true}).click();await menu.getByRole('button',{name:'Главная',exact:true}).click();await menu.getByRole('button',{name:'Добавить секцию',exact:true}).click();
-  await p.locator('[data-ready-theme]').selectOption(theme);await p.locator('[data-ready-style]').selectOption(style);assert.equal(await p.locator('[data-ready-preset]').count(),gifts?14:13);assert.equal(await p.locator('[data-block-library-dialog][open]').count(),0);assert.equal(await p.getByRole('button',{name:'Мои секции',exact:true}).count(),0);
+  await p.locator('[data-ready-theme]').selectOption(theme);await p.locator('[data-ready-style]').selectOption(style);assert.equal(await p.locator('[data-ready-preset]').count(),gifts||cosmetics?14:13);assert.equal(await p.locator('[data-block-library-dialog][open]').count(),0);assert.equal(await p.getByRole('button',{name:'Мои секции',exact:true}).count(),0);
   await p.locator('[data-ready-library] img').evaluateAll(nodes=>nodes.forEach(node=>node.loading='eager'));await p.waitForFunction(()=>[...document.querySelectorAll('[data-ready-library] img')].every(node=>node.complete&&node.naturalWidth));
   assert.ok((await p.locator('[data-ready-preset] small').allTextContents()).every(name=>name===settings.name));await p.screenshot({path:path.join(out,'flowers-library-'+style+'.png')});
   const key=theme+'-'+style+'-story';await p.locator('[data-ready-section="'+key+'"]').click();await ready(p);let current=await documentState(p),section=current.sections.at(-1);

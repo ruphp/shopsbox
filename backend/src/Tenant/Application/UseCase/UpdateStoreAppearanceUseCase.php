@@ -26,7 +26,7 @@ final readonly class UpdateStoreAppearanceUseCase
     private const SECTION_SPACINGS = ['compact', 'standard', 'spacious'];
     private const CARD_STYLES = ['outlined', 'shadow', 'flat'];
     private const SECTIONS = ['hero', 'categories', 'featured', 'benefits', 'content', 'reviews', 'faq', 'contacts'];
-    private const BENEFIT_ICONS = ['delivery', 'quality', 'support', 'payment', 'return', 'secure', 'gift', 'stock', 'pickup', 'custom'];
+    private const BENEFIT_ICONS = ['delivery', 'quality', 'support', 'payment', 'return', 'secure', 'gift', 'stock', 'pickup', 'custom', 'droplet', 'palette', 'flask-conical', 'package-open'];
     private const REVIEW_AVATARS = ['person-1', 'person-2', 'person-3', 'person-4', 'person-5', 'person-6', 'person-7', 'person-8', 'person-9', 'person-10'];
 
     public function __construct(

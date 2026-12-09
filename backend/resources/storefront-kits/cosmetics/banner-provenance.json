@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "theme": "cosmetics",
+  "generator": "built-in image_gen",
+  "source_directory": "C:/Users/perms/.codex/generated_images/019db8be-11fd-73c2-831d-76e628e24ad2",
+  "transparent_background": false,
+  "prompt_prefixes": {
+    "banner": "Use case: product-mockup. Asset type: cosmetics homepage banner. ",
+    "product": "Use case: product-mockup. Asset type: cosmetics demo catalog product photo. "
+  },
+  "branding": "Cancelled by owner on 2026-12-09. All demo photographs must remain free of ShopsBox domain printing, embossed branding and watermarks.",
+  "assets": [
+    {
+      "name": "dew-one",
+      "kind": "banner",
+      "source": "exec-fe90cc6c-a47c-4702-a407-0b23b8415ab5.png",
+      "prompt": "Use case: product-mockup. Wide 2.5:1 cosmetics homepage photo. Fresh white studio, pale cool sage tint, daylight and leaf shadows. Right half: translucent mint cleansing pump bottle, frosted white cream jar, clear serum dropper on white stone. Left 45% clean for editable dark text. Unbranded, no labels/logos/writing/watermarks.",
+      "branded": false
+    },
+    {
+      "name": "dew-two",
+      "prompt": "Ultra-wide 2.5:1 editorial product photograph for a fresh white cosmetics and perfume shop. Clear rectangular perfume bottle with pale straw liquid and simple silver cap, a small citrus peel and two white petals arranged on the LEFT 40 percent on cool white matte stone. The RIGHT 50 percent remains empty very pale cool sage-white for dark web text. Morning window light, glass refraction, refined realistic clean scene. No text, no labels, no logos, no humans, no watermark, no frame or collage, no abstract gradient.",
+      "kind": "banner",
+      "source": "exec-6c2ca3b8-bfca-4c51-b4e3-3dfc961108ff.png",
+      "branded": false
+    },
+    {
+      "name": "dew-three",
+      "prompt": "Ultra-wide 2.5:1 premium beauty still-life photograph. On the RIGHT half: an unbranded soft white cosmetic pouch open slightly with a frosted travel bottle, a small silver-capped clear perfume atomizer and a white cream tube, a folded pale mint cotton cloth. Cool white tiled bathroom shelf, daylight, a single green leaf, realistic materials. LEFT 45 percent clean bright white negative space for web copy. No text or branding, no watermark, no illustration, no collage.",
+      "kind": "banner",
+      "source": "exec-fecbd65f-2f21-4e2b-83c9-bb5b17526e8a.png",
+      "branded": false
+    },
+    {
+      "name": "petal-one",
+      "prompt": "Ultra-wide 2.5:1 refined cosmetic still-life photo, bright white with soft dusty rose accents. RIGHT half: an elegant frosted blush cream jar, a pearlescent white serum bottle with pink cap and a pale pink tube on a glossy off-white ceramic tray, a few natural rose petals. LEFT 45 percent clean bright near-white space for dark editable web text. Soft side daylight, sophisticated beauty editorial, realistic glass and satin textures. No text, no labels, no logos, no watermark, no frame, no collage.",
+      "kind": "banner",
+      "source": "exec-13e7b0b7-388a-429f-a8b0-1688af6e891f.png",
+      "branded": false
+    },
+    {
+      "name": "petal-two",
+      "prompt": "Ultra-wide 2.5:1 perfume campaign photograph with soft dusty rose accents. LEFT 40 percent: a simple clear rectangular perfume bottle with pale pink liquid and a brushed silver cap on a light pink acrylic ledge, one fresh rose petal reflected on the ledge. RIGHT half empty bright white-pink space for dark web text. Crisp natural side light, tactile and realistic, elegant restrained composition. No writing, no logos, no watermark, no ornate brand shapes, no collage.",
+      "kind": "banner",
+      "source": "exec-7b3edcb9-6891-45fb-8d07-ecae73bf02ed.png",
+      "branded": false
+    },
+    {
+      "name": "petal-three",
+      "prompt": "Ultra-wide 2.5:1 elegant beauty photograph. RIGHT half: an open muted pink gift box containing a small white hand cream tube, a frosted cream jar and a silver-capped clear mini perfume bottle, neatly arranged white tissue. A soft pink ribbon curves beside the box. Bright white tabletop and soft blush fabric in background, light fresh palette, realistic premium textures. LEFT 45 percent clean bright near-white space for dark web text. No writing, logos, watermark, people or collage.",
+      "kind": "banner",
+      "source": "exec-3ad8f580-14c3-4808-aa0c-ad7352f0efca.png",
+      "branded": false
+    },
+    {
+      "name": "atelier-one",
+      "prompt": "Ultra-wide 2.5:1 contemporary minimalist cosmetic product photograph, architectural but not abstract. RIGHT half: unbranded opaque white pump cleanser bottle, clean cylindrical frosted serum bottle and low matte white jar on two low white rectangular blocks. A subtle cool blue glass panel behind them, crisp daylight, neutral white and cool pale grey environment, controlled clear shadows. LEFT half empty white for dark editable text. Realistic practical packaging, no lettering, no logos, no watermark, no frame, no collage.",
+      "kind": "banner",
+      "source": "exec-b7cd63c9-91ce-4620-ae58-77da3d511adb.png",
+      "branded": false
+    },
+    {
+      "name": "atelier-two",
+      "prompt": "Ultra-wide 2.5:1 minimalist fragrance photograph. LEFT half: two clear cylindrical perfume bottles of different sizes, brushed silver spray caps, pale barely golden liquid, on a white plinth with a cool blue glass edge, one precise soft reflection. RIGHT 45 percent empty cool white for black editorial web copy. Modern clean high-end product photography, full bottles visible, restrained composition, crisp material detail. No letters, no branding, no watermark, no frame or collage.",
+      "kind": "banner",
+      "source": "exec-b5636c74-4bba-466e-9a96-3d86bc0a9f40.png",
+      "branded": false
+    },
+    {
+      "name": "atelier-three",
+      "prompt": "Ultra-wide 2.5:1 cosmetics editorial photograph. RIGHT half: an unbranded matte white rectangular cleansing bar on a white ridged soap dish, a folded white towel, a frosted blue-grey body-lotion pump bottle. Cool white studio surface, soft blue-grey shadow, realistic textures, clean architectural arrangement. LEFT half clean bright white negative space for dark website text. No writing or branding, no people, no medical props, no watermark, no collage.",
+      "kind": "banner",
+      "source": "exec-58fd4dc3-a9f0-4b9b-a27c-1d2be0550880.png",
+      "branded": false
+    },
+    {
+      "name": "lagoon-one",
+      "prompt": "Ultra-wide 2.5:1 premium cosmetic still-life photograph. Deep petrol teal studio, clearly illuminated products on the RIGHT half: frosted aqua cleansing pump bottle, pale blue serum dropper, low teal glass cream jar on a cool grey stone shelf, a small smooth seashell. Soft broad side light reveals packaging and tactile glass, subtle silver reflections, not underexposed or blurred. LEFT 45 percent clean deep teal negative space for white web text. No letters, logos, watermark, glowing orbs, gradients, frame or collage.",
+      "kind": "banner",
+      "source": "exec-1e5c89bc-b208-4768-a1a7-8286215c633b.png",
+      "branded": false
+    },
+    {
+      "name": "lagoon-two",
+      "prompt": "Ultra-wide 2.5:1 contemporary perfume photograph. On the LEFT half a clear rectangular fragrance bottle with pale straw liquid and silver cap, a slender travel atomizer, a small folded white linen cloth on dark teal stone. Background deep cool petrol teal, directional studio light clearly shows the glass and liquid. RIGHT 45 percent uncluttered deep teal for white editable website text. Elegant quiet product editorial, no text, no brand, no watermark, no frame or collage, no smoke or bokeh.",
+      "kind": "banner",
+      "source": "exec-6d7962cc-02e0-44ed-a58e-f9ea579c9f8d.png",
+      "branded": false
+    },
+    {
+      "name": "lagoon-three",
+      "prompt": "Ultra-wide 2.5:1 premium body care photo. RIGHT half: an unbranded frosted aqua lotion pump bottle, a matte white soap bar on a small ceramic dish, a folded sea-green cotton towel on charcoal stone. Deep petrol teal wall and soft cool studio light, product surfaces clearly visible, quiet evening mood without darkness hiding the products. LEFT 45 percent clean deep teal space for white web text. No writing or branding, no watermark, no frame or collage, no smoke, no gradient.",
+      "kind": "banner",
+      "source": "exec-3f2f27de-6b59-4adc-9760-2edfe18eed13.png",
+      "branded": false
+    },
+    {
+      "name": "ink-one",
+      "prompt": "Ultra-wide 2.5:1 sophisticated monochrome cosmetics editorial photograph. RIGHT half: silver-capped clear serum bottle, matte white low cream jar and sculptural brushed aluminium cosmetic tube arranged on dark charcoal stone with a fold of white silk. Neutral black and graphite studio, broad soft side light makes every package clearly visible, crisp realistic textures, not underexposed. LEFT half simple charcoal negative space for light web copy. No lettering, no logos, no watermark, no collage, no glowing effects.",
+      "kind": "banner",
+      "source": "exec-aad8fea1-29fb-4652-92b5-dd2decfc1749.png",
+      "branded": false
+    },
+    {
+      "name": "ink-two",
+      "prompt": "Ultra-wide 2.5:1 monochrome perfume editorial photograph. LEFT half: one heavy clear rectangular perfume bottle with pale straw liquid and a simple black cylindrical cap, a slender silver travel atomizer beside it, on a matte graphite pedestal. White silk fold at far left, dark neutral charcoal background, bright soft side lighting makes glass edges and liquid clearly inspectable. RIGHT half empty charcoal negative space for light web text. No writing, branding, watermark, smoke, bokeh, collage or frame.",
+      "kind": "banner",
+      "source": "exec-bb8a91e2-3ec2-4475-bbe2-a0096e9f6ff2.png",
+      "branded": false
+    },
+    {
+      "name": "ink-three",
+      "prompt": "Ultra-wide 2.5:1 sophisticated cosmetic gift photo. RIGHT half: an open matte black rectangular presentation box with white tissue holding a white hand cream tube, a frosted serum dropper bottle and a small clear perfume bottle with silver cap. A narrow silver ribbon on charcoal tabletop. Clear soft studio lighting, realistic packaging, neutral graphite and silver palette. LEFT 45 percent clean dark charcoal for white website text. No text, logo, watermark, collage or frame, no smoke or luminous decoration.",
+      "kind": "banner",
+      "source": "exec-32cb534e-6703-43e0-83dd-6362cdbe9320.png",
+      "branded": false
+    },
+    {
+      "name": "cleanser",
+      "prompt": "Square 1:1 ecommerce packshot, one unbranded translucent pale sage-green cleansing gel bottle with white pump, 200 ml proportions, centred fully visible with generous white margin on a clean cool-white seamless background. Soft realistic shadow, crisp glasslike plastic texture, premium simple packaging, no lettering or labels, no logos, no watermark, no props, no collage.",
+      "kind": "product",
+      "source": "exec-9332995a-f6d4-497b-a127-3f7dd4834dc2.png",
+      "branded": false
+    },
+    {
+      "name": "cream",
+      "prompt": "Square 1:1 premium ecommerce packshot, one closed low frosted white cosmetic cream jar with a matte white lid, 50 ml proportions, centred fully visible on a clean cool-white seamless background with generous margin. Soft directional daylight and a subtle grounded shadow, realistic elegant material, no writing or label, no logo, no watermark, no extra props, no collage.",
+      "kind": "product",
+      "source": "exec-e2e17aeb-035e-417b-8461-738b8c42d312.png",
+      "branded": false
+    },
+    {
+      "name": "serum",
+      "prompt": "Square 1:1 clean premium ecommerce packshot, one unbranded frosted clear glass serum bottle with a white rubber dropper and brushed silver collar, 30 ml proportions, centred fully visible on cool white seamless background with generous margin. Colourless liquid, natural realistic shadow, crisp material detail, no writing or label, no logo, no watermark, no props, no collage.",
+      "kind": "product",
+      "source": "exec-fb3a4112-e543-47ca-bbba-27d60422ab93.png",
+      "branded": false
+    },
+    {
+      "name": "lotion",
+      "prompt": "Square 1:1 clean ecommerce product photograph, one tall frosted pale aqua body-lotion bottle with a simple white pump, 250 ml proportions, centred completely visible on white seamless backdrop with generous white margin. Soft directional lighting, restrained realistic shadow and premium matte texture. No label, no writing, no logo, no watermark, no props or collage.",
+      "kind": "product",
+      "source": "exec-65655185-1f21-4bd6-9e5d-8e5e6cff0690.png",
+      "branded": false
+    },
+    {
+      "name": "hand-cream",
+      "prompt": "Square 1:1 premium ecommerce packshot, one unbranded soft matte blush-pink hand cream tube with simple white screw cap, 50 ml proportions, tube standing upright, centred fully visible with generous white margin on cool white seamless backdrop. Soft natural grounded shadow, realistic fine packaging texture, no lettering or labels, no logos or watermark, no props, no collage.",
+      "kind": "product",
+      "source": "exec-22525ec1-d93a-4a87-afcc-e1043df0f8b8.png",
+      "branded": false
+    },
+    {
+      "name": "soap",
+      "prompt": "Square 1:1 ecommerce product photograph, one unbranded smooth rectangular white soap bar with gently rounded edges lying at a slight diagonal on a small ridged white ceramic soap dish, centred fully visible on clean cool-white seamless background. Natural soft shadow and realistic satin surface, no embossing, writing, logos, watermark or extra props, no collage.",
+      "kind": "product",
+      "source": "exec-ae3e4425-e7b1-4e27-866c-5e01d92a71ab.png",
+      "branded": false
+    },
+    {
+      "name": "perfume-10",
+      "prompt": "Square 1:1 ecommerce packshot, one small slender clear glass travel perfume atomizer with pale straw liquid and a simple silver cylindrical cap, 10 ml proportions. Centred fully visible on cool-white seamless background with generous margin and soft natural shadow. Premium realistic glass and metal, no labels, no lettering, no logo or watermark, no props, no collage.",
+      "kind": "product",
+      "source": "exec-9b8870ea-0247-450b-b56f-c6a36976953c.png",
+      "branded": false
+    },
+    {
+      "name": "perfume-30",
+      "prompt": "Square 1:1 ecommerce packshot, one compact clear rectangular perfume bottle containing pale straw liquid with a simple silver cylindrical cap, 30 ml proportions, centred fully visible with generous white margin on clean cool-white seamless background. Refined realistic clear glass, soft studio shadow, no writing or label, no logo, no watermark, no props or collage.",
+      "kind": "product",
+      "source": "exec-2fb3709f-e134-4833-a620-b195f523a613.png",
+      "branded": false
+    },
+    {
+      "name": "perfume-50",
+      "prompt": "Square 1:1 premium ecommerce packshot, one substantial clear rectangular perfume bottle with pale straw liquid and a simple silver cylindrical cap, 50 ml proportions. Centre it fully visible on cool white seamless background with generous margin and natural shadow. Print the exact lowercase brand text shopsbox.ru in a small elegant dark grey type directly on the front of the bottle, naturally following its surface. No other words, logos or watermark, no props or collage. Realistic glass and brushed metal.",
+      "kind": "product",
+      "source": "exec-2204afda-a995-445f-ae31-92e6b6747a0a.png",
+      "branded": false,
+      "edit_input_source": "exec-852977e7-8e28-45ea-9bd4-815edd883cc5.png",
+      "edit_prompt": "Remove all shopsbox.ru lettering from every product and packaging surface. Reconstruct pristine materials. Preserve objects, framing, lighting, colour and background; no text, logo, label or watermark."
+    },
+    {
+      "name": "balm-clear",
+      "prompt": "Square 1:1 premium ecommerce packshot, one open lip balm stick with a translucent colourless balm bullet in a matte white cylindrical case, white cap resting beside it, fully visible centred on clean cool-white seamless background. Print the exact lowercase text shopsbox.ru in small restrained dark grey type along the white case, physically on the packaging. Soft realistic shadows, no other writing, no watermark, no props, no collage.",
+      "kind": "product",
+      "source": "exec-cbe936a4-d1c1-4f6f-a631-19f2fa91df77.png",
+      "branded": false,
+      "edit_input_source": "exec-bf15cffd-f822-45aa-be87-45a6ba8eebe1.png",
+      "edit_prompt": "Remove all shopsbox.ru lettering from every product and packaging surface. Reconstruct pristine materials. Preserve objects, framing, lighting, colour and background; no text, logo, label or watermark."
+    },
+    {
+      "name": "balm-rose",
+      "prompt": "Square 1:1 premium ecommerce packshot, one open tinted lip balm stick with a soft dusty rose pink balm bullet in a matte white cylindrical case, white cap resting beside it, fully visible centred on clean cool-white seamless background. Print the exact lowercase text shopsbox.ru in small restrained dark grey type along the white case, physically on the packaging. Soft realistic shadows, no other writing, no watermark, no props, no collage.",
+      "kind": "product",
+      "source": "exec-d001a08e-0b6d-46c9-81ce-8a8a74d8b7e5.png",
+      "branded": false,
+      "edit_input_source": "exec-7a1cc638-ffc7-44c1-849e-f1332d23a84c.png",
+      "edit_prompt": "Remove all shopsbox.ru lettering from every product and packaging surface. Reconstruct pristine materials. Preserve objects, framing, lighting, colour and background; no text, logo, label or watermark."
+    },
+    {
+      "name": "balm-berry",
+      "prompt": "Square 1:1 premium ecommerce packshot, one open tinted lip balm stick with a rich berry-red balm bullet in a matte white cylindrical case, white cap resting beside it, fully visible centred on clean cool-white seamless background. Print the exact lowercase text shopsbox.ru in small restrained dark grey type along the white case, physically on the packaging. Soft realistic shadows, no other writing, no watermark, no props, no collage.",
+      "kind": "product",
+      "source": "exec-2a1ff40b-3975-4bbb-97c0-2c9ba26dc6c7.png",
+      "branded": false,
+      "edit_input_source": "exec-5ad2b324-adca-498f-af7f-36200eb36b38.png",
+      "edit_prompt": "Remove all shopsbox.ru lettering from every product and packaging surface. Reconstruct pristine materials. Preserve objects, framing, lighting, colour and background; no text, logo, label or watermark."
+    },
+    {
+      "name": "discovery-set",
+      "prompt": "Square 1:1 premium ecommerce product photograph, an open small white presentation box holding exactly three slender 10 ml clear glass perfume atomizers with simple silver caps and pale straw liquid, tissue-lined interior. Print shopsbox.ru in tasteful small dark grey lowercase type on the front face of the box and subtly on each atomizer. Centred fully visible on clean cool-white seamless background, soft realistic shadow, crisp glass and paper texture. No other words, no watermark, no props, no collage.",
+      "kind": "product",
+      "source": "exec-c487a0b4-590b-4e6c-b106-6d98769fd290.png",
+      "branded": false,
+      "edit_input_source": "exec-752e9ca9-32aa-4437-9d5f-3502f81d352c.png",
+      "edit_prompt": "Remove all shopsbox.ru lettering from every product and packaging surface. Reconstruct pristine materials. Preserve objects, framing, lighting, colour and background; no text, logo, label or watermark."
+    },
+    {
+      "name": "travel-set",
+      "prompt": "Square 1:1 premium ecommerce product photograph, an open off-white cotton cosmetic travel pouch with one small pale sage cleansing pump bottle, one white cream jar and one blush hand-cream tube arranged neatly in front. Print the exact lowercase text shopsbox.ru naturally on the fabric front of the pouch and as small discreet packaging print on the containers. Centred fully visible on clean cool-white seamless background, generous margin, realistic materials and soft shadow. No other writing, no watermark, no collage.",
+      "kind": "product",
+      "source": "exec-540687db-85a8-4094-ba23-3e425b9b0260.png",
+      "branded": false,
+      "edit_input_source": "exec-de58c9fd-d229-4565-b613-c037f318d03a.png",
+      "edit_prompt": "Remove all shopsbox.ru lettering from every product and packaging surface. Reconstruct pristine materials. Preserve objects, framing, lighting, colour and background; no text, logo, label or watermark."
+    }
+  ],
+  "background_mark": "None."
+}

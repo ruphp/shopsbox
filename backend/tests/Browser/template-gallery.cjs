@@ -19,7 +19,7 @@ fs.mkdirSync(output, {recursive: true});
             const page = await context.newPage();
             page.on('pageerror', error => errors.push(error.message));
             assert.equal((await page.goto(origin + '/templates')).status(), 200);
-            assert.equal(await page.locator('[data-template-card]').count(), 2);
+            assert.equal(await page.locator('[data-template-card]').count(), 3);
             if (await page.locator('[data-cookie-accept]').isVisible()) await page.locator('[data-cookie-accept]').click();
             await page.locator('[data-template-theme]').selectOption('gifts');
             const card = page.locator('[data-template-card="gifts"]');
@@ -30,7 +30,7 @@ fs.mkdirSync(output, {recursive: true});
             assert.equal(await page.locator('[data-template-card]:visible').count(), 1);
             await page.screenshot({path: path.join(output, `gallery-${width}.png`), fullPage: true});
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-            for (const theme of ['flowers', 'gifts']) {
+            for (const theme of ['flowers', 'gifts', 'cosmetics']) {
                 const styles = Object.keys(require(`../../resources/storefront-kits/${theme}/styles.json`).styles);
                 for (const style of styles) {
                     const response = await page.goto(`${origin}/templates/demo/${theme}--${style}`);
@@ -59,7 +59,7 @@ fs.mkdirSync(output, {recursive: true});
             assert.deepEqual(errors, []);
             assert.deepEqual(writes, []);
             await context.close();
-            console.log('PASS public gallery, style URLs, 10 read-only demos, catalog, product, mobile', width);
+            console.log('PASS public gallery, style URLs, 15 read-only demos, catalog, product, mobile', width);
         }
     } finally { await browser.close(); }
 })().catch(error => {console.error(error); process.exitCode = 1;});

@@ -11,7 +11,7 @@ final class TemplateDemoFactoryTest extends TestCase
     public function testEveryPublishedStyleBuildsAnIsolatedCompleteDemo(): void
     {
         $factory = new TemplateDemoFactory();
-        self::assertCount(2, $factory->catalog());
+        self::assertCount(3, $factory->catalog());
         foreach ($factory->catalog() as $theme) {
             self::assertCount(5, $theme['styles']);
             foreach ($theme['styles'] as $style) {

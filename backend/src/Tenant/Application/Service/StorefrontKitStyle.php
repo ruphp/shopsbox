@@ -22,6 +22,7 @@ final class StorefrontKitStyle
             $theme['chrome']['footer']['show_logo']=true;
         }
         $theme['sections'] = $style['sections'];
+        if (isset($style['collection_layouts'])) $theme['collection_layouts'] = (new CollectionLayoutSettings())->normalize(array_replace($theme['collection_layouts'] ?? [], $style['collection_layouts']));
         if (count($style['images']) !== 3 || count($theme['hero_slides']) !== 3) throw new \DomainException('Three kit banners required');
         foreach ($theme['hero_slides'] as $index => &$slide) {
             $image = $media[$style['images'][$index]] ?? throw new \DomainException('Kit banner missing');

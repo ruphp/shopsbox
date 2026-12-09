@@ -4,7 +4,7 @@ namespace App\Tenant\Application\Service;
 
 final class StorefrontKitCatalog
 {
-    public const THEMES = ['flowers'=>'Цветы','gifts'=>'Подарки и товары для дома'];
+    public const THEMES = ['flowers'=>'Цветы','gifts'=>'Подарки и товары для дома','cosmetics'=>'Косметика и парфюмерия'];
 
     public static function styles(string $theme): array
     {

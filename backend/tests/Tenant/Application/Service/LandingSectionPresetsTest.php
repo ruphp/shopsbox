@@ -35,19 +35,19 @@ final class LandingSectionPresetsTest extends TestCase
         (new LayoutDocumentNormalizer())->normalize(['version'=>1,'sections'=>[['id'=>'section-test','rows'=>[['id'=>'row-test','columns'=>[['id'=>'column-test','span'=>12,'elements'=>[['id'=>'element-test','type'=>'video']]]]]]]]], [], []);
     }
 
-    public function testFlowerCatalogHasFiveStylesAndCanonicalSharedImages(): void
+    public function testThemeCatalogHasFifteenStylesAndCanonicalSharedImages(): void
     {
         $catalog=LandingSectionPresets::catalog();
-        self::assertCount(10,$catalog['styles']);self::assertCount(148,$catalog['items']);
-        self::assertCount(148,array_unique(array_column($catalog['items'],'id')));
-        foreach($catalog['styles'] as $style)self::assertCount($style['theme']==='gifts'?14:13,array_filter($catalog['items'],static fn(array $item):bool=>$item['style']===$style['id']));
+        self::assertCount(15,$catalog['styles']);self::assertCount(218,$catalog['items']);
+        self::assertCount(218,array_unique(array_column($catalog['items'],'id')));
+        foreach($catalog['styles'] as $style)self::assertCount($style['theme']==='flowers'?13:14,array_filter($catalog['items'],static fn(array $item):bool=>$item['style']===$style['id']));
         foreach($catalog['items'] as $item) {
             $section=$item['section'];
             foreach($section['rows'] as &$row)foreach($row['columns'] as &$column)foreach($column['elements'] as &$element)if($element['type']==='products')$element['block_id']='featured';
             unset($row,$column,$element);
             $normalized=(new LayoutDocumentNormalizer())->normalize(['version'=>1,'sections'=>[$section]],[],['featured']);
-            foreach($normalized['sections'][0]['rows'] as $row)foreach($row['columns'] as $column)foreach($column['elements'] as $element)if($element['type']==='image'&&$item['theme']==='flowers') {
-                self::assertStringStartsWith('system-kit:flowers:',$element['image_id']);
+            foreach($normalized['sections'][0]['rows'] as $row)foreach($row['columns'] as $column)foreach($column['elements'] as $element)if($element['type']==='image'&&$item['theme']!=='common') {
+                self::assertStringStartsWith('system-kit:'.$item['theme'].':',$element['image_id']);
                 self::assertFileExists(dirname(__DIR__,4).'/public'.$element['image_url']);
             }
         }

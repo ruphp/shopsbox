@@ -33,7 +33,7 @@
             <div class="wrap">
                 <div class="template-heading"><div><h2>Готовые шаблоны магазинов</h2><p class="muted">Выберите близкую тематику и свой характер оформления.</p></div><a href="{{ path('site_templates') }}">Смотреть все шаблоны</a></div>
                 <div class="template-showcase">
-                    {% for sample in [{theme: templates[0], index: 0}, {theme: templates[1], index: 0}, {theme: templates[0], index: 3}] %}
+                    {% for sample in [{theme: templates[0], index: 0}, {theme: templates[1], index: 0}, {theme: templates[2], index: 0}] %}
                         {% set style = sample.theme.styles[sample.index] %}
                         <a class="template-sample" href="{{ path('template_demo_storefront_home', {storeSlug: style.slug}) }}"><img src="{{ style.preview }}" alt="{{ sample.theme.name }} - {{ style.name }}" width="640" height="480" loading="lazy"><strong>{{ style.name }}</strong><span>{{ sample.theme.name }}</span></a>
                     {% endfor %}

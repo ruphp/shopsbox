@@ -20,7 +20,7 @@
 {% endif %}
 {% set first_hero_slide = hero_slides|first %}
 {% set hero_image = first_hero_slide.image_url|default('') %}
-{% set benefit_icon_keys = ['delivery', 'quality', 'support', 'payment', 'return', 'secure', 'gift', 'stock', 'pickup', 'custom'] %}
+{% set benefit_icon_keys = ['delivery', 'quality', 'support', 'payment', 'return', 'secure', 'gift', 'stock', 'pickup', 'custom', 'droplet', 'palette', 'flask-conical', 'package-open'] %}
 {% set review_avatar_keys = ['person-1', 'person-2', 'person-3', 'person-4', 'person-5', 'person-6', 'person-7', 'person-8', 'person-9', 'person-10'] %}
 {% set seo_title = theme.seo_title|default('') ?: store.name %}
 {% set seo_description = theme.seo_description|default('') ?: (store.publicDescription|default('') ?: 'Открытая витрина магазина ' ~ store.name ~ ' с опубликованными товарами.') %}

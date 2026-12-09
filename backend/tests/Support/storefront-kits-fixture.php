@@ -24,13 +24,14 @@ $id = static fn (): string => Uuid::v7()->toRfc4122();
 $role = $em->getRepository(Role::class)->findOneBy(['code'=>'store_owner','scope'=>'store']);
 if (!$role) { $role = new Role($id(),'store_owner','Владелец','store',[]); $em->persist($role); $em->flush(); }
 $result = []; $tag = bin2hex(random_bytes(4));
-$selectedTheme=($argv[1] ?? '')==='gift-styles'?'gifts':'flowers';
+$selectedTheme=match($argv[1] ?? ''){'gift-styles'=>'gifts','cosmetics-styles'=>'cosmetics',default=>'flowers'};
 $styles = \App\Tenant\Application\Service\StorefrontKitCatalog::styles($selectedTheme);
-$entries = in_array($argv[1] ?? '',['flower-styles','gift-styles'],true) ? array_fill_keys(array_keys($styles),$selectedTheme) : (in_array($argv[1] ?? '',['flowers','gifts'],true) ? [($argv[1])=>($argv[1])] : ['flowers'=>'flowers','gifts'=>'gifts']);
+$entries = in_array($argv[1] ?? '',['flower-styles','gift-styles','cosmetics-styles'],true) ? array_fill_keys(array_keys($styles),$selectedTheme) : (isset(\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES[$argv[1] ?? '']) ? [($argv[1])=>($argv[1])] : ['flowers'=>'flowers','gifts'=>'gifts']);
 foreach ($entries as $entry => $key) {
     $directory = $root.'/resources/storefront-kits/'.$key;
     $kit = json_decode(file_get_contents($directory.'/kit.json'), true, 32, JSON_THROW_ON_ERROR);
     $catalog = json_decode(file_get_contents($directory.'/catalog.json'), true, 32, JSON_THROW_ON_ERROR);
+    $kit += ['coupon'=>'','promotion_title'=>'Сезонная коллекция','content_image'=>$catalog['products'][0]['images'][0]];
     $slug = 'kit-'.$key.($entry !== $key ? '-'.$entry : '').'-'.$tag; $email = $slug.'@example.test';
     $tenant = new Tenant($id(), 'Storefront kit QA', 'active', $email);
     $store = new Store($id(), $tenant, $kit['name'], $slug, $slug.'.shopsbox.local', 'active', 'RUB', 'Asia/Yekaterinburg');
@@ -73,7 +74,7 @@ foreach ($entries as $entry => $key) {
         foreach ($item['images'] as $name) $folders->move($store->id(),$tenant->id(),$media[$name]->id(),$folder['id'],'image');
         $products[$item['slug']] = $product->id();
     }
-    if (in_array($key,['flowers','gifts'],true)) {
+    if (isset(\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES[$key])) {
         foreach (array_keys($products) as $position => $productSlug) {
             $entity = $em->find(Product::class, $products[$productSlug]);
             $entity->changeMerchandising(['badge'=>$position === 0 ? 'bestseller' : ($position === 2 ? 'new' : ''), 'previous_price'=>!$entity->usesVariants() && $position === 2 ? number_format((float)$entity->price() + 500,2,'.','') : '', 'related_ids'=>array_values(array_slice(array_diff(array_values($products),[$entity->id()]),0,3))]);
@@ -118,13 +119,14 @@ foreach ($entries as $entry => $key) {
     ]);
     $theme['layout_document'] = (new LayoutDocumentNormalizer())->normalize($document,[],['kit-featured','kit-collection']);
     if (isset($styles[$entry])) $theme = \App\Tenant\Application\Service\StorefrontKitStyle::apply($theme,$styles[$entry],$media,$key);
+    if ($key==='cosmetics') $theme = \App\Tenant\Application\Service\StorefrontKitBlueprint::build($theme,$kit['name'],$key,isset($styles[$entry])?$entry:array_key_first(\App\Tenant\Application\Service\StorefrontKitCatalog::styles($key)));
     $store->updateThemeSettings($theme); $em->flush();
     $pages = ['privacy'=>['Политика обработки данных','Это документ изолированной локальной демонстрации. Не вводите реальные персональные данные. В рабочем магазине продавец должен указать собственного оператора, цели, основания и сроки обработки.'],
         'data-consent'=>['Согласие на обработку данных','Тестовое согласие для проверки формы демонстрационного магазина. Не юридический шаблон и не разрешение на реальную обработку данных.'],
         'delivery'=>['Доставка и оплата','Это демонстрационная витрина. Реальные покупки и доставка не выполняются. Для проверки интерфейса доступны самовывоз, пример курьерского расчёта и согласование с магазином.']];
     foreach ($pages as $pageSlug => [$title,$body]) $db->insert('store_merchant_pages',['store_id'=>$store->id(),'slug'=>$pageSlug,'revision'=>$id(),'draft_title'=>$title,'draft_body'=>$body,'published_title'=>$title,'published_body'=>$body,'published_at'=>gmdate('Y-m-d H:i:s'),'updated_at'=>gmdate('Y-m-d H:i:s')]);
     (new DoctrineDeliverySettingsRepository($db))->saveForOwner($email,$store->id(),new DeliverySettings(true,'Екатеринбург, демонстрационный пункт','10:00-19:00','',true,'Демонстрационная зона курьера',35000,500000,true,'Условия согласуются с магазином.'));
-    (new CouponService($db))->save($store->id(),'Asia/Yekaterinburg',['code'=>$kit['coupon'],'kind'=>'percent','value'=>'10.00','minimum'=>'2000.00','enabled'=>'1','max_orders'=>'','ends_at'=>(new DateTimeImmutable('+7 days',new DateTimeZone('Asia/Yekaterinburg')))->format('Y-m-d\TH:i')]);
+    if ($kit['coupon']!=='') (new CouponService($db))->save($store->id(),'Asia/Yekaterinburg',['code'=>$kit['coupon'],'kind'=>'percent','value'=>'10.00','minimum'=>'2000.00','enabled'=>'1','max_orders'=>'','ends_at'=>(new DateTimeImmutable('+7 days',new DateTimeZone('Asia/Yekaterinburg')))->format('Y-m-d\TH:i')]);
     $result[$entry] = ['store'=>$store->id(),'slug'=>$slug,'email'=>$email,'products'=>$products,'variants'=>$variants,'coupon'=>$kit['coupon'],'style'=>isset($styles[$entry])?$styles[$entry]['name']:null];
 }
 echo json_encode($result,JSON_THROW_ON_ERROR).PHP_EOL;
