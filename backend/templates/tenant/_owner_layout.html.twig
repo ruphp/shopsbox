@@ -14,7 +14,7 @@
     {% set ownerNavigationLocked = app.request.attributes.get('_route') == 'owner_store_start' %}
     <div class="owner-shell{{ app.request.attributes.get('_route') starts with 'owner_store_appearance' ? ' owner-shell-editor' : '' }}" data-owner-shell data-help="owner.workspace">
     <header class="owner-topbar" data-owner-topbar>
-        <a class="brand"{% if ownerNavigationLocked %} role="link" aria-disabled="true" tabindex="-1"{% else %} href="{{ path('owner_dashboard') }}"{% endif %}>ShopsBox</a>
+        <a class="brand"{% if ownerNavigationLocked %} role="link" aria-disabled="true" tabindex="-1"{% else %} href="{{ path('owner_dashboard') }}"{% endif %}><img src="/assets/brand/shopsbox-logo-header.png" alt="ShopsBox - кабинет магазина" width="1160" height="360"></a>
         {% include 'tenant/_owner_help_button.html.twig' %}
         <button class="icon-button" type="button" aria-expanded="false" aria-controls="owner-menu" aria-label="Открыть меню кабинета" title="Открыть меню кабинета" data-owner-menu-toggle><img src="/assets/editor-icons/panel-left.svg" alt=""></button>
     </header>
