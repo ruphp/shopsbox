@@ -214,6 +214,7 @@
                     applyTab();
                 }
             }
+            syncSidebarWidth();
             editor.dataset.navigationReady = '1'; rendering = false;
         };
         listen(back, 'click', () => {
@@ -270,15 +271,27 @@
         listen(editor.querySelector('[data-navigation-reopen]'), 'click', () => { editor.classList.remove('is-sidebar-hidden'); heading.focus(); });
         editor.querySelectorAll('[data-preview-device]').forEach(button => listen(button, 'click', () => { if (innerWidth < 700) collapse(); }));
         const resizer = editor.querySelector('[data-navigation-resizer]');
-        resizer.setAttribute('aria-valuemin', '280'); resizer.setAttribute('aria-valuemax', '520');
+        const panelWidths = { tree: 500, panel: 500, node: 500, 'merchant-page': 500 };
+        const widthKey = 'shopsbox-editor-sidebar-width';
+        let resizedWidth = 320;
+        try { const saved = Number(localStorage.getItem(widthKey)); if (Number.isFinite(saved) && saved >= 280 && saved <= 520) resizedWidth = saved; } catch {}
         let width = 320;
-        try { width = Number(localStorage.getItem('shopsbox-editor-sidebar-width')) || 320; } catch {}
-        const resize = value => { width = Math.max(280, Math.min(520, value)); editor.style.setProperty('--editor-sidebar-width', width + 'px'); resizer.setAttribute('aria-valuenow', String(width)); };
-        resize(width);
-        listen(resizer, 'pointerdown', event => { resizer.setPointerCapture(event.pointerId); editor.classList.add('is-panel-resizing'); });
+        const syncSidebarWidth = () => {
+            const maximum = innerWidth < 700 ? 520 : Math.max(280, Math.min(520, innerWidth - 360));
+            const minimum = panelWidths[current().kind] || 320;
+            width = Math.min(maximum, Math.max(minimum, resizedWidth));
+            editor.style.setProperty('--editor-sidebar-width', width + 'px');
+            resizer.setAttribute('aria-valuemin', String(Math.min(minimum, maximum))); resizer.setAttribute('aria-valuemax', String(maximum)); resizer.setAttribute('aria-valuenow', String(width));
+        };
+        const resize = value => { resizedWidth = Math.max(280, Math.min(520, value)); syncSidebarWidth(); };
+        syncSidebarWidth();
+        listen(window, 'resize', syncSidebarWidth);
+        listen(resizer, 'pointerdown', event => { if (event.button !== 0) return; resizer.setPointerCapture(event.pointerId); editor.classList.add('is-panel-resizing'); });
         listen(resizer, 'pointermove', event => { if (resizer.hasPointerCapture(event.pointerId)) resize(event.clientX); });
-        const finishResize = () => { editor.classList.remove('is-panel-resizing'); try { localStorage.setItem('shopsbox-editor-sidebar-width', String(width)); } catch {} };
+        const finishResize = () => { editor.classList.remove('is-panel-resizing'); try { localStorage.setItem(widthKey, String(resizedWidth)); } catch {} };
         listen(resizer, 'pointerup', finishResize); listen(resizer, 'pointercancel', finishResize);
+        listen(resizer, 'lostpointercapture', finishResize);
+        listen(resizer, 'dblclick', () => { resize(320); finishResize(); });
         listen(resizer, 'keydown', event => { if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return; event.preventDefault(); resize(width + (event.key === 'ArrowRight' ? 20 : -20)); finishResize(); });
         listen(editor, 'appearance:dispose', () => { highlight('');sortables.forEach(sortable => sortable.destroy()); controller.abort(); });
         api.navigationState = () => structuredClone(stack);

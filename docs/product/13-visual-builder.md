@@ -6,6 +6,32 @@ ShopsBox is a constructor for different merchants, not a single shop styled to t
 
 For product lists this includes image ratio/fit and purchase controls: compact quantity-and-cart, separate quantity and cart, cart button only, or no purchase controls. Selecting a quantity is not a cart mutation; the visitor explicitly presses the cart button. Products with variants lead to variant selection. Private previews never place orders.
 
+## YOOtheme Source Reference 2026-12-09
+
+Inspected the user-provided local source, not only screenshots. Reference root:
+`D:/Projects/roofperm/migration/fjord_demo/web/templates/yootheme/vendor/yootheme/`.
+The older installation is also present under `D:/Projects/roofperm/site/templates/yootheme/`.
+
+- `builder/config/customizer.json` declares the builder panel width as 500.
+  `builder/elements/{section,row,column,headline,text}/element.json` also declares
+  width 500. The generic theme panels in `theme/config/customizer.json` often use
+  400, while the footer builder uses 500. Width is panel configuration, not a
+  globally widened sidebar or an estimate based on text length.
+- The Sidebar component in `theme-joomla/app/customizer.min.js` derives `minWidth`
+  from the active panel, inherits width when opening a child panel and computes
+  the displayed width as the maximum of the manual resize and panel minimum.
+  ShopsBox follows this principle with compact menus and 500px builder surfaces,
+  retaining its existing manual resize preference. Small viewports cap the panel
+  to preserve the canvas; mobile uses the existing full-width panel.
+- A section owns background/media, section width, padding and other outer
+  presentation settings. A row owns columns, layout, gaps and alignment. A
+  column may have its own background/media and padding. Elements keep their own
+  content and settings. The screenshots' right-hand hover tools address these
+  different levels, not a single undifferentiated block.
+- These nested settings are a reference for later design. The user explicitly
+  did not request implementing all YOOtheme controls now. No vendor code, new
+  editor framework or personal preset library is imported by this change.
+
 ## Landing Constructor Refresh 2026-12-04
 
 Current published runtime: `030b129b79810aee586b0c9f20e8854067487ed2`, at
