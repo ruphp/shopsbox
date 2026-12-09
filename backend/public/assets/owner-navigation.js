@@ -31,7 +31,7 @@
         }
     });
     toggle.addEventListener('click', () => setOpen(!open)); close.addEventListener('click', () => setOpen(false)); backdrop.addEventListener('click', () => setOpen(false));
-    sidebar.addEventListener('click', event => { if (event.target.closest('a')) setOpen(false, false); });
+    sidebar.addEventListener('click', event => { if (event.target.closest('a[href]')) setOpen(false, false); });
     document.addEventListener('keydown', event => {
         if (!open) return;
         if (event.key === 'Escape') { event.preventDefault(); setOpen(false); }

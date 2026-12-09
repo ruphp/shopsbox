@@ -6,14 +6,15 @@
 
 {% block stylesheets %}
     <link rel="stylesheet" href="/assets/owner.css?v=20261207-operational-overview">
-    <link rel="stylesheet" href="/assets/owner-navigation.css?v=20261203-groups">
+    <link rel="stylesheet" href="/assets/owner-navigation.css?v=20261209-start-lock">
     <link rel="stylesheet" href="/assets/owner-help.css?v=20261204">
 {% endblock %}
 
 {% block body %}
+    {% set ownerNavigationLocked = app.request.attributes.get('_route') == 'owner_store_start' %}
     <div class="owner-shell{{ app.request.attributes.get('_route') starts with 'owner_store_appearance' ? ' owner-shell-editor' : '' }}" data-owner-shell data-help="owner.workspace">
     <header class="owner-topbar" data-owner-topbar>
-        <a class="brand" href="{{ path('owner_dashboard') }}">ShopsBox</a>
+        <a class="brand"{% if ownerNavigationLocked %} role="link" aria-disabled="true" tabindex="-1"{% else %} href="{{ path('owner_dashboard') }}"{% endif %}>ShopsBox</a>
         {% include 'tenant/_owner_help_button.html.twig' %}
         <button class="icon-button" type="button" aria-expanded="false" aria-controls="owner-menu" aria-label="Открыть меню кабинета" title="Открыть меню кабинета" data-owner-menu-toggle><img src="/assets/editor-icons/panel-left.svg" alt=""></button>
     </header>
@@ -23,6 +24,6 @@
         {% block owner_content %}{% endblock %}
     </main>
     </div>
-    <script src="/assets/owner-navigation.js?v=20261207-before-step" defer></script>
+    <script src="/assets/owner-navigation.js?v=20261209-start-lock" defer></script>
     {% include 'tenant/_owner_help_scripts.html.twig' %}
 {% endblock %}

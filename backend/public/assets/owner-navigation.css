@@ -10,6 +10,10 @@
 .owner-nav-link { display: block; min-height: 38px; padding: 8px 12px; border-radius: 4px; color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
 .owner-nav-link:hover { background: #f1f5f7; text-decoration: none; }
 .owner-nav-link[aria-current=page] { background: #e5f2fa; color: #005b88; font-weight: 700; box-shadow: inset 3px 0 #0077b6; }
+.owner-navigation[aria-disabled=true] .owner-nav-group h2 { color: #7a8792; }
+.owner-shell a[aria-disabled=true] { color: #7a8792; cursor: not-allowed; text-decoration: none; }
+.owner-nav-link[aria-disabled=true]:hover { background: transparent; }
+.owner-storefront-link[aria-disabled=true] img { opacity: .45; }
 .owner-sidebar-footer { display: grid; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
 .owner-storefront-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; font-size: 13px; }
 .owner-storefront-link img { display: block; width: 16px; height: 16px; }

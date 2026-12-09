@@ -17,6 +17,7 @@ try {
         $html=$response->getContent();
         foreach(['Первый шаг из четырёх','5 стилей','Другие тематики','Чтобы начать с пустого сайта','data-start-empty','Показать тематику'] as $removed) if(str_contains($html,$removed)) throw new RuntimeException('Outdated start copy');
         $dom=new DOMDocument();libxml_use_internal_errors(true);$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);libxml_clear_errors();$xpath=new DOMXPath($dom);
+        if($xpath->query('//nav[@aria-disabled="true"]')->length!==1 || $xpath->query('//aside//a[@href]')->length!==0 || $xpath->query('//form[@data-owner-logout]//button[@disabled]')->length!==0) throw new RuntimeException('Pending-start navigation is not locked');
         if($query===''){
             if($xpath->query('//*[contains(@class,"start-theme-tile")]//img')->length!==0 || $xpath->query('//*[contains(@class,"start-theme-tile")]')->length!==3) throw new RuntimeException('Theme names layout failed');
         }else{

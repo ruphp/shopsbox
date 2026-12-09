@@ -1,30 +1,32 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
-const root=path.resolve(__dirname,'../..'),out=path.join(root,'backend/var/start-button-release');fs.mkdirSync(out,{recursive:true});
-const base='04e576e612a657694512188f14cefd1fe03274bc',ssh='C:/Windows/System32/OpenSSH/ssh.exe',scp='C:/Windows/System32/OpenSSH/scp.exe',host='root@95.81.114.115';
+const profiles={button:{base:'04e576e612a657694512188f14cefd1fe03274bc',prefix:'shopsbox-start-button',files:['backend/public/assets/editor-icons/check.svg','backend/public/assets/store-start.css','backend/templates/tenant/store_start.html.twig']},navigation:{base:'93df823be58a7b1098e3c5f84ca70869f4b0b55d',prefix:'shopsbox-start-navigation',files:['backend/public/assets/owner-navigation.css','backend/public/assets/owner-navigation.js','backend/templates/tenant/_owner_layout.html.twig','backend/templates/tenant/_owner_navigation.html.twig']}};
+const profile=profiles[process.argv[3]??'button'];if(!profile)throw Error('Unknown release profile');
+const root=path.resolve(__dirname,'../..'),out=path.join(root,'backend/var/'+profile.prefix+'-release');fs.mkdirSync(out,{recursive:true});
+const base=profile.base,ssh='C:/Windows/System32/OpenSSH/ssh.exe',scp='C:/Windows/System32/OpenSSH/scp.exe',host='root@95.81.114.115';
 const g=args=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}),action=process.argv[2];
 const common=String.raw`set -Eeuo pipefail
 umask 077
-stage=$1 commit=$2 base=$3
+stage=$1 commit=$2 base=$3 prefix=$4
 root=/srv/apps/shopsbox app=/srv/apps/shopsbox/backend repo=/srv/repos/shopsbox.git
-files=(backend/public/assets/editor-icons/check.svg backend/public/assets/store-start.css backend/templates/tenant/store_start.html.twig)
+files=(${profile.files.join(' ')})
 runtime=(backend/src backend/templates backend/config backend/public backend/migrations backend/resources backend/composer.json backend/composer.lock backend/symfony.lock)
 g(){ git --git-dir="$repo" "$@"; }
 console(){ docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php bin/console "$@" --env=prod --no-debug --no-interaction; }
 tree(){ local snapshot="$stage/tree-$1" manifest="$stage/tree-$1.sha256" path;if test ! -f "$manifest";then mkdir -m700 "$snapshot";g archive "$1" backend | tar -x -C "$snapshot";while IFS= read -r path;do test "$path" = backend/config/services_test.yaml && continue;(cd "$snapshot";sha256sum "$path");done < <(g ls-tree -r --name-only "$1" -- "\${runtime[@]}") > "$manifest";fi;test "$(wc -l < "$manifest")" = 908;(cd "$root";sha256sum -c "$manifest" >/dev/null);echo 'PASS 908 exact runtime files'; }
 publish(){ local tmp;tmp=$(mktemp "$(dirname "$root/$2")/.start-button.XXXXXXXX");install -m644 "$1" "$tmp";chown --reference="$root/$2" "$tmp";chmod --reference="$root/$2" "$tmp";mv -fT "$tmp" "$root/$2"; }
 exec 9>"$app/var/shopsbox-git-deploy.lock";flock -n 9
-test "$stage" = "/root/shopsbox-start-button-\${commit:0:12}"
+test "$stage" = "/root/$prefix-\${commit:0:12}"
 test "$(g rev-parse refs/heads/production)" = "$base"
 test ! -e "$app/var/editor-maintenance.flag"
 for path in "\${files[@]}";do test ! -L "$root/$path";done
 tree "$base"
 `;
-const run=(c,script)=>execFileSync(ssh,['-o','BatchMode=yes','-o','ConnectTimeout=10',host,'bash','-s','--',c.stage,c.commit,base],{input:script.replace(/\r/g,'').replace(/\\\$/g,'$')+'\n',encoding:'utf8',timeout:180000,maxBuffer:1000000});
+const run=(c,script)=>execFileSync(ssh,['-o','BatchMode=yes','-o','ConnectTimeout=10',host,'bash','-s','--',c.stage,c.commit,base,profile.prefix],{input:script.replace(/\r/g,'').replace(/\\\$/g,'$')+'\n',encoding:'utf8',timeout:180000,maxBuffer:1000000});
 if(action==='prepare'){
- const commit=g(['rev-parse','HEAD']).trim(),c={commit,stage:'/root/shopsbox-start-button-'+commit.slice(0,12)};
+ const commit=g(['rev-parse','HEAD']).trim(),c={commit,stage:'/root/'+profile.prefix+'-'+commit.slice(0,12)};
  fs.writeFileSync(path.join(out,'candidate.json'),JSON.stringify(c));g(['bundle','create',path.join(out,'release.bundle'),base+'..HEAD']);
  run(c,'set -eu\ntest ! -e "$1"\ninstall -d -m700 "$1"\n');execFileSync(scp,['-q','-o','BatchMode=yes',path.join(out,'release.bundle'),host+':'+c.stage+'/release.bundle']);
- console.log(run(c,common+String.raw`g fetch "$stage/release.bundle" "HEAD:refs/heads/staged-start-button-\${commit:0:12}"
+ console.log(run(c,common+String.raw`g fetch "$stage/release.bundle" "HEAD:refs/heads/staged-$prefix-\${commit:0:12}"
 g diff --name-only "$base" "$commit" -- "\${runtime[@]}" > "$stage/runtime.txt"
 printf '%s\n' "\${files[@]}" | cmp -s - "$stage/runtime.txt"
 mkdir -m700 "$stage/backup" "$stage/candidate"
@@ -34,7 +36,7 @@ sha256sum "$app/.env.local" "$app/.env.prod.local" "$app/var/private/sitewidget-
 g archive "$commit" "\${files[@]}" | tar -x -C "$stage/candidate"
 tar -czf "$stage/backup.tar.gz" -C "$stage" backup
 sha256sum "$stage/backup.tar.gz" > "$stage/backup.tar.gz.sha256"
-echo 'PASS three-file UI backup and preflight'
+echo 'PASS scoped UI backup and preflight'
 `));
  for(const name of ['backup.tar.gz','backup.tar.gz.sha256'])execFileSync(scp,['-q','-o','BatchMode=yes',host+':'+c.stage+'/'+name,path.join(out,name)]);
  const hash=crypto.createHash('sha256').update(fs.readFileSync(path.join(out,'backup.tar.gz'))).digest('hex');if(hash!==fs.readFileSync(path.join(out,'backup.tar.gz.sha256'),'utf8').split(/\s/)[0])throw Error('Backup hash mismatch');fs.writeFileSync(path.join(out,'verified-hash.txt'),hash);console.log('PASS downloaded backup '+hash);
@@ -44,15 +46,15 @@ echo 'PASS three-file UI backup and preflight'
 rollback(){ trap - ERR INT TERM;for path in "\${files[@]}";do publish "$stage/backup/$path" "$path";done;console cache:clear;cp "$stage/backup/deployed-release.json" "$app/var/deployed-release.json";if test "$(g rev-parse refs/heads/production)" = "$commit";then g update-ref refs/heads/production "$base" "$commit";fi;tree "$base";exit 1; }
 trap rollback ERR INT TERM
 for path in "\${files[@]}";do publish "$stage/candidate/$path" "$path";done
-console lint:twig templates/tenant/store_start.html.twig;console cache:clear
+console lint:twig templates/tenant;console cache:clear
 tree "$commit";sha256sum -c "$stage/backup/protected.sha256" >/dev/null
 test "$(curl -sS --max-time 30 --resolve shopsbox.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shopsbox.ru/register)" = 200
 g update-ref refs/heads/production "$commit" "$base"
-docker exec -i -u root -w /var/www/shopsbox/backend projects-shopsbox-1 php /dev/stdin "$commit" "$base" <<'PHP'
+docker exec -i -u root -w /var/www/shopsbox/backend projects-shopsbox-1 php /dev/stdin "$commit" "$base" "$prefix" <<'PHP'
 <?php
-$p='var/deployed-release.json';$d=json_decode(file_get_contents($p),true,512,JSON_THROW_ON_ERROR);$d['commit']=$argv[1];$d['baseline']=$argv[2];$d['published_at']=gmdate('Y-m-d\TH:i:s\Z');$d['start_button_left']=true;$t=$p.'.start-button-tmp';file_put_contents($t,json_encode($d,JSON_THROW_ON_ERROR)."\n");chmod($t,0644);rename($t,$p);
+$p='var/deployed-release.json';$d=json_decode(file_get_contents($p),true,512,JSON_THROW_ON_ERROR);$d['commit']=$argv[1];$d['baseline']=$argv[2];$d['published_at']=gmdate('Y-m-d\TH:i:s\Z');$d[$argv[3]==='shopsbox-start-navigation'?'start_navigation_lock':'start_button_left']=true;$t=$p.'.start-button-tmp';file_put_contents($t,json_encode($d,JSON_THROW_ON_ERROR)."\n");chmod($t,0644);rename($t,$p);
 PHP
 trap - ERR INT TERM
-echo "PASS left-aligned start button $commit; no database, dependencies or worker changes"
+echo "PASS $prefix $commit; no database, dependencies or worker changes"
 `);fs.writeFileSync(path.join(out,'receipt.txt'),receipt);console.log(receipt);
 }else throw Error('Use prepare or apply');
