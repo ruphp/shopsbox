@@ -70,4 +70,20 @@ docker exec -i projects-postgres-1 psql -XAtq -v ON_ERROR_STOP=1 -v reset_confir
 date -u +%FT%TZ > "$1/applied-at"
 echo 'PASS account reset committed; shared photos untouched; backup retained'
 `);fs.writeFileSync(path.join(out,'receipt.txt'),result);console.log(result);
-}else throw new Error('Unknown action');
+}else if(action==='status')console.log(run(String.raw`set -Eeuo pipefail
+systemctl is-active shopsbox-commerce-heavy shopsbox-commerce-notifications
+test ! -e /srv/apps/shopsbox/backend/var/editor-maintenance.flag
+docker exec -i projects-postgres-1 psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d shopsbox <<'SQL'
+BEGIN READ ONLY;
+SELECT count(*) FROM stores WHERE id='01a25ac5-5895-79e7-8d3f-2457d2f508a7';
+SELECT count(*) FROM tenants WHERE id='01a25ac5-5895-784f-8d3f-2457d2704ce8';
+SELECT count(*) FROM users WHERE tenant_id='01a25ac5-5895-784f-8d3f-2457d2704ce8';
+ROLLBACK;
+SQL
+docker exec projects-postgres-1 psql -XAtq -U postgres -d postgres -c "SELECT count(*) FROM pg_database WHERE datname LIKE 'shopsbox_tea_reset_qa_20261209_%'"
+curl -fsS --max-time 30 --resolve shopsbox.ru:443:127.0.0.1 'https://shopsbox.ru/owner/registration/slug/check?slug=tea'
+printf '\n'
+test "$(curl -sS --max-time 30 --resolve shopsbox.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shopsbox.ru/register)" = 200
+echo 'PASS reset status, registration reachable and maintenance OFF'
+`));
+else throw new Error('Unknown action');
