@@ -180,7 +180,6 @@
         if (editor.dataset.merchantPageActive === '1') return;
         if (dragging) return;
         const current = snapshot();
-        editor.querySelector('.appearance-actions-top strong').textContent = current === initial ? 'Оформление магазина' : 'Изменения не сохранены';
         if (!force && current === rendered && renderedView === viewKey()) { syncSlide(); setStatus(current === initial ? 'Готово' : 'Не сохранено'); return; }
         setStatus('Обновление...');
         timer = setTimeout(refresh, force ? 0 : 500);

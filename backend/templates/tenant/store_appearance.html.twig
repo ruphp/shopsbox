@@ -127,12 +127,9 @@
 
             {% set editorNotices = [
                 {id: 'error', show: error is defined, text: error|default(''), kind: 'is-error'},
-                {id: 'revision', show: openedRevision|default(false), text: 'Открыта сохранённая версия. Текущее оформление не изменится, пока вы не нажмёте «Опубликовать».', kind: ''},
-                {id: 'kit', show: openedKit|default(false), text: 'Открыта исходная заготовка. Товары и данные магазина не изменены. Сохраните черновик или опубликуйте оформление после проверки.', kind: ''},
-                {id: 'saved', show: draftSaved|default(false), text: 'Черновик сохранён. Изменения ещё не применены к оформлению.', kind: 'is-success'},
-                {id: 'published', show: published|default(false), text: appearancePublishedNotice, kind: 'is-success'},
-                {id: 'missing', show: previewMissing|default(false), text: 'Сначала сохраните оформление как черновик.', kind: 'is-error'},
-                {id: 'draft', show: hasAppearanceDraft|default(false) and not draftSaved|default(false), text: 'Открыт сохранённый черновик. Он ещё не применён к оформлению.', kind: ''}
+                {id: 'kit', show: openedKit|default(false), text: 'Открыта исходная заготовка. Товары и данные магазина не изменены. Сохраните оформление после проверки.', kind: ''},
+                {id: 'saved', show: app.request.query.getBoolean('saved'), text: 'Оформление сохранено и применено к сайту.', kind: 'is-success'},
+                {id: 'published', show: published|default(false), text: appearancePublishedNotice, kind: 'is-success'}
             ] %}
             <div class="appearance-notices">
                 {% for notice in editorNotices %}{% if notice.show %}
@@ -151,7 +148,7 @@
                     <header class="navigation-header" data-help="editor.tools">
                         <div class="navigation-topline"><a href="{{ path('owner_dashboard') }}">Закрыть</a>{% include 'tenant/_owner_help_button.html.twig' %}<a href="{{ storefrontViewUrl }}" target="_blank" rel="noopener" class="icon-button" title="{{ storefrontIsPublic ? 'Открыть витрину' : 'Предпросмотр магазина' }}" aria-label="{{ storefrontIsPublic ? 'Открыть витрину' : 'Предпросмотр магазина' }}"><img src="/assets/editor-icons/external-link.svg" alt=""></a></div>
                         <button type="button" class="navigation-back" data-navigation-back><img src="/assets/editor-icons/arrow-left.svg" alt="">Назад</button>
-                        <h2 data-navigation-title>ShopsBox</h2>
+                        <h2 data-navigation-title>Конструктор</h2>
                         <nav class="navigation-breadcrumbs" data-navigation-breadcrumbs aria-label="Путь к объекту" hidden></nav>
                     <div class="appearance-sidebar-head">
                         <nav class="appearance-editor-tabs" aria-label="Разделы редактора">
@@ -160,21 +157,10 @@
                             <button type="button" data-editor-tab="seo" aria-pressed="false">SEO</button>
                         </nav>
                         <div class="appearance-actions appearance-actions-top">
-                            <div>
-                                <strong>{{ hasAppearanceDraft|default(false) ? 'Открыт черновик' : 'Изменения ещё не сохранены' }}</strong>
-                                <span>{{ hasAppearanceDraft|default(false) ? 'Покупатели не увидят его до публикации.' : 'Сохраните черновик или сразу опубликуйте оформление.' }}</span>
-                            </div>
-                            <button class="button button-secondary" type="submit" name="appearance_action" value="draft">Сохранить</button>
-                            <button class="button" type="submit" name="appearance_action" value="publish" title="Опубликовать оформление">Опубликовать</button>
+                            <button class="button" type="submit" name="appearance_action" value="publish">Сохранить</button>
                         </div>
                     </div>
-                    <div class="appearance-history-tools" data-help="editor.history">
-                        <button type="button" class="icon-button" data-history-undo disabled title="Отменить изменение" aria-label="Отменить изменение"><img src="/assets/editor-icons/undo-2.svg" alt=""></button>
-                        <button type="button" class="icon-button" data-history-redo disabled title="Повторить изменение" aria-label="Повторить изменение"><img src="/assets/editor-icons/redo-2.svg" alt=""></button>
-                        <button type="button" class="icon-button" data-history-open title="История версий" aria-label="История версий"><img src="/assets/editor-icons/history.svg" alt=""></button>
-                        <label><input type="checkbox" data-draft-autosave> Автосохранение</label>
-                    </div>
-                    <p class="appearance-draft-status" data-draft-status data-help="editor.draft-status" role="status" aria-live="polite">Черновик не изменён</p>
+                    <p class="appearance-draft-status" data-draft-status role="status" aria-live="polite" hidden></p>
                     <div class="merchant-builder-actions" data-page-actions hidden><button type="submit" class="button button-secondary" form="merchant-page-form" name="action" value="save" aria-label="Сохранить страницу">Сохранить</button><button type="submit" class="button" form="merchant-page-form" name="action" value="publish" aria-label="Опубликовать страницу">Опубликовать</button></div>
                     <p class="appearance-draft-status" data-page-status role="status" aria-live="polite" hidden></p>
                     <p class="appearance-draft-status" data-section-library-notice role="status" hidden></p>
@@ -565,8 +551,7 @@
 
                     {% include 'tenant/_appearance_presets.html.twig' %}
                     <div class="appearance-actions">
-                        <button class="button button-secondary" type="submit" name="appearance_action" value="draft">Сохранить черновик</button>
-                        <button class="button" type="submit" name="appearance_action" value="publish">Опубликовать изменения</button>
+                        <button class="button" type="submit" name="appearance_action" value="publish">Сохранить</button>
                         <a href="{{ path('owner_dashboard') }}">Вернуться к плану запуска</a>
                     </div>
                 </div>
@@ -602,18 +587,14 @@
 
                 <dialog class="appearance-exit-dialog" data-editor-exit-dialog aria-labelledby="appearance-exit-title">
                     <h2 id="appearance-exit-title">Выйти без сохранения?</h2>
-                    <p>Текущие изменения, включая автосохранения, будут отменены. Последняя ручная сохранённая версия останется.</p>
+                    <p>Несохранённые изменения будут отменены. Оформление сайта останется прежним.</p>
                     <p data-editor-exit-error role="alert" hidden></p>
                     <div class="appearance-exit-actions"><button type="button" class="button button-secondary" data-editor-exit-cancel>Остаться</button><button type="button" class="button" data-editor-exit-confirm>Выйти без сохранения</button></div>
-                </dialog>
-                <dialog class="appearance-revisions-dialog" data-revisions-dialog aria-labelledby="appearance-revisions-title">
-                    <header><h2 id="appearance-revisions-title">История версий</h2><button type="button" class="icon-button" data-history-close aria-label="Закрыть историю"><img src="/assets/editor-icons/x.svg" alt=""></button></header>
-                    <div data-revisions-list></div>
                 </dialog>
                 <dialog class="appearance-block-dialog" data-block-library-dialog aria-labelledby="block-library-title">
                     <div class="appearance-block-dialog-head">
                         <div><p class="eyebrow">Библиотека</p><h2 id="block-library-title">Добавить блок</h2></div>
-                        <button type="button" class="icon-button" data-block-library-close aria-label="Закрыть">×</button>
+                        <button type="button" class="icon-button" data-block-library-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button>
                     </div>
                     <nav class="appearance-library-tabs" aria-label="Разделы библиотеки">
                         <button type="button" class="is-active" data-library-tab="blocks" aria-pressed="true">Блоки</button>
@@ -649,7 +630,7 @@
                 <dialog class="appearance-media-dialog" data-media-picker-dialog aria-labelledby="media-picker-title">
                     <div class="appearance-block-dialog-head">
                         <div><p class="eyebrow">Общая медиатека</p><h2 id="media-picker-title" data-media-picker-title>Выберите изображение</h2></div>
-                        <button type="button" class="icon-button" data-media-picker-close aria-label="Закрыть">×</button>
+                        <button type="button" class="icon-button" data-media-picker-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt=""></button>
                     </div>
                     <div class="appearance-media-picker-body">
                         <section data-media-picker-group="benefit">
@@ -726,13 +707,13 @@
     <script src="/assets/editor-object-fields.js?v=20261209-quiz" defer></script>
     <script src="/assets/appearance-design.js?v=20261208-tools" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261203-pages" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261209-left-drag" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261209-manual-save" defer></script>
     <script src="/assets/page-layout-editor.js?v=20261209-structure" defer></script>
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261203-composed" defer></script>
     <script src="/assets/landing-section-presets.js?v=20261209-library-scroll" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261209-no-legacy-presets" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261209-manual-save" defer></script>
     <script src="/assets/layout-preflight.js?v=20261209-quiz" defer></script>
-    <script src="/assets/appearance-history.js?v=20261207-launch-flow" defer></script>
+    <script src="/assets/appearance-history.js?v=20261209-manual-save" defer></script>
     {% include 'tenant/_owner_help_scripts.html.twig' %}
 {% endblock %}

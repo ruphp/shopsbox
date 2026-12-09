@@ -101,11 +101,6 @@ final readonly class StoreAppearanceController
             return new RedirectResponse('/owner/store/appearance/start'.($query?'?'.http_build_query($query):''));
         }
         $theme = $this->appearanceTheme($settings->themeSettings);
-        $openedRevision = $request->query->getString('revision');
-        if ($openedRevision !== '') {
-            $theme = $this->revisions->find($settings->storeId, $settings->tenantId, $openedRevision);
-            if ($theme === null) return $this->privateEditorResponse(new Response('Версия не найдена.', Response::HTTP_NOT_FOUND));
-        }
         $kitId=$request->query->getString('kit');
         $openedKit = isset(\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES[$kitId]);
         if ($openedKit) {
@@ -117,10 +112,10 @@ final readonly class StoreAppearanceController
             'appearanceTheme' => $theme,
             'appearanceVersion' => AppearanceVersion::token($settings->themeSettings),
             'editingToken' => $this->editSessions->begin($request->getSession(), $settings->storeId, $settings->tenantId, $settings->themeSettings),
-            'openedRevision' => $openedRevision !== '',
+            'openedRevision' => false,
             'openedKit' => $openedKit,
-            'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
-            'draftSaved' => $request->query->getBoolean('draft_saved'),
+            'hasAppearanceDraft' => false,
+            'draftSaved' => false,
             'published' => $request->query->getBoolean('published'),
             'previewMissing' => $request->query->getBoolean('preview_missing'),
             'mediaImages' => array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages()),
@@ -204,7 +199,7 @@ final readonly class StoreAppearanceController
         if ($email === null) return $this->canvasError('Войдите снова.', Response::HTTP_UNAUTHORIZED);
         try {
             $settings = $this->showStoreSettings->execute($email);
-            return $this->privateEditorResponse(new JsonResponse(['items' => $this->revisions->list($settings->storeId, $settings->tenantId)]));
+            return $this->canvasError('История оформления отключена.',Response::HTTP_GONE);
         } catch (StoreSettingsAccessDenied) { return $this->canvasError('Нет доступа.', Response::HTTP_FORBIDDEN); }
     }
 
@@ -214,24 +209,7 @@ final readonly class StoreAppearanceController
         $email = $this->ownerEmail($request);
         if ($email === null) return $this->canvasError('Сессия завершена. Войдите снова.', Response::HTTP_UNAUTHORIZED);
         if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('store_appearance', $request->request->getString('_token')))) return $this->canvasError('Обновите страницу перед продолжением.', Response::HTTP_FORBIDDEN);
-        $request->request->set('appearance_action', 'draft');
-        try {
-            $input = $this->form->fromRequest($request, $email);
-            $preview = $this->updateAppearance->preview($input);
-            $settings = $preview->settings;
-            $token = $request->request->getString('editing_token');
-            $edit = $this->editSessions->get($request->getSession(), $token, $settings->storeId, $settings->tenantId);
-            if ($input->appearanceVersion === null || !hash_equals($edit['version'], $input->appearanceVersion)) throw new AppearanceConflict();
-            $revisionId = $this->revisions->autosave($settings->storeId, $settings->tenantId, $input->appearanceVersion, $preview->theme);
-            $next = $settings->themeSettings;
-            unset($next['appearance_draft']);
-            $next['appearance_draft'] = $preview->theme;
-            $version = AppearanceVersion::token($next);
-            $this->editSessions->saved($request->getSession(), $token, $version, $revisionId);
-            return $this->privateEditorResponse(new JsonResponse(['version' => $version, 'result' => 'draft']));
-        } catch (AppearanceConflict $error) { return $this->canvasError($error->getMessage(), Response::HTTP_CONFLICT); }
-        catch (InvalidTenantInput $error) { return $this->canvasError($error->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, $error->field); }
-        catch (StoreSettingsAccessDenied) { return $this->canvasError('Нет доступа.', Response::HTTP_FORBIDDEN); }
+        return $this->canvasError('Автосохранение отключено. Обновите редактор и нажмите «Сохранить».',Response::HTTP_GONE);
     }
 
     #[Route('/discard', name: 'owner_store_appearance_discard', methods: ['POST'])]
@@ -318,6 +296,7 @@ final readonly class StoreAppearanceController
 
         try {
             $before = $this->launch->progress($ownerEmail);
+            if($request->request->getString('appearance_action')!=='publish')return $this->canvasError('Черновики отключены. Обновите редактор перед сохранением.',Response::HTTP_GONE);
             $input = $this->form->fromRequest($request, $ownerEmail);
             $saved = $this->updateAppearance->execute($input);
             $this->editSessions->forget($request->getSession(), $request->request->getString('editing_token'));
@@ -333,7 +312,7 @@ final readonly class StoreAppearanceController
                 'appearanceTheme' => $this->appearanceTheme($settings->themeSettings),
                 'appearanceVersion' => AppearanceVersion::token($settings->themeSettings),
                 'editingToken' => $this->editSessions->begin($request->getSession(), $settings->storeId, $settings->tenantId, $settings->themeSettings),
-                'hasAppearanceDraft' => isset($settings->themeSettings['appearance_draft']),
+                'hasAppearanceDraft' => false,
                 'error' => $exception->getMessage(),
                 'mediaImages' => array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages()),
                 'categories' => $this->categoryRepository->listByStore($settings->storeId),
@@ -349,9 +328,7 @@ final readonly class StoreAppearanceController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
-        $result = $input->action === 'publish' ? 'published=1' : 'draft_saved=1';
-
-        return new RedirectResponse($destination ?? '/owner/store/appearance?'.$result, Response::HTTP_SEE_OTHER);
+        return new RedirectResponse('/owner/store/appearance?saved=1', Response::HTTP_SEE_OTHER);
     }
 
     private function privateEditorResponse(Response $response): Response
@@ -384,8 +361,8 @@ final readonly class StoreAppearanceController
      */
     private function appearanceTheme(array $themeSettings): array
     {
-        $draft = $themeSettings['appearance_draft'] ?? null;
+        unset($themeSettings['appearance_draft']);
 
-        return is_array($draft) ? $draft : $themeSettings;
+        return $themeSettings;
     }
 }

@@ -18,6 +18,16 @@ final readonly class DoctrineAppearanceRevisionRepository implements AppearanceR
     public function save(string $storeId, string $tenantId, string $expectedVersion, array $theme, string $action): void
     {
         if (!in_array($action, ['draft', 'publish'], true)) throw new \InvalidArgumentException('Invalid revision action');
+        if ($action === 'publish') {
+            $db=$this->entityManager->getConnection();
+            $db->transactional(function () use($db,$storeId,$tenantId,$expectedVersion,$theme):void {
+                $raw=$db->fetchOne('SELECT theme_settings FROM stores WHERE id=:id AND tenant_id=:tenant FOR UPDATE',['id'=>$storeId,'tenant'=>$tenantId]);
+                if(!is_string($raw) || !hash_equals(AppearanceVersion::token(json_decode($raw,true,64,JSON_THROW_ON_ERROR)),$expectedVersion))throw new AppearanceConflict();
+                unset($theme['appearance_draft']);
+                $db->executeStatement('UPDATE stores SET theme_settings=CAST(:theme AS jsonb),updated_at=CURRENT_TIMESTAMP WHERE id=:store AND tenant_id=:tenant',['theme'=>json_encode($theme,JSON_THROW_ON_ERROR),'store'=>$storeId,'tenant'=>$tenantId]);
+            });
+            $this->refresh($storeId);return;
+        }
         $this->write($storeId, $tenantId, $expectedVersion, $theme, $action);
     }
 
