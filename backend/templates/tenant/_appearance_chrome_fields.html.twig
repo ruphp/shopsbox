@@ -4,6 +4,7 @@
 {% if part == 'header' %}
     <label class="appearance-field"><span>Текст рядом с логотипом</span><input type="text" name="chrome[header][brand_text]" maxlength="80" value="{{ config.brand_text }}" placeholder="{{ settings.name }}"></label>
     <label class="appearance-field"><span>Подпись</span><input type="text" name="chrome[header][tagline]" maxlength="140" value="{{ config.tagline }}"></label>
+    <label class="appearance-field"><span>Телефон в шапке</span><input type="tel" name="chrome[header][phone_number]" maxlength="40" value="{{ config.phone_number }}" placeholder="{{ settings.contactPhone ?: '+7 (999) 123-45-67' }}"></label>
 {% else %}
     <label class="appearance-field"><span>Текст подвала</span><textarea name="chrome[footer][text]" maxlength="1000" rows="4">{{ config.text }}</textarea></label>
     <label class="appearance-field"><span>Подпись внизу</span><input type="text" name="chrome[footer][copyright]" maxlength="180" value="{{ config.copyright }}"></label>

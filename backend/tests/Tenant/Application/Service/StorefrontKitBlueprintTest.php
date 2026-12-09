@@ -17,6 +17,7 @@ final class StorefrontKitBlueprintTest extends TestCase
             self::assertSame(['merchant-product'],$theme['product_blocks'][0]['product_ids']);
             self::assertSame('merchant-logo',$theme['logo_image_id']);self::assertSame(['enabled'=>false],$theme['storefront_tools']['analytics']);
             self::assertSame(['merchant-product'],$theme['starter_product_ids']);
+            self::assertSame('Каталог',$theme['chrome']['header']['links'][1]['label']);self::assertTrue($theme['chrome']['header']['show_phone']);
             self::assertSame($theme,StorefrontKitBlueprint::flowers($current,'Мой магазин',$style));
             foreach ($theme['hero_slides'] as $slide) {self::assertStringStartsWith('system-kit:flowers:',$slide['image_id']);self::assertFileExists(dirname(__DIR__,4).'/public'.$slide['image_url']);}
             $normalized=(new LayoutDocumentNormalizer())->normalize($theme['layout_document'],[],['kit-featured','kit-collection']);
@@ -30,5 +31,12 @@ final class StorefrontKitBlueprintTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         StorefrontKitBlueprint::flowers([],'Магазин','not-a-style');
+    }
+
+    public function testExistingHeaderPhoneAndMenuArePreserved(): void
+    {
+        $header=['show_phone'=>false,'phone_number'=>'+7 (999) 123-45-67','links'=>[['label'=>'Коллекция','type'=>'catalog','target'=>'','new_tab'=>false]]];
+        $theme=StorefrontKitBlueprint::flowers(['chrome'=>['header'=>$header]],'Магазин','botanical');
+        foreach($header as $key=>$value) self::assertSame($value,$theme['chrome']['header'][$key]);
     }
 }

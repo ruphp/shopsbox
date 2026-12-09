@@ -22,6 +22,12 @@ final class TemplateDemoFactoryTest extends TestCase
                 self::assertCount(3, $view->categories);
                 self::assertCount(3, $view->store->themeSettings['hero_slides']);
                 self::assertCount(2, $view->productBlocks);
+                self::assertSame('Каталог',$view->store->themeSettings['chrome']['header']['links'][1]['label']);
+                self::assertSame('+777777777',$view->store->themeSettings['chrome']['header']['phone_number']);
+                self::assertTrue($view->store->themeSettings['chrome']['header']['show_phone']);
+                self::assertCount(3,$view->store->themeSettings['reviews']);
+                self::assertContains('reviews',$view->store->themeSettings['sections']);
+                self::assertSame('Примеры отзывов',$view->store->themeSettings['reviews_title']);
                 self::assertSame('', $view->store->themeSettings['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][0]['coupon_code']);
                 foreach ($view->featuredProducts as $product) {
                     self::assertNotEmpty($product->imageUrl);

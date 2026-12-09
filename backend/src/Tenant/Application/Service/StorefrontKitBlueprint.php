@@ -37,6 +37,7 @@ final class StorefrontKitBlueprint
             $theme['product_blocks'][] = array_replace($block, ['id'=>'kit-'.$key,'title'=>$kit[$key.'_title'],'columns'=>3,'mobile_columns'=>1,'limit'=>6,'layout'=>$key==='featured'?'grid':'carousel','show_description'=>false,'autoplay'=>false,'interval'=>5]);
         }
         foreach (['benefits_title','benefits','content_title','content_text','faq_title','faqs'] as $key) $theme[$key] = $kit[$key];
+        $theme['reviews_title']=$kit['reviews_title'];$theme['reviews']=$kit['reviews'];
         $theme['content_button_label'] = 'Помочь с выбором'; $theme['content_button_url'] = '#section-kit-selection';
         $theme['commerce_templates'] = (new CommerceTemplateSettings())->normalize(['catalog'=>['columns'=>3,'mobile_columns'=>1,'image_fit'=>'contain','search_enabled'=>true,'filters_enabled'=>true,'sort_enabled'=>true,'favorites_enabled'=>true,'quick_view_enabled'=>true]]);
         $theme['storefront_tools'] = array_replace($current['storefront_tools'] ?? [], ['delivery_progress'=>true]);
@@ -44,7 +45,9 @@ final class StorefrontKitBlueprint
         $feedback = $current['storefront_tools']['feedback'] ?? [];
         $privacy = (string) ($feedback['privacy_slug'] ?? 'privacy'); $consent = (string) ($feedback['consent_slug'] ?? '');
         $theme['storefront_tools']['feedback'] = \App\Commerce\Leads\ContactWidgetSettings::normalize(array_replace($feedback,['enabled'=>true,'title'=>$kit['contact_title'],'privacy_slug'=>$privacy,'consent_slug'=>$consent]));
-        $theme['chrome'] = ['header'=>array_replace(StoreChromeNormalizer::HEADER,$current['chrome']['header'] ?? [],['brand_text'=>$name]), 'footer'=>array_replace(StoreChromeNormalizer::FOOTER,$current['chrome']['footer'] ?? [])];
+        $headerDefaults = array_replace(StoreChromeNormalizer::HEADER,['show_phone'=>true]);
+        foreach ($headerDefaults['links'] as $index=>$link) if ($link['type']==='catalog') $headerDefaults['links'][$index]['label']='Каталог';
+        $theme['chrome'] = ['header'=>array_replace($headerDefaults,$current['chrome']['header'] ?? [],['brand_text'=>$name]), 'footer'=>array_replace(StoreChromeNormalizer::FOOTER,$current['chrome']['footer'] ?? [])];
         $section = static fn(string $id,string $label,array $elements): array => ['id'=>'kit-'.$id,'label'=>$label,'rows'=>[['id'=>'row-'.$id,'columns'=>[['id'=>'column-'.$id,'span'=>12,'elements'=>$elements]]]]];
         $document = ['version'=>1,'sections'=>[
             $section('promotion','Предложение',[['id'=>'kit-coupon','type'=>'promotion','title'=>'Сезонная коллекция','text'=>$themeId==='flowers'?'Найдите цветы для своего повода и настроения.':$kit['promotion_text'],'coupon_code'=>'','button_label'=>'Выбрать в каталоге','show_timer'=>false]]),
@@ -61,6 +64,8 @@ final class StorefrontKitBlueprint
         ]);
         $theme['layout_document'] = (new LayoutDocumentNormalizer())->normalize($document,[],['kit-featured','kit-collection']);
         $theme = StorefrontKitStyle::apply($theme, $styles[$styleId], $media, $themeId);
+        $reviewPosition=array_search('faq',$theme['sections'],true);
+        array_splice($theme['sections'],$reviewPosition===false?count($theme['sections']):$reviewPosition,0,['reviews']);
         $theme['hero_title'] = $theme['hero_slides'][0]['title']; $theme['hero_text'] = $theme['hero_slides'][0]['text'];
         return $theme;
     }

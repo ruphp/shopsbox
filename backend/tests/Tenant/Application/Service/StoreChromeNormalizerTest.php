@@ -36,4 +36,15 @@ final class StoreChromeNormalizerTest extends TestCase
             catch (InvalidTenantInput $error) { self::assertSame('chrome', $error->field); }
         }
     }
+
+    public function testManualHeaderPhoneCanBeChangedOrCleared(): void
+    {
+        $service=new StoreChromeNormalizer();
+        self::assertSame('+7 (999) 123-45-67',$service->normalize(['header'=>['phone_number'=>' +7 (999) 123-45-67 ']],[],[])['header']['phone_number']);
+        self::assertSame('',$service->normalize(['header'=>['phone_number'=>'']],[],[])['header']['phone_number']);
+        foreach (["+7\n123",'javascript:alert(1)',str_repeat('7',41)] as $phone) {
+            try {$service->normalize(['header'=>['phone_number'=>$phone]],[],[]);self::fail('Unsafe phone accepted');}
+            catch (InvalidTenantInput) {self::assertTrue(true);}
+        }
+    }
 }

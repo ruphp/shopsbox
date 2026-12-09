@@ -1,5 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
 const profiles={button:{base:'04e576e612a657694512188f14cefd1fe03274bc',prefix:'shopsbox-start-button',files:['backend/public/assets/editor-icons/check.svg','backend/public/assets/store-start.css','backend/templates/tenant/store_start.html.twig']},navigation:{base:'93df823be58a7b1098e3c5f84ca70869f4b0b55d',prefix:'shopsbox-start-navigation',files:['backend/public/assets/owner-navigation.css','backend/public/assets/owner-navigation.js','backend/templates/tenant/_owner_layout.html.twig','backend/templates/tenant/_owner_navigation.html.twig']}};
+profiles.contacts={base:'2926986000bff2c406d3d6939cfb81c1a772133b',prefix:'shopsbox-template-contacts',files:['backend/resources/storefront-kits/cosmetics/kit.json','backend/resources/storefront-kits/flowers/kit.json','backend/resources/storefront-kits/gifts/kit.json','backend/src/Storefront/Application/TemplateDemoFactory.php','backend/src/Tenant/Application/Service/StoreChromeNormalizer.php','backend/src/Tenant/Application/Service/StorefrontKitBlueprint.php','backend/templates/storefront/_chrome_header.html.twig','backend/templates/tenant/_appearance_chrome_fields.html.twig']};
 const profile=profiles[process.argv[3]??'button'];if(!profile)throw Error('Unknown release profile');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'backend/var/'+profile.prefix+'-release');fs.mkdirSync(out,{recursive:true});
 const base=profile.base,ssh='C:/Windows/System32/OpenSSH/ssh.exe',scp='C:/Windows/System32/OpenSSH/scp.exe',host='root@95.81.114.115';
@@ -46,13 +47,14 @@ echo 'PASS scoped UI backup and preflight'
 rollback(){ trap - ERR INT TERM;for path in "\${files[@]}";do publish "$stage/backup/$path" "$path";done;console cache:clear;cp "$stage/backup/deployed-release.json" "$app/var/deployed-release.json";if test "$(g rev-parse refs/heads/production)" = "$commit";then g update-ref refs/heads/production "$base" "$commit";fi;tree "$base";exit 1; }
 trap rollback ERR INT TERM
 for path in "\${files[@]}";do publish "$stage/candidate/$path" "$path";done
-console lint:twig templates/tenant;console cache:clear
+for path in "\${files[@]}";do case "$path" in *.php) docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php -l "\${path#backend/}";; esac;done
+console lint:twig templates;console cache:clear
 tree "$commit";sha256sum -c "$stage/backup/protected.sha256" >/dev/null
 test "$(curl -sS --max-time 30 --resolve shopsbox.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shopsbox.ru/register)" = 200
 g update-ref refs/heads/production "$commit" "$base"
 docker exec -i -u root -w /var/www/shopsbox/backend projects-shopsbox-1 php /dev/stdin "$commit" "$base" "$prefix" <<'PHP'
 <?php
-$p='var/deployed-release.json';$d=json_decode(file_get_contents($p),true,512,JSON_THROW_ON_ERROR);$d['commit']=$argv[1];$d['baseline']=$argv[2];$d['published_at']=gmdate('Y-m-d\TH:i:s\Z');$d[$argv[3]==='shopsbox-start-navigation'?'start_navigation_lock':'start_button_left']=true;$t=$p.'.start-button-tmp';file_put_contents($t,json_encode($d,JSON_THROW_ON_ERROR)."\n");chmod($t,0644);rename($t,$p);
+$p='var/deployed-release.json';$d=json_decode(file_get_contents($p),true,512,JSON_THROW_ON_ERROR);$d['commit']=$argv[1];$d['baseline']=$argv[2];$d['published_at']=gmdate('Y-m-d\TH:i:s\Z');$d[$argv[3]]=true;$t=$p.'.start-button-tmp';file_put_contents($t,json_encode($d,JSON_THROW_ON_ERROR)."\n");chmod($t,0644);rename($t,$p);
 PHP
 trap - ERR INT TERM
 echo "PASS $prefix $commit; no database, dependencies or worker changes"

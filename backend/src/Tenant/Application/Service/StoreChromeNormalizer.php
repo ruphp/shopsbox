@@ -8,7 +8,7 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 
 final class StoreChromeNormalizer
 {
-    public const HEADER = ['layout' => 'inline', 'sticky' => true, 'brand_text' => '', 'tagline' => '', 'logo_height' => 42, 'show_phone' => false, 'show_email' => false, 'show_cart' => true, 'background' => '', 'text_color' => '', 'links' => [['label' => 'Главная', 'type' => 'home', 'target' => '', 'new_tab' => false], ['label' => 'Товары', 'type' => 'catalog', 'target' => '', 'new_tab' => false]]];
+    public const HEADER = ['layout' => 'inline', 'sticky' => true, 'brand_text' => '', 'tagline' => '', 'logo_height' => 42, 'show_phone' => false, 'phone_number' => '', 'show_email' => false, 'show_cart' => true, 'background' => '', 'text_color' => '', 'links' => [['label' => 'Главная', 'type' => 'home', 'target' => '', 'new_tab' => false], ['label' => 'Товары', 'type' => 'catalog', 'target' => '', 'new_tab' => false]]];
     public const FOOTER = ['layout' => 'simple', 'text' => '', 'copyright' => '', 'show_brand' => true, 'show_logo' => false, 'show_domain' => true, 'show_contacts' => false, 'logo_height' => 32, 'background' => '', 'text_color' => '', 'links' => []];
 
     public function normalize(array $input, array $categories, array $pages): array
@@ -27,6 +27,9 @@ final class StoreChromeNormalizer
                 } elseif (is_bool($default)) {
                     if (!in_array($item, [true, false, '1', '0', 1, 0], true)) $this->invalid('Неверное значение переключателя.');
                     $value[$key] = in_array($item, [true, '1', 1], true);
+                } elseif ($key === 'phone_number') {
+                    $value[$key] = $this->text($item,40);
+                    if ($value[$key] !== '' && !preg_match('/^[+0-9(). -]+$/D',$value[$key])) $this->invalid('В телефоне допустимы цифры, пробелы, плюс, скобки и дефис.');
                 } elseif ($key === 'layout') {
                     if (!in_array($item, $part === 'header' ? ['inline', 'stacked'] : ['simple', 'columns'], true)) $this->invalid('Выберите вариант расположения.');
                     $value[$key] = $item;

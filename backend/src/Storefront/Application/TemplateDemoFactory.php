@@ -51,8 +51,10 @@ final class TemplateDemoFactory
         $kit = $this->manifest($theme, 'kit');
         $appearance = StorefrontKitBlueprint::build([], $kit['name'], $theme, $selection['style']);
         // Demo navigation has no references to merchant legal pages or external sites.
-        $links = [['type' => 'home', 'target' => '', 'label' => 'Главная', 'new_tab' => false], ['type' => 'catalog', 'target' => '', 'label' => 'Товары', 'new_tab' => false]];
+        $links = [['type' => 'home', 'target' => '', 'label' => 'Главная', 'new_tab' => false], ['type' => 'catalog', 'target' => '', 'label' => 'Каталог', 'new_tab' => false]];
         $appearance['chrome']['header']['links'] = $links;
+        $appearance['chrome']['header']['show_phone'] = true;
+        $appearance['chrome']['header']['phone_number'] = '+777777777';
         $appearance['chrome']['footer']['links'] = $links;
         $appearance['chrome']['footer']['show_domain'] = false;
         $appearance['chrome']['footer']['text'] = 'Демонстрационная коллекция. Цены примерные, заказы не исполняются.';
