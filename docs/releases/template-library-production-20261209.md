@@ -28,7 +28,17 @@
 - Maintenance gate plus stopped commerce workers, exact existing-business-row hashes before/after migrations.
 - Five additive migrations: inquiries, inquiry limits, coupons/order discount snapshots, quiz snapshots, product merchandising.
 - On code rollback retain additive schema and history. Never restore an old dump over new orders.
-- Publication receipt and actual commit are recorded after a successful production verification.
+- Published commit: `fd438ab791ffba60333c179d85c5761d8d97d5c3`, branch pushed to origin.
+- Server preflight: 705 baseline runtime files; 31 new application classes, existing class mappings preserved.
+- Downloaded backup SHA-256: `8d0423dc90fea8efad028197556056cf307802858fa37e916a2bc26cce5a8da7`.
+- Five migrations completed atomically in 215 ms; 60 versions total. Existing business row hashes unchanged.
+- 857 published runtime files verified; protected settings and dependency code hashes unchanged.
+- Production public pages and two real owner contexts rendered under a READ ONLY transaction.
+- Twig: 114 templates; production container lint passed. Commerce workers active, maintenance removed; HTTPS smoke checks passed.
+- Production Playwright checks passed: all ten styles at 1440/390/320, loaded images, public catalog/PDP, style URL persistence, zero non-GET requests. Third-party traffic blocked during QA.
+- Server receipt: `/srv/apps/shopsbox/backend/var/private/template-library-fd438ab791ff/`.
+- Guarded stage/rollback and snapshots: `/root/shopsbox-template-library-fd438ab791ff/`.
+- Local backup and execution receipt: `backend/var/template-library-release/` (ignored, not pushed).
 
 ## Still Deferred
 

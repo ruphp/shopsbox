@@ -2,19 +2,21 @@
 
 ## Active Sequence: Native Storefront Components, Then 35 x 5 Kits
 
-Pre-release owner correction: mobile carousels now default to one full card plus a next-card hint, with an independent per-block 1..4 mobile-column setting. Desktop columns remain separate. [Implementation and QA](../releases/carousel-mobile-columns-20261209.md). The owner paused public template-catalog/release work while clarifying this defect; this local fix does not claim that production was updated.
+Production update 2026-12-09: constructor, common section library, both five-style themes, storefront components, quota/branding changes and public template gallery are published as `fd438ab791ffba60333c179d85c5761d8d97d5c3`. Five additive migrations applied, 60 total; 857 runtime files verified. Existing business data preserved; actual owner pages checked READ ONLY. [Publication record](../releases/template-library-production-20261209.md). The next gate is the owner's production/user test, followed by registry topic 03 Cosmetics/Perfume.
+
+Mobile carousels default to one full card plus a next-card hint, with an independent per-block 1..4 mobile-column setting. Desktop columns remain separate. [Implementation and QA](../releases/carousel-mobile-columns-20261209.md). Included in the production release above.
 
 Second complete local theme: [Gifts And Homeware - Five Styles](../releases/gifts-five-styles-20261209.md). Five styles/15 banners, 10 cards/14 buyable positions, two-property packaging combinations, corporate gift inquiry, thematic logo/favicon, shared library and original recovery. Next gate is the owner's requested production/user test, not immediate unreviewed mass rollout. After this gate, continue the registry from 03 Cosmetics/Perfume downward; do not skip around or silently claim 35 kits ready.
 
-Local update 2026-12-09: native favorites, forms/quiz, coupons/promotion/delivery progress, catalog search, product badges/previous prices/related products, quick view and consent-gated merchant analytics are implemented. Flowers now has 10 products and five complete native styles, three distinct photo banners each. [Current scope and checks](../releases/storefront-flower-styles-and-merchandising-20261209.md). Kit adoption and production release remain pending.
+Native favorites, forms/quiz, coupons/promotion/delivery progress, catalog search, product badges/previous prices/related products, quick view and consent-gated merchant analytics are included in the release above. Flowers has 10 products and five complete native demo styles, three distinct photo banners each. [Scope and checks](../releases/storefront-flower-styles-and-merchandising-20261209.md). Appearance selection is available; safe thematic product seeding and revised onboarding remain pending.
 
 Branding follow-up, local: dedicated logo selection/upload in the native editor; one thematic SVG with identical logo/favicon files, colored by style; mandatory final footer credit on effective Free, hidden on active paid plans. [Rules and QA](../releases/storefront-branding-20261209.md). No arbitrary user favicon customization or uploaded SVG execution.
 
 Latest owner direction, 2026-12-08: [Frontend Components And 35 x 5 Plan](storefront-components-35x5-plan.md) is the current sequencing and scope reference. This supersedes the earlier 25-theme/three-palette production estimate, not the underlying market evidence.
 
 - [x] Audit existing storefront blocks and competitor-facing conversion patterns. Existing hero slider, categories, collections, benefits, editorial content, manual reviews and FAQ must be reused, not counted as missing.
-- [ ] Extend the native editor component library: forms/callbacks, merchant feedback widget, promotions/coupons, real-deadline timers, optional counters/analytics, popups and guided selection; follow the phased component matrix rather than installing arbitrary third-party scripts.
-- [ ] Ship the minimum receiving/configuration backend required by working components; advanced CRM, campaigns, channel integrations and unrelated back-office work can follow the kits.
+- [x] Extend the agreed native editor component library: forms/callbacks, merchant contact widget, promotions/coupons, real-deadline timers, consent-gated analytics, popups and linear guided selection. Broader analytics/counters and advanced components remain separate work.
+- [x] Ship the minimum receiving/configuration backend required by these working components; advanced CRM, campaigns, channel integrations and unrelated back-office work remain deferred.
 - [ ] Revise the appearance onboarding step: choose theme and one of five styles, optionally populate demo products/content with a recommended explanation, or choose no demo content. Examples/defaults do not complete the four steps.
 - Latest sequencing correction 2026-12-09: finish the agreed shared landing elements, then ALL FIVE Flowers styles and their checks before continuing Gifts/Home. Preserve the earlier second-theme pilot without expanding it now. Keep all four onboarding steps unchanged.
 - [x] Local pilot of both confirmed themes: 10 product cards, three photographic banners, categories/curated blocks, real demo coupon, quiz, callback, FAQ, editable native settings. [Scope and provenance](../releases/storefront-kits-pilot-20261209.md). Not deployed or wired into default store creation; no new onboarding completion flags.
@@ -22,14 +24,14 @@ Latest owner direction, 2026-12-08: [Frontend Components And 35 x 5 Plan](storef
 - [ ] Expand to 35 themes x 5 styles = 175 kits, each with three banners = 525 banner compositions. Reuse one demo catalog/content base per theme across its five styles, with meaningful layout/type/photo differences and safe store-scoped adoption.
 - [ ] Add components to the editor as configurable, optional native blocks/widgets, not just fixed elements embedded in demos. Public kit selection/demos and adoption must match what the editor can actually produce.
 
-All unchecked items remain planned. The agreed local constructor/first-theme baseline is now covered by [Constructor And Flowers Baseline](../releases/constructor-flower-baseline-20261209.md); it is not deployed. Remaining theme adoption/demo-seeding, onboarding, production gates and broader components are not implied complete. No legal guarantee is implied.
+All unchecked items remain planned. The agreed constructor/first-theme baseline is covered by [Constructor And Flowers Baseline](../releases/constructor-flower-baseline-20261209.md) and included in the production release above. Automatic thematic product seeding, onboarding, remaining themes and broader components are not implied complete. No legal guarantee is implied.
 
 ### Local Implementation: Forms And Inquiries
 
 - [x] Add one native form element with inquiry/question/callback modes and editor settings, preview protection, draft persistence and published-store submission gates.
 - [x] Add store-isolated owner inquiries with bounded listing and new/processing/closed status handling.
 - [x] Add CSRF, bounded input/rates, honeypot, receipt deduplication and separate published policy/consent snapshots with unchecked consent.
-- [ ] Publish the form package after a separately authorized release, migration/backup checks and production verification. Local implementation is not production availability.
+- [x] Publish the form package after the owner's explicit release authorization, migration/backup checks and production verification. Included in `fd438ab`.
 - [x] Add manual popup placement and a store-wide merchant contact widget locally, using this receiving mechanism rather than the platform SiteWidget embed. Native dialog enhancement, no-JS disclosure fallback, preserved drafts/focus and cookie/cart spacing are included; not deployed.
 - [ ] Add direct product association for product-question forms; this package retains the source URL only.
 - [ ] Add retention/deletion workflows before broader CRM/history expansion; storage is not automatically purged by this package.
