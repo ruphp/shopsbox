@@ -21,7 +21,7 @@
 {% for key, toggle in toggles %}{% if group == 'all' or group == toggle.group|default('all') %}<label class="active-check"><input type="hidden" name="chrome[{{ part }}][{{ key }}]" value="0"><input type="checkbox" name="chrome[{{ part }}][{{ key }}]" value="1" {{ config[key] ? 'checked' : '' }}> {{ toggle.label }}</label>{% endif %}{% endfor %}
 {% if group in ['all', 'layout'] %}
 {% for key, label in {'background':'Фон','text_color':'Цвет текста'} %}
-    <div class="chrome-color"><label class="active-check"><input type="checkbox" data-chrome-inherit {{ not config[key] ? 'checked' : '' }}> {{ label }} по теме</label><input aria-label="{{ label }}" type="color" name="chrome[{{ part }}][{{ key }}]" value="{{ config[key] ?: (key == 'background' ? '#ffffff' : '#10263d') }}" {{ not config[key] ? 'disabled' : '' }}></div>
+    <div class="chrome-color" data-chrome-part="{{ part }}" data-chrome-color="{{ key }}"><label class="active-check"><input type="checkbox" data-chrome-inherit {{ not config[key] ? 'checked' : '' }}> {{ label }} по стилю</label><input aria-label="{{ label }}" type="color" name="chrome[{{ part }}][{{ key }}]" value="{{ config[key] ?: (key == 'background' ? '#ffffff' : '#10263d') }}" {{ not config[key] ? 'disabled' : '' }}></div>
 {% endfor %}
 {% endif %}
 {% if group in ['all', 'menu'] %}

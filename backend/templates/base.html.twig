@@ -501,6 +501,8 @@
 
             .form-field input,
             .form-field select,
+            .form-field textarea,
+            .legal-note textarea,
             .legal-note input[type="text"],
             .legal-note input[type="email"],
             .legal-note input[type="tel"],
@@ -517,12 +519,21 @@
 
             .form-field input:focus,
             .form-field select:focus,
+            .form-field textarea:focus,
+            .legal-note textarea:focus,
             .legal-note input[type="text"]:focus,
             .legal-note input[type="email"]:focus,
             .legal-note input[type="tel"]:focus,
             .legal-note input[type="password"]:focus {
                 outline: 2px solid rgba(0, 115, 230, 0.18);
                 border-color: var(--accent);
+            }
+
+            .form-field textarea,
+            .legal-note textarea {
+                max-width: 100%;
+                line-height: 1.5;
+                resize: vertical;
             }
 
             .nowrap {

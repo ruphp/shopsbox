@@ -2,6 +2,27 @@
     const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
         if (!editor) return;
         const changed = () => editor.dispatchEvent(new Event('appearance:change'));
+        const syncInheritedColors = () => {
+            const doc = editor.querySelector('[data-appearance-frame]')?.contentDocument;
+            if (!doc?.defaultView) return;
+            editor.querySelectorAll('[data-chrome-color]').forEach(control => {
+                const input = control.querySelector('input[type=color]');
+                if (!input.disabled) return;
+                let target = doc.querySelector('.storefront-' + control.dataset.chromePart);
+                if (!target) return;
+                const background = control.dataset.chromeColor === 'background';
+                if (!background) target = target.querySelector('.storefront-menu > a, .chrome-footer-menu a') || target;
+                let color = doc.defaultView.getComputedStyle(target)[background ? 'backgroundColor' : 'color'];
+                while (background && (color === 'transparent' || color === 'rgba(0, 0, 0, 0)') && target.parentElement) {
+                    target = target.parentElement;
+                    color = doc.defaultView.getComputedStyle(target).backgroundColor;
+                }
+                const rgb = color.match(/^rgba?\(\s*(\d+)[, ]+\s*(\d+)[, ]+\s*(\d+)/);
+                if (rgb) input.value = '#' + rgb.slice(1, 4).map(value => Number(value).toString(16).padStart(2, '0')).join('');
+            });
+        };
+        editor.addEventListener('appearance:canvas-ready', syncInheritedColors);
+        syncInheritedColors();
         editor.querySelectorAll('[data-chrome-inherit]').forEach(toggle => toggle.addEventListener('change', () => { toggle.closest('.chrome-color').querySelector('input[type=color]').disabled = toggle.checked; changed(); }));
         editor.querySelectorAll('[data-chrome-links]').forEach(root => {
             const part = root.dataset.chromeLinks;
