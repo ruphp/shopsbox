@@ -63,7 +63,6 @@ final readonly class StoreAppearanceController
         catch (StoreSettingsAccessDenied $error) {return new Response($error->getMessage(),403);}
         $guided = ($settings->themeSettings['launch_setup']['version'] ?? 0) === 3;
         if (!in_array($settings->themeSettings['launch_setup']['version'] ?? 0,[2,3],true)) return new RedirectResponse('/owner/store/appearance');
-        if ($guided && !$this->launch->forSettings($settings)->detailsReady) return new RedirectResponse('/owner#launch-details');
         $error=null;$selected=$request->query->getString('kit');$style=$request->query->getString('kit_style');
         $withProducts=true;$withContent=true;
         if ($request->isMethod('POST')) {

@@ -145,27 +145,29 @@ final class StoreLaunchProgressTest extends TestCase
         return new StoreSettingsView('tenant', 'store', 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', $description, $email, $phone, themeSettings: $theme, publicationStatus: $publication);
     }
 
-    public function testGuidedLaunchRequiresExplicitDataAndChoiceButNotAProduct(): void
+    public function testGuidedLaunchRequiresOnlyChoiceAndPublication(): void
     {
         $theme = ['launch_setup'=>['version'=>3], 'starter_preset'=>true];
         $state = fn(array $theme, string $publication='draft')=>StoreLaunchProgress::fromSettings($this->settings(description:'Мой магазин',email:'owner@example.test',phone:'+79990000000',theme:$theme,publication:$publication),0);
-        self::assertSame(3,$state($theme)->totalSteps());
+        self::assertSame(2,$state($theme)->totalSteps());
         self::assertFalse($state($theme)->detailsReady);
-        self::assertSame('details',$state($theme)->nextStep());
+        self::assertSame('appearance',$state($theme)->nextStep());
         $theme['launch_setup']['details_saved']=true;
         self::assertSame('appearance',$state($theme)->nextStep());
         $theme['launch_setup']+=['theme'=>'flowers','style'=>'botanical'];
-        self::assertSame(2,$state($theme)->completedCount());
+        self::assertSame(1,$state($theme)->completedCount());
         self::assertSame('publication',$state($theme)->nextStep());
         self::assertTrue($state($theme,'published')->initialComplete());
         self::assertFalse($state($theme,'published')->catalogReady());
     }
 
-    public function testAccountStageDoesNotRequireOrExposePublicContacts(): void
+    public function testAccountMetadataDoesNotAddAnotherLaunchStage(): void
     {
         $theme = ['launch_setup'=>['version'=>3,'account_saved'=>true],'starter_preset'=>true];
         $progress = StoreLaunchProgress::fromSettings($this->settings(theme:$theme),0);
         self::assertTrue($progress->detailsReady);
+        self::assertSame(0,$progress->completedCount());
+        self::assertSame(2,$progress->totalSteps());
         self::assertSame('appearance',$progress->nextStep());
         $theme['launch_setup']['account_saved']=false;
         self::assertFalse(StoreLaunchProgress::fromSettings($this->settings(description:'Old',email:'old@example.test',phone:'+79999999999',theme:$theme),0)->detailsReady);

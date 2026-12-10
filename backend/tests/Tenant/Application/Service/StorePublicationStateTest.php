@@ -45,7 +45,7 @@ final class StorePublicationStateTest extends TestCase
     public function testAccountFirstPublicationAcceptsNoPublicContactFields(): void
     {
         $store = $this->store();
-        $store->updateThemeSettings(['launch_setup'=>['version'=>3,'account_saved'=>true,'theme'=>'flowers','style'=>'botanical']]);
+        $store->updateThemeSettings(['launch_setup'=>['version'=>3,'theme'=>'flowers','style'=>'botanical']]);
         $store->updatePublicationRequest('Owner','private@example.test','+79999999999','my-shop',true);
         self::assertSame('published',$store->publicationStatus());
         self::assertNull($store->contactEmail());

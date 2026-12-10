@@ -53,7 +53,7 @@ final readonly class StoreLaunchProgress
 
     public function completedCount(): int
     {
-        return (int) $this->detailsReady + ($this->guidedStart ? 0 : (int) $this->catalogReady())
+        return ($this->guidedStart ? 0 : (int) $this->detailsReady + (int) $this->catalogReady())
             + (int) $this->appearanceReady + (int) $this->publicationSubmitted;
     }
 
@@ -64,7 +64,7 @@ final readonly class StoreLaunchProgress
 
     public function totalSteps(): int
     {
-        return $this->guidedStart ? 3 : 4;
+        return $this->guidedStart ? 2 : 4;
     }
 
     public function stepComplete(string $step): bool
@@ -78,7 +78,7 @@ final readonly class StoreLaunchProgress
 
     public function nextStep(): ?string
     {
-        foreach ($this->guidedStart ? ['details', 'appearance', 'publication'] : ($this->thematicStart ? ['appearance', 'details', 'products', 'publication'] : ['details', 'appearance', 'products', 'publication']) as $step) {
+        foreach ($this->guidedStart ? ['appearance', 'publication'] : ($this->thematicStart ? ['appearance', 'details', 'products', 'publication'] : ['details', 'appearance', 'products', 'publication']) as $step) {
             if (!$this->stepComplete($step)) return $step;
         }
         return null;

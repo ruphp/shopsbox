@@ -64,7 +64,6 @@ final readonly class StoreStarterContent
             $setup = $current['launch_setup'] ?? [];
             if (!in_array($setup['version'] ?? 0, [2,3], true)) throw new \InvalidArgumentException('Стартовая настройка доступна только новому магазину.');
             if ($restoreProducts && ($setup['theme'] ?? null) !== $themeId) throw new \InvalidArgumentException('Можно добавить примеры только своей тематики.');
-            if (!$restoreProducts && ($setup['version'] ?? 0) === 3 && empty($setup['account_saved']) && empty($setup['details_saved'])) throw new \InvalidArgumentException('Сначала сохраните данные владельца аккаунта.');
             $choice = array_replace($setup, ['theme'=>$themeId,'style'=>$styleId,'products'=>$withProducts,'content'=>$withContent]);
             if (!$restoreProducts && isset($setup['theme'])) {
                 if ($setup == $choice) return;

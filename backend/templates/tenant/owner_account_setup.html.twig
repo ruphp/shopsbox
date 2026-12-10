@@ -2,13 +2,11 @@
 {% block title %}Данные владельца | ShopsBox{% endblock %}
 {% block owner_content %}
 <section class="section"><div class="wrap auth-page">
-    <p class="eyebrow">Первые шаги - 1 из 3</p><h1>Данные владельца аккаунта</h1>
+    <h1>Данные владельца аккаунта</h1>
     {% if error is defined %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
     <form method="post" action="{{ path('owner_store_settings_update') }}" class="auth-card">
         <input type="hidden" name="_token" value="{{ csrf_token('owner_account_setup') }}">
         <p class="form-field"><label for="owner-name">ФИО владельца *</label><input id="owner-name" name="owner_name" value="{{ owner.name }}" autocomplete="name" maxlength="120" required data-help="launch.details.target"></p>
-        <p class="form-field"><label for="owner-email">Email для входа и связи *</label><input id="owner-email" name="email" type="email" value="{{ owner.email }}" autocomplete="email" maxlength="180" required></p>
-        <p class="form-field"><label for="owner-phone">Подтверждённый телефон</label><input id="owner-phone" type="tel" value="{{ owner.phone }}" readonly></p>
         <button class="button" type="submit">Сохранить и продолжить</button>
     </form>
 </div></section>

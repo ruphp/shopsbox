@@ -3,19 +3,17 @@
 {% block owner_content %}
 <section class="section owner-dashboard"><div class="wrap">
     <header class="dashboard-heading"><div><p class="eyebrow">Первые шаги</p><h1>{{ settings.name }}</h1></div>
-        {% if not submissionSucceeded|default(false) and owner_help.enabled %}<button class="button button-secondary" type="button" data-owner-help-open data-owner-help-tour="{{ owner_help.launchTourId }}" data-owner-launch-tour="{{ owner_help.launchTourId }}" data-owner-launch-context="{{ launch.contextKey }}"{% if launchGuidePending|default(false) %} data-launch-claim-url="{{ path('owner_launch_tour_claim') }}" data-launch-claim-token="{{ csrf_token('owner_launch_tour_' ~ settings.storeId) }}"{% endif %}><img src="/assets/editor-icons/mouse-pointer-2.svg" width="18" height="18" alt="">Тур по запуску</button>{% endif %}
     </header>
     {% if submissionSucceeded|default(false) %}
         {% include 'tenant/_owner_overview_intro.html.twig' %}
         <div class="launch-submission-success" role="status"><strong>Магазин опубликован</strong><p><a href="{{ settings.publicStorefrontUrl }}" target="_blank" rel="noopener">Открыть сайт</a></p><a href="{{ path('owner_dashboard') }}">Перейти в кабинет</a></div>
     {% else %}
     <section class="launch-guide" aria-labelledby="launch-guide-title">
-        <header class="launch-guide-heading"><h2 id="launch-guide-title">Подготовьте магазин к запуску</h2><span>{{ launch.completedCount }} из 3</span></header>
+        <header class="launch-guide-heading"><h2 id="launch-guide-title">Подготовьте магазин к запуску</h2><span>{{ launch.completedCount }} из 2</span></header>
         <ol class="launch-steps">
         {% set steps = [
-            {id:'details',title:'Владелец аккаунта',copy:'ФИО, email для входа и подтверждённый телефон.',url:path('owner_store_settings'),action:'Заполнить данные',ready:launch.detailsReady,available:true},
-            {id:'appearance',title:'Тематика и стиль',copy:'Выберите подходящую основу и демо-содержимое. Всё можно изменить позже.',url:path('owner_store_start'),action:'Выбрать тематику и стиль',ready:launch.appearanceReady,available:launch.detailsReady},
-            {id:'publication',title:'Опубликовать магазин',copy:'Укажите название магазина, выберите поддомен и откройте сайт для покупателей.',url:path('owner_store_publication'),action:'Перейти к публикации',ready:launch.publicationSubmitted,available:launch.detailsReady and launch.appearanceReady}
+            {id:'appearance',title:'Тематика и стиль',copy:'Выберите подходящую основу и демо-содержимое. Всё можно изменить позже.',url:path('owner_store_start'),action:'Выбрать тематику и стиль',ready:launch.appearanceReady,available:true},
+            {id:'publication',title:'Опубликовать магазин',copy:'Укажите название магазина, выберите поддомен и откройте сайт для покупателей.',url:path('owner_store_publication'),action:'Перейти к публикации',ready:launch.publicationSubmitted,available:launch.appearanceReady}
         ] %}
         {% for step in steps %}
             <li id="launch-{{ step.id }}" class="launch-step{{ step.ready ? ' is-done' : (launch.nextStep == step.id ? ' is-current' : '') }}" data-help="overview.{{ step.id }}">

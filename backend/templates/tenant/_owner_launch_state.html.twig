@@ -1,13 +1,9 @@
 {% set launch = owner_launch_progress() %}
-{% if launch %}
+{% if launch and not launch.guidedStart %}
     <div hidden data-onboarding="store-launch"
          data-onboarding-context="{{ launch.contextKey }}"
-         {% if launch.guidedStart %}data-launch-version="3"{% endif %}
          data-launch-details="{{ launch.launchCompleted or launch.detailsReady ? 'done' : 'pending' }}"
-         {% if not launch.guidedStart %}data-launch-products="{{ launch.launchCompleted or launch.catalogReady ? 'done' : 'pending' }}"{% endif %}
+         data-launch-products="{{ launch.launchCompleted or launch.catalogReady ? 'done' : 'pending' }}"
          data-launch-appearance="{{ launch.launchCompleted or launch.appearanceReady ? 'done' : 'pending' }}"
          data-launch-publication="{{ launch.launchCompleted or launch.publicationSubmitted ? 'done' : 'pending' }}"></div>
-    {% if launch.guidedStart %}
-        {% for stage in ['details','appearance','publication'] %}<span hidden data-launch-stage="{{ stage }}" data-launch-state="{{ launch.launchCompleted or launch.stepComplete(stage) ? 'done' : 'pending' }}" data-onboarding-context="{{ launch.contextKey }}"></span>{% endfor %}
-    {% endif %}
 {% endif %}

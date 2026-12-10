@@ -113,29 +113,14 @@ final class StoreLaunchExtensionTest extends TestCase
         return $request;
     }
 
-    public function testGuidedContractExposesOnlyThreePersistedStates(): void
+    public function testGuidedLaunchExposesNoTourState(): void
     {
         $settings = new StoreSettingsView('private-tenant','private-store','Private name','private-slug','private.test','draft','RUB','UTC','Private description','private@example.test','+79991234567',themeSettings:['launch_setup'=>['version'=>3,'details_saved'=>true],'starter_preset'=>true]);
         $progress = \App\Tenant\Application\Dto\StoreLaunchProgress::fromSettings($settings,10);
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__,3).'/templates'),['strict_variables'=>true]);
         $twig->addFunction(new \Twig\TwigFunction('owner_launch_progress',static fn()=>$progress));
         $html = $twig->render('tenant/_owner_launch_state.html.twig');
-        $dom = new \DOMDocument();$dom->loadHTML($html);$node=$dom->getElementsByTagName('div')->item(0);
-        self::assertSame('3',$node->getAttribute('data-launch-version'));
-        self::assertSame('done',$node->getAttribute('data-launch-details'));
-        self::assertSame('pending',$node->getAttribute('data-launch-appearance'));
-        self::assertSame('pending',$node->getAttribute('data-launch-publication'));
-        self::assertFalse($node->hasAttribute('data-launch-products'));
-        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/',$node->getAttribute('data-onboarding-context'));
-        $stages = $dom->getElementsByTagName('span');
-        self::assertCount(3, $stages);
-        foreach (['details'=>'done','appearance'=>'pending','publication'=>'pending'] as $index => $state) {
-            $stage = $stages->item(array_search($index, ['details','appearance','publication'], true));
-            self::assertTrue($stage->hasAttribute('hidden'));
-            self::assertSame($index, $stage->getAttribute('data-launch-stage'));
-            self::assertSame($state, $stage->getAttribute('data-launch-state'));
-            self::assertSame($node->getAttribute('data-onboarding-context'), $stage->getAttribute('data-onboarding-context'));
-        }
+        self::assertSame('',trim($html));
         foreach (['private-tenant','private-store','Private name','Private description','private@example.test','+79991234567'] as $value) self::assertStringNotContainsString($value,$html);
     }
 

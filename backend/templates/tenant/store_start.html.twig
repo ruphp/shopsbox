@@ -3,6 +3,7 @@
 {% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/store-start.css?v=20261209-style-choice-tick">{% endblock %}
 {% block owner_content %}
 <section class="section store-start" data-store-start>
+    <p class="eyebrow">Первые шаги - 1 из 2</p>
     <header><h1>{{ selectedTheme ? 'Выберите стиль магазина' : 'Выберите тематику магазина' }}</h1><p class="start-choice-note">{{ selectedTheme ? 'Выберите наиболее близкий вам стиль. Цвета, шрифты, изображения и расположение блоков можно изменить позже под свой магазин.' : 'Не нашли свою тематику? Выберите ближайшую по смыслу. Товары, тексты и оформление потом можно изменить под свой магазин.' }}</p></header>
     {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
     <form method="get" action="{{ path('owner_store_start') }}" class="start-theme-filter">

@@ -49,7 +49,7 @@ final readonly class StorePublicationController
         try {
             $settings = $this->showStoreSettings->execute($ownerEmail);
             $progress = $this->launch->forSettings($settings);
-            if ($progress->guidedStart && (!$progress->detailsReady || !$progress->appearanceReady)) return new RedirectResponse('/owner');
+            if ($progress->guidedStart && !$progress->appearanceReady) return new RedirectResponse('/owner');
         } catch (StoreSettingsAccessDenied $exception) {
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }

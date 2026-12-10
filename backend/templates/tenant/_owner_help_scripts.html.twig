@@ -3,5 +3,5 @@
     {% set support_profile = owner_support_profile() %}
     {% if support_profile %}<script type="application/json" data-owner-support-profile>{{ support_profile|json_encode(15)|raw }}</script>{% endif %}
     {% set helpLaunch = owner_launch_progress() %}
-    <script src="/assets/sitewidget-embed.js?v=20261210-launch-tour" data-owner-intro-tour="{{ helpLaunch and helpLaunch.guidedStart ? 25 : owner_help.introTourId }}"{% if helpLaunch and helpLaunch.guidedStart %} data-owner-launch-tour="{{ owner_help.launchTourId }}"{% endif %} defer></script>
+    <script src="/assets/sitewidget-embed.js?v=20261210-two-step-no-tour" data-owner-intro-tour="{{ helpLaunch and helpLaunch.guidedStart ? 25 : owner_help.introTourId }}" defer></script>
 {% endif %}

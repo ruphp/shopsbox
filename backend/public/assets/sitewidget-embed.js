@@ -22,12 +22,9 @@
     const publication = document.querySelector('[data-publication-support-activation]');
     const introId = Number(document.currentScript?.dataset.ownerIntroTour || [...buttons].find(button => button.dataset.ownerHelpTour)?.dataset.ownerHelpTour);
     const intro = document.querySelector('[data-owner-overview-intro]');
-    const launch = document.querySelector('[data-owner-launch-tour]');
-    const launchId = Number(document.currentScript?.dataset.ownerLaunchTour || launch?.dataset.ownerLaunchTour);
     let introHookInstalled = false;
     let supportHookInstalled = false;
     let introAttempted = false;
-    let launchAttempted = false;
     let publicationSettled = !publication;
     let scriptLoaded = false;
     let widgetReady = false;
@@ -60,16 +57,6 @@
             if (response.ok && (await response.json()).claimed === true) api.getTooltipById(introId, {trigger: 'automatic'});
         } catch (_) { /* A later page visit can retry if the claim never reached the server. */ }
     };
-    const activateLaunch = async () => {
-        const api = window.SiteWidget.api;
-        if (!supportProfileApplied || !launch || launchAttempted || intro || publication || !api?.capabilities?.beforeStep || typeof api.on !== 'function' || typeof api.getTooltipById !== 'function') return;
-        if (!Number.isSafeInteger(launchId) || launchId < 1 || launch.dataset.launchClaimUrl !== '/owner/launch-tour/claim' || !launch.dataset.launchClaimToken || !/^[a-f0-9]{64}$/.test(launch.dataset.ownerLaunchContext || '')) return;
-        launchAttempted = true;
-        try {
-            const response = await fetch(launch.dataset.launchClaimUrl, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({_token:launch.dataset.launchClaimToken})});
-            if (response.ok && (await response.json()).claimed === true) api.getTooltipById(launchId, {trigger:'automatic'});
-        } catch (_) { /* Native launch remains available if the optional guide cannot start. */ }
-    };
     let publicationActivated = false;
     const activatePublication = () => {
         if (!publication || publicationActivated) return;
@@ -89,9 +76,9 @@
     buttons.forEach(button => { button.disabled = true; });
     const onWidgetReady = () => {
         const api = window.SiteWidget.api;
-        if (!introHookInstalled && ((Number.isSafeInteger(introId) && introId > 0) || (Number.isSafeInteger(launchId) && launchId > 0)) && api?.capabilities?.beforeStep && typeof api.on === 'function') {
+        if (!introHookInstalled && Number.isSafeInteger(introId) && introId > 0 && api?.capabilities?.beforeStep && typeof api.on === 'function') {
             api.on('beforeStep', ({tourId, selector, signal}) => {
-                if (tourId !== introId && tourId !== launchId) return;
+                if (tourId !== introId) return;
                 return window.ShopsBoxOwnerNavigation?.prepareTourTarget(selector, signal) ?? false;
             });
             introHookInstalled = true;
@@ -105,10 +92,9 @@
             });
             supportHookInstalled = true;
         }
-        buttons.forEach(button => { button.disabled = !supportProfileApplied || ((button.hasAttribute('data-owner-navigation-tour') || button.hasAttribute('data-owner-launch-tour')) && !api?.capabilities?.beforeStep); });
+        buttons.forEach(button => { button.disabled = !supportProfileApplied || (button.hasAttribute('data-owner-navigation-tour') && !api?.capabilities?.beforeStep); });
         activatePublication();
         activateIntro();
-        activateLaunch();
     };
     document.addEventListener('smartiusready', () => {
         widgetReady = true;

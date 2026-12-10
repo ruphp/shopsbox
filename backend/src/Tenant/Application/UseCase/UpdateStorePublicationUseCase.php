@@ -47,9 +47,8 @@ final readonly class UpdateStorePublicationUseCase
         }
         $guided = ($current->themeSettings['launch_setup']['version'] ?? 0) === 3;
         if ($guided && $current->publicationStatus === 'published') return $current;
-        if ($guided && (!\App\Tenant\Application\Dto\StoreLaunchProgress::fromSettings($current, 0)->detailsReady
-            || !isset($current->themeSettings['launch_setup']['theme'], $current->themeSettings['launch_setup']['style']))) {
-            throw InvalidTenantInput::forField('setup', 'Сначала заполните данные магазина и выберите тематику со стилем.');
+        if ($guided && !isset($current->themeSettings['launch_setup']['theme'], $current->themeSettings['launch_setup']['style'])) {
+            throw InvalidTenantInput::forField('setup', 'Сначала выберите тематику и стиль магазина.');
         }
         if (!$guided && $this->products->countPublishedByStore($current->storeId) < 1) {
             throw InvalidTenantInput::forField('products', 'Сначала опубликуйте хотя бы один товар. Откройте его карточку и нажмите «Опубликовать». Черновики и товары в архиве не учитываются.');
@@ -96,7 +95,7 @@ final readonly class UpdateStorePublicationUseCase
             throw InvalidTenantInput::forField('terms', 'Подтвердите согласие с условиями публикации.');
         }
 
-        if ($guided && $input->publishDemoProducts && $current->publicationStatus === 'draft') {
+        if ($guided && !empty($current->themeSettings['launch_setup']['products']) && $current->publicationStatus === 'draft') {
             if ($this->starterContent === null) throw new \LogicException('Demo publication service unavailable.');
             $this->starterContent->setDemoVisible($current->storeId, $current->tenantId, true);
         }

@@ -4,7 +4,7 @@
 {% block body %}
 {% include 'site/_header.html.twig' with {public_navigation:true} %}
 <main class="main site-auth"><section class="section"><div class="wrap auth-page auth-page--registration">
-    <p class="eyebrow">Первые шаги - 1 из 3</p><h1>Данные владельца аккаунта</h1>
+    <p class="eyebrow">Регистрация</p><h1>Данные владельца аккаунта</h1>
     <p class="muted">Телефон подтверждён: {{ phone }}. Обязательные поля отмечены *.</p>
     {% if error is defined %}<p class="legal-note" role="alert">{{ error }}</p>{% endif %}
     <form class="legal-note auth-card" method="post" action="{{ path('owner_register_submit') }}">
