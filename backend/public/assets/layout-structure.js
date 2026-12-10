@@ -31,8 +31,8 @@
         Object.assign(icons,{list:'list',quotation:'type',alert:'message-circle',code:'code',icon:'heart',description_list:'list',table:'grid-2x2'});
         Object.assign(labels,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
         Object.assign(icons,{panel:'panel-left',overlay:'image',grid:'grid-2x2',gallery:'image'});
-        Object.assign(labels,{contacts:'Контакты магазина'});
-        Object.assign(icons,{contacts:'smartphone'});
+        Object.assign(labels,{contacts:'Контакты магазина',footer_menu:'Меню'});
+        Object.assign(icons,{contacts:'smartphone',footer_menu:'list'});
         Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка',cart:'Корзина и оформление заказа'});
         Object.assign(icons,{catalog:'shopping-bag',product:'shopping-bag',cart:'shopping-cart'});
         wrapper.classList.add('has-structure');
@@ -54,7 +54,8 @@
                     const item=make('div','structure-element');item.dataset.structureElement=node.id;
                     if (locked(node.id)) item.dataset.structureLocked = '';
                     if(page)item.dataset.pageElement=node.id;else item.dataset.navigationElement=node.id;
-                    const title=make('button','navigation-item structure-element-handle');title.type='button';title.append(icon(icons[node.type]),make('span','',labels[node.type] || 'Элемент'));title.title=node.text || node.label || node.title || labels[node.type];title.addEventListener('click',()=>focus(node.id));
+                    const label = labels[node.type] || 'Элемент';
+                    const title=make('button','navigation-item structure-element-handle');title.type='button';title.append(icon(icons[node.type] || 'layers'),make('span','',label));title.title=node.text || node.label || node.title || label;title.addEventListener('click',()=>focus(node.id));
                     item.append(title,tools('element',node.id,node.type!=='catalog'));
                     if (node!==column.elements.at(-1)) item.append(addElement(column.id,node.id));
                     hover(item,'element',node.id);list.append(item);

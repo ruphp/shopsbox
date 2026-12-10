@@ -97,6 +97,9 @@ body:has([data-navigation-ready]) { overflow: hidden; }
 .structure-add-row { right:-23px; bottom:0; }
 .structure-section-insert { left:0; bottom:7px; }
 .structure-section-insert-before { top:-7px; bottom:auto; }
+.structure-empty-section.icon-button { display:grid; place-items:center; width:100%; min-height:72px; border:0; border-radius:0; background:#fff; }
+.structure-empty-section.icon-button:hover { background:#ededed; }
+.structure-empty-section img { width:18px; height:18px; }
 [data-structure-locked] > :is(.structure-element-handle,.structure-row-handle.icon-button) { cursor:pointer; }
 .structure-column-head, .structure-row-handle { opacity:0; pointer-events:none; }
 .navigation-tree-section:is(:hover,:focus-within,.structure-touch-active) > .structure-section-insert,

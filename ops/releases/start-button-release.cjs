@@ -164,6 +164,20 @@ profiles.sharedPositions={
  healthPaths:profiles.builderCommerce.healthPaths,
 };
 profiles.sharedPositions.healthAssets=profiles.sharedPositions.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
+profiles.footerTree={
+ base:'1515df040ad29494a43f3a9229937ac4475ab7b7',prefix:'shopsbox-footer-tree',baseCount:937,count:937,maintenance:true,
+ cacheBeforeTwigLint:true,
+ files:[
+  'backend/public/assets/editor-navigation.css',
+  'backend/public/assets/editor-navigation.js',
+  'backend/public/assets/layout-structure.js',
+  'backend/src/Tenant/Application/Service/LayoutDocumentNormalizer.php',
+  'backend/src/Tenant/Application/Service/LegacyThemeLayoutConverter.php',
+  'backend/templates/tenant/store_appearance.html.twig',
+ ],
+ healthPaths:profiles.builderCommerce.healthPaths,
+};
+profiles.footerTree.healthAssets=profiles.footerTree.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 const resolveAutoloadVerifier=profile=>{const file=profile.autoloadVerifier??'verify-guided-launch-autoload.php';if(typeof file!=='string'||!/^verify-[a-z0-9-]+-autoload\.php$/.test(file))throw Error('Invalid autoload verifier');return file;};
 const assertReleaseManifest=profile=>{
  if(profile.manifestFinalized===false)throw Error('Release manifest is not finalized; regenerate native-builder-files.json after the candidate commit');

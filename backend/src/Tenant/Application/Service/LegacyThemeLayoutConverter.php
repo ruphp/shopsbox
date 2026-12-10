@@ -30,7 +30,7 @@ final class LegacyThemeLayoutConverter
         if ($footer['show_brand']) $brand[] = $this->element($id, 'text', ['text' => $name, 'font_weight' => 700], $seen);
         if ($footer['text'] !== '') $brand[] = $this->text($id, $footer['text'], $seen);
         if ($footer['show_domain'] && $domain !== '') $brand[] = $this->text($id, $domain, $seen);
-        $menu = $footer['links'] === [] ? [] : [$this->element($id, 'footer_menu', [], $seen)];
+        $menu = $footer['links'] === [] ? [] : [['id' => $this->id($id.'-menu', $seen), 'type' => 'footer_menu']];
         $contacts = $footer['show_contacts'] ? [$this->element($id, 'contacts', ['show_phone' => true, 'show_email' => true, 'show_address' => true, 'title' => ''], $seen)] : [];
         $columns = array_values(array_filter([$brand, $menu, $contacts]));
         $rows = [$this->row($id, $columns ?: [[]], $seen)];

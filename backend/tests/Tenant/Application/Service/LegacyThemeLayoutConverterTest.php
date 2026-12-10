@@ -14,6 +14,20 @@ use PHPUnit\Framework\TestCase;
 
 final class LegacyThemeLayoutConverterTest extends TestCase
 {
+    public function testLegacyFooterWithNavigationProducesValidUniqueElementIds(): void
+    {
+        $theme = ['chrome' => ['footer' => ['links' => [['type' => 'home', 'target' => '', 'label' => 'Главная']]]]];
+        $projected = (new LegacyThemeLayoutConverter())->withFooter($theme, [], 'Магазин', 'shop.example.test');
+        $normalized = (new LayoutDocumentNormalizer())->normalize($projected['layout_document'], [], []);
+        $elements = array_merge(...array_column($normalized['sections'][0]['rows'][0]['columns'], 'elements'));
+        self::assertSame(['text', 'text', 'footer_menu'], array_column($elements, 'type'));
+        self::assertSame('legacy-footer-menu', $elements[2]['id']);
+        self::assertSame($theme['chrome'], $projected['chrome']);
+        $staleForm = $projected['layout_document'];
+        $staleForm['sections'][0]['rows'][0]['columns'][1]['elements'][0]['id'] = 'legacy-footer-footer_menu';
+        self::assertSame($normalized, (new LayoutDocumentNormalizer())->normalize($staleForm, [], []));
+    }
+
     public function testMerchantContentRoundTripsWithoutChangingSourceOrBusinessData(): void
     {
         $theme = $this->theme();

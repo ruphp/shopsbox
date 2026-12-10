@@ -47,6 +47,9 @@ assert.equal(profiles.templateLayout.healthAssets.length, 6);
 assert.equal(profiles.sharedPositions.base, '691727b8afe5f2e686a27eb0ff504cf23e6b4272');
 assert.equal(profiles.sharedPositions.files.length, 13);
 assert.equal(profiles.sharedPositions.healthAssets.length, 5);
+assert.equal(profiles.footerTree.base, '1515df040ad29494a43f3a9229937ac4475ab7b7');
+assert.equal(profiles.footerTree.files.length, 6);
+assert.equal(profiles.footerTree.healthAssets.length, 3);
 for (const value of ['https://evil.test/', '//evil.test/', '/path;bad', '/assets/../private', '/line\nbreak']) {
     profiles.button.healthPaths = [value];
     try { assert.throws(() => main(['node', 'release', 'prepare', 'button']), /Invalid internal health path/); }
@@ -58,7 +61,7 @@ for (const [name, profile] of Object.entries(profiles)) {
     if (name === 'nativeBuilder') continue;
     assert.doesNotThrow(() => assertReleaseManifest(profile), name);
     assert.equal(resolveAutoloadVerifier(profile), 'verify-guided-launch-autoload.php', name);
-    if (!['builderControls','builderCommerce','builderPages','builderCart','templateLayout','sharedPositions'].includes(name)) {
+    if (!['builderControls','builderCommerce','builderPages','builderCart','templateLayout','sharedPositions','footerTree'].includes(name)) {
         assert.equal(profile.maintenance, undefined, name);
         assert.equal(profile.healthPaths, undefined, name);
         assert.equal(profile.healthAssets, undefined, name);
@@ -123,9 +126,9 @@ for (const name of Object.keys(profiles)) {
     module.exports.main(['node', 'release', 'apply', name]);
     assert.equal(scripts.length, 3);
     const apply = scripts[2];
-    if (['builderCommerce','builderPages','builderCart','templateLayout','sharedPositions'].includes(name)) assert.ok(apply.includes('console cache:clear;console lint:twig templates'));
+    if (['builderCommerce','builderPages','builderCart','templateLayout','sharedPositions','footerTree'].includes(name)) assert.ok(apply.includes('console cache:clear;console lint:twig templates'));
     else assert.ok(apply.includes('console lint:twig templates;console cache:clear'));
-    if (['nativeBuilder','builderControls','builderCommerce','builderPages','builderCart','templateLayout','sharedPositions'].includes(name)) {
+    if (['nativeBuilder','builderControls','builderCommerce','builderPages','builderCart','templateLayout','sharedPositions','footerTree'].includes(name)) {
         if (name === 'nativeBuilder') nativeBuilderApply = apply;
         assert.ok(apply.includes('set -o noclobber'));
         assert.ok(apply.includes('Host: shopsbox.ru'));

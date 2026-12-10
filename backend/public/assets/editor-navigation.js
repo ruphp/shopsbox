@@ -205,7 +205,12 @@
             });
             library.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'));
             screen.append(list);
-            if (!system) screen.append(item('Добавить секцию',()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section'}})),'plus','editor.add-block'));
+            if (!surfaceControls.length) {
+                const insert = action('plus', 'Добавить секцию', () => editor.dispatchEvent(new CustomEvent('appearance:layout-command', { detail: { action: 'add-section' } })));
+                insert.classList.add('structure-empty-section');
+                insert.dataset.help = 'editor.add-block';
+                list.append(insert);
+            }
             const heroFixed = () => (editor.querySelector('[name="home_layout"]')?.value || 'classic') === 'classic';
             const draggable = '.navigation-tree-section:not([data-navigation-required])' + (heroFixed() ? ':not([data-navigation-section=hero])' : '');
             sortables.push(new Sortable(list, { draggable, handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {

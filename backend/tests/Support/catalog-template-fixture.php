@@ -13,6 +13,11 @@ use Symfony\Component\Uid\Uuid;
 ob_start(); require __DIR__.'/store-chrome-fixture.php';
 $fixture = json_decode(ob_get_clean(), true, flags: JSON_THROW_ON_ERROR);
 $store = $em->find(Store::class, $fixture['a']['store']);
+if (($argv[1] ?? '') === 'footer-menu') {
+    $theme = $store->themeSettings();
+    $theme['chrome']['footer']['links'] = [['label' => 'О магазине из меню', 'type' => 'page', 'target' => $fixture['a']['page'], 'new_tab' => false]];
+    $store->updateThemeSettings($theme);
+}
 $category = $em->getRepository(Category::class)->findOneBy(['store' => $store, 'slug' => $fixture['a']['category']]);
 $media = $em->find(MediaFile::class, $fixture['a']['media']);
 for ($i = 1; $i <= 29; ++$i) {

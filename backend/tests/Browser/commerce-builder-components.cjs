@@ -94,7 +94,9 @@ const state = async page => JSON.parse(await page.locator('form.appearance-layou
         }
         await screen.getByRole('button',{name:'Главная',exact:true}).click();
         const previous = new Set((await state(page)).map(section=>section.id));
-        await screen.getByRole('button',{name:'Добавить секцию',exact:true}).click(); await ready(page);
+        const homeSections = screen.locator('[data-navigation-section]');
+        const homeAdd = await homeSections.count() ? homeSections.last().locator(':scope > .structure-section-insert') : screen.getByRole('button',{name:'Добавить секцию',exact:true});
+        await homeAdd.focus(); await homeAdd.click(); await ready(page);
         const home = (await state(page)).find(section=>!previous.has(section.id));
         const column = home.rows[0].columns[0].id;
         const catalog = await type(column,'catalog');

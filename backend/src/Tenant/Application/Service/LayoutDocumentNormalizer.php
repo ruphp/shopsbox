@@ -97,6 +97,9 @@ final class LayoutDocumentNormalizer
                     $width += $span;
                     $elements = [];
                     foreach ($this->items($column['elements'] ?? [], 12) as $element) {
+                        if ($surface === 'footer' && ($element['type'] ?? null) === 'footer_menu' && is_string($element['id'] ?? null) && preg_match('/^legacy-footer(?:-[0-9]+)?-footer_menu(?:-[0-9]+)?$/D', $element['id'])) {
+                            $element['id'] = str_replace('-footer_menu', '-menu', $element['id']);
+                        }
                         $elementId = $this->id($element, $seen);
                         $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion', 'footer_menu'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES));
                         if (($surface === 'footer' || $shared) && !in_array($type, self::FOOTER_TYPES, true)) $this->invalid('Этот элемент нельзя добавить в сквозную позицию.');

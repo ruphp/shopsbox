@@ -1,11 +1,12 @@
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const {chromium} = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
+const {resolve} = require('node:path');
+const {chromium, firefox} = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
 const origin = process.env.SHOPSBOX_QA_ORIGIN || 'http://127.0.0.1:18103';
 assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
 const fixture = JSON.parse(execFileSync('make', ['backend-exec',
     'COMPOSE=docker compose -p shopsbox-lead-forms -f backend/var/lead-forms.compose.yaml',
-    'BACKEND_COMMAND=php tests/Support/catalog-template-fixture.php'], {encoding:'utf8'})).a;
+    'BACKEND_COMMAND=php tests/Support/catalog-template-fixture.php footer-menu'], {encoding:'utf8'})).a;
 const owner = origin + '/owner/store/appearance';
 const base = origin + '/s/' + fixture.slug;
 const footerText = 'Раздел подвала из конструктора';
@@ -14,7 +15,8 @@ const topText = 'Общий блок над содержимым';
 const bottomText = 'Общий блок под содержимым';
 
 (async () => {
-    const browser = await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+    const useFirefox = process.env.SHOPSBOX_QA_BROWSER === 'firefox';
+    const browser = await (useFirefox ? firefox : chromium).launch({executablePath:useFirefox ? resolve(__dirname,'../../var/firefox-1495-qa/firefox/firefox.exe') : 'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
     try {
         const context = await browser.newContext({viewport:{width:1440,height:960}});
         await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -34,7 +36,9 @@ const bottomText = 'Общий блок под содержимым';
             await page.waitForURL(/saved=1/);
         };
         const appendText = async value => {
-            await click('Добавить секцию');
+            const existing = menu.locator('[data-navigation-section]');
+            const add = await existing.count() ? existing.last().locator(':scope > .structure-section-insert:not(.structure-section-insert-before)') : menu.getByRole('button',{name:'Добавить секцию',exact:true});
+            await add.focus(); await add.click();
             const treeSection = menu.locator('[data-navigation-section]').last();
             const id = (await treeSection.getAttribute('data-navigation-section')).slice(7);
             const plus = treeSection.locator('[data-structure-column] > .structure-insert');
@@ -50,9 +54,23 @@ const bottomText = 'Общий блок под содержимым';
         await open();
         await click('Макет шаблона'); await click('Подвал');
         assert.ok(await menu.locator('[data-structure-element]').count(), 'existing footer is shown in the tree');
+        assert.equal(await menu.getByRole('button',{name:'Добавить секцию',exact:true}).count(),0);
         assert.equal(await menu.getByRole('button',{name:'Настройки подвала',exact:true}).count(),0);
         assert.equal(await page.locator('select[name="chrome[footer][layout]"]').count(),0);
         assert.ok(await page.locator('.appearance-actions-top button[name=appearance_action]').isDisabled());
+        const footerMenu = menu.locator('[data-structure-element="legacy-footer-menu"]');
+        const footerNode = frame.locator('[data-layout-element="legacy-footer-menu"]');
+        const footerLink = footerNode.getByRole('link',{name:'О магазине из меню',exact:true});
+        await footerLink.waitFor();
+        await footerMenu.getByRole('button',{name:'Меню',exact:true}).hover();
+        await frame.locator('[data-layout-element="legacy-footer-menu"].navigation-highlight').waitFor();
+        assert.equal(await footerNode.evaluate(el=>getComputedStyle(el).outlineColor),'rgb(30, 135, 240)');
+        assert.equal(await footerMenu.locator('img[src$="/list.svg"]').count(),1);
+        assert.equal(await footerNode.locator('.layout-element-tools').evaluate(el=>getComputedStyle(el).opacity),'0');
+        await footerLink.hover({position:{x:4,y:4}});
+        await menu.locator('[data-structure-element="legacy-footer-menu"].navigation-tree-highlight').waitFor();
+        assert.equal(await footerMenu.evaluate(el=>getComputedStyle(el).outlineColor),'rgb(30, 135, 240)');
+        assert.equal(await footerMenu.locator('.structure-tools').evaluate(el=>getComputedStyle(el).opacity),'0');
         await back(); await click('Сайт');
         await page.locator('[name="chrome[header][tagline]"]').fill('Изменение только в шапке');
         await save();

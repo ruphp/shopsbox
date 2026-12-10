@@ -122,7 +122,9 @@ const drag = async (page, source, target) => {
         const createSection = async () => {
             await tree(page);
             const before = new Set((await state(page)).sections.map(section => section.id));
-            await changed(page, () => menu.getByRole('button', { name: 'Добавить секцию', exact: true }).click());
+            const sections = menu.locator('[data-navigation-section]');
+            const plus = await sections.count() ? sections.last().locator(':scope > .structure-section-insert') : menu.getByRole('button', { name: 'Добавить секцию', exact: true });
+            await changed(page, async () => { await plus.focus(); await plus.click(); });
             await tree(page);
             const added = (await state(page)).sections.filter(section => !before.has(section.id));
             assert.equal(added.length, 1, 'Add Section adds one section, not a preset');
