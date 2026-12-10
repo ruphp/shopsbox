@@ -49,6 +49,7 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec', 'COMPOSE=docker
         const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/owner/store/appearance' && response.request().method() === 'POST');
         await page.evaluate(() => document.querySelector('form.appearance-layout').requestSubmit(document.querySelector('button[name=appearance_action][value=publish]')));
         assert.ok((await saved).ok());
+        await page.waitForURL(/saved=1/);
         await page.goto(origin + '/owner/store/appearance');
         await ready();
         for (const [field, value] of Object.entries({ mobile_layout: 'search', tool_style: 'soft', brand_layout: 'text' })) assert.equal(await page.locator('[name="chrome[header][' + field + ']"]').inputValue(), value);
