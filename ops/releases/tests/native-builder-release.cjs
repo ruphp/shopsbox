@@ -13,6 +13,14 @@ assert.equal(profiles.nativeBuilder.maintenance, true);
 assert.deepEqual(profiles.nativeBuilder.healthPaths, ['market', 'mosaic', 'atelier', 'collections', 'story'].map(name => '/templates/demo/flowers--flower-' + name));
 assert.ok(profiles.nativeBuilder.healthAssets.includes('/assets/layout-media-elements.css'));
 assert.ok(profiles.nativeBuilder.healthAssets.includes('/assets/storefront-compositions.js'));
+const controls=profiles.builderControls;
+assert.equal(controls.baseCount,936);
+assert.equal(controls.count,controls.baseCount);
+assert.equal(controls.maintenance,true);
+assert.equal(controls.autoload,undefined);
+assert.equal(controls.files.length,11);
+assert.ok(controls.files.every(file=>/^backend\/(?:public\/assets\/|templates\/tenant\/)/.test(file)));
+assert.equal(controls.healthAssets.length,8);
 for (const value of ['https://evil.test/', '//evil.test/', '/path;bad', '/assets/../private', '/line\nbreak']) {
     profiles.button.healthPaths = [value];
     try { assert.throws(() => main(['node', 'release', 'prepare', 'button']), /Invalid internal health path/); }
@@ -24,9 +32,11 @@ for (const [name, profile] of Object.entries(profiles)) {
     if (name === 'nativeBuilder') continue;
     assert.doesNotThrow(() => assertReleaseManifest(profile), name);
     assert.equal(resolveAutoloadVerifier(profile), 'verify-guided-launch-autoload.php', name);
-    assert.equal(profile.maintenance, undefined, name);
-    assert.equal(profile.healthPaths, undefined, name);
-    assert.equal(profile.healthAssets, undefined, name);
+    if (name!=='builderControls') {
+        assert.equal(profile.maintenance, undefined, name);
+        assert.equal(profile.healthPaths, undefined, name);
+        assert.equal(profile.healthAssets, undefined, name);
+    }
 }
 for (const file of ['../verify-other.php', 'verify-other.php;touch x', '/verify-other-autoload.php', 42]) assert.throws(() => resolveAutoloadVerifier({ autoloadVerifier: file }), /Invalid autoload verifier/);
 const actualFinalized = profiles.nativeBuilder.manifestFinalized;
@@ -87,8 +97,8 @@ for (const name of Object.keys(profiles)) {
     module.exports.main(['node', 'release', 'apply', name]);
     assert.equal(scripts.length, 3);
     const apply = scripts[2];
-    if (name === 'nativeBuilder') {
-        nativeBuilderApply = apply;
+    if (['nativeBuilder','builderControls'].includes(name)) {
+        if (name === 'nativeBuilder') nativeBuilderApply = apply;
         assert.ok(apply.includes('set -o noclobber'));
         assert.ok(apply.includes('Host: shopsbox.ru'));
         assert.ok(apply.includes('127.0.0.1:8082'));
