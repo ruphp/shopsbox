@@ -65,6 +65,8 @@ const state = async page => ({
         await publicPage.waitForFunction(url=>document.querySelector('.layout-picture > img')?.currentSrc.endsWith(url),fixture.mobileImage);
         assert.equal(await publicPage.evaluate(()=>window.untrustedLayoutScript),undefined);
         assert.equal(await publicPage.locator('.layout-text script').count(),0);
+        assert.equal(Math.round((await publicPage.locator('#section-legacy-benefits .layout-image').boundingBox()).width),48);
+        assert.equal(Math.round((await publicPage.locator('#section-legacy-reviews .layout-image').boundingBox()).width),64);
         assert.deepEqual(errors,[]);
         console.log('PASS explicit legacy conversion: GET is not persisted; native rows/columns/elements; manual save/reload/public rendering; original native nodes preserved');
         await context.close();

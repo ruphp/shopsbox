@@ -1,6 +1,6 @@
 # Native Builder - 2026-12-10
 
-Status: local candidate under final QA. Not a claim of production publication or complete YOOtheme parity.
+Status: candidate QA passed, production publication not applied yet. Not a claim of complete YOOtheme parity.
 
 ## Confirmed Decisions
 
@@ -38,3 +38,5 @@ Final PHP, browser, visual, release manifest and production checks are recorded 
 - Actual 640x480 preview assets regenerated from the isolated app at 1280x960, without the demo navigation bar. No invented visual mockups.
 - Visual follow-up: Story uses its dedicated mobile photograph instead of cutting the subject off the wide banner. Converted benefit icons and review portraits use editable native image width, not legacy-specific CSS.
 - Production preflight read-only manifest still reports `015c45e2bb5f74d4a67ad4cbddb007002faa4a3c` before this release. No production theme, catalog, identity or SiteWidget history has been changed by this candidate.
+- Initial release prepare stopped before application writes because the stricter static Composer snapshot used JSON for binary keys. The verifier now uses binary-safe serialization and lexical normalization for Composer relative paths. Its actual read-only probe against the prepared production vendor passed: exactly three new application mappings, only two generated autoload files changed, all dependencies and prior mappings unchanged. The failed private stage is retained for audit.
+- Release guard tests: 23 autoload probes, 21 maintenance/failure-lifecycle scenarios and mocked prepare/apply for all profiles PASS. Final browser editor-structure and 24-type roundtrip PASS; no sandbox weakening or filtering of genuine runtime errors.

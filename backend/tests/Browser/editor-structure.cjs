@@ -44,6 +44,9 @@ const contractFiles = [
 ];
 const generation = () => Object.fromEntries(contractFiles.map(file => [file, crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname, '../..', file))).digest('hex')]));
 const loadedGeneration = generation();
+const startedAt = new Date().toISOString();
+const generationHash = crypto.createHash('sha256').update(JSON.stringify(loadedGeneration)).digest('hex');
+fs.writeFileSync(path.join(output, 'run-status.json'), JSON.stringify({ status: 'RUNNING', startedAt, generationHash }, null, 2));
 
 const state = async page => JSON.parse(await page.locator('form.appearance-layout [data-layout-document]').inputValue());
 const ready = async page => {
@@ -269,13 +272,16 @@ const drag = async (page, source, target) => {
         await tree(page);
         await page.screenshot({ path: path.join(output, 'native-structure-desktop.png') });
         const finalGeneration = generation();
-        fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify({ fixture: fixture.store, loadedGeneration, finalGeneration, stableGeneration: JSON.stringify(loadedGeneration) === JSON.stringify(finalGeneration), sections: (await state(page)).sections.length, errors, blockedWrites }, null, 2));
+        const completedAt = new Date().toISOString();
+        fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify({ fixture: fixture.store, startedAt, completedAt, generationHash, loadedGeneration, finalGeneration, stableGeneration: JSON.stringify(loadedGeneration) === JSON.stringify(finalGeneration), sections: (await state(page)).sections.length, errors, blockedWrites }, null, 2));
         assert.deepEqual(finalGeneration, loadedGeneration, 'Editor generation changed during the run; rerun final screenshots after fields/UI settle');
+        fs.writeFileSync(path.join(output, 'run-status.json'), JSON.stringify({ status: 'PASS', startedAt, completedAt, generationHash, report: 'report.json' }, null, 2));
         await context.close();
         console.log('PASS cross-section rows, empty elements, product source configuration and separate ready library at 1440/390/320');
     } catch (error) {
         if (activePage && !activePage.isClosed()) await activePage.screenshot({ path: path.join(output, 'failure.png'), fullPage: true }).catch(() => {});
-        fs.writeFileSync(path.join(output, 'failure-report.json'), JSON.stringify({ loadedGeneration, finalGeneration: generation(), error: error.message }, null, 2));
+        fs.writeFileSync(path.join(output, 'failure-report.json'), JSON.stringify({ startedAt, completedAt: new Date().toISOString(), generationHash, loadedGeneration, finalGeneration: generation(), error: error.message }, null, 2));
+        fs.writeFileSync(path.join(output, 'run-status.json'), JSON.stringify({ status: 'FAILED', startedAt, completedAt: new Date().toISOString(), generationHash, error: error.message, report: 'failure-report.json' }, null, 2));
         throw error;
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

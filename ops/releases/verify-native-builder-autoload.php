@@ -13,8 +13,24 @@ function nativeBuilderNormalize(mixed $value, string $root): mixed
 {
     if (is_array($value)) return array_map(static fn ($item) => nativeBuilderNormalize($item, $root), $value);
     if (is_string($value)) {
-        if (DIRECTORY_SEPARATOR === '\\') $value = str_replace('\\', '/', $value);
-        if (str_starts_with($value, $root.'/')) return '<app>'.substr($value, strlen($root));
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $path = str_replace('\\', '/', $value);
+            if ($path === $root || str_starts_with($path, $root.'/')) $value = $path;
+        }
+        if ($value === $root) return '<app>';
+        if (str_starts_with($value, $root.'/')) {
+            // Composer static paths can contain /vendor/composer/../../ without
+            // the baseline source tree being mounted for realpath().
+            $segments = [];
+            foreach (explode('/', substr($value, strlen($root) + 1)) as $segment) {
+                if ($segment === '' || $segment === '.') continue;
+                if ($segment === '..') {
+                    if ($segments === []) throw new RuntimeException('Autoload path escapes application root');
+                    array_pop($segments);
+                } else $segments[] = $segment;
+            }
+            return '<app>'.($segments === [] ? '' : '/'.implode('/', $segments));
+        }
     }
     return $value;
 }
@@ -26,8 +42,11 @@ function nativeBuilderStaticSnapshot(string $root): array
     $output = stream_get_contents($pipes[1]);
     $error = stream_get_contents($pipes[2]);
     fclose($pipes[1]); fclose($pipes[2]);
-    if (proc_close($process) !== 0) throw new RuntimeException('Cannot inspect Composer static map: '.$error);
-    return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+    if (proc_close($process) !== 0) throw new RuntimeException('Cannot inspect Composer static map: '.$error.$output);
+    $serialized = base64_decode($output, true);
+    $snapshot = $serialized === false ? false : @unserialize($serialized, ['allowed_classes' => false]);
+    if (!is_array($snapshot)) throw new RuntimeException('Invalid Composer static snapshot');
+    return $snapshot;
 }
 
 if (($argv[1] ?? '') === '--static-snapshot') {
@@ -38,7 +57,7 @@ if (($argv[1] ?? '') === '--static-snapshot') {
     if (count($classes) !== 1 || !str_starts_with($classes[0], 'Composer\\Autoload\\ComposerStaticInit')) throw new RuntimeException('Unexpected Composer static class');
     $properties = (new ReflectionClass($classes[0]))->getStaticProperties();
     if (!isset($properties['classMap']) || !is_array($properties['classMap'])) throw new RuntimeException('Composer static class map is missing');
-    echo json_encode(nativeBuilderNormalize($properties, $root), JSON_THROW_ON_ERROR);
+    echo base64_encode(serialize(nativeBuilderNormalize($properties, $root)));
     exit;
 }
 

@@ -15,10 +15,18 @@ $write = static function (string $file, string $content): void {
     file_put_contents($file, $content);
 };
 $classPath = static fn (string $class): string => 'src/'.str_replace('\\', '/', substr($class, 4)).'.php';
-$writeMaps = static function (string $root, array $map, ?array $staticMap = null, ?array $prefixDirs = null) use ($write): void {
+$writeMaps = static function (string $root, array $map, ?array $staticMap = null, ?array $prefixDirs = null, ?array $prefixLengths = null) use ($write): void {
     ksort($map);
     $write($root.'/vendor/composer/autoload_classmap.php', '<?php return '.var_export($map, true).';');
-    $write($root.'/vendor/composer/autoload_static.php', '<?php namespace Composer\\Autoload; class ComposerStaticInitFixture { public static $classMap = '.var_export($staticMap ?? $map, true).'; public static $prefixDirsPsr4 = '.var_export($prefixDirs ?? ['App\\' => [$root.'/src']], true).'; public static $prefixLengthsPsr4 = ["A" => ["App\\\\" => 4]]; }');
+    $write($root.'/vendor/composer/autoload_static.php', '<?php namespace Composer\\Autoload; class ComposerStaticInitFixture { public static $classMap = '.var_export($staticMap ?? $map, true).'; public static $prefixDirsPsr4 = '.var_export($prefixDirs ?? ['App\\' => [$root.'/src']], true).'; public static $prefixLengthsPsr4 = '.var_export($prefixLengths ?? ['A' => ['App\\' => 4]], true).'; }');
+};
+$writeRelativeStatic = static function (string $root, string $binaryMarker = "\xFF\x00opaque\\value") use ($write): void {
+    $map = require $root.'/vendor/composer/autoload_classmap.php';
+    $entries = [];
+    foreach ($map as $class => $file) $entries[] = var_export($class, true)." => __DIR__.'/../..'.".var_export(substr($file, strlen($root)), true);
+    $prefixLengths = ['A' => ['App\\' => 4], "\xC3" => ["\xC3\x80\\Fixture\\" => 11]];
+    $prefixDirs = "['App\\\\' => [__DIR__.'/../..'.'/src'], ".var_export("\xC3\x80\\Fixture\\", true)." => [__DIR__.'/../..'.'/vendor/dependency']]";
+    $write($root.'/vendor/composer/autoload_static.php', '<?php namespace Composer\\Autoload; class ComposerStaticInitFixture { public static $classMap = ['.implode(',', $entries).']; public static $prefixDirsPsr4 = '.$prefixDirs.'; public static $prefixLengthsPsr4 = '.var_export($prefixLengths, true).'; public static $binaryMarker = '.var_export($binaryMarker, true).'; }');
 };
 $fixture = static function (string $name) use ($sandbox, $classes, $write, $classPath, $writeMaps): array {
     $old = $sandbox.'/'.$name.'/old'; $new = $sandbox.'/'.$name.'/new';
@@ -56,6 +64,37 @@ $remove = static function (string $path) use (&$remove): void {
 };
 try {
     $run('exact-three-classes', static function (): void {});
+    $run('non-utf8-static-keys-preserved', static function ($old, $new) use ($writeMaps): void {
+        $lengths = ['A' => ['App\\' => 4], "\xC3" => ["\xC3\x80\\Fixture\\" => 11]];
+        if (json_encode($lengths) !== false || json_last_error() !== JSON_ERROR_UTF8) throw new RuntimeException('Fixture must reproduce malformed UTF-8 JSON');
+        foreach ([$old, $new] as $root) { $map = require $root.'/vendor/composer/autoload_classmap.php'; $writeMaps($root, $map, null, ['App\\' => [$root.'/src'], "\xFF\\Binary\\" => [$root.'/vendor/dependency']], $lengths); }
+    });
+    $run('binary-classmap-keys-preserved', static function ($old, $new) use ($writeMaps): void {
+        foreach ([$old, $new] as $root) { $map = require $root.'/vendor/composer/autoload_classmap.php'; $map["\xFF\\Existing"] = $root.'/src/Existing.php'; $writeMaps($root, $map); }
+    });
+    $run('binary-baseline-class-key-change-rejected', static function ($old, $new) use ($writeMaps): void {
+        foreach ([$old, $new] as $root) { $map = require $root.'/vendor/composer/autoload_classmap.php'; $map[($root === $old ? "\xFF" : "\xFE").'\\Existing'] = $root.'/src/Existing.php'; $writeMaps($root, $map); }
+    }, 'Unexpected classmap delta');
+    $run('composer-relative-static-binary-vendor-only-baseline', static function ($old, $new) use ($writeRelativeStatic): void {
+        foreach ([$old, $new] as $root) $writeRelativeStatic($root);
+        unlink($old.'/src/Existing.php'); rmdir($old.'/src');
+    });
+    $run('non-utf8-static-key-change-rejected', static function ($old, $new) use ($writeMaps): void {
+        foreach ([$old, $new] as $root) { $map = require $root.'/vendor/composer/autoload_classmap.php'; $writeMaps($root, $map, null, null, ["\xC3" => ["\xC3\x80\\Fixture\\" => $root === $old ? 11 : 12]]); }
+    }, 'Existing Composer static configuration changed');
+    $run('non-utf8-static-value-change-rejected', static function ($old, $new) use ($writeRelativeStatic): void {
+        $writeRelativeStatic($old, "\xFF\x00opaque\\value"); $writeRelativeStatic($new, "\xFE\x00opaque\\value");
+    }, 'Existing Composer static configuration changed');
+    $run('relative-static-existing-mapping-change-rejected', static function ($old, $new) use ($writeRelativeStatic, $write): void {
+        foreach ([$old, $new] as $root) $writeRelativeStatic($root);
+        $file = $new.'/vendor/composer/autoload_static.php'; $write($file, str_replace("'/src/Existing.php'", "'/src/Moved.php'", file_get_contents($file)));
+    }, 'Static and standalone Composer class maps differ');
+    $run('root-escaping-static-path-rejected', static function ($old, $new) use ($writeMaps): void {
+        $map = require $new.'/vendor/composer/autoload_classmap.php'; $static = $map; $static['App\\Existing'] = $new.'/vendor/composer/../../../src/Existing.php'; $writeMaps($new, $map, $static);
+    }, 'Autoload path escapes application root');
+    $run('root-escaping-baseline-mapping-rejected', static function ($old, $new) use ($writeMaps): void {
+        $map = require $old.'/vendor/composer/autoload_classmap.php'; $map['App\\Existing'] = $old.'/../elsewhere.php'; $writeMaps($old, $map);
+    }, 'Autoload path escapes application root');
     $run('extra-class-rejected', static function ($old, $new) use ($writeMaps): void { $map = require $new.'/vendor/composer/autoload_classmap.php'; $map['App\\Catalog\\Seo'] = $new.'/src/Catalog/Seo.php'; $writeMaps($new, $map); }, 'Unexpected classmap delta');
     $run('missing-converter-rejected', static function ($old, $new) use ($classes, $writeMaps): void { $map = require $new.'/vendor/composer/autoload_classmap.php'; unset($map[$classes[2]]); $writeMaps($new, $map); }, 'Unexpected classmap delta');
     $run('removed-baseline-class-rejected', static function ($old, $new) use ($writeMaps): void { $map = require $new.'/vendor/composer/autoload_classmap.php'; unset($map['App\\Existing']); $writeMaps($new, $map); }, 'Unexpected classmap delta');

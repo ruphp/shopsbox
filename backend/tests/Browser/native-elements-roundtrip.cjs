@@ -44,6 +44,7 @@ const report = { store: fixture.store, origin, loadedGeneration: generation(), a
 report.startedAt = new Date().toISOString();
 report.generationHash = crypto.createHash('sha256').update(JSON.stringify(report.loadedGeneration)).digest('hex');
 report.testSha256 = crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex');
+fs.writeFileSync(path.join(output, 'run-status.json'), JSON.stringify({ status: 'RUNNING', startedAt: report.startedAt, generationHash: report.generationHash, testSha256: report.testSha256 }, null, 2));
 const elements = doc => doc.sections.flatMap(section => section.rows.flatMap(row => row.columns.flatMap(column => column.elements)));
 const state = async page => JSON.parse(await page.locator('form.appearance-layout [data-layout-document]').inputValue());
 const ready = async page => {
@@ -112,7 +113,11 @@ const changed = async (page, action) => {
             }
             throw new Error('No visible native field ' + name + ' for ' + id);
         };
-        const fill = async (id, name, value, scope) => changed(page, async () => (await field(id, name, scope)).fill(value));
+        const fill = async (id, name, value, scope) => changed(page, async () => {
+            const input = await field(id, name, scope);
+            await input.fill(value);
+            if (await input.getAttribute('type') === 'number') await input.press('Tab');
+        });
         const select = async (id, name, value) => changed(page, async () => (await field(id, name)).selectOption(value));
         const pickImage = async (id, scope = body(id)) => {
             await scope.getByRole('button', { name: 'Выбрать изображение', exact: true }).click();
@@ -248,6 +253,7 @@ const changed = async (page, action) => {
         report.stableGeneration = JSON.stringify(report.loadedGeneration) === JSON.stringify(report.finalGeneration);
         fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
         assert.deepEqual(report.finalGeneration, report.loadedGeneration, 'Candidate changed during roundtrip; rerun after FREEZE');
+        fs.writeFileSync(path.join(output, 'run-status.json'), JSON.stringify({ status: 'PASS', startedAt: report.startedAt, completedAt: report.completedAt, generationHash: report.generationHash, report: 'report.json' }, null, 2));
         await context.close();
         console.log('PASS 24 native UI additions, representative edits, save/reload/public, sanitized rich text and public-only contacts');
     } catch (error) {
@@ -256,6 +262,7 @@ const changed = async (page, action) => {
         report.stableGeneration = JSON.stringify(report.loadedGeneration) === JSON.stringify(report.finalGeneration);
         if (page && !page.isClosed()) await page.screenshot({ path: path.join(output, 'failure.png'), fullPage: true }).catch(() => {});
         fs.writeFileSync(path.join(output, 'failure-report.json'), JSON.stringify({ ...report, error: error.message }, null, 2));
+        fs.writeFileSync(path.join(output, 'run-status.json'), JSON.stringify({ status: 'FAILED', startedAt: report.startedAt, completedAt: report.completedAt, generationHash: report.generationHash, error: error.message, report: 'failure-report.json' }, null, 2));
         throw error;
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

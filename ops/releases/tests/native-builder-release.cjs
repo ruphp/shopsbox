@@ -29,10 +29,14 @@ for (const [name, profile] of Object.entries(profiles)) {
     assert.equal(profile.healthAssets, undefined, name);
 }
 for (const file of ['../verify-other.php', 'verify-other.php;touch x', '/verify-other-autoload.php', 42]) assert.throws(() => resolveAutoloadVerifier({ autoloadVerifier: file }), /Invalid autoload verifier/);
-assert.throws(() => main(['node', 'release', 'prepare', 'nativeBuilder']), /manifest is not finalized/);
-assert.throws(() => main(['node', 'release', 'apply', 'nativeBuilder']), /manifest is not finalized/);
-assert.deepEqual(profiles.nativeBuilder.files, []);
-assert.deepEqual(profiles.nativeBuilder.newFiles, []);
+const actualFinalized = profiles.nativeBuilder.manifestFinalized;
+profiles.nativeBuilder.manifestFinalized = false;
+try {
+    assert.throws(() => main(['node', 'release', 'prepare', 'nativeBuilder']), /manifest is not finalized/);
+    assert.throws(() => main(['node', 'release', 'apply', 'nativeBuilder']), /manifest is not finalized/);
+} finally { profiles.nativeBuilder.manifestFinalized = actualFinalized; }
+if (actualFinalized) assert.doesNotThrow(() => assertReleaseManifest(profiles.nativeBuilder));
+else { assert.deepEqual(profiles.nativeBuilder.files, []); assert.deepEqual(profiles.nativeBuilder.newFiles, []); }
 const finalized = { ...profiles.nativeBuilder, manifestFinalized: true, manifestCommit: 'a'.repeat(40), files: ['backend/src/Native.php'], newFiles: ['backend/src/Native.php'], count: 922 };
 assert.doesNotThrow(() => assertReleaseManifest(finalized));
 for (const changed of [{ count: 921 }, { manifestCommit: null }, { files: [] }, { files: ['backend/src/Native.php;bad'] }, { files: ['../bad'] }, { files: ['backend/../private.php'] }, { newFiles: ['backend/src/Other.php'] }, { files: ['backend/src/Native.php', 'backend/src/Native.php'] }]) assert.throws(() => assertReleaseManifest({ ...finalized, ...changed }), /Invalid finalized release manifest/);
