@@ -8,7 +8,7 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 
 final class StoreChromeNormalizer
 {
-    public const HEADER = ['layout' => 'inline', 'sticky' => true, 'brand_text' => '', 'tagline' => '', 'logo_height' => 42, 'show_phone' => false, 'phone_number' => '', 'show_email' => false, 'show_cart' => true, 'background' => '', 'text_color' => '', 'links' => [['label' => 'Главная', 'type' => 'home', 'target' => '', 'new_tab' => false], ['label' => 'Товары', 'type' => 'catalog', 'target' => '', 'new_tab' => false]]];
+    public const HEADER = ['layout' => 'inline', 'sticky' => true, 'brand_text' => '', 'tagline' => '', 'logo_height' => 42, 'show_phone' => false, 'phone_number' => '', 'show_email' => false, 'show_cart' => true, 'buyer_show_name'=>true, 'buyer_label'=>'Войти', 'background' => '', 'text_color' => '', 'links' => [['label' => 'Главная', 'type' => 'home', 'target' => '', 'new_tab' => false], ['label' => 'Каталог', 'type' => 'catalog', 'target' => '', 'new_tab' => false]]];
     public const FOOTER = ['layout' => 'simple', 'text' => '', 'copyright' => '', 'show_brand' => true, 'show_logo' => false, 'show_domain' => true, 'show_contacts' => false, 'logo_height' => 32, 'background' => '', 'text_color' => '', 'links' => []];
 
     public function normalize(array $input, array $categories, array $pages): array
@@ -39,7 +39,7 @@ final class StoreChromeNormalizer
                 } elseif (in_array($key, ['background', 'text_color'], true)) {
                     if (!is_string($item) || ($item !== '' && !preg_match('/^#[a-f0-9]{6}$/iD', $item))) $this->invalid('Цвет должен быть в формате HEX.');
                     $value[$key] = strtolower($item);
-                } else $value[$key] = $this->text($item, ['brand_text' => 80, 'tagline' => 140, 'text' => 1000, 'copyright' => 180][$key]);
+                } else $value[$key] = $this->text($item, ['brand_text' => 80, 'tagline' => 140, 'text' => 1000, 'copyright' => 180,'buyer_label'=>40][$key]);
             }
             $result[$part] = $value;
         }

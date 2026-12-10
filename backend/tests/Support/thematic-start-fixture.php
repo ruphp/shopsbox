@@ -31,6 +31,10 @@ foreach(['flowers','gifts','cosmetics'] as $theme){
     $style=array_key_first(App\Tenant\Application\Service\StorefrontKitCatalog::styles($theme));
     $starter->applyKit($f['store'],$f['tenant'],$theme,$style,true,true);$em->clear();
     $view=$repo->findSettingsByOwnerEmail($f['email']);$before=$view->themeSettings;
+    $pages=$db->fetchAllAssociative('SELECT slug,draft_title,published_title,draft_body,revision FROM store_merchant_pages WHERE store_id=? ORDER BY slug',[$f['store']]);
+    $assert(count($pages)===2,'Two thematic user pages missing');
+    $assert(array_column($pages,'slug')===array_column(App\Tenant\Application\Service\StorefrontKitCatalog::pages($theme),'slug'),'Wrong thematic page addresses');
+    $assert($pages[0]['published_title']!==null && $pages[1]['published_title']!==null,'Demo pages are not selectable');
     $assert(count($before['starter_product_ids'])===10,'Expected 10 examples');
     $assert((int)$db->fetchOne('SELECT count(*) FROM categories WHERE store_id=?',[$f['store']])===3,'Category set missing');
     $assert(count($before['category_images'])===3,'Category covers missing');
@@ -43,6 +47,7 @@ foreach(['flowers','gifts','cosmetics'] as $theme){
     $assert((int)$db->fetchOne('SELECT count(*) FROM store_media_folders WHERE store_id=? AND product_id IS NOT NULL',[$f['store']])===10,'Product folders missing');
     $starter->applyKit($f['store'],$f['tenant'],$theme,$style,true,true);$em->clear();
     $assert($repo->findSettingsByOwnerEmail($f['email'])->themeSettings==$before,'Retry changed saved setup');
+    $assert($db->fetchAllAssociative('SELECT slug,draft_title,published_title,draft_body,revision FROM store_merchant_pages WHERE store_id=? ORDER BY slug',[$f['store']])===$pages,'Retry modified demo pages');
     $assert((int)$db->fetchOne('SELECT count(*) FROM products WHERE store_id=?',[$f['store']])===10,'Retry duplicated products');
     try{$starter->applyKit($f['store'],$f['tenant'],$theme,$style,false,false);throw new RuntimeException('Changed retry was accepted');}catch(InvalidArgumentException){}
     $assert((int)$db->fetchOne('SELECT count(*) FROM products WHERE store_id=?',[$f['store']])===10,'Rejected retry damaged products');
@@ -53,9 +58,16 @@ foreach([[false,false],[false,true],[true,false]] as [$products,$content]){
     $starter->applyKit($f['store'],$f['tenant'],'flowers','botanical',$products,$content);$em->clear();$theme=$repo->findSettingsByOwnerEmail($f['email'])->themeSettings;
     $assert((int)$db->fetchOne('SELECT count(*) FROM products WHERE store_id=?',[$f['store']])===($products?10:0),'Optional product choice ignored');
     $assert(in_array('hero',$theme['sections'],true)===$content,'Optional content choice ignored');
+    $assert((int)$db->fetchOne('SELECT count(*) FROM store_merchant_pages WHERE store_id=?',[$f['store']])===($content?2:0),'Demo pages ignored content choice');
     $results[$key]=$f;
 }
 $results['fresh']=$fresh('browser');
+$ownPage=$fresh('own-page');$revision=$id();
+$db->executeStatement('INSERT INTO store_merchant_pages (store_id,slug,revision,draft_title,draft_body,updated_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)',[$ownPage['store'],'about',$revision,'Моя история','Текст владельца, не заменять.']);
+$starter->applyKit($ownPage['store'],$ownPage['tenant'],'flowers','botanical',false,true);$em->clear();
+$assert($db->fetchOne('SELECT revision FROM store_merchant_pages WHERE store_id=? AND slug=?',[$ownPage['store'],'about'])===$revision,'Demo overwrote existing page');
+$assert($db->fetchOne('SELECT draft_body FROM store_merchant_pages WHERE store_id=? AND slug=?',[$ownPage['store'],'about'])==='Текст владельца, не заменять.','Demo replaced merchant text');
+$assert((int)$db->fetchOne('SELECT count(*) FROM store_merchant_pages WHERE store_id=?',[$ownPage['store']])===2,'Non-conflicting demo page missing');
 $conflict=$fresh('conflict');$store=$em->find(Store::class,$conflict['store']);
 $own=new App\Catalog\Infrastructure\Persistence\Doctrine\Entity\Product($id(),$store->tenant(),$store,null,'Мой товар','my-product','Не менять',App\Catalog\Domain\ProductStatus::DRAFT,'123.00');$em->persist($own);$em->flush();$before=$store->themeSettings();
 try{$starter->applyKit($conflict['store'],$conflict['tenant'],'flowers','botanical',true,true);throw new RuntimeException('Existing product conflict accepted');}catch(InvalidArgumentException){}

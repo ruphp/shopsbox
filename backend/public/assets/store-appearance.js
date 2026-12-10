@@ -339,21 +339,19 @@
     });
 
     editor.querySelectorAll('[data-media-picker-open]').forEach((button) => {
-        button.addEventListener('click', () => {
+        button.addEventListener('click', async () => {
             mediaPickerTarget = button.closest('.benefit-setting, .editor-item');
             const kind = button.dataset.mediaKind;
-            mediaPickerDialog.dataset.mediaKind = kind;
-            mediaPickerDialog.querySelector('[data-media-picker-title]').textContent = kind === 'benefit'
-                ? 'Выберите иконку или изображение'
-                : 'Выберите фото для отзыва';
-            mediaPickerDialog.querySelectorAll('[data-media-picker-group]').forEach((group) => {
-                group.hidden = group.dataset.mediaPickerGroup !== kind && group.dataset.mediaPickerGroup !== 'uploads';
-            });
-            const selectedValue = mediaPickerTarget.querySelector('[data-media-value]').value;
-            mediaPickerDialog.querySelectorAll('[data-media-option]').forEach((option) => {
-                option.classList.toggle('is-selected', option.dataset.mediaValue === selectedValue);
-            });
-            mediaPickerDialog.showModal();
+            const target = mediaPickerTarget, input = target.querySelector('[data-media-value]');
+            const extras = [...mediaPickerDialog.querySelectorAll(`[data-media-picker-group="${kind}"] [data-media-option]`)].map(option => ({ id: option.dataset.mediaValue, url: option.dataset.mediaUrl, label: option.textContent.trim(), source: 'shared', system: option.dataset.mediaSystem === '1' }));
+            const item = await window.ShopsBoxEditor.mediaPicker.pick(input.value.replace(/^media:/, ''), { extras });
+            if (!item || !target.isConnected) return;
+            const imageWrap = target.querySelector('[data-media-preview]');
+            input.value = item.id.startsWith('system-benefit:') || item.id.startsWith('system-review:') ? item.id : 'media:' + item.id;
+            imageWrap.querySelector('img').src = item.url;
+            imageWrap.classList.toggle('is-system', item.system === true);
+            imageWrap.style.setProperty('--media-url', `url("${item.url.replaceAll('"', '%22')}")`);
+            updateRichPreviews();
         });
     });
     mediaPickerDialog.querySelector('[data-media-picker-close]').addEventListener('click', () => mediaPickerDialog.close());

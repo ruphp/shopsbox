@@ -1,4 +1,17 @@
 (() => {
+    document.querySelectorAll('[data-buyer-header]').forEach(menu => {
+        const fit = () => {
+            if (!menu.open) return;
+            const popup = menu.querySelector('.buyer-header-menu'); popup.style.transform = '';
+            const box = popup.getBoundingClientRect();
+            const shift = box.left < 16 ? 16 - box.left : box.right > innerWidth - 16 ? innerWidth - 16 - box.right : 0;
+            popup.style.transform = 'translateX(' + shift + 'px)';
+        };
+        menu.addEventListener('toggle', () => requestAnimationFrame(fit));
+        window.addEventListener('resize', fit);
+        document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
+        menu.addEventListener('keydown', event => { if (event.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); event.stopPropagation(); } });
+    });
     document.querySelectorAll('[data-storefront-chrome]').forEach(header => {
         const row = header.querySelector('.storefront-header-row');
         const menu = header.querySelector('[data-responsive-menu]');

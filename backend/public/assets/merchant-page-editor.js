@@ -22,7 +22,8 @@
         const layout = () => composition?.document() || page?.layout || { version: 1, sections: [] };
         const key = () => JSON.stringify([title.value, body.value, layout()]);
         const dirty = () => page !== null && key() !== baseline;
-        const status = (text, error = false) => { pageStatus.textContent = text; pageStatus.classList.toggle('is-error', error); };
+        const syncSave = () => editor.querySelectorAll('[data-page-actions] button').forEach(node => { node.disabled = busy || !dirty(); });
+        const status = (text, error = false) => { pageStatus.textContent = text; pageStatus.classList.toggle('is-error', error); syncSave(); };
         const element = (tag, className = '', text = '') => { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; };
         const icon = name => { const image = element('img'); image.src = '/assets/editor-icons/' + name + '.svg'; image.alt = ''; return image; };
         const button = (label, callback, className = 'navigation-item') => { const node = element('button', className, label); node.type = 'button'; node.addEventListener('click', callback); return node; };
@@ -43,6 +44,7 @@
             title.readOnly = value; body.readOnly = value;
             properties.querySelector('input').readOnly = value;
             create.querySelectorAll('input').forEach(node => { node.readOnly = value; });
+            syncSave();
         };
         const confirm = (heading, text, command) => new Promise(resolve => {
             confirmResolve = resolve;

@@ -344,7 +344,7 @@ final readonly class StoreAppearanceController
 
     private function navigationPages(string $email, string $storeId): array
     {
-        return array_values(array_map(static fn (array $page): array => ['slug' => $page['slug'], 'title' => $page['published_title']], array_filter($this->merchantPages->listForOwner($email, $storeId), static fn (array $page): bool => $page['published_title'] !== null)));
+        return array_values(array_map(static fn (array $page): array => ['slug' => $page['slug'], 'title' => $page['published_title'] ?? $page['draft_title'], 'published'=>$page['published_title'] !== null], $this->merchantPages->listForOwner($email, $storeId)));
     }
 
     private function ownerEmail(Request $request): ?string

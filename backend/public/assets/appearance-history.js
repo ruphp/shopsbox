@@ -11,10 +11,13 @@
     };
     const leave=()=>{editor.dispatchEvent(new Event('appearance:exit-approved'));window.location.assign(destination(exitTarget));};
     api.hasUncommittedAppearance=()=>key()!==baseline;
-    api.requestEditorExit=(stack,url=null)=>{
+    const syncSave=()=>form.querySelectorAll('button[name=appearance_action]').forEach(button=>{button.disabled=submitting||!api.hasUncommittedAppearance();});
+    for(const event of ['input','change','appearance:change','appearance:sections-changed','appearance:canvas-ready'])editor.addEventListener(event,()=>queueMicrotask(syncSave));
+    syncSave();
+    api.requestEditorExit=(stack,url=null,section='')=>{
         if(submitting)return;exitTarget={stack,url};
         if(!api.hasUncommittedAppearance()){leave();return;}
-        const dialog=editor.querySelector('[data-editor-exit-dialog]');dialog.showModal();dialog.querySelector('[data-editor-exit-cancel]').focus();
+        const dialog=editor.querySelector('[data-editor-exit-dialog]');dialog.querySelector('h2').textContent=section?'Выйти из раздела «'+section+'» без сохранения?':'Выйти без сохранения?';dialog.showModal();dialog.querySelector('[data-editor-exit-cancel]').focus();
     };
     const exitDialog=editor.querySelector('[data-editor-exit-dialog]');
     editor.querySelector('[data-editor-exit-cancel]').addEventListener('click',()=>{exitDialog.close();exitTarget=null;});

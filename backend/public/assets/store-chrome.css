@@ -1,4 +1,23 @@
 .storefront-header.chrome-not-sticky { position: static; }
+.buyer-header { position: relative; flex: 0 0 auto; color: inherit; }
+.buyer-header summary { display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; min-height: 40px; padding: 7px 10px; border: 1px solid currentColor; border-radius: 4px; }
+.buyer-header summary::-webkit-details-marker { display: none; }
+.buyer-header [data-buyer-caption] { max-width: 120px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+.buyer-header-icon { width: 20px; height: 20px; flex: 0 0 20px; background: currentColor; mask: url('/assets/editor-icons/user-round.svg') center / contain no-repeat; }
+.buyer-header-menu { position: absolute; z-index: 80; top: calc(100% + 8px); right: 0; width: min(240px, calc(100vw - 32px)); padding: 8px; background: var(--chrome-bg, var(--storefront-page-bg, #fff)); color: var(--chrome-text, var(--ink)); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 16px #0002; }
+.buyer-header-menu a, .buyer-header-menu button, .buyer-header-menu span { display: block; width: 100%; padding: 10px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; }
+.buyer-header-menu form { margin: 0; }
+.buyer-header-menu [hidden] { display: none !important; }
+.buyer-header-menu button { cursor: pointer; }
+.buyer-header-menu [aria-disabled=true] { pointer-events: none; }
+@media(max-width:900px) {
+ .storefront-header.is-collapsed-menu:has(.buyer-header) .storefront-header-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; }
+ .storefront-header.is-collapsed-menu:has(.buyer-header) .brand { grid-column: 1; grid-row: 1; margin: 0; min-width: 0; }
+ .storefront-header.is-collapsed-menu:has(.buyer-header) .responsive-menu-toggle { grid-column: 2; grid-row: 1; }
+ .storefront-header.is-collapsed-menu:has(.buyer-header) .chrome-header-tools { grid-column: 1 / -1; grid-row: 2; justify-self: end; gap: 8px; }
+ .storefront-header.is-collapsed-menu:has(.buyer-header) .chrome-header-contacts { grid-column: 1 / -1; grid-row: 3; }
+ .buyer-header [data-buyer-caption] { max-width: 88px; }
+}
 .storefront-header.chrome-configured { background: var(--chrome-bg, #fff); color: var(--chrome-text, var(--ink)); }
 .storefront-header.chrome-configured .brand { color: inherit; gap: 10px; max-width: 500px; }
 .chrome-brand-copy { display: grid; gap: 4px; min-width: 0; max-width: 280px; overflow-wrap: anywhere; }

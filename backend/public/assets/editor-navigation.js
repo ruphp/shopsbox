@@ -4,6 +4,7 @@
         const api = window.ShopsBoxEditor;
         const screen = editor.querySelector('[data-navigation-screen]');
         const heading = editor.querySelector('[data-navigation-title]');
+        const library = document.createElement('div'); library.className = 'navigation-header-library'; editor.querySelector('.navigation-header').append(library);
         const back = editor.querySelector('[data-navigation-back]');
         const breadcrumbs = editor.querySelector('[data-navigation-breadcrumbs]');
         const tabs = editor.querySelector('[data-navigation-node-tabs]');
@@ -14,7 +15,7 @@
         try { sessionStorage.removeItem(resumeKey); } catch {}
         const requestedPage = new URL(location.href).searchParams.get('page');
         if (!explicitRestore && requestedPage && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(requestedPage) && requestedPage.length <= 64) {
-            restored = [{ kind: 'home', title: 'Конструктор' }, { kind: 'pages', title: 'Страницы' }, { kind: 'merchant-page', slug: requestedPage, title: 'Страница' }];
+            restored = [{ kind: 'home', title: 'Конструктор' }, { kind: 'pages', title: 'Информационные страницы' }, { kind: 'merchant-page', slug: requestedPage, title: 'Страница' }];
             const url = new URL(location.href); url.searchParams.delete('page'); window.history.replaceState(null, '', url);
         }
         const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
@@ -38,10 +39,11 @@
         const registerPanels = () => panels().forEach((panel, index) => { panel.dataset.navigationPanel ||= panel.dataset.configSection || 'settings-' + index; });
         const panelById = id => panels().find(panel => panel.dataset.navigationPanel === id || panel.dataset.configSection === id);
         const current = () => stack[stack.length - 1];
-        const menuState = kind => ({ kind, title: { home: 'Конструктор', layout: 'Макет', header: 'Шапка', style: 'Стиль', pages: 'Страницы', templates: 'Шаблоны', menus: 'Меню', settings: 'Настройки' }[kind] });
-        const treePath = value => [menuState('home'), menuState(value === 'home' ? 'pages' : 'templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара' }[value] }];
+        const menuState = kind => ({ kind, title: { home: 'Конструктор', layout: 'Элементы шаблона', header: 'Шапка', style: 'Стиль', pages: 'Информационные страницы', templates: 'Основные страницы', menus: 'Меню', settings: 'Настройки' }[kind] });
+        const treePath = value => [menuState('home'), menuState('templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара' }[value] }];
         const goTo = next => {
             if (api.merchantPages?.active()) { api.merchantPages.leave(() => { stack = next; currentTab = 'content'; render(); heading.focus({ preventScroll: true }); }); return; }
+            if (next.length === 1 && stack.length > 1 && api.hasUncommittedAppearance?.()) { api.requestEditorExit(next, null, stack[1].title); return; }
             stack = next; currentTab = 'content'; render(); heading.focus({ preventScroll: true });
         };
         const openMerchantPage = page => {
@@ -151,7 +153,8 @@
                 const insert=action('plus','Добавить секцию после: '+name,()=>api.readySectionLibrary.open(editor,key));insert.classList.add('structure-section-insert');wrapper.append(insert);
                 list.append(wrapper);
             });
-            screen.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'),list, item('Добавить секцию', () => api.readySectionLibrary.open(editor), 'plus', 'editor.add-block'),item('Пустая секция',()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section'}})),'plus'), item('Другие блоки', () => editor.querySelector('[data-block-library-open]').click(), 'layers'));
+            library.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'));
+            screen.append(list, item('Добавить секцию', () => api.readySectionLibrary.open(editor), 'plus', 'editor.add-block'),item('Пустая секция',()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section'}})),'plus'), item('Другие блоки', () => editor.querySelector('[data-block-library-open]').click(), 'layers'));
             sortables.push(new Sortable(list, { draggable: '.navigation-tree-section:not([data-navigation-section=hero])', handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {
                 const options = editor.querySelector('.section-options');
                 [...list.querySelectorAll('[data-navigation-section]')].forEach(section => { const control = [...options.children].find(control => control.dataset.sectionControl === section.dataset.navigationSection); if (control) options.append(control); });
@@ -167,6 +170,7 @@
             editor.querySelectorAll('.is-editing-link,.chrome-link-row.is-editing').forEach(node => node.classList.remove('is-editing-link', 'is-editing'));
             activeBody = null; tabs.hidden = true; editor.dataset.navigationMode = 'menu';
             screen.replaceChildren(); screen.hidden = false;
+            library.replaceChildren();
             let state = current();
             if (state.kind !== 'merchant-page') api.merchantPages?.deactivate();
             while (stack.length > 1 && ((state.kind === 'node' && !locateNode(state.id)) || (state.kind === 'panel' && !panelById(state.id)) || (state.kind === 'chrome-link' && !chromeLink(state)))) { stack.pop(); state = current(); }
@@ -181,7 +185,7 @@
             });
             back.title = state.kind === 'node' ? 'К структуре страницы' : ['tree', 'panel', 'merchant-page'].includes(state.kind) ? 'Выйти в меню' : 'Назад';
             if (state.kind === 'home') {
-                for (const [title, kind] of [['Макет', 'layout'], ['Стиль', 'style'], ['Страницы', 'pages'], ['Шаблоны', 'templates'], ['Меню', 'menus'], ['Настройки', 'settings']]) screen.append(item(title, () => navigate({ kind, title }), 'chevron-right', 'editor.menu.' + kind));
+                for (const kind of ['layout', 'style', 'templates', 'pages', 'menus', 'settings']) screen.append(item(menuState(kind).title, () => navigate(menuState(kind)), 'chevron-right', 'editor.menu.' + kind));
             } else if (state.kind === 'layout') {
                 screen.append(item('Шапка', () => openPanel(panelById('header'))), item('Подвал', () => openPanel(panelById('footer'))), item('Корзина', () => openPanel(panelById('cart-tools'))), item('Виджет связи', () => openPanel(panelById('feedback-widget'))));
             } else if (state.kind === 'header') {
@@ -193,12 +197,11 @@
                 panels().filter(panel => panel.dataset.editorPanel === 'style').forEach(panel => { const entry = item(panel.querySelector('legend').textContent.trim(), () => openPanel(panel)); addHover(entry, styleSelector(panel)); screen.append(entry); });
                 screen.append(item('Сменить тематику и стиль',()=>api.readySectionLibrary.open(editor,'','pages'),'layers'));
             } else if (state.kind === 'pages') {
-                screen.append(item('Главная', () => tree('home'), 'chevron-right', 'editor.pages.home'));
                 api.merchantPages.renderList(screen, openMerchantPage);
             } else if (state.kind === 'merchant-page') {
                 screen.hidden = true; api.merchantPages.open(state.slug);
             } else if (state.kind === 'templates') {
-                screen.append(item('Каталог', () => tree('catalog'), 'chevron-right', 'editor.templates.catalog'), item('Карточка товара', () => tree('product'), 'chevron-right', 'editor.templates.product'));
+                screen.append(item('Главная', () => tree('home'), 'chevron-right', 'editor.pages.home'), item('Каталог', () => tree('catalog'), 'chevron-right', 'editor.templates.catalog'), item('Карточка товара', () => tree('product'), 'chevron-right', 'editor.templates.product'));
             } else if (state.kind === 'menus') {
                 screen.append(item('Меню шапки', () => openPanel(panelById('header'), 'menu')), item('Меню подвала', () => openPanel(panelById('footer'), 'menu')));
             } else if (state.kind === 'settings') {
@@ -323,7 +326,7 @@
         listen(resizer, 'lostpointercapture', finishResize);
         listen(resizer, 'dblclick', () => { resize(320); finishResize(); });
         listen(resizer, 'keydown', event => { if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return; event.preventDefault(); resize(width + (event.key === 'ArrowRight' ? 20 : -20)); finishResize(); });
-        listen(editor, 'appearance:dispose', () => { highlight('');sortables.forEach(sortable => sortable.destroy()); controller.abort(); });
+        listen(editor, 'appearance:dispose', () => { library.remove(); highlight('');sortables.forEach(sortable => sortable.destroy()); controller.abort(); });
         api.navigationState = () => structuredClone(stack);
         api.navigationRemember = () => { try { sessionStorage.removeItem(resumeKey); } catch {} };
         const savedTree = stack.findLast(state => state.kind === 'tree');

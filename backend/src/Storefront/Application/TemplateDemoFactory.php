@@ -55,7 +55,7 @@ final class TemplateDemoFactory
         $appearance['chrome']['header']['links'] = $links;
         $appearance['chrome']['header']['show_phone'] = true;
         $appearance['chrome']['header']['phone_number'] = '+777777777';
-        $appearance['chrome']['footer']['links'] = $links;
+        $appearance['chrome']['footer']['links'] = array_merge($links, array_map(static fn(array $page):array=>['type'=>'page','target'=>$page['slug'],'label'=>$page['title'],'new_tab'=>false], StorefrontKitCatalog::pages($theme)));
         $appearance['chrome']['footer']['show_domain'] = false;
         $appearance['chrome']['footer']['text'] = 'Демонстрационная коллекция. Цены примерные, заказы не исполняются.';
         $storeId = $this->id('store:'.$slug);

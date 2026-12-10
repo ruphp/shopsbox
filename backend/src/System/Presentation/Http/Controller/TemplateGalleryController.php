@@ -40,10 +40,18 @@ final readonly class TemplateGalleryController
     #[Route('/templates/demo/{storeSlug}/products', name: 'template_demo_storefront_products', methods: ['GET'])]
     #[Route('/templates/demo/{storeSlug}/categories/{categorySlug}', name: 'template_demo_storefront_category', methods: ['GET'])]
     #[Route('/templates/demo/{storeSlug}/products/{productSlug}', name: 'template_demo_storefront_product', methods: ['GET'])]
-    public function demo(string $storeSlug, Request $request, ?string $productSlug = null, ?string $categorySlug = null): Response
+    #[Route('/templates/demo/{storeSlug}/pages/{pageSlug}', name: 'template_demo_storefront_page', methods: ['GET'])]
+    public function demo(string $storeSlug, Request $request, ?string $productSlug = null, ?string $categorySlug = null, ?string $pageSlug = null): Response
     {
         try { $home = $this->demos->home($storeSlug); } catch (\InvalidArgumentException) { throw new NotFoundHttpException(); }
-        $context = ['templateDemo' => true, 'appearanceCanvas' => true, 'moderationPageLinks' => [], 'demoSelection' => $this->demos->selection($storeSlug)];
+        $selection = $this->demos->selection($storeSlug);
+        $pages = \App\Tenant\Application\Service\StorefrontKitCatalog::pages($selection['theme']);
+        $context = ['templateDemo' => true, 'appearanceCanvas' => true, 'moderationPageLinks' => $pages, 'demoSelection' => $selection];
+        if ($pageSlug !== null) {
+            $matches = array_values(array_filter($pages, static fn(array $page):bool=>$page['slug']===$pageSlug));
+            if (!$matches) throw new NotFoundHttpException();
+            return new Response($this->twig->render('storefront/merchant_page.html.twig', $context + ['store'=>$home->store,'page'=>$matches[0],'canonicalPath'=>'/templates/demo/'.$storeSlug.'/pages/'.$pageSlug]), headers:['X-Robots-Tag'=>'noindex, nofollow','Cache-Control'=>'no-store, private']);
+        }
         $view = $home;
         $template = 'home';
         if ($productSlug !== null) {

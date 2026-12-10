@@ -22,6 +22,17 @@
             });
         };
         editor.addEventListener('appearance:canvas-ready', syncInheritedColors);
+        const buyerPreview = () => {
+            const menu = editor.querySelector('[data-appearance-frame]')?.contentDocument?.querySelector('[data-buyer-header]');
+            if (!menu) return;
+            const signed = editor.querySelector('[data-buyer-preview]')?.value === 'buyer';
+            menu.querySelector('[data-buyer-caption]').textContent = signed ? (menu.dataset.buyerShowName === '1' ? 'Покупатель' : 'Кабинет') : (menu.dataset.buyerLabel || 'Войти');
+            const guest = menu.querySelector('[data-buyer-guest]'), buyer = menu.querySelector('[data-buyer-signed]');
+            if (guest) guest.hidden = signed;
+            if (buyer) buyer.hidden = !signed;
+        };
+        editor.addEventListener('appearance:canvas-ready', buyerPreview);
+        editor.querySelector('[data-buyer-preview]')?.addEventListener('change', buyerPreview);
         syncInheritedColors();
         editor.querySelectorAll('[data-chrome-inherit]').forEach(toggle => toggle.addEventListener('change', () => { toggle.closest('.chrome-color').querySelector('input[type=color]').disabled = toggle.checked; changed(); }));
         editor.querySelectorAll('[data-chrome-links]').forEach(root => {
@@ -48,7 +59,7 @@
                 if (choices[type]) {
                     const available = [{ value: '', label: 'Выберите' }, ...choices[type]];
                     if (value && !available.some(choice => choice.value === value)) available.push({ value, label: 'Недоступная страница: ' + value });
-                    available.forEach(choice => { const option = document.createElement('option'); option.value = choice.value; option.textContent = choice.label; field.append(option); });
+                    available.forEach(choice => { const option = document.createElement('option'); option.value = choice.value; option.textContent = choice.label; option.disabled = choice.disabled === true; field.append(option); });
                 } else { field.type = 'text'; field.maxLength = 500; }
                 field.value = value; field.disabled = ['home', 'catalog'].includes(type); field.required = !field.disabled;
                 wrap.hidden = field.disabled; previous.replaceWith(field); number();
@@ -66,7 +77,7 @@
             editor.addEventListener('appearance:merchant-page-updated', event => {
                 const page = event.detail;
                 choices.page = choices.page.filter(choice => choice.value !== page.slug);
-                if (page.published && !page.deleted) choices.page.push({ value: page.slug, label: page.publicTitle });
+                if (!page.deleted) choices.page.push({ value: page.slug, label: (page.publicTitle || page.title) + (page.published ? '' : ' (не опубликована)'), disabled: !page.published });
                 root.dataset.pages = JSON.stringify(choices.page);
                 rows().filter(row => row.querySelector('[data-link-field=type]').value === 'page').forEach(target);
             });
@@ -91,7 +102,7 @@
                 for (const [key, label] of [['label', 'Название ссылки'], ['type', 'Назначение'], ['target', 'Адрес или страница']]) {
                     const wrap = document.createElement('label'); wrap.className = 'appearance-field'; const title = document.createElement('span'); title.textContent = label;
                     const field = document.createElement(key === 'type' ? 'select' : 'input'); field.dataset.linkField = key;
-                    if (key === 'type') for (const [value, text] of Object.entries({ home: 'Главная', catalog: 'Каталог', category: 'Категория', page: 'Страница магазина', url: 'Свой адрес' })) { const option = document.createElement('option'); option.value = value; option.textContent = text; field.append(option); }
+                    if (key === 'type') for (const [value, text] of Object.entries({ home: 'Главная', catalog: 'Каталог', category: 'Категория', page: 'Страница магазина', url: 'Внешняя ссылка' })) { const option = document.createElement('option'); option.value = value; option.textContent = text; field.append(option); }
                     else { field.type = 'text'; field.maxLength = key === 'label' ? 60 : 500; }
                     field.value = key === 'label' ? 'Новая ссылка' : (key === 'type' ? 'catalog' : ''); field.required = key === 'label';
                     if (key === 'target') wrap.dataset.linkTargetWrap = '';

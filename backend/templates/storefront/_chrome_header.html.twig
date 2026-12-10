@@ -1,6 +1,9 @@
 {% set header = storefront_theme.chrome.header|default(null) %}
 {% set headerText = header ? (header.text_color ?: (header.background ? store_contrast_text(header.background) : '')) : '' %}
 {% set headerPhone = header ? (header.phone_number|default('') ?: store.contactPhone) : store.contactPhone %}
+{% set buyerPreview = readOnlyPreview|default(false) or appearancePreview|default(false) %}
+{% set buyerHeader = buyer_header(store.id, buyerPreview, templateDemo|default(false)) %}
+{% set buyerShowName = header.buyer_show_name is defined ? header.buyer_show_name : true %}
 <header class="header storefront-header responsive-header {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
     <div class="wrap nav storefront-header-row responsive-header-row">
         <a class="brand" data-header-module="branding" href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">
@@ -22,8 +25,6 @@
             {% if not readOnlyPreview|default(false) and (not header or header.show_cart) %}
                 {% set cart_count = app.session.get('shopsbox_cart_' ~ store.slug)|default([])|length %}
             {% endif %}
-            {% if not readOnlyPreview|default(false) and buyer_account_enabled(store.id) %}<a href="{{ path(route_prefix ~ 'storefront_buyer_account', {storeSlug: storefront_route_slug}) }}">Кабинет покупателя</a>{% endif %}
-            {% if not readOnlyPreview|default(false) and app.session.get('shopsbox_auth_email') %}<a href="{{ path('owner_dashboard') }}">{{ store.slug == 'demo-store' ? 'Выйти из демо-витрины' : 'Выйти из витрины' }}</a>{% endif %}
         </nav>
         {% if header and ((header.show_phone and headerPhone) or (header.show_email and store.contactEmail)) %}
             <address class="chrome-header-contacts" data-header-module="header-contacts">
@@ -31,7 +32,17 @@
                 {% if header.show_email and store.contactEmail %}<a class="chrome-email" href="mailto:{{ store.contactEmail }}">{{ store.contactEmail }}</a>{% endif %}
             </address>
         {% endif %}
-        {% if not header or header.show_cart or store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}<div class="chrome-header-tools" data-header-module="header-tools">{% endif %}
+        {% if buyerHeader.enabled or not header or header.show_cart or store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}<div class="chrome-header-tools" data-header-module="header-tools">{% endif %}
+        {% if buyerHeader.enabled %}
+            {% set accountPath = buyerPreview ? '#' : path(route_prefix ~ 'storefront_buyer_account', {storeSlug: storefront_route_slug}) %}
+            <details class="buyer-header" data-buyer-header data-buyer-label="{{ header.buyer_label|default('Войти') }}" data-buyer-show-name="{{ buyerShowName ? '1' : '0' }}">
+                <summary title="Кабинет покупателя"><span class="buyer-header-icon" aria-hidden="true"></span><span data-buyer-caption>{{ buyerHeader.signedIn ? (buyerShowName ? buyerHeader.name : 'Кабинет') : (header.buyer_label|default('Войти') ?: 'Войти') }}</span></summary>
+                <div class="buyer-header-menu">
+                    {% if buyerPreview or not buyerHeader.signedIn %}<a data-buyer-guest href="{{ accountPath }}"{% if buyerPreview %} aria-disabled="true" tabindex="-1"{% endif %}>Вход и регистрация</a>{% endif %}
+                    {% if buyerPreview or buyerHeader.signedIn %}<div data-buyer-signed{% if buyerPreview %} hidden{% endif %}><a href="{{ accountPath }}"{% if buyerPreview %} aria-disabled="true" tabindex="-1"{% endif %}>Мой профиль и заказы</a>{% if not buyerPreview %}<form method="post" action="{{ accountPath }}"><input type="hidden" name="_token" value="{{ csrf_token('buyer_' ~ store.id) }}"><button type="submit" name="action" value="logout">Выйти</button></form>{% else %}<span>Выйти</span>{% endif %}</div>{% endif %}
+                </div>
+            </details>
+        {% endif %}
         {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}
             <div class="favorite-header-tools">
             {% do app.request.attributes.set('store_favorites_rendered', true) %}
@@ -40,7 +51,7 @@
         {% endif %}
         {% if not header or header.show_cart %}{% set cart_count = 0 %}{% for line in app.session.get('shopsbox_cart_' ~ store.slug)|default([]) %}{% set cart_count = cart_count + line.quantity|default(0) %}{% endfor %}{% include 'storefront/_header_cart.html.twig' %}{% endif %}
         {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}</div>{% endif %}
-        {% if not header or header.show_cart or store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}</div>{% endif %}
+        {% if buyerHeader.enabled or not header or header.show_cart or store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}</div>{% endif %}
     </div>
     <button type="button" class="chrome-menu-backdrop" data-chrome-backdrop aria-label="Закрыть меню" tabindex="-1"></button>
 </header>

@@ -9,6 +9,7 @@ use App\FileStorage\Application\MediaFolderRules;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,11 +25,13 @@ final readonly class OwnerMediaFolderController
     #[Route('/owner/media/{fileId}/folder', name: 'owner_media_folder_move', methods: ['POST'], defaults: ['operation' => 'move'])]
     public function handle(Request $request, string $operation, ?string $id = null, ?string $fileId = null): Response
     {
+        $json = str_contains($request->headers->get('Accept', ''), 'application/json');
         $email = $request->getSession()->get('shopsbox_auth_email');
-        if (!is_string($email) || $email === '') return new RedirectResponse('/auth/login', 303);
+        if (!is_string($email) || $email === '') return $json ? $this->json(['error' => 'Сессия завершена. Войдите снова.'], 401) : new RedirectResponse('/auth/login', 303);
         try { $store = $this->stores->execute($email); }
-        catch (StoreSettingsAccessDenied) { return new Response('Медиатека магазина недоступна.', 403); }
-        if (!$this->tokens->isTokenValid(new CsrfToken('owner_media', $request->request->getString('_token')))) return new Response('Обновите страницу перед изменением папок.', 403);
+        catch (StoreSettingsAccessDenied) { return $json ? $this->json(['error' => 'Медиатека магазина недоступна.'], 403) : new Response('Медиатека магазина недоступна.', 403); }
+        if ($json && $request->headers->get('X-ShopsBox-Store') !== $store->storeId) return $this->json(['error' => 'Магазин изменился. Обновите редактор.'], 409);
+        if (!$this->tokens->isTokenValid(new CsrfToken('owner_media', $request->request->getString('_token')))) return $json ? $this->json(['error' => 'Обновите страницу перед изменением папок.'], 403) : new Response('Обновите страницу перед изменением папок.', 403);
         $type = 'image'; $selected = '';
         try {
             $type = MediaFolderRules::type($request->request->getString('type', 'image'));
@@ -49,8 +52,14 @@ final readonly class OwnerMediaFolderController
                 if ($return === 'none' || ($return !== '' && ($this->folders->find($store->storeId, $store->tenantId, $return)['media_type'] ?? '') === $type)) $selected = $return;
                 $message = 'Файл перемещён. Его адрес не изменился.';
             }
+            if ($json) return $this->json(['folder' => $operation === 'create' ? $folder : null, 'folders' => $this->folders->listing($store->storeId, $store->tenantId, $type)], $operation === 'create' ? 201 : 200);
             $request->getSession()->getFlashBag()->add('media_folder_success', $message);
-        } catch (\InvalidArgumentException $error) { $request->getSession()->getFlashBag()->add('media_folder_error', $error->getMessage()); }
+        } catch (\InvalidArgumentException $error) { if ($json) return $this->json(['error' => $error->getMessage()], 422); $request->getSession()->getFlashBag()->add('media_folder_error', $error->getMessage()); }
         return new RedirectResponse('/owner/media?'.http_build_query(['type' => $type, 'folder' => $selected]), 303);
+    }
+
+    private function json(array $data, int $status): JsonResponse
+    {
+        return new JsonResponse($data, $status, ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow, noarchive']);
     }
 }

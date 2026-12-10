@@ -20,7 +20,7 @@ final class StoreNavigationExtension extends AbstractExtension
         if ($links === []) return [];
         $categories = [];
         if (array_filter($links, static fn (array $link): bool => $link['type'] === 'category')) foreach ($this->categories->listByStore($storeId) as $category) $categories[] = $category->slug;
-        $privatePreview = in_array($prefix, ['moderator_', 'owner_preview_'], true);
+        $privatePreview = in_array($prefix, ['moderator_', 'owner_preview_', 'template_demo_'], true);
         $pages = $privatePreview ? array_column($previewPages, 'slug') : (array_filter($links, static fn (array $link): bool => $link['type'] === 'page') ? array_column($this->pages->publicLinks($storeId), 'slug') : []);
         $result = [];
         foreach ($links as $link) {

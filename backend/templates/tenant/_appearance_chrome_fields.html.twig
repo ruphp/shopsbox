@@ -4,6 +4,12 @@
 {% if group in ['all', 'layout'] %}
 <label class="appearance-field"><span>Расположение</span><select name="chrome[{{ part }}][layout]">{% for value, label in (part == 'header' ? {'inline':'Логотип и меню в строку','stacked':'Логотип сверху, меню ниже'} : {'simple':'Компактный подвал','columns':'Подвал с колонками'}) %}<option value="{{ value }}" {{ config.layout == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
 {% endif %}
+{% if part == 'header' and group in ['all', 'tools'] %}
+<label class="appearance-field"><span>Подпись входа покупателя</span><input name="chrome[header][buyer_label]" maxlength="40" value="{{ config.buyer_label }}"></label>
+<label class="active-check"><input type="hidden" name="chrome[header][buyer_show_name]" value="0"><input type="checkbox" name="chrome[header][buyer_show_name]" value="1"{{ config.buyer_show_name ? ' checked' : '' }}> Показывать имя покупателя</label>
+<label class="appearance-field"><span>Предпросмотр покупателя</span><select data-buyer-preview><option value="guest">Гость</option><option value="buyer">Покупатель</option></select></label>
+<a href="{{ path('owner_buyer_settings') }}" target="_blank" rel="noopener">Регистрация и кабинет покупателей</a>
+{% endif %}
 {% if part == 'header' and group in ['all', 'brand'] %}
     <label class="appearance-field"><span>Текст рядом с логотипом</span><input type="text" name="chrome[header][brand_text]" maxlength="80" value="{{ config.brand_text }}" placeholder="{{ settings.name }}"></label>
     <label class="appearance-field"><span>Подпись</span><input type="text" name="chrome[header][tagline]" maxlength="140" value="{{ config.tagline }}"></label>

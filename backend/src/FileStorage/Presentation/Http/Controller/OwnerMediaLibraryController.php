@@ -53,6 +53,7 @@ final readonly class OwnerMediaLibraryController
                 if ($file->getSize() <= 0 || $file->getSize() > 5_242_880) throw new InvalidArgumentException('Размер изображения должен быть от 1 байта до 5 МБ.');
                 $contents = file_get_contents($file->getPathname());
                 $folderId = $request->request->getString('folder_id');
+                if ($folderId !== '' && !\Symfony\Component\Uid\Uuid::isValid($folderId)) throw new InvalidArgumentException('Папка изображений недоступна.');
                 if ($folderId !== '' && ($this->folders->find($settings->storeId, $settings->tenantId, $folderId)['media_type'] ?? '') !== 'image') throw new InvalidArgumentException('Папка изображений недоступна.');
                 $item = $this->uploadMediaFile->execute($email, $file->getClientOriginalName(), (string) $file->getMimeType(), $file->getSize(), is_string($contents) ? $contents : '');
                 if ($folderId !== '') {
@@ -62,7 +63,14 @@ final readonly class OwnerMediaLibraryController
                 return $this->pickerResponse(['item' => $this->pickerItem($item) + ['folder_id' => $folderId ?: null]], 201);
             }
             $library = $this->listMediaLibrary->execute($email, 'image');
-            return $this->pickerResponse(['items' => array_map(fn (StoreMediaFileView $file): array => $this->pickerItem($file) + ['folder_id' => $file->folderId], array_merge($library->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->logoImages(), $this->systemMediaCatalog->kitImages())), 'folders' => $this->folders->listing($settings->storeId, $settings->tenantId, 'image')]);
+            $banners = [];
+            foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES as $theme => $label) {
+                $kit = json_decode(file_get_contents(dirname(__DIR__, 5).'/resources/storefront-kits/'.$theme.'/kit.json'), true, 64, JSON_THROW_ON_ERROR);
+                $images = array_column($kit['slides'] ?? [], 'image');
+                foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::styles($theme) as $style) $images = array_merge($images, $style['images'] ?? []);
+                foreach ($images as $image) $banners['system-kit:'.$theme.':'.$image] = true;
+            }
+            return $this->pickerResponse(['items' => array_map(fn (StoreMediaFileView $file): array => $this->pickerItem($file) + ['folder_id' => $file->folderId, 'system_category' => isset($banners[$file->id]) ? 'banners' : 'images'], array_merge($library->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->logoImages(), $this->systemMediaCatalog->kitImages())), 'folders' => $this->folders->listing($settings->storeId, $settings->tenantId, 'image')]);
         } catch (StoreSettingsAccessDenied) { return $this->pickerResponse(['error' => 'Медиатека магазина недоступна.'], 403); }
         catch (InvalidArgumentException $error) { return $this->pickerResponse(['error' => $error->getMessage()], 422); }
         catch (\RuntimeException) { return $this->pickerResponse(['error' => 'Хранилище недоступно. Проверьте медиатеку перед повторной загрузкой.'], 503); }
@@ -70,7 +78,7 @@ final readonly class OwnerMediaLibraryController
 
     private function pickerItem(StoreMediaFileView $file): array
     {
-        return ['id' => $file->id, 'url' => $file->publicUrl, 'label' => $file->originalName ?: $file->key];
+        return ['id' => $file->id, 'url' => $file->publicUrl, 'label' => $file->originalName ?: $file->key, 'size' => $file->size, 'source' => str_starts_with($file->id, 'system-') ? 'shared' : 'uploads'];
     }
 
     private function pickerResponse(array $data, int $status = 200): JsonResponse

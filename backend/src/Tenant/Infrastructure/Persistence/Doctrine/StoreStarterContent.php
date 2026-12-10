@@ -111,6 +111,17 @@ final readonly class StoreStarterContent
                 $theme['product_blocks']=[];
             }
             $theme['starter_preset']=true;$theme['configured']=false;$theme['launch_setup']=$choice;
+            if ($withContent) {
+                $db = $this->em->getConnection();
+                $db->executeQuery('SELECT pg_advisory_xact_lock(hashtextextended(:lock, 0))', ['lock'=>'merchant-pages:'.$storeId]);
+                $links = [];
+                foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::pages($themeId) as $page) {
+                    if ((int) $db->fetchOne('SELECT count(*) FROM store_merchant_pages WHERE store_id=?', [$storeId]) >= 30) break;
+                    $inserted = $db->executeStatement('INSERT INTO store_merchant_pages (store_id,slug,revision,draft_title,draft_body,draft_layout,published_title,published_body,published_layout,published_at,updated_at) VALUES (:store,:slug,:revision,:title,:body,CAST(:layout AS jsonb),:title,:body,CAST(:layout AS jsonb),CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT (store_id,slug) DO NOTHING', ['store'=>$storeId,'slug'=>$page['slug'],'revision'=>Uuid::v7()->toRfc4122(),'title'=>$page['title'],'body'=>$page['body'],'layout'=>json_encode(\App\Tenant\Application\Service\MerchantPageLayout::EMPTY,JSON_THROW_ON_ERROR)]);
+                    if ($inserted) $links[] = ['type'=>'page','target'=>$page['slug'],'label'=>$page['title'],'new_tab'=>false];
+                }
+                if (empty($theme['chrome']['footer']['links'])) $theme['chrome']['footer']['links'] = $links;
+            }
             $store->updateThemeSettings($theme);$this->em->flush();
         });
     }
