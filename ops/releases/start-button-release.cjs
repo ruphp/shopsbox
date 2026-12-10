@@ -18,6 +18,7 @@ profiles.ownerFeedback={base:'1aa8a35135cbc0f1df95e9d69c90a840c017b6df',prefix:'
 ].concat(['backend/src/Tenant/Application/Service/LayoutDocumentNormalizer.php']).sort()};
 profiles.sharedMedia={base:'39150b8e5a1cd15559e211b9f768f1c02e48ab98',prefix:'shopsbox-shared-media',baseCount:913,count:913,files:['backend/public/assets/layout-media-picker.js','backend/src/FileStorage/Application/SystemMediaCatalog.php','backend/src/FileStorage/Presentation/Http/Controller/OwnerMediaLibraryController.php','backend/src/Tenant/Application/Service/LayoutDocumentNormalizer.php','backend/src/Tenant/Application/UseCase/UpdateStoreAppearanceUseCase.php','backend/src/Tenant/Presentation/Http/Controller/StoreAppearanceController.php','backend/templates/tenant/store_appearance.html.twig']};
 profiles.guidedLaunch={base:'7c5419b7c28dfdf39541687ace7ff888858bed15',prefix:'shopsbox-guided-launch',baseCount:913,count:920,files:require('./guided-launch-files.json').sort(),newFiles:['backend/public/assets/demo-products.js','backend/public/assets/store-launch.js','backend/src/Storefront/Presentation/Http/StoreIndexingListener.php','backend/src/Tenant/Infrastructure/Persistence/Doctrine/StoreIndexing.php','backend/src/Tenant/Presentation/Http/LaunchNavigationGuard.php','backend/templates/tenant/_guided_publication.html.twig','backend/templates/tenant/owner_launch.html.twig']};
+profiles.guidedLaunch.autoload=true;
 const profile=profiles[process.argv[3]??'button'];if(!profile)throw Error('Unknown release profile');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'backend/var/'+profile.prefix+'-release');fs.mkdirSync(out,{recursive:true});
 const base=profile.base,ssh='C:/Windows/System32/OpenSSH/ssh.exe',scp='C:/Windows/System32/OpenSSH/scp.exe',host='root@95.81.114.115';
@@ -28,6 +29,7 @@ stage=$1 commit=$2 base=$3 prefix=$4
 root=/srv/apps/shopsbox app=/srv/apps/shopsbox/backend repo=/srv/repos/shopsbox.git
 files=(${profile.files.join(' ')})
 newfiles=(${(profile.newFiles||[]).join(' ')})
+autoload_files=(${profile.autoload?'backend/vendor/composer/autoload_classmap.php backend/vendor/composer/autoload_static.php':''})
 runtime=(backend/src backend/templates backend/config backend/public backend/migrations backend/resources backend/composer.json backend/composer.lock backend/symfony.lock)
 g(){ git --git-dir="$repo" "$@"; }
 console(){ docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php bin/console "$@" --env=prod --no-debug --no-interaction; }
@@ -54,6 +56,16 @@ for path in "\${files[@]}";do if isnew "$path";then test ! -e "$root/$path";else
 cp "$app/var/deployed-release.json" "$stage/backup/deployed-release.json"
 sha256sum "$app/.env.local" "$app/.env.prod.local" "$app/var/private/sitewidget-help-token" "$app/var/private/service-information.json" > "$stage/backup/protected.sha256"
 g archive "$commit" "\${files[@]}" | tar -x -C "$stage/candidate"
+${profile.autoload?String.raw`mkdir -m700 "$stage/project"
+g archive "$commit" backend/src backend/composer.json backend/composer.lock backend/symfony.lock | tar -x -C "$stage/project"
+cp -a "$app/vendor" "$stage/project/backend/vendor"
+g show "$commit:ops/releases/verify-guided-launch-autoload.php" > "$stage/verify-autoload.php"
+image=$(docker inspect --format '{{.Image}}' projects-shopsbox-1)
+docker run --rm --network none --entrypoint php -e COMPOSER_ALLOW_SUPERUSER=1 --mount "type=bind,source=$stage/project,target=/var/www/shopsbox" -w /var/www/shopsbox/backend "$image" /usr/local/bin/composer dump-autoload --classmap-authoritative --no-dev --no-scripts --no-plugins --no-interaction
+docker run --rm --network none --entrypoint php --mount "type=bind,source=$stage/project,target=/var/www/shopsbox,readonly" --mount "type=bind,source=$app/vendor,target=/baseline/vendor,readonly" --mount "type=bind,source=$stage/verify-autoload.php,target=/verify.php,readonly" -w /var/www/shopsbox/backend "$image" /verify.php /baseline /var/www/shopsbox/backend
+for path in "\${autoload_files[@]}";do mkdir -p "$stage/backup/$(dirname "$path")" "$stage/candidate/$(dirname "$path")";cp -p "$root/$path" "$stage/backup/$path";cp "$stage/project/$path" "$stage/candidate/$path";done
+sha256sum "$app/vendor/composer/autoload_classmap.php" "$app/vendor/composer/autoload_static.php" > "$stage/autoload-before.sha256"
+`:''}
 tar -czf "$stage/backup.tar.gz" -C "$stage" backup
 sha256sum "$stage/backup.tar.gz" > "$stage/backup.tar.gz.sha256"
 echo 'PASS scoped UI backup and preflight'
@@ -63,12 +75,14 @@ echo 'PASS scoped UI backup and preflight'
 }else if(action==='apply'){
  const c=JSON.parse(fs.readFileSync(path.join(out,'candidate.json'),'utf8')),hash=fs.readFileSync(path.join(out,'verified-hash.txt'),'utf8');if(!/^[a-f0-9]{64}$/.test(hash))throw Error('Invalid hash');
  const receipt=run(c,common+`test "$(sha256sum "$stage/backup.tar.gz" | cut -d' ' -f1)" = ${hash}\n`+String.raw`sha256sum -c "$stage/backup/protected.sha256" >/dev/null
-rollback(){ trap - ERR INT TERM;for path in "\${files[@]}";do if isnew "$path";then rm -f -- "$root/$path";else publish "$stage/backup/$path" "$path";fi;done;console cache:clear;cp "$stage/backup/deployed-release.json" "$app/var/deployed-release.json";if test "$(g rev-parse refs/heads/production)" = "$commit";then g update-ref refs/heads/production "$base" "$commit";fi;tree "$base";exit 1; }
+rollback(){ trap - ERR INT TERM;for path in "\${files[@]}" "\${autoload_files[@]}";do if isnew "$path";then rm -f -- "$root/$path";else publish "$stage/backup/$path" "$path";fi;done;console cache:clear;cp "$stage/backup/deployed-release.json" "$app/var/deployed-release.json";if test "$(g rev-parse refs/heads/production)" = "$commit";then g update-ref refs/heads/production "$base" "$commit";fi;tree "$base";exit 1; }
 trap rollback ERR INT TERM
-for path in "\${files[@]}";do publish "$stage/candidate/$path" "$path";done
+if test -f "$stage/autoload-before.sha256";then sha256sum -c "$stage/autoload-before.sha256" >/dev/null;fi
+for path in "\${files[@]}" "\${autoload_files[@]}";do publish "$stage/candidate/$path" "$path";done
 for path in "\${files[@]}";do case "$path" in *.php) docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php -l "\${path#backend/}";; esac;done
 console lint:twig templates;console cache:clear
 tree "$commit";sha256sum -c "$stage/backup/protected.sha256" >/dev/null
+for path in "\${autoload_files[@]}";do cmp -s "$root/$path" "$stage/candidate/$path";done
 test "$(curl -sS --max-time 30 --resolve shopsbox.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shopsbox.ru/register)" = 200
 g update-ref refs/heads/production "$commit" "$base"
 docker exec -i -u root -w /var/www/shopsbox/backend projects-shopsbox-1 php /dev/stdin "$commit" "$base" "$prefix" <<'PHP'
