@@ -1,4 +1,5 @@
 {% extends 'storefront/_layout.html.twig' %}
+{% set commerceLayout = true %}
 
 {% block title %}Корзина - {{ store.name }}{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
@@ -7,8 +8,14 @@
 {% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/checkout-shipping.css?v=20261202">{% endblock %}
 
 {% block storefront_content %}
-    <section class="section" data-commerce-page="cart">
-        <div class="wrap cart-page">
+    {% set cartPreview = appearanceCanvas|default(false) %}
+    {% set templateSections = template_sections(store, 'cart') %}
+    {% set commerceSection = template_commerce_section(store, 'cart') %}
+    {% set layoutProductBlocks = template_product_blocks(store, templateSections|merge([commerceSection])) %}
+    <div class="storefront-page" data-commerce-page="cart">
+        {% include 'storefront/_template_sections.html.twig' with {placement: 'before'} %}
+        {% set cartComponent %}
+        <div class="cart-page" data-cart-component>
             <div>
                 <p class="eyebrow">{{ store.name }}</p>
                 <h1>Корзина</h1>
@@ -18,19 +25,20 @@
                     <div class="empty-state">
                         <h2>Корзина пуста</h2>
                         <p class="muted">Добавьте товары из каталога, чтобы оформить заказ.</p>
-                        <a class="button" href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Перейти к товарам</a>
+                        <a class="button" href="{{ cartPreview ? '#' : path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Перейти к товарам</a>
                     </div>
                 {% else %}
-                    <form method="post" action="{{ path(storefront_cart_update_route, {storeSlug: storefront_route_slug}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('cart_update') }}">
+                    <form method="post" action="{{ cartPreview ? '#' : path(storefront_cart_update_route, {storeSlug: storefront_route_slug}) }}"{% if cartPreview %} inert{% endif %}>
+                        {% if not cartPreview %}<input type="hidden" name="_token" value="{{ csrf_token('cart_update') }}">{% endif %}
                         <div class="cart-items">
                             {% for item in cart.items %}
                                 <article class="cart-row">
-                                    <a class="cart-image" href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: item.productSlug}) }}">
+                                    {% set productLink = cartPreview ? '#' : path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: item.productSlug}) %}
+                                    <a class="cart-image" href="{{ productLink }}">
                                         {% if item.imageUrl %}<img src="{{ item.imageUrl }}" alt="{{ item.productName }}">{% else %}{% include 'storefront/_image_placeholder.html.twig' with {placeholderUrl: store.themeSettings.storefront_tools.placeholder_url|default('')} only %}{% endif %}
                                     </a>
                                     <div>
-                                        <h2><a href="{{ path(storefront_product_route, {storeSlug: storefront_route_slug, productSlug: item.productSlug}) }}">{{ item.productName }}</a></h2>
+                                        <h2><a href="{{ productLink }}">{{ item.productName }}</a></h2>
                                         {% if item.variantName %}<p class="muted">{{ item.variantName }}</p>{% endif %}
                                         {% if item.availableQuantity is not null %}<p class="muted">{{ item.availableQuantity > 0 ? 'Доступно: ' ~ item.availableQuantity : 'Нет в наличии' }}</p>{% endif %}
                                         <p>{{ (item.unitPriceMinor / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</p>
@@ -45,7 +53,7 @@
                         </div>
                         <div class="cart-update"><button class="button button-secondary" type="submit">Обновить корзину</button></div>
                     </form>
-                    {% if shipping.enabled %}
+                    {% if shipping.enabled and not cartPreview %}
                     <section class="cart-shipping" aria-labelledby="shipping-title">
                         <h2 id="shipping-title">Доставка службой</h2>
                         {% for notice in app.flashes('shipping_notice') %}<p class="shipping-notice" role="status">{{ notice }}</p>{% endfor %}
@@ -77,12 +85,12 @@
 
             {% if cart.items is not empty %}
                 <aside class="checkout-panel">
-                    {% set couponValues = app.flashes('coupon_value') %}
-                    <form method="post" action="{{ couponPath }}" class="cart-coupon">
-                        <input type="hidden" name="_token" value="{{ csrf_token('cart_coupon') }}">
+                    {% set couponValues = cartPreview ? [] : app.flashes('coupon_value') %}
+                    <form method="post" action="{{ cartPreview ? '#' : couponPath }}" class="cart-coupon"{% if cartPreview %} inert{% endif %}>
+                        {% if not cartPreview %}<input type="hidden" name="_token" value="{{ csrf_token('cart_coupon') }}">{% endif %}
                         <label>Промокод<input name="coupon" maxlength="40" value="{{ couponValues[0]|default(cart.couponCode) }}" autocomplete="off" required></label>
                         <div class="cart-coupon-actions"><button class="button button-secondary" type="submit">Применить</button>{% if cart.couponCode %}<button class="button button-secondary" type="submit" name="action" value="remove" formnovalidate>Убрать</button>{% endif %}</div>
-                        {% for message in app.flashes('coupon_error') %}<p class="coupon-error" role="alert">{{ message }}</p>{% endfor %}
+                        {% for message in cartPreview ? [] : app.flashes('coupon_error') %}<p class="coupon-error" role="alert">{{ message }}</p>{% endfor %}
                         {% if cart.couponError %}<p class="coupon-error" role="alert">{{ cart.couponError }}</p>{% endif %}
                     </form>
                     <div class="checkout-total"><span>Товары</span><strong>{{ (cart.totalMinor / 100)|number_format(2, ',', ' ') }} {{ currency_symbol }}</strong></div>
@@ -92,9 +100,11 @@
                     {% include 'storefront/_delivery_progress.html.twig' %}
                     {% if checkoutError %}<p class="form-error" role="alert">{{ checkoutError }}</p>{% endif %}
                     {% if buyerPolicy.account_enabled %}<p><a href="{{ buyerAccountPath }}">{{ buyer ? 'Кабинет покупателя' : (buyerPolicy.guest_allowed ? 'Войти, чтобы сохранить заказ в истории' : 'Войти для оформления заказа') }}</a></p>{% endif %}
-                    <form id="checkout-form" class="checkout-form" method="post" action="{{ path(storefront_checkout_route, {storeSlug: storefront_route_slug}) }}" data-checkout-delivery data-items-total="{{ cart.payableItemsMinor }}" data-currency="{{ cart.currency }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}">
-                        <input type="hidden" name="checkout_key" value="{{ checkoutKey }}">
+                    <form id="checkout-form" class="checkout-form" method="post" action="{{ cartPreview ? '#' : path(storefront_checkout_route, {storeSlug: storefront_route_slug}) }}" data-checkout-delivery data-items-total="{{ cart.payableItemsMinor }}" data-currency="{{ cart.currency }}"{% if cartPreview %} inert{% endif %}>
+                        {% if not cartPreview %}
+                            <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}">
+                            <input type="hidden" name="checkout_key" value="{{ checkoutKey }}">
+                        {% endif %}
                         <label for="delivery-method">Получение</label>
                         <select id="delivery-method" name="delivery_method" required>
                             {% for option in deliveryOptions %}
@@ -123,6 +133,10 @@
                 </aside>
             {% endif %}
         </div>
-    </section>
-    <script src="/assets/checkout-delivery.js?v=20261202-apiship" defer></script>
+        {% endset %}
+        {% include 'storefront/_layout_section.html.twig' with {layoutSection: commerceSection, cartComponent: cartComponent} %}
+        {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
+    </div>
+    {% if not cartPreview %}<script src="/assets/checkout-delivery.js?v=20261202-apiship" defer></script>{% endif %}
+    {% if layoutProductBlocks is not empty %}<script src="/assets/storefront-carousel.js?v=20261014-multiple" defer></script>{% endif %}
 {% endblock %}

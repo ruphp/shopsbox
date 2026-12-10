@@ -23,6 +23,7 @@ final class LayoutDocumentNormalizerTest extends TestCase
         self::assertSame('all', $normalized['sections'][1]['visibility']);
         self::assertSame(['catalog', 'text'], array_column($normalized['sections'][1]['rows'][0]['columns'][0]['elements'], 'type'));
         self::assertSame('product', $normalized['sections'][2]['rows'][0]['columns'][0]['elements'][0]['type']);
+        self::assertSame('cart', $normalized['sections'][3]['rows'][0]['columns'][0]['elements'][0]['type']);
         self::assertSame('catalog', $normalized['sections'][0]['rows'][0]['columns'][0]['elements'][0]['type']);
     }
 
@@ -31,6 +32,7 @@ final class LayoutDocumentNormalizerTest extends TestCase
     {
         $document = LayoutDocumentNormalizer::withCommerceSections($this->document());
         if ($change === 'remove') $document['sections'][2]['rows'][0]['columns'][0]['elements'] = [];
+        if ($change === 'remove-cart') $document['sections'][3]['rows'][0]['columns'][0]['elements'] = [];
         if ($change === 'move') $document['sections'][0]['rows'][0]['columns'][0]['elements'][] = array_shift($document['sections'][1]['rows'][0]['columns'][0]['elements']);
         if ($change === 'hide') $document['sections'][2]['rows'][0]['columns'][0]['responsive'] = ['mobile' => ['hidden' => true]];
         if ($change === 'duplicate') $document['sections'][0]['rows'][0]['columns'][0]['elements'] = [
@@ -42,7 +44,7 @@ final class LayoutDocumentNormalizerTest extends TestCase
 
     public static function invalidCommerceChanges(): iterable
     {
-        foreach (['remove', 'move', 'hide', 'duplicate'] as $change) yield $change => [$change];
+        foreach (['remove', 'remove-cart', 'move', 'hide', 'duplicate'] as $change) yield $change => [$change];
     }
 
     public function testAbsentSectionMediaAndSizeFieldsPreserveExactLegacyDocument(): void

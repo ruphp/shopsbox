@@ -8,6 +8,9 @@ use App\Catalog\Application\Contracts\CategoryRepository;
 use App\Catalog\Application\UseCase\ListProductsUseCase;
 use App\FileStorage\Application\UseCase\ListStoreMediaLibraryUseCase;
 use App\FileStorage\Application\SystemMediaCatalog;
+use App\Sales\Application\Dto\CartItemView;
+use App\Sales\Application\Dto\CartView;
+use App\Sales\Domain\DeliverySettings;
 use App\Storefront\Application\Dto\StorefrontStoreView;
 use App\Storefront\Application\UseCase\ShowStorefrontHomeUseCase;
 use App\Tenant\Application\Exception\InvalidTenantInput;
@@ -170,17 +173,22 @@ final readonly class StoreAppearanceController
             }
             $store = $this->previewStore($settings, $theme);
             $surface = $request->query->getString('surface', 'home');
-            if (!in_array($surface, ['home', 'catalog', 'product'], true)) throw InvalidTenantInput::forField('preview_surface', 'Выберите страницу предпросмотра.');
+            $templates = ['home' => 'home', 'catalog' => 'products', 'product' => 'product', 'cart' => 'cart'];
+            if (!isset($templates[$surface])) throw InvalidTenantInput::forField('preview_surface', 'Выберите страницу предпросмотра.');
+            $extra = [];
             if ($surface === 'catalog') {
                 $view = $this->storefrontCatalog->forStore($store, page: \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request), ownerPreview: true);
             } elseif ($surface === 'product') {
                 $product = $this->storefrontProducts->findActiveByStoreAndSlug($store->id, $request->query->getString('product'), true);
                 if ($product === null) return $this->canvasError('Выберите опубликованный товар своего магазина.', Response::HTTP_NOT_FOUND);
                 $view = new \App\Storefront\Application\Dto\StorefrontProductPageView($store, $product);
+            } elseif ($surface === 'cart') {
+                $view = null;
+                $extra = $this->cartPreview($store, $request->query->getString('cart_preview') === 'empty');
             } else $view = $this->showStorefrontHome->forStore($store, true);
-            $response = new Response($this->twig->render('tenant/appearance_canvas.html.twig', [
+            $response = new Response($this->twig->render('tenant/appearance_canvas.html.twig', $extra + [
                 'view' => $view,
-                'canvasTemplate' => 'storefront/'.(['home' => 'home', 'catalog' => 'products', 'product' => 'product'][$surface]).'.html.twig',
+                'canvasTemplate' => 'storefront/'.$templates[$surface].'.html.twig',
                 'appearancePreview' => true,
                 'appearanceCanvas' => true,
             ]));
@@ -255,6 +263,30 @@ final readonly class StoreAppearanceController
             $settings->slug, $settings->previewDomain(), $theme, $settings->defaultCurrency,
             $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress,
         );
+    }
+
+    private function cartPreview(StorefrontStoreView $store, bool $empty): array
+    {
+        $items = [];
+        $price = 0;
+        if (!$empty) {
+            $product = $this->storefrontCatalog->forStore($store, ownerPreview: true)->products[0] ?? null;
+            $variant = $product?->variants[0] ?? null;
+            $price = (int) round(100 * ($variant?->finalPrice($product->price) ?? (float) ($product?->price ?? '990')));
+            $items[] = new CartItemView(
+                'preview-item', $product?->id ?? 'preview-item', $variant?->id,
+                $product?->name ?? 'Пример товара', $product?->slug ?? 'preview-item', $variant?->name,
+                $variant?->imageUrls[0] ?? $product?->imageUrl, $price, 1, $price,
+            );
+        }
+        $delivery = new DeliverySettings(courierEnabled: true, courierZone: 'Пример доставки', courierPriceMinor: 30000, freeFromMinor: 500000);
+        $options = $delivery->options($price);
+        return [
+            'store' => $store, 'cart' => new CartView($store, $items, $price, $store->currency, $delivery),
+            'deliveryOptions' => $options, 'selectedDelivery' => $options[0],
+            'checkoutError' => null, 'customer' => [], 'shipping' => ['enabled' => false],
+            'buyerPolicy' => ['account_enabled' => false, 'guest_allowed' => true],
+        ];
     }
 
     #[Route('/preview', name: 'owner_store_appearance_preview', methods: ['GET'])]

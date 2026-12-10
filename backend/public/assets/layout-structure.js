@@ -33,8 +33,8 @@
         Object.assign(icons,{panel:'panel-left',overlay:'image',grid:'grid-2x2',gallery:'image'});
         Object.assign(labels,{contacts:'Контакты магазина'});
         Object.assign(icons,{contacts:'smartphone'});
-        Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка'});
-        Object.assign(icons,{catalog:'shopping-bag',product:'shopping-bag'});
+        Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка',cart:'Корзина и оформление заказа'});
+        Object.assign(icons,{catalog:'shopping-bag',product:'shopping-bag',cart:'shopping-cart'});
         wrapper.classList.add('has-structure');
         const heading=wrapper.querySelector('.navigation-tree-heading');
         if (heading) heading.firstElementChild.after(tools('section',section.id));

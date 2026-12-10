@@ -9,12 +9,14 @@
     const sectionOptions = editor.querySelector('.section-options');
     const surface = editor.querySelector('[data-preview-surface]');
     const product = editor.querySelector('[data-preview-product]');
+    const cartPreview = editor.querySelector('[data-preview-cart]');
     let previewPage = 1;
-    const viewKey = () => `${surface.value}:${product.value}:${previewPage}`;
+    const viewKey = () => `${surface.value}:${product.value}:${previewPage}:${cartPreview.value}`;
     let renderedView = '';
     const surfaceUI = () => {
         editor.dataset.editSurface = surface.value;
         product.hidden = surface.value !== 'product';
+        cartPreview.hidden = surface.value !== 'cart';
         const library = editor.querySelector('[data-block-library-dialog]');
         library.querySelectorAll('[data-preview-add], [data-product-block-add], [data-layout-preset], [data-library-tab=presets]').forEach(button => { button.hidden = surface.value !== 'home'; });
         editor.querySelectorAll('[data-config-section]').forEach(panel => {
@@ -103,7 +105,7 @@
             toolbar.className = 'builder-section-tools';
             toolbar.setAttribute('aria-label', 'Управление блоком');
             const freeHero = name === 'hero' && form.elements.home_layout?.value === 'free';
-            const required = ['layout:shopsbox-system-catalog', 'layout:shopsbox-system-product'].includes(name);
+            const required = ['layout:shopsbox-system-catalog', 'layout:shopsbox-system-product', 'layout:shopsbox-system-cart'].includes(name);
             const actions = required ? ['edit'] : name.startsWith('layout:') ? ['edit','copy','delete'] : freeHero ? ['edit','hide'] : ['hero', 'header', 'footer', 'catalog', 'product'].includes(name) ? ['edit'] : ['edit', 'hide'];
             const icons = { copy:'copy',delete:'trash-2', edit: 'pencil', hide: 'eye-off' };
             const labels = { copy:'Копировать секцию',delete:'Удалить секцию', edit: 'Редактировать блок', hide: 'Скрыть блок' };
@@ -169,6 +171,7 @@
             const url = new URL(frame.getAttribute('src'), location.href);
             if (surface.value !== 'home') url.searchParams.set('surface', surface.value);
             if (surface.value === 'product') url.searchParams.set('product', product.value);
+            if (surface.value === 'cart') url.searchParams.set('cart_preview', cartPreview.value);
             if (surface.value === 'catalog' && previewPage > 1) url.searchParams.set('page', String(previewPage));
             const response = await fetch(url, { method: 'POST', body: new FormData(form), credentials: 'same-origin', signal: pending.signal, headers: { Accept: 'text/html, application/json' } });
             if (version !== revision) return;
@@ -213,6 +216,7 @@
     editor.addEventListener('appearance:sections-changed', surfaceUI);
     surface.addEventListener('change', () => { previewPage = 1; scrollY = 0; surfaceUI(); schedule(true); });
     product.addEventListener('change', () => { scrollY = 0; schedule(true); });
+    cartPreview.addEventListener('change', () => { scrollY = 0; schedule(true); });
     form.addEventListener('input', () => schedule());
     form.addEventListener('change', () => schedule());
     editor.querySelector('[data-preview-refresh]').addEventListener('click', () => schedule(true));

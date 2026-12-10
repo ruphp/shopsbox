@@ -53,6 +53,8 @@
                                     </div>
                                 {% elseif element.type == 'product' and productComponent is defined %}
                                     <div class="commerce-frame">{{ productComponent }}</div>
+                                {% elseif element.type == 'cart' and cartComponent is defined %}
+                                    {{ cartComponent }}
                                 {% elseif element.type == 'heading' and element.text %}
                                     <h{{ element.level }} class="layout-heading size-{{ element.size }}"{% if element.color or element.font_weight is defined %} style="{% if element.color %}color:{{ element.color }};{% endif %}{% if element.font_weight is defined %}font-weight:{{ element.font_weight }};{% endif %}"{% endif %}>{{ element.text }}</h{{ element.level }}>
                                 {% elseif element.type == 'text' and element.text %}

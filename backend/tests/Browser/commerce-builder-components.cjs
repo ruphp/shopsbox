@@ -43,13 +43,27 @@ const state = async page => JSON.parse(await page.locator('form.appearance-layou
             await ready(page); await back();
         };
         const sections = {};
+        await screen.getByRole('button',{name:'Макет шаблона',exact:true}).click();
+        await screen.getByRole('button',{name:'Мини-корзина',exact:true}).click();
+        assert.equal(await editorTitle(),'Мини-корзина');
+        await back(); await back();
         await screen.getByRole('button',{name:'Основные страницы',exact:true}).click();
-        for (const [surface, title, elementTitle] of [['catalog','Каталог','Каталог товаров'],['product','Карточка товара','Товар и покупка']]) {
+        for (const [surface, title, elementTitle] of [['catalog','Каталог','Каталог товаров'],['product','Карточка товара','Товар и покупка'],['cart','Корзина','Корзина и оформление заказа']]) {
             await screen.getByRole('button',{name:title,exact:true}).click();
             const id = 'shopsbox-system-' + surface;
             const anchor = screen.locator('[data-navigation-section="layout:'+id+'"]');
             const component = frame.locator('[data-layout-element="'+id+'-element"] [data-'+surface+'-component]');
             await component.waitFor();
+            if (surface === 'cart') {
+                const mode = screen.getByRole('combobox',{name:'Состояние корзины в предпросмотре'});
+                await component.locator('#checkout-form[inert]').waitFor();
+                assert.equal(await component.locator('#checkout-form').getAttribute('action'),'#');
+                assert.equal(await component.locator('form :is([name=_token],[name=checkout_key])').count(),0);
+                await mode.selectOption('empty');
+                await component.getByRole('heading',{name:'Корзина пуста',exact:true}).waitFor();
+                await mode.selectOption('filled');
+                await component.locator('#checkout-form[inert]').waitFor();
+            }
             assert.equal(await page.locator('[data-help="editor.add-block"]:visible').count(),0);
             assert.equal(await anchor.locator('[data-structure-column]').count(),1);
             assert.equal(await anchor.locator('[data-structure-element]').count(),1);
@@ -60,7 +74,8 @@ const state = async page => JSON.parse(await page.locator('form.appearance-layou
             if (surface === 'catalog') {
                 await page.locator('[name="commerce_templates[catalog][columns]"]').selectOption('3');
                 for (const name of ['search_enabled','sort_enabled','filters_enabled']) await page.locator('input[type=checkbox][name="commerce_templates[catalog]['+name+']"]').check();
-            } else await page.locator('[name="commerce_templates[product][layout]"]').selectOption('reverse');
+            } else if (surface === 'product') await page.locator('[name="commerce_templates[product][layout]"]').selectOption('reverse');
+            else await page.locator('input[type=checkbox][name="storefront_tools[delivery_progress]"]').check();
             await ready(page); await back();
             sections[surface] = {};
             for (const position of ['before','after']) {
@@ -127,7 +142,7 @@ const state = async page => JSON.parse(await page.locator('form.appearance-layou
         await embedded.waitFor();
         assert.equal(await embedded.locator('.product-card').count(),12);
         assert.equal(await embedded.locator('[data-catalog-filters]').getAttribute('action'),'/s/'+fixture.slug+'/products');
-        for (const [surface, url] of [['catalog',base+'/products'],['product',base+'/products/test-product']]) {
+        for (const [surface, url] of [['catalog',base+'/products'],['product',base+'/products/test-product'],['cart',base+'/cart']]) {
             await shop.goto(url);
             const cookie = shop.locator('[data-cookie-necessary]');
             if (await cookie.isVisible()) await cookie.click();
@@ -142,15 +157,34 @@ const state = async page => JSON.parse(await page.locator('form.appearance-layou
                 await shop.locator('[data-catalog-filters] button').click();
                 await shop.waitForURL(url=>url.searchParams.get('q')==='Товар каталога 22');
                 assert.equal(await shop.locator('.catalog-product-grid .product-card').count(),1);
-            } else {
+            } else if (surface === 'product') {
                 assert.ok(await shop.locator('.template-product-reverse [data-product-gallery]').isVisible());
                 assert.ok(await shop.locator('form.add-to-cart button[type=submit]').isVisible());
+            } else {
+                assert.ok(await shop.getByRole('heading',{name:'Корзина пуста',exact:true}).isVisible());
+                await shop.goto(base+'/products/catalog-item-1');
+                const adding = shop.waitForResponse(response => response.request().method()==='POST' && response.url().endsWith('/cart/add'));
+                await shop.locator('form.add-to-cart button[type=submit]').click();
+                assert.ok((await adding).status()<400);
+                await shop.goto(url);
+                const cart = shop.locator('[data-cart-component]');
+                assert.ok(await cart.locator('.cart-row').isVisible());
+                assert.equal(await cart.locator('#checkout-form').getAttribute('action'),'/s/'+fixture.slug+'/checkout');
+                assert.ok(await cart.locator('#checkout-form input[name=checkout_key]').inputValue());
+                assert.equal(await cart.locator('form[inert]').count(),0);
+                const quantity = cart.locator('.cart-row input[type=number]');
+                await quantity.fill('2');
+                const update = shop.waitForResponse(response => response.request().method()==='POST' && response.url().endsWith('/cart/update'));
+                await cart.getByRole('button',{name:'Обновить корзину',exact:true}).click();
+                assert.ok((await update).status()<400);
+                await shop.goto(url);
+                assert.equal(await quantity.inputValue(),'2');
             }
             await shop.setViewportSize({width:390,height:900});
             assert.ok(await shop.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
             await shop.setViewportSize({width:1440,height:960});
         }
         assert.deepEqual(errors,[]);
-        console.log('PASS required Catalog/Product nodes, contextual order, optional Home catalog, info-page insertion, editor save/reload and storefront pagination/filtering.');
+        console.log('PASS required Catalog/Product/Cart nodes, contextual order, optional Home catalog, read-only empty/filled Cart preview, editor save/reload and real cart update.');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

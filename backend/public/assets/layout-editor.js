@@ -14,10 +14,10 @@
     Object.assign(icons,{panel:'panel-left',overlay:'image',grid:'grid-2x2',gallery:'image'});
     Object.assign(labels,{contacts:'Контакты магазина'});
     Object.assign(icons,{contacts:'smartphone'});
-    const commerceTypes = {catalog:'Каталог товаров', product:'Товар и покупка'};
+    const commerceTypes = {catalog:'Каталог товаров', product:'Товар и покупка', cart:'Корзина и оформление заказа'};
     Object.assign(labels, commerceTypes);
-    Object.assign(icons, {catalog:'shopping-bag', product:'shopping-bag'});
-    const requiredNode = key => /^shopsbox-system-(?:(?:catalog|product)(?:-(?:row|column|element))?|page-content(?:-(?:row|column|heading|text))?)$/.test(key);
+    Object.assign(icons, {catalog:'shopping-bag', product:'shopping-bag', cart:'shopping-cart'});
+    const requiredNode = key => /^shopsbox-system-(?:(?:catalog|product|cart)(?:-(?:row|column|element))?|page-content(?:-(?:row|column|heading|text))?)$/.test(key);
     const pageContent = configuration.pageContent || {};
     let iconNames=['check','heart'];
     try {const values=JSON.parse(editor.querySelector('[data-layout-icon-options]')?.value || '[]');if(Array.isArray(values)&&values.length)iconNames=values.filter(value=>typeof value==='string'&&/^[a-z0-9-]+$/.test(value));}catch{}
@@ -154,7 +154,8 @@
             }
             const catalogs = [...elementMap().values()].filter(element => element.type === 'catalog' && !requiredNode(element.id));
             if (catalogs.length > 1 || catalogs.some(element => (locate(element.id).section.surface || 'home') !== 'home')) throw new Error('Дополнительный каталог можно добавить только один раз на главной.');
-            if (['home', 'catalog', 'product','page'].some(surface => state.sections.filter(section => !requiredNode(section.id) && (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
+            const authoredSections = state.sections.filter(section => !requiredNode(section.id));
+            if (authoredSections.length > 48 || ['home', 'catalog', 'product', 'cart', 'page'].some(surface => authoredSections.filter(section => (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
             if (new TextEncoder().encode(JSON.stringify(state)).length > 131072) throw new Error('Макет слишком большой. Уменьшите объем текста.');
         } catch (exception) { state = before; renderSidebar(); notify(); error(exception.message); return false; }
         field.value = JSON.stringify(state);
@@ -657,7 +658,7 @@
             panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
             tools.children[0].disabled = requiredNode(section.id) || state.sections.filter(item => !requiredNode(item.id) && (item.surface || 'home') === (section.surface || 'home')).length >= 16;
             tools.children[1].disabled = requiredNode(section.id);
-            if (!pageMode && !requiredNode(section.id)) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар']], value => {
+            if (!pageMode && !requiredNode(section.id)) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар'], ['cart', 'Корзина']], value => {
                 if (commit(() => { section.surface = value; section.placement ||= 'after'; section.visibility ||= 'first'; })) {
                     const surface = editor.querySelector('[data-preview-surface]'); surface.value = value; surface.dispatchEvent(new Event('change'));
                 }
@@ -785,7 +786,7 @@
         }
     };
     const library=dialog.querySelector('[data-layout-element-library]');dialog.append(library);dialog.querySelectorAll('.layout-picker-tabs,.layout-picker-content').forEach(node=>node.remove());library.replaceChildren();
-    const pickerChoices = new Map(Object.keys(labels).filter(type => type !== 'product' && (!pageMode || type !== 'catalog')).map(type => {
+    const pickerChoices = new Map(Object.keys(labels).filter(type => !['product','cart'].includes(type) && (!pageMode || type !== 'catalog')).map(type => {
         const choice = button(icons[type], labels[type], () => addElement(type), labels[type]);
         choice.dataset.layoutAddType = type;
         return [type, choice];

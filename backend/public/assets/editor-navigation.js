@@ -10,6 +10,7 @@
         const tabs = editor.querySelector('[data-navigation-node-tabs]');
         const surface = editor.querySelector('[data-preview-surface]');
         const product = editor.querySelector('[data-preview-product]');
+        const cartPreview = editor.querySelector('[data-preview-cart]');
         const resumeKey = 'shopsbox-editor-navigation:' + editor.dataset.storeId;
         const explicitRestore = !!restored;
         try { sessionStorage.removeItem(resumeKey); } catch {}
@@ -22,7 +23,7 @@
         Object.assign(labels,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
         Object.assign(labels,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
         Object.assign(labels,{contacts:'Контакты магазина'});
-        Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка'});
+        Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка',cart:'Корзина и оформление заказа'});
         let stack = restored?.length ? restored.filter(state=>state.kind!=='library') : [{ kind: 'home', title: 'Конструктор' }];
         let currentTab = 'content';
         let rendering = false;
@@ -44,7 +45,7 @@
         const panelById = id => panels().find(panel => panel.dataset.navigationPanel === id || panel.dataset.configSection === id);
         const current = () => stack[stack.length - 1];
         const menuState = kind => ({ kind, title: { home: 'Конструктор', layout: 'Макет шаблона', header: 'Шапка', style: 'Стиль', pages: 'Информационные страницы', templates: 'Основные страницы', menus: 'Меню', settings: 'Настройки' }[kind] });
-        const treePath = value => [menuState('home'), menuState('templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара' }[value] }];
+        const treePath = value => [menuState('home'), menuState('templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара', cart: 'Корзина' }[value] }];
         const goTo = next => {
             if (api.merchantPages?.active()) { api.merchantPages.leave(() => { stack = next; currentTab = 'content'; render(); heading.focus({ preventScroll: true }); }); return; }
             if (next.length === 1 && stack.length > 1 && api.hasUncommittedAppearance?.()) { api.requestEditorExit(next, null, stack[1].title); return; }
@@ -85,7 +86,7 @@
             else if (panel.dataset.editorPanel === 'style') stack = [menuState('home'), menuState('style')];
             else if (panel.dataset.editorPanel === 'seo' || id === 'contacts') stack = [menuState('home'), menuState('settings')];
             else stack = treePath(['catalog', 'product'].includes(id) ? id : 'home');
-            navigate({ kind: 'panel', id: panel.dataset.navigationPanel, title: panel.querySelector('legend').textContent.trim(), mode });
+            navigate({ kind: 'panel', id: panel.dataset.navigationPanel, title: id === 'cart-tools' ? 'Мини-корзина' : panel.querySelector('legend').textContent.trim(), mode });
         };
         const switchSurface = value => { if (surface.value !== value) { surface.value = value; surface.dispatchEvent(new Event('change')); } };
         const tree = value => { switchSurface(value); stack = treePath(value); currentTab = 'content'; render(); };
@@ -230,7 +231,7 @@
             if (state.kind === 'home') {
                 for (const kind of ['layout', 'style', 'templates', 'pages', 'menus', 'settings']) screen.append(item(menuState(kind).title, () => navigate(menuState(kind)), 'chevron-right', 'editor.menu.' + kind));
             } else if (state.kind === 'layout') {
-                screen.append(item('Шапка', () => openPanel(panelById('header'))), item('Подвал', () => openPanel(panelById('footer'))), item('Корзина', () => openPanel(panelById('cart-tools'))), item('Виджет связи', () => openPanel(panelById('feedback-widget'))));
+                screen.append(item('Шапка', () => openPanel(panelById('header'))), item('Подвал', () => openPanel(panelById('footer'))), item('Мини-корзина', () => openPanel(panelById('cart-tools'))), item('Виджет связи', () => openPanel(panelById('feedback-widget'))));
             } else if (state.kind === 'header') {
                 for (const [id, title, image] of [['header', 'Расположение и фон', 'layers'], ['branding', 'Логотип и название', 'image'], ['header-menu', 'Меню', 'panel-left'], ['header-contacts', 'Контакты', 'smartphone'], ['header-tools', 'Кнопки магазина', 'shopping-cart']]) {
                     const entry = item(title, () => openPanel(panelById(id), id === 'header' ? 'layout' : ''), image);
@@ -244,7 +245,7 @@
             } else if (state.kind === 'merchant-page') {
                 screen.hidden = true; api.merchantPages.open(state.slug);
             } else if (state.kind === 'templates') {
-                screen.append(item('Главная', () => tree('home'), 'chevron-right', 'editor.pages.home'), item('Каталог', () => tree('catalog'), 'chevron-right', 'editor.templates.catalog'), item('Карточка товара', () => tree('product'), 'chevron-right', 'editor.templates.product'));
+                screen.append(item('Главная', () => tree('home'), 'chevron-right', 'editor.pages.home'), item('Каталог', () => tree('catalog'), 'chevron-right', 'editor.templates.catalog'), item('Карточка товара', () => tree('product'), 'chevron-right', 'editor.templates.product'), item('Корзина', () => tree('cart'), 'chevron-right'));
             } else if (state.kind === 'menus') {
                 screen.append(item('Меню шапки', () => openPanel(panelById('header'), 'menu')), item('Меню подвала', () => openPanel(panelById('footer'), 'menu')));
             } else if (state.kind === 'settings') {
@@ -254,6 +255,13 @@
                 if (state.surface === 'product') {
                     const select = product.cloneNode(true); select.hidden = false; select.removeAttribute('data-preview-product'); select.setAttribute('aria-label', 'Товар для шаблона'); select.className = 'navigation-product';
                     select.value = product.value; select.addEventListener('change', () => { product.value = select.value; product.dispatchEvent(new Event('change')); }); screen.append(select);
+                }
+                if (state.surface === 'cart') {
+                    const select = cartPreview.cloneNode(true);
+                    select.hidden = false; select.removeAttribute('data-preview-cart'); select.className = 'navigation-product';
+                    select.value = cartPreview.value;
+                    select.addEventListener('change', () => { cartPreview.value = select.value; cartPreview.dispatchEvent(new Event('change')); });
+                    screen.append(select);
                 }
                 renderTree(state);
             } else if (state.kind === 'panel') {
@@ -266,7 +274,7 @@
                 heading.textContent = row.querySelector('[data-link-field=label]').value || 'Новый пункт';
             } else if (state.kind === 'node') {
                 const location = locateNode(state.id); const panel = panelById('layout:' + location.section.id);
-                const commerce = state.nodeKind === 'element' && ['catalog', 'product'].includes(location.node.type) ? panelById(location.node.type) : null;
+                const commerce = state.nodeKind === 'element' && ['catalog', 'product', 'cart'].includes(location.node.type) ? panelById(location.node.type === 'cart' ? 'cart-tools' : location.node.type) : null;
                 const target = state.nodeKind === 'section' ? panel : [...panel.querySelectorAll('[data-layout-node]')].find(node => node.dataset.layoutNode === state.id);
                 if (commerce) {
                     reveal(commerce); screen.hidden = true;

@@ -3,8 +3,8 @@
     Object.assign(types,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
     Object.assign(types,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
     Object.assign(types,{contacts:'Контакты магазина'});
-    Object.assign(types,{catalog:'Каталог товаров',product:'Товар и покупка'});
-    const requiredSection = key => /^shopsbox-system-(catalog|product|page-content)$/.test(key);
+    Object.assign(types,{catalog:'Каталог товаров',product:'Товар и покупка',cart:'Корзина и оформление заказа'});
+    const requiredSection = key => /^shopsbox-system-(catalog|product|cart|page-content)$/.test(key);
     const boundCopy = { 'shopsbox-system-page-content-heading': '[data-page-title]', 'shopsbox-system-page-content-text': '[data-page-body]' };
     const invalid = () => [{ code: 'invalid_document', severity: 'error', message: 'Не удалось прочитать макет. Обновите редактор.', node: '', section: '', surface: '', field: '' }];
     const safeLink = value => {
@@ -15,7 +15,7 @@
         try { return Boolean(new URL(value).hostname); } catch { return false; }
     };
     const scan = (document, enabled = null) => {
-        if (document?.version !== 1 || !Array.isArray(document.sections) || document.sections.length > 50 || document.sections.filter(section => !requiredSection(section?.id)).length > 48) return invalid();
+        if (document?.version !== 1 || !Array.isArray(document.sections) || document.sections.length > 51 || document.sections.filter(section => !requiredSection(section?.id)).length > 48) return invalid();
         const issues = []; let count = 0;
         for (const section of document.sections) {
             if (!section || !Array.isArray(section.rows)) return invalid();
@@ -122,7 +122,7 @@
             if (!modal.open) return;
             modal.querySelector('h2').textContent = result.root === editor ? 'Проверка оформления' : 'Проверка страницы';
             status.textContent = items.length ? 'Замечаний: ' + items.length : 'Замечаний в проверенных элементах нет.'; list.replaceChildren();
-            const surfaces = { home: 'Главная', catalog: 'Каталог', product: 'Товар', page: 'Страница' };
+            const surfaces = { home: 'Главная', catalog: 'Каталог', product: 'Товар', cart: 'Корзина', page: 'Страница' };
             for (const issue of items) {
                 const row = document.createElement('li'); row.dataset.preflightCode = issue.code; row.className = 'is-' + issue.severity;
                 const entry = document.createElement(issue.node ? 'button' : 'div');

@@ -12,7 +12,7 @@ final class LayoutDocumentNormalizer
     public const ICONS = ['arrow-down', 'arrow-left', 'arrow-right', 'arrow-up', 'camera-off', 'check', 'chevron-right', 'code', 'columns-2', 'copy', 'external-link', 'eye-off', 'eye', 'folder', 'grid-2x2', 'grip-vertical', 'heading', 'heart', 'history', 'image', 'layers', 'list', 'locate-fixed', 'lock-keyhole', 'message-circle', 'minus', 'monitor', 'mouse-pointer-2', 'panel-left', 'pencil', 'plus', 'redo-2', 'refresh-cw', 'settings-2', 'shopping-bag', 'shopping-cart', 'smartphone', 'tablet', 'ticket-percent', 'trash-2', 'type', 'undo-2', 'user-round', 'x', 'zoom-in'];
     private const PRESENTATIONAL_TYPES = ['list', 'quotation', 'alert', 'code', 'icon', 'description_list', 'table'];
     private const MEDIA_TYPES = ['panel', 'overlay', 'grid', 'gallery'];
-    private const COMMERCE_SURFACES = ['catalog', 'product'];
+    private const COMMERCE_SURFACES = ['catalog', 'product', 'cart'];
 
     public static function withCommerceSections(array $document): array
     {
@@ -30,9 +30,9 @@ final class LayoutDocumentNormalizer
         $id = 'shopsbox-system-'.$surface;
         return [
             'id' => $id,
-            'label' => $surface === 'catalog' ? 'Каталог' : 'Карточка товара',
+            'label' => match ($surface) { 'catalog' => 'Каталог', 'product' => 'Карточка товара', 'cart' => 'Корзина' },
             'surface' => $surface, 'placement' => 'after', 'visibility' => 'all',
-            'background' => '', 'padding' => 0,
+            'background' => '', 'padding' => $surface === 'cart' ? null : 0,
             'rows' => [[
                 'id' => $id.'-row', 'gap' => 24, 'columns' => [[
                     'id' => $id.'-column', 'span' => 12, 'align' => 'top',
@@ -58,12 +58,12 @@ final class LayoutDocumentNormalizer
         $sections = [];
         $surfaceCounts = [];
         $homeCatalog = false;
-        $inputSections = $this->items($document['sections'] ?? [], $page ? 17 : 50);
+        $inputSections = $this->items($document['sections'] ?? [], $page ? 17 : 48 + count(self::COMMERCE_SURFACES));
         $requiredIds = array_map(static fn (string $surface): string => 'shopsbox-system-'.$surface, self::COMMERCE_SURFACES);
         $systemCount = count(array_filter($requiredIds, static fn (string $id): bool => in_array($id, array_column($inputSections, 'id'), true)));
         if (count($inputSections) - $systemCount > 48) $this->invalid('Недопустимое число секций, строк, колонок или элементов.');
         foreach ($inputSections as $section) {
-            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', 'catalog', 'product']);
+            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', ...self::COMMERCE_SURFACES]);
             $sectionId = $this->id($section, $seen);
             $systemId = $page ? MerchantPageLayout::CONTENT : 'shopsbox-system-'.$surface;
             $pageContent = $page && $sectionId === $systemId;
@@ -272,7 +272,7 @@ final class LayoutDocumentNormalizer
 
     private function checkSystemId(string $id, bool $isRequired): void
     {
-        if (!$isRequired && preg_match('/^shopsbox-system-(?:(?:catalog|product)(?:-(?:row|column|element))?|page-content(?:-(?:row|column|heading|text))?)$/D', $id)) {
+        if (!$isRequired && preg_match('/^shopsbox-system-(?:(?:catalog|product|cart)(?:-(?:row|column|element))?|page-content(?:-(?:row|column|heading|text))?)$/D', $id)) {
             $this->invalid('Обязательный элемент страницы нельзя перенести.');
         }
     }
