@@ -1,6 +1,6 @@
 # Guided Launch, Demo Controls And Media Fixes
 
-Status: verified candidate; production receipt will be appended after deployment.
+Status: LIVE. Main runtime `3b87ea5e48e360c4179dd8aa8323f55ae12a3086`; metadata-only follow-up `6b23b1e4f8d58a4151992aa5857c481802cc4152`. Exact 920 runtime files, 118 production Twig templates, production cache clear and public registration/login/demo smoke passed.
 
 ## Scope
 
@@ -15,7 +15,7 @@ Status: verified candidate; production receipt will be appended after deployment
 
 ## Verification
 
-- PHPUnit: 740 tests, 4288 assertions. Includes pending branch SEO tests; SEO runtime/migration is excluded from this release.
+- Final PHPUnit: 741 tests, 4297 assertions. Includes pending branch SEO tests; SEO runtime/migration is excluded from this release.
 - Twig: 122 branch templates valid; container injection lint passed.
 - `guided-registration.cjs`: local dev-flash phone verification, one initial form, persisted data, theme as next stage; no external SMS.
 - `guided-launch.cjs`: three steps, sidebar/server guards, no editor jump, explicit publication/demo/new tab, moderator notification, tour metadata, demo visibility/retry/CSRF, indexing request/reject/approve. 1440/390/320 px.
@@ -27,6 +27,15 @@ Status: verified candidate; production receipt will be appended after deployment
 
 ## Release Isolation
 
-55 explicit runtime files, 7 new paths, 920 resulting runtime files. No schema migration, dependency or worker change. Pending Product/Offer, SEO forms and sitemap remain unstaged. Partial staging preserves pending SEO lines in the shared product repository and templates.
+55 explicit runtime files, 7 new paths, 920 resulting runtime files. No schema migration, dependency package or worker change. Three new application classes require two generated authoritative Composer maps. Offline generation verified exactly those additions, all old mappings and every dependency code file unchanged. Pending Product/Offer, SEO forms and sitemap remain unstaged. Partial staging preserves pending SEO lines in the shared product repository and templates.
 
-Account restart is a separate explicitly confirmed operation for ruphp@mail.ru / store 01a25b38-98fe-773a-b798-07eb9331570b. Full database backup downloaded and SHA256-verified: `791bb80a032c073ab58c8ea8054b40b6b8385cb0b956f266b0307204793dcfb9`. Restore/restart rehearsal passed on a separate temporary database, which was removed. Reset preserves user/password/verified phone, tenant/roles, plan and physical uploaded files; clears target storefront content and launch state only. It refuses orders, buyers or inventory documents and verifies other accounts unchanged. Production reset not yet applied at candidate time.
+Account restart was separately confirmed and applied for ruphp@mail.ru / store 01a25b38-98fe-773a-b798-07eb9331570b. Full database backup downloaded and SHA256-verified: `791bb80a032c073ab58c8ea8054b40b6b8385cb0b956f266b0307204793dcfb9`. Restore/restart rehearsal passed on a separate temporary database, which was removed. Reset preserved user/password/verified phone, tenant/roles, plan and physical uploaded files; cleared target storefront content and launch state only. The guard refused orders, buyers or inventory documents and verified other accounts unchanged. Post-apply read-only check: publication draft, launch version3, 0 products/orders/buyers/stock documents, verified phone retained. No Sitewidget history reset.
+
+## Production Receipts
+
+- First source attempt `1000bfd` rolled back fully when production's authoritative autoloader rejected new classes. Baseline913 files and working cache restored; no business data changed. The corrected preparation builds and verifies the two Composer maps offline before apply.
+- Main source/autoload backup downloaded SHA256 `b0af1d00aa8324425e44d8cf0980cb37b4f5d399bfb62744d3420930edc23cd1`. Receipt `backend/var/shopsbox-guided-launch-release/receipt.txt` verifies main commit, source hashes and cache.
+- Follow-up backup SHA256 `2c9a5a40a859c6fb372db3908a2f979490b4e42b83cd772d8696b5a0a8d71aaf`. Three child templates now inherit the shared robots decision instead of outputting contradictory index meta tags. Targeted template test: 1 test/9 assertions.
+- Production HTTP verification: all 8 changed public asset bodies equal Git bytes, register/login/demo home/catalog200, demo noindex header AND meta, correct catalog menu label. No owner production login was forged and no synthetic production account was created; owner workflow was exercised in isolated local QA, exact runtime verified on prod.
+- Sitewidget paired cutover: 25 active, 6 inactive, 5 unchanged; exactly two active flags changed, whole-history hash unchanged. Provider backup SHA256 `2b701db38766ca1cc023df30ff077f5e49b19fc88563dece9a2800873b59059c`; provider actual read-only API checks passed. SDK files unchanged.
+- Remaining: content automoderation/AI and separate unfinished SEO Product/Offer/category fields/sitemap work. Indexing permission is not content approval and cannot guarantee search results.
