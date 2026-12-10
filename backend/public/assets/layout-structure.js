@@ -1,8 +1,8 @@
 (() => {
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};
     window.ShopsBoxEditor.structure = (section, wrapper, settings) => {
-        const {target, focus, highlight, sortables, scope, page = false, required = false} = settings;
-        const locked = key => required && (key === section.id || key.startsWith(section.id + '-'));
+        const {target, focus, highlight, sortables, scope, page = false, required = false, singleSection = false} = settings;
+        const locked = key => (singleSection && key === section.id) || required && (key === section.id || key.startsWith(section.id + '-'));
         target.dataset.structureId ||= crypto.randomUUID();
         const make = (tag, cls = '', text = '') => { const node=document.createElement(tag);node.className=cls;node.textContent=text;return node; };
         const icon = name => { const image=make('img');image.src='/assets/editor-icons/'+name+'.svg';image.alt='';return image; };
@@ -35,6 +35,8 @@
         Object.assign(icons,{contacts:'smartphone',footer_menu:'list'});
         Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка',cart:'Корзина и оформление заказа'});
         Object.assign(icons,{catalog:'shopping-bag',product:'shopping-bag',cart:'shopping-cart'});
+        const headerModules = window.ShopsBoxEditor.layoutHeaderModules || {};
+        Object.entries(headerModules).forEach(([type,[label,icon]]) => { labels[type] = label; icons[type] = icon; });
         wrapper.classList.add('has-structure');
         const heading=wrapper.querySelector('.navigation-tree-heading');
         if (heading) heading.firstElementChild.after(tools('section',section.id));
@@ -56,7 +58,7 @@
                     if(page)item.dataset.pageElement=node.id;else item.dataset.navigationElement=node.id;
                     const label = labels[node.type] || 'Элемент';
                     const title=make('button','navigation-item structure-element-handle');title.type='button';title.append(icon(icons[node.type] || 'layers'),make('span','',label));title.title=node.text || node.label || node.title || label;title.addEventListener('click',()=>focus(node.id));
-                    item.append(title,tools('element',node.id,node.type!=='catalog'));
+                    item.append(title,tools('element',node.id,node.type!=='catalog' && !Object.hasOwn(headerModules,node.type)));
                     if (node!==column.elements.at(-1)) item.append(addElement(column.id,node.id));
                     hover(item,'element',node.id);list.append(item);
                 });

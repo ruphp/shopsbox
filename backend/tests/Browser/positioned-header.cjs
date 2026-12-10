@@ -46,7 +46,7 @@ const useFirefox = process.env.SHOPSBOX_QA_BROWSER === 'firefox';
         await click('Макет шаблона'); await click('Шапка компьютера');
         await editor.locator('[data-header-scheme-open]:visible').click();
         const chooser = editor.getByRole('dialog',{name:'Выбрать макет шапки'});
-        assert.equal(await chooser.locator('.header-scheme-choice').count(),13);
+        assert.equal(await chooser.locator('.header-scheme-choice:visible').count(),13);
         await chooser.screenshot({path:resolve(__dirname,'../../var/header-scheme-picker.png')});
         await chooser.getByRole('button',{name:'Закрыть',exact:true}).click();
         await scheme('desktop','horizontal-right');

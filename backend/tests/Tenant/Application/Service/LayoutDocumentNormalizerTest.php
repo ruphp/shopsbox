@@ -12,6 +12,55 @@ use PHPUnit\Framework\TestCase;
 
 final class LayoutDocumentNormalizerTest extends TestCase
 {
+    public function testContactsKeepUserSpecifiedSpacingAndAdditionalNumbers(): void
+    {
+        $document = $this->document();
+        $document['sections'][0]['rows'][0]['columns'][0]['elements'] = [[
+            'id'=>'contacts', 'type'=>'contacts', 'contact_gap'=>0,
+            'extra_phones'=>['+7 (900) 444-55-66', '+7 900 222-33-44'],
+        ]];
+        $normalized = (new LayoutDocumentNormalizer())->normalize($document, [], []);
+        $contacts = $normalized['sections'][0]['rows'][0]['columns'][0]['elements'][0];
+        self::assertSame(0, $contacts['contact_gap']);
+        self::assertSame(['+7 (900) 444-55-66', '+7 900 222-33-44'], $contacts['extra_phones']);
+    }
+
+    public function testContactLinksWorkOnButtonsListsAndIcons(): void
+    {
+        $document = $this->document();
+        $document['sections'][0]['rows'][0]['columns'][0]['elements'] = [
+            ['id'=>'phone-button','type'=>'button','label'=>'Позвонить','url'=>'tel:+79001112233'],
+            ['id'=>'email-list','type'=>'list','items'=>[['id'=>'email-item','text'=>'Написать','url'=>'mailto:shop@example.test']]],
+            ['id'=>'phone-icon','type'=>'icon','icon'=>'smartphone','url'=>'tel:+7(900)111-22-33'],
+        ];
+        $normalizer = new LayoutDocumentNormalizer();
+        [$button, $list, $icon] = $normalizer->normalize($document, [], [])['sections'][0]['rows'][0]['columns'][0]['elements'];
+        self::assertSame('tel:+79001112233', $button['url']);
+        self::assertSame('mailto:shop@example.test', $list['items'][0]['url']);
+        self::assertSame('tel:+7(900)111-22-33', $icon['url']);
+        $document['sections'][0]['rows'][0]['columns'][0]['elements'][0]['url'] = 'mailto:shop@example.test?subject=unexpected';
+        $this->expectException(InvalidTenantInput::class);
+        $normalizer->normalize($document, [], []);
+    }
+
+    public function testEachHeaderGridAllowsOnlyOneSectionAndRetainsColumnWidths(): void
+    {
+        $document = $this->document();
+        $document['sections'][0]['surface'] = 'header-desktop-grid';
+        $document['sections'][0]['rows'][0]['columns'] = [
+            ['id'=>'grid-left', 'span'=>3, 'elements'=>[['id'=>'grid-logo', 'type'=>'header_logo']]],
+            ['id'=>'grid-center', 'span'=>6, 'elements'=>[['id'=>'grid-search', 'type'=>'header_search']]],
+            ['id'=>'grid-right', 'span'=>3, 'elements'=>[['id'=>'grid-toggle', 'type'=>'header_toggle']]],
+        ];
+        $normalizer = new LayoutDocumentNormalizer();
+        $normalized = $normalizer->normalize($document, [], []);
+        self::assertSame([3,6,3], array_column($normalized['sections'][0]['rows'][0]['columns'], 'span'));
+        $document['sections'][] = ['id'=>'second-header', 'surface'=>'header-desktop-grid', 'rows'=>[['id'=>'second-row','columns'=>[['id'=>'second-column']]]]];
+        $this->expectException(InvalidTenantInput::class);
+        $this->expectExceptionMessage('Шапка собирается в одной секции.');
+        $normalizer->normalize($document, [], []);
+    }
+
     public function testHeaderModulesHaveIndependentDesktopAndMobilePositions(): void
     {
         $document = $this->document();

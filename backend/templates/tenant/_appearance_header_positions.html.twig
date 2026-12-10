@@ -4,6 +4,9 @@
 {% set settings = base|merge(presets)|merge(theme.chrome.header.positions[device]|default({})) %}
 {% set prefix = 'chrome[header][positions][' ~ device ~ ']' %}
 <div class="header-position-editor">
+    <button type="button" class="navigation-item header-build-button" data-edit-header-position="header-{{ device }}-grid" data-header-grid-editor>
+        <span>{{ settings.scheme == 'grid' ? 'Редактировать каркас' : 'Собрать шапку' }}</span><img src="/assets/editor-icons/grid-2x2.svg" alt="">
+    </button>
     <div class="header-scheme-field">
         <span>Макет</span>
         <button type="button" class="header-scheme-current" data-header-scheme-open aria-haspopup="dialog">
@@ -14,7 +17,7 @@
     <dialog class="header-scheme-dialog" aria-label="Выбрать макет шапки" data-header-scheme-dialog>
         <div class="header-scheme-dialog-head"><strong>Выбрать макет шапки</strong><button type="button" class="navigation-icon-button" data-header-scheme-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt="" width="16" height="16"></button></div>
         <div class="header-scheme-picker">
-        {% for scheme, label in schemes|filter((label, scheme) => scheme != 'legacy') %}
+        {% for scheme, label in schemes|filter((label, scheme) => scheme not in ['grid','legacy']) %}
             {% if device == 'desktop' or not (scheme starts with 'stacked') or settings.scheme == scheme %}
             <label class="header-scheme-choice">
                 <input type="radio" name="{{ prefix }}[scheme]" value="{{ scheme }}"{{ settings.scheme == scheme ? ' checked' : '' }}>
@@ -27,11 +30,15 @@
             <input type="radio" name="{{ prefix }}[scheme]" value="legacy"{{ settings.scheme == 'legacy' ? ' checked' : '' }}>
             <span class="header-scheme-card"><span>Текущая шапка</span></span>
         </label>
+        <label class="header-scheme-choice header-scheme-legacy" hidden>
+            <input type="radio" name="{{ prefix }}[scheme]" value="grid"{{ settings.scheme == 'grid' ? ' checked' : '' }}>
+            <span class="header-scheme-card"><span>{{ schemes.grid }}</span></span>
+        </label>
     </dialog>
     <div class="header-position-fields">
         <div class="header-position-actions">
             {% for slot, title in constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::HEADER_POSITIONS') %}
-                <button type="button" class="navigation-item" data-edit-header-position="header-{{ device }}-{{ slot }}"><span>{{ title }}</span><img src="/assets/editor-icons/chevron-right.svg" alt=""></button>
+                {% if slot != 'grid' %}<button type="button" class="navigation-item" data-header-slot="{{ slot }}" data-edit-header-position="header-{{ device }}-{{ slot }}"><span>{{ title }}</span><img src="/assets/editor-icons/chevron-right.svg" alt=""></button>{% endif %}
             {% endfor %}
         </div>
         {% if device == 'mobile' %}
@@ -52,11 +59,11 @@
             behavior: ['При прокрутке', {static:'Не закреплять', sticky:'Закреплять', 'scroll-up':'Показывать при прокрутке вверх'}]
         } %}
         {% for key, field in controlFields %}
-            <label class="appearance-field"><span>{{ field[0] }}</span><select name="{{ prefix }}[{{ key }}]">
+            <label class="appearance-field"{{ key in ['menu','contacts','tools','toggle'] ? ' data-header-position-only' : '' }}><span>{{ field[0] }}</span><select name="{{ prefix }}[{{ key }}]">
                 {% for value, label in field[1] %}<option value="{{ value }}"{{ settings[key] == value ? ' selected' : '' }}>{{ label }}</option>{% endfor %}
             </select></label>
         {% endfor %}
-        <label class="appearance-field"><span>Позиция поиска</span><select name="{{ prefix }}[search]">
+        <label class="appearance-field" data-header-position-only><span>Позиция поиска</span><select name="{{ prefix }}[search]">
             {% for value, label in {off:'Скрыть', 'navbar-start':'Перед меню', navbar:'После меню', 'header-start':'В начале свободной зоны', header:'В конце свободной зоны', 'dialog-start':'В начале панели', dialog:'В конце панели', logo:'После логотипа'} %}
                 <option value="{{ value }}"{{ settings.search == value ? ' selected' : '' }}>{{ label }}</option>
             {% endfor %}

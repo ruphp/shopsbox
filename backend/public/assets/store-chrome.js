@@ -81,7 +81,7 @@
                 return { node, anchor };
             });
             const hasVisibleBlock = position => !!position?.querySelector('.layout-element:not([data-layout-empty="1"]), .layout-section.has-section-background, .layout-column.has-column-background');
-            let active, lastY = window.scrollY;
+            let active, fitGridMenu, lastY = window.scrollY;
             const onScroll = () => {
                 const y = window.scrollY;
                 if (active?.behavior === 'scroll-up' && (Math.abs(y - lastY) > 3 || y < 24)) header.classList.toggle('position-scroll-hidden', y > header.offsetHeight && y > lastY && !header.classList.contains('is-menu-open') && !header.matches(':focus-within'));
@@ -96,6 +96,7 @@
                 const mobile = innerWidth < Number(profiles.mobile?.switch_at ?? 901);
                 const next = mobile ? profiles.mobile : profiles.desktop;
                 if (next !== active) {
+                    fitGridMenu = null;
                     if (active) {
                         close();
                         originals.forEach(({node,anchor}) => anchor.after(node));
@@ -104,6 +105,8 @@
                         menu.querySelector('.chrome-dialog-spacer')?.remove();
                         grid.querySelectorAll('.chrome-position').forEach(slot => slot.replaceChildren());
                         searchPopup.open = false; searchPopup.remove(); toggleLabel.remove(); grid.remove();
+                        brand.hidden = false;
+                        toggle.hidden = false;
                         if (search) search.hidden = search.dataset.legacySearch !== '1';
                         if (contacts) contacts.hidden = false;
                         if (tools) tools.hidden = false;
@@ -113,7 +116,7 @@
                     if (legacyClass) header.classList.toggle(legacyClass, !active);
                     header.classList.remove('position-scroll-hidden','position-overlaid');
                     row.style.maxWidth = '';
-                    ['positionedScheme','positionedBehavior','positionedDialog','positionedNavbarStyle','positionedDevice','positionedDialogAlign','positionedDialogCenter'].forEach(key => delete header.dataset[key]);
+                    ['positionedScheme','positionedBehavior','positionedDialog','positionedNavbarStyle','positionedDevice','positionedDialogAlign','positionedDialogCenter','positionedEmpty'].forEach(key => delete header.dataset[key]);
                     if (active) {
                         placeMobileModules(true);
                         close();
@@ -124,6 +127,8 @@
                         header.dataset.positionedDevice = mobile ? 'mobile' : 'desktop';
                         header.dataset.positionedDialogAlign = active.dialog_align;
                         header.dataset.positionedDialogCenter = String(active.dialog_center);
+                        const builder = active.scheme === 'grid';
+                        grid.classList.toggle('chrome-header-grid', builder);
                         if (active.width !== 'inherit') row.style.maxWidth = active.width === 'full' ? 'none' : active.width + 'px';
                         row.prepend(grid);
                         const mounted = {};
@@ -132,7 +137,7 @@
                             const surface = position.dataset.positionSurface;
                             if (!surface.startsWith('header-' + header.dataset.positionedDevice + '-')) continue;
                             const slot = surface.split('-').at(-1);
-                            (slot === 'dialog' ? menu : docks[slot]).append(position);
+                            (slot === 'dialog' ? menu : slot === 'grid' ? grid : docks[slot]).append(position);
                             position.querySelectorAll('[data-chrome-module-target]').forEach(target => {
                                 mounted[target.dataset.chromeModuleTarget] = {node:target,slot};
                             });
@@ -150,8 +155,8 @@
                             else if (docks[slot]) docks[slot][first ? 'prepend' : 'append'](node);
                         };
                         if (mounted.header_logo) place(brand, mounted.header_logo.slot, mounted.header_logo.node);
-                        else place(brand, 'logo', null, true);
-                        if (active.menu === 'dialog' && !mounted.header_menu) {
+                        else place(brand, builder ? 'off' : 'logo', null, true);
+                        if (!builder && active.menu === 'dialog' && !mounted.header_menu) {
                             links.forEach(link => menu.insertBefore(link, drawerTools));
                         }
                         else if (links.length) {
@@ -161,19 +166,20 @@
                                 splitMenu.replaceChildren(...links.slice(splitAt));
                                 place(splitMenu, 'split');
                             } else inlineMenu.replaceChildren(...links);
-                            place(inlineMenu, mounted.header_menu?.slot ?? active.menu, mounted.header_menu?.node);
+                            if (builder && !mounted.header_menu) inlineMenu.remove();
+                            else place(inlineMenu, mounted.header_menu?.slot ?? active.menu, mounted.header_menu?.node);
                         }
                         for (const [type,node] of [['header_cart',cart],['header_account',account],['header_favorites',favorites]]) {
                             const target = mounted[type];
                             if (target) place(node, target.slot, target.node);
                         }
-                        if (contacts) place(contacts, mobile && header.dataset.mobileShowContacts === '0' ? 'off' : active.contacts);
-                        if (tools) place(tools, tools.querySelector('[data-header-cart],[data-buyer-header],[data-favorites-link]') ? active.tools : 'off');
+                        if (contacts) place(contacts, builder || mobile && header.dataset.mobileShowContacts === '0' ? 'off' : active.contacts);
+                        if (tools) place(tools, !builder && tools.querySelector('[data-header-cart],[data-buyer-header],[data-favorites-link]') ? active.tools : 'off');
                         if (search) {
-                            const slot = mounted.header_search?.slot ?? active.search.replace(/-start$/, '');
+                            const slot = mounted.header_search?.slot ?? (builder ? 'off' : active.search.replace(/-start$/, ''));
                             const target = mounted.header_search?.node;
                             const first = !target && active.search.endsWith('-start');
-                            if (active.search_view === 'icon' && ['logo','navbar','header'].includes(slot)) {
+                            if (active.search_view === 'icon' && ['logo','navbar','header','grid'].includes(slot)) {
                                 search.hidden = false;
                                 searchPopup.append(search);
                                 place(searchPopup, slot, target, first);
@@ -184,13 +190,50 @@
                             target.node.closest('[data-layout-element]').dataset.layoutEmpty = modules[type] ? '0' : '1';
                         });
                         const explicitDialog = dialogBlocks.some(node => node.matches('[data-position-surface]') ? hasVisibleBlock(node) : !node.hidden);
-                        const hasDialog = (active.menu === 'dialog' && !mounted.header_menu && links.length > 0) || explicitDialog;
+                        const hasDialog = (!builder && active.menu === 'dialog' && !mounted.header_menu && links.length > 0) || explicitDialog;
                         const push = Number(active.dialog_push);
                         const blocks = [...menu.children].filter(node => node.matches('[data-position-menu-link]') || dialogBlocks.includes(node) && (node.matches('[data-position-surface]') ? hasVisibleBlock(node) : !node.hidden));
                         if (push > 0 && push < blocks.length) blocks[push].before(create('div', 'chrome-dialog-spacer'));
                         header.classList.toggle('has-no-store-menu', !hasDialog);
                         header.classList.toggle('is-collapsed-menu', hasDialog);
-                        if (hasDialog) place(toggle, active.toggle.replace(/-start$/, ''), null, active.toggle.endsWith('-start'));
+                        if (mounted.header_toggle) {
+                            place(toggle, hasDialog ? 'grid' : 'off', mounted.header_toggle.node);
+                            mounted.header_toggle.node.closest('[data-layout-element]').dataset.layoutEmpty = hasDialog ? '0' : '1';
+                        } else if (hasDialog && builder) {
+                            place(toggle, 'grid', grid);
+                        } else if (hasDialog) place(toggle, active.toggle.replace(/-start$/, ''), null, active.toggle.endsWith('-start'));
+                        if (builder && !hasDialog && !hasVisibleBlock(grid)) header.dataset.positionedEmpty = 'true';
+                        if (builder && mounted.header_menu?.slot === 'grid' && links.length) {
+                            const target = mounted.header_menu.node;
+                            let collapsed;
+                            fitGridMenu = () => {
+                                const available = target.clientWidth;
+                                if (!available) return;
+                                const measure = inlineMenu.cloneNode(true);
+                                measure.classList.add('chrome-header-menu-measure');
+                                measure.inert = true;
+                                target.append(measure);
+                                const narrow = mobile || measure.getBoundingClientRect().width > available + 1;
+                                measure.remove();
+                                if (collapsed === narrow) return;
+                                if (collapsed !== undefined) close();
+                                collapsed = narrow;
+                                if (narrow) drawerTools.after(inlineMenu);
+                                else target.prepend(inlineMenu);
+
+                                const showDialog = hasDialog || narrow;
+                                const toggleTarget = mounted.header_toggle?.node ?? (narrow ? target : grid);
+                                place(toggle, showDialog ? 'grid' : 'off', toggleTarget);
+                                if (mounted.header_toggle) mounted.header_toggle.node.closest('[data-layout-element]').dataset.layoutEmpty = showDialog ? '0' : '1';
+                                header.classList.toggle('has-no-store-menu', !showDialog);
+                                header.classList.toggle('is-collapsed-menu', showDialog);
+                                if (showDialog && storage.dataset.headerEditor === 'header-' + header.dataset.positionedDevice + '-dialog') {
+                                    header.classList.add('is-menu-open');
+                                    toggle.setAttribute('aria-expanded', 'true');
+                                    toggle.setAttribute('aria-label', 'Закрыть меню');
+                                }
+                            };
+                        }
                         if (active.toggle_label) toggle.append(toggleLabel);
                         if (active.scheme === 'stacked-center-c') {
                             const tail = [...docks.header.children].filter(node => !node.hidden);
@@ -204,7 +247,10 @@
                         onScroll();
                     }
                 }
-                if (active) header.style.setProperty('--positioned-header-height', header.offsetHeight + 'px');
+                if (active) {
+                    fitGridMenu?.();
+                    header.style.setProperty('--positioned-header-height', header.offsetHeight + 'px');
+                }
                 return !!active;
             };
         }

@@ -86,6 +86,10 @@
 .layout-picker-tabs [aria-selected=true] { border-color:#0077b6; color:#07547d; }
 .layout-picker-content { padding:24px; }
 .layout-element-dialog .layout-element-library { grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); }
+.layout-picker-group { grid-column:1 / -1; margin:12px 0 2px; padding-block-end:6px; border-bottom:1px solid #d5dfe6; font-size:14px; }
+.layout-contact-phones { display:grid; gap:8px; }
+.layout-contact-phone { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; }
+.layout-contact-phone .layout-field { margin:0; }
 .layout-element-dialog .layout-command { min-height:90px; }
 .layout-icon-options { display:grid;grid-template-columns:repeat(auto-fill,36px);gap:6px; }
 .layout-icon-options .icon-button { width:36px;height:36px;padding:8px; }

@@ -71,7 +71,7 @@
     {% if configurations %}
         <div data-header-position-storage data-header-editor="{{ editorSurface|default('') }}" hidden>
             {% for device, configuration in configurations %}
-                {% for slot in ['logo','navbar','header','dialog'] %}
+                {% for slot in configuration.scheme == 'grid' ? ['grid','dialog'] : ['logo','navbar','header','dialog'] %}
                     {% set surface = 'header-' ~ device ~ '-' ~ slot %}
                     {% set sections = template_sections(store, surface) %}
                     {% if sections is not empty %}

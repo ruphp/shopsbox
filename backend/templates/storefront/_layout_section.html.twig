@@ -11,7 +11,7 @@
             {% set customMobile = row.columns|filter(column => column.responsive.mobile.span|default(0) > 0) is not empty %}
             {% set adaptiveRow = row.responsive|default({}) is not empty or customTablet or customMobile %}
             {% set tabletColumns = row.responsive.tablet.columns|default(0) %}
-            {% set phoneSetting = row.responsive.mobile.columns|default(1) %}
+            {% set phoneSetting = row.responsive.mobile.columns|default(layoutSection.surface|default('') ends with '-grid' ? 'inherit' : 1) %}
             {% set phoneColumns = phoneSetting == 'inherit' ? tabletColumns : phoneSetting %}
             {% set tabletGap = row.responsive.tablet.gap|default(row.gap) %}
             <div class="layout-row{{ adaptiveRow ? ' has-responsive-row' : '' }}" data-layout-row="{{ row.id }}"{% if adaptiveRow %} data-row-tablet-grid="{{ customTablet ? 'custom' : (tabletColumns ? 'equal' : 'original') }}" data-row-mobile-grid="{{ customMobile ? 'custom' : (phoneColumns ? 'equal' : 'original') }}"{% endif %} style="--layout-gap:{{ row.gap }}px;{% if adaptiveRow %}--row-columns-tablet:{{ tabletColumns ?: 12 }};--row-columns-mobile:{{ phoneColumns ?: 12 }};--row-gap-tablet:{{ tabletGap }}px;--row-gap-mobile:{{ row.responsive.mobile.gap|default(tabletGap) }}px;{% endif %}">
@@ -28,7 +28,8 @@
                             {% set boundBody = documentPage is defined and element.id == constant('App\\Tenant\\Application\\Service\\MerchantPageLayout::TEXT') %}
                             {% if boundTitle or boundBody %}{% set element = element|merge({text: boundTitle ? documentPage.title : documentPage.body}) %}{% endif %}
                             {% set elementCategories = element.type == 'categories' ? view.categories|default([]) : [] %}
-                            {% set contactsVisible = element.type == 'contacts' and ((element.show_phone and store.contactPhone|default('')) or (element.show_email and store.contactEmail|default('')) or (element.show_address and (store.contactCity|default('') or store.contactAddress|default('')))) %}
+                            {% set extraPhones = element.extra_phones|default([])|filter(phone => phone|replace({' ': '', '+': '', '(': '', ')': '', '-': '', '.': ''})|length >= 3) %}
+                            {% set contactsVisible = element.type == 'contacts' and ((element.show_phone and store.contactPhone|default('')) or extraPhones is not empty or (element.show_email and store.contactEmail|default('')) or (element.show_address and (store.contactCity|default('') or store.contactAddress|default('')))) %}
                             {% set accordionItems = element.type == 'accordion' ? element.items|filter(item => item.title|trim != '' and item.text|trim != '') : [] %}
                             {% set listItems = element.type == 'list' ? element.items|filter(item => item.text|trim != '') : [] %}
                             {% set descriptionItems = element.type == 'description_list' ? element.items|filter(item => item.title|trim != '' and item.text|trim != '') : [] %}
@@ -73,8 +74,9 @@
                                 {% elseif element.type == 'contacts' and contactsVisible %}
                                     <div class="layout-contacts">
                                         {% if element.title %}<h2 class="layout-heading size-normal">{{ element.title }}</h2>{% endif %}
-                                        <address>
+                                        <address{% if element.contact_gap is defined %} style="--layout-contact-gap:{{ element.contact_gap }}px"{% endif %}>
                                             {% if element.show_phone and store.contactPhone|default('') %}<a href="tel:{{ store.contactPhone|replace({' ': '', '(': '', ')': '', '-': '', '.': ''}) }}">{{ store.contactPhone }}</a>{% endif %}
+                                            {% for phone in extraPhones %}<a href="tel:{{ phone|replace({' ': '', '(': '', ')': '', '-': '', '.': ''}) }}">{{ phone }}</a>{% endfor %}
                                             {% if element.show_email and store.contactEmail|default('') %}<a href="mailto:{{ store.contactEmail }}">{{ store.contactEmail }}</a>{% endif %}
                                             {% if element.show_address %}{% if store.contactCity|default('') %}<span>{{ store.contactCity }}</span>{% endif %}{% if store.contactAddress|default('') %}<span>{{ store.contactAddress|nl2br }}</span>{% endif %}{% endif %}
                                         </address>

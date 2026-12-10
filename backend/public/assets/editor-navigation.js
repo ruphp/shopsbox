@@ -47,6 +47,48 @@
         const menuState = kind => ({ kind, title: { home: 'Конструктор', layout: 'Макет шаблона', header: 'Шапка компьютера', style: 'Стиль', pages: 'Информационные страницы', templates: 'Основные страницы', menus: 'Меню', settings: 'Настройки' }[kind] });
         const sharedTitles = { top: 'Над содержимым', sidebar: 'Боковая колонка', bottom: 'Под содержимым', footer: 'Подвал' };
         const headerPositions = new Map([...surface.options].filter(option => /^header-(desktop|mobile)-/.test(option.value)).map(option=>[option.value,option.textContent]));
+        const isHeaderGrid = value => headerPositions.has(value) && value.endsWith('-grid');
+        const activateHeaderGrid = value => {
+            const device = value.split('-')[1];
+            const radio = editor.querySelector('[name="chrome[header][positions]['+device+'][scheme]"][value=grid]');
+            if (radio.checked) return;
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', {bubbles:true}));
+        };
+        const emptyHeaderGrid = position => {
+            const chooser = element('div','header-grid-choices');
+            const add = (label, rows) => {
+                const choice = element('button','header-grid-choice');
+                choice.type = 'button';
+                const diagram = element('span','header-grid-diagram');
+                diagram.setAttribute('aria-hidden','true');
+                rows.forEach(spans => {
+                    const row = element('span','header-grid-diagram-row');
+                    row.style.gridTemplateColumns = spans.map(span=>span+'fr').join(' ');
+                    spans.forEach(()=>row.append(element('i')));
+                    diagram.append(row);
+                });
+                choice.append(diagram,element('span','',label));
+                choice.addEventListener('click', () => {
+                    const detail = {surface:position, rows, created:false};
+                    editor.dispatchEvent(new CustomEvent('appearance:header-grid-create',{detail}));
+                    if (detail.created) {
+                        activateHeaderGrid(position);
+                        screen.querySelector('.structure-insert')?.focus();
+                    }
+                });
+                chooser.append(choice);
+            };
+            const columns = [[12],[6,6],[4,4,4]];
+            for (let count=1;count<=3;count++) columns.forEach((spans,index) => {
+                const label = count === 1 && index === 0 ? 'С нуля' : count + (count === 1 ? ' ряд' : ' ряда') + ', ' + (index + 1) + (index === 0 ? ' колонка' : ' колонки');
+                add(label,Array.from({length:count},()=>spans));
+            });
+            add('Широкий центр',[[3,6,3]]);
+            add('Две неравные колонки',[[8,4]]);
+            add('Три колонки над одной',[[4,4,4],[12]]);
+            return chooser;
+        };
         const treePath = value => {
             const entry = { kind: 'tree', surface: value, title: headerPositions.get(value) || sharedTitles[value] || { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара', cart: 'Корзина' }[value] };
             if (headerPositions.has(value)) {
@@ -181,6 +223,7 @@
                 }
             }
             const surfaceControls = controls.filter(control => (control.dataset.templateSurface || 'home') === state.surface && (!freeHome || control.dataset.sectionControl.startsWith('layout:') || control.querySelector('input[type=checkbox]').checked));
+            const singleSection = isHeaderGrid(state.surface);
             const systemKey = 'layout:shopsbox-system-' + state.surface;
             const system = surfaceControls.find(control => control.dataset.sectionControl === systemKey);
             if (system) {
@@ -202,12 +245,14 @@
                 const title = item(name, open, section ? 'layers' : 'chevron-right');
                 line.append(title);
                 const enabled = control.querySelector('input[type=checkbox]');
-                if (control !== system && (key !== 'hero' || editor.querySelector('[name="home_layout"]')?.value === 'free')) line.append(action('eye-off', enabled.checked ? 'Скрыть секцию' : 'Показать секцию', () => { if (enabled.disabled) return; enabled.checked = !enabled.checked; enabled.dispatchEvent(new Event('change', { bubbles: true })); render(); }));
+                if (!singleSection && control !== system && (key !== 'hero' || editor.querySelector('[name="home_layout"]')?.value === 'free')) line.append(action('eye-off', enabled.checked ? 'Скрыть секцию' : 'Показать секцию', () => { if (enabled.disabled) return; enabled.checked = !enabled.checked; enabled.dispatchEvent(new Event('change', { bubbles: true })); render(); }));
                 wrapper.classList.toggle('is-disabled', !enabled.checked); wrapper.append(line);
                 const selector = section ? nodeSelector('section', section.id) : `[data-storefront-section="${key}"]`;
                 addHover(title, selector);
-                if (section) api.structure(section,wrapper,{target:editor,scope:screen,sortables,focus:api.layoutFocus,required:control === system,highlight:(kind,id,scroll)=>highlight(id?nodeSelector(kind,id):'',scroll)});
-                const insert=action('plus','Добавить секцию после: '+name,()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:section?.id,after:key}})));insert.classList.add('structure-section-insert');wrapper.append(insert);
+                if (section) api.structure(section,wrapper,{target:editor,scope:screen,sortables,focus:api.layoutFocus,required:control === system,singleSection,highlight:(kind,id,scroll)=>highlight(id?nodeSelector(kind,id):'',scroll)});
+                if (!singleSection) {
+                    const insert=action('plus','Добавить секцию после: '+name,()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:section?.id,after:key}})));insert.classList.add('structure-section-insert');wrapper.append(insert);
+                }
                 if (control === system) {
                     const before = action('plus', 'Добавить секцию перед: ' + name, () => editor.dispatchEvent(new CustomEvent('appearance:layout-command', {detail:{action:'add-section',key:section.id,after:key,before:true}})));
                     before.classList.add('structure-section-insert', 'structure-section-insert-before');
@@ -215,8 +260,12 @@
                 }
                 list.append(wrapper);
             });
-            library.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'));
+            if (!singleSection) library.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'));
             screen.append(list);
+            if (singleSection) {
+                if (!surfaceControls.length) list.append(emptyHeaderGrid(state.surface));
+                return;
+            }
             if (!surfaceControls.length) {
                 const insert = action('plus', 'Добавить секцию', () => editor.dispatchEvent(new CustomEvent('appearance:layout-command', { detail: { action: 'add-section' } })));
                 insert.classList.add('structure-empty-section');
@@ -356,6 +405,7 @@
         editor.querySelectorAll('[data-open-header-panel]').forEach(control => listen(control, 'click', () => openPanel(panelById(control.dataset.openHeaderPanel))));
         editor.querySelectorAll('[data-edit-header-position]').forEach(control => listen(control, 'click', () => {
             const position = control.dataset.editHeaderPosition;
+            if (isHeaderGrid(position) && documentState().sections.some(section=>section.surface === position)) activateHeaderGrid(position);
             headerPreview(position.startsWith('header-mobile-') ? 'mobile' : 'desktop');
             tree(position);
         }));
@@ -388,6 +438,7 @@
             if (location) openNode(key, location.kind, location.section.id); else openPanel(panelById(name));
         });
         listen(editor, 'appearance:open-footer-menu', () => openPanel(panelById('footer'), 'menu'));
+        listen(editor, 'appearance:open-header-dialog', event => tree(event.detail.surface.replace(/-grid$/, '-dialog')));
         listen(editor, 'appearance:sections-changed', () => { render(); });
         listen(editor, 'appearance:layout-element-added', event => {
             const location = locateNode(event.detail.key);

@@ -32,6 +32,7 @@
 .layout-column.align-bottom { justify-content: flex-end; }
 .layout-element { min-width: 0; position: relative; overflow-wrap: anywhere; }
 .layout-contacts, .layout-contacts address { display:grid;gap:12px;min-width:0;font-style:normal; }
+.layout-contacts address { gap:var(--layout-contact-gap,12px); overflow-wrap:anywhere; }
 .layout-contacts address a { color:inherit; }
 .layout-text > :first-child { margin-top:0; }
 .layout-text > :last-child { margin-bottom:0; }

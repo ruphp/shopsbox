@@ -15,7 +15,7 @@ final class LayoutDocumentNormalizer
     private const COMMERCE_SURFACES = ['catalog', 'product', 'cart'];
     public const FOOTER_TYPES = ['heading', 'text', 'image', 'button', 'accordion', 'contacts', 'html', 'divider', 'footer_menu', ...self::PRESENTATIONAL_TYPES, ...self::MEDIA_TYPES];
     public const SHARED_SURFACES = ['top', 'bottom', 'sidebar'];
-    public const HEADER_POSITIONS = ['logo' => 'Логотип', 'navbar' => 'Меню', 'header' => 'Свободная зона', 'dialog' => 'Панель по кнопке'];
+    public const HEADER_POSITIONS = ['grid' => 'Каркас шапки', 'logo' => 'Логотип', 'navbar' => 'Меню', 'header' => 'Свободная зона', 'dialog' => 'Панель по кнопке'];
     private const HEADER_MODULES = ['header_logo', 'header_menu', 'header_search', 'header_cart', 'header_account', 'header_favorites'];
 
     public static function headerSurfaces(): array
@@ -84,6 +84,7 @@ final class LayoutDocumentNormalizer
             $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', ...self::COMMERCE_SURFACES, 'footer', ...self::SHARED_SURFACES, ...$headerSurfaces]);
             $shared = in_array($surface, self::SHARED_SURFACES, true);
             $headerPosition = in_array($surface, $headerSurfaces, true);
+            $headerSlot = $headerPosition ? explode('-', $surface)[2] : null;
             $sectionId = $this->id($section, $seen);
             $systemId = $page ? MerchantPageLayout::CONTENT : 'shopsbox-system-'.$surface;
             $pageContent = $page && $sectionId === $systemId;
@@ -92,6 +93,7 @@ final class LayoutDocumentNormalizer
             $foundComponents = 0;
             if (!$required) {
                 $surfaceCounts[$surface] = ($surfaceCounts[$surface] ?? 0) + 1;
+                if ($headerSlot === 'grid' && $surfaceCounts[$surface] > 1) $this->invalid('Шапка собирается в одной секции.');
                 if ($surfaceCounts[$surface] > 16) $this->invalid('На каждой странице может быть не больше 16 дополнительных секций.');
             }
             $this->checkSystemId($sectionId, $required);
@@ -116,13 +118,17 @@ final class LayoutDocumentNormalizer
                             $element['id'] = str_replace('-footer_menu', '-menu', $element['id']);
                         }
                         $elementId = $this->id($element, $seen);
-                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion', 'footer_menu'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES, $headerPosition ? self::HEADER_MODULES : []));
+                        $headerTypes = $headerSlot === 'grid' ? [...self::HEADER_MODULES, 'header_toggle'] : ($headerPosition ? self::HEADER_MODULES : []);
+                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion', 'footer_menu'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES, $headerTypes));
                         if (($surface === 'footer' || $shared) && !in_array($type, self::FOOTER_TYPES, true)) $this->invalid('Этот элемент нельзя добавить в сквозную позицию.');
                         if ($headerPosition && in_array($type, self::COMMERCE_SURFACES, true)) $this->invalid('Здесь нужен модуль шапки, а не компонент целой страницы.');
-                        if ($headerPosition && in_array($type, self::HEADER_MODULES, true)) {
+                        if (in_array($type, $headerTypes, true)) {
                             $device = explode('-', $surface)[1];
-                            if (isset($placedHeaderModules[$device][$type])) $this->invalid('В одной версии шапки модуль можно разместить только один раз.');
-                            $placedHeaderModules[$device][$type] = true;
+                            $modes = $headerSlot === 'dialog' ? ['grid', 'positions'] : [$headerSlot === 'grid' ? 'grid' : 'positions'];
+                            foreach ($modes as $mode) {
+                                if (isset($placedHeaderModules[$device][$mode][$type])) $this->invalid('В одной версии шапки модуль можно разместить только один раз.');
+                                $placedHeaderModules[$device][$mode][$type] = true;
+                            }
                         }
                         if ($type === 'footer_menu' && $surface !== 'footer') $this->invalid('Выберите другую секцию для меню подвала.');
                         $systemElement = $systemColumn && ($requiredElements[$elementId] ?? null) === $type;
@@ -168,7 +174,7 @@ final class LayoutDocumentNormalizer
                             if (($element['decorative'] ?? false) === true) $value['decorative'] = true;
                         } elseif ($type === 'button') {
                             $value['label'] = $this->text($element['label'] ?? '', 60);
-                            $value['url'] = $this->url($element['url'] ?? '');
+                            $value['url'] = $this->url($element['url'] ?? '', true);
                             $value['style'] = $this->choice($element['style'] ?? 'primary', ['primary', 'secondary', 'link']);
                             $value['new_tab'] = ($element['new_tab'] ?? false) === true;
                         } elseif ($type === 'contacts') {
@@ -177,6 +183,17 @@ final class LayoutDocumentNormalizer
                                 $setting=array_key_exists($key,$element)?$element[$key]:true;
                                 if(!is_bool($setting))$this->invalid('Проверьте видимость контактных данных.');
                                 $value[$key]=$setting;
+                            }
+                            if (array_key_exists('contact_gap', $element)) $value['contact_gap'] = $this->integer($element['contact_gap'], range(0, 48));
+                            if (array_key_exists('extra_phones', $element)) {
+                                $phones = $element['extra_phones'];
+                                if (!is_array($phones) || !array_is_list($phones) || count($phones) > 6) $this->invalid('В контактах можно добавить до шести дополнительных номеров.');
+                                $value['extra_phones'] = [];
+                                foreach ($phones as $phone) {
+                                    $phone = $this->text($phone, 45);
+                                    if ($phone !== '' && !preg_match('/^\+?(?:[0-9][0-9 ()\.-]*)?$/D', $phone)) $this->invalid('Проверьте дополнительный номер в контактах.');
+                                    $value['extra_phones'][] = $phone;
+                                }
                             }
                         } elseif ($type === 'categories') {
                             $settings = $element + ['title' => '', 'columns' => 3, 'mobile_columns' => 1, 'image_ratio' => 'square', 'image_fit' => 'cover'];
@@ -338,7 +355,7 @@ final class LayoutDocumentNormalizer
                 $normalized = ['id' => $this->id($item, $ids)];
                 if ($type === 'description_list') $normalized['title'] = $this->text($item['title'], 160);
                 $normalized['text'] = $this->text($item['text'], 4000);
-                if ($type === 'list') $normalized['url'] = $this->url($item['url']);
+                if ($type === 'list') $normalized['url'] = $this->url($item['url'], true);
                 $value['items'][] = $normalized;
             }
             if ($type === 'list') $value['style'] = $this->choice(($element + ['style' => 'bullet'])['style'], ['plain', 'bullet', 'numbered']);
@@ -362,7 +379,7 @@ final class LayoutDocumentNormalizer
             return [
                 'icon' => $this->choice($settings['icon'], ['', ...self::ICONS]),
                 'size' => $this->integer($settings['size'], [24, 32, 48, 64]),
-                'color' => $this->color($settings['color']), 'url' => $this->url($settings['url']),
+                'color' => $this->color($settings['color']), 'url' => $this->url($settings['url'], true),
             ];
         }
         $settings = $element + ['columns' => [], 'rows' => [], 'striped' => false];
@@ -492,12 +509,14 @@ final class LayoutDocumentNormalizer
         return $value;
     }
 
-    private function url(mixed $value): string
+    private function url(mixed $value, bool $contactLinks = false): string
     {
         $url = $this->text($value, 500);
         if ($url === '') return '';
         if (preg_match('/[\x00-\x20\x7f\\\\]/', $url) || str_starts_with($url, '//')) $this->invalid('Недопустимая ссылка кнопки.');
         if (str_starts_with($url, '/') || preg_match('/^#[a-zA-Z0-9_-]+$/D', $url)) return $url;
+        if ($contactLinks && str_starts_with($url, 'tel:') && preg_match('/^\+?(?:[().-]*[0-9]){3,32}[().-]*$/D', substr($url, 4))) return $url;
+        if ($contactLinks && str_starts_with($url, 'mailto:') && filter_var(substr($url, 7), FILTER_VALIDATE_EMAIL)) return $url;
         $scheme = parse_url($url, PHP_URL_SCHEME);
         if (!in_array($scheme, ['https', 'http'], true) || !filter_var($url, FILTER_VALIDATE_URL)) $this->invalid('Используйте относительную ссылку или адрес HTTP/HTTPS.');
         return $url;

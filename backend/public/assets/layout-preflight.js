@@ -2,15 +2,18 @@
     const types = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', categories:'Категории', accordion:'Аккордеон', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
     Object.assign(types,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
     Object.assign(types,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
-    Object.assign(types,{contacts:'Контакты магазина'});
+    Object.assign(types,{contacts:'Контакты магазина',footer_menu:'Меню'});
+    for (const [type,[label]] of Object.entries(window.ShopsBoxEditor?.layoutHeaderModules || {})) types[type] = label;
     Object.assign(types,{catalog:'Каталог товаров',product:'Товар и покупка',cart:'Корзина и оформление заказа'});
     const requiredSection = key => /^shopsbox-system-(catalog|product|cart|page-content)$/.test(key);
     const boundCopy = { 'shopsbox-system-page-content-heading': '[data-page-title]', 'shopsbox-system-page-content-text': '[data-page-body]' };
     const invalid = () => [{ code: 'invalid_document', severity: 'error', message: 'Не удалось прочитать макет. Обновите редактор.', node: '', section: '', surface: '', field: '' }];
-    const safeLink = value => {
+    const safeLink = (value, contactLinks = false) => {
         if (!value) return true;
         if (value.length > 500 || /[\u0000-\u0020\u007f\\]/.test(value) || value.startsWith('//')) return false;
         if (value.startsWith('/') || /^#[a-zA-Z0-9_-]+$/.test(value)) return true;
+        if (contactLinks && /^tel:\+?(?:[().-]*[0-9]){3,32}[().-]*$/.test(value)) return true;
+        if (contactLinks && /^mailto:[^@?]+@[^@?]+\.[^@?]+$/.test(value)) return true;
         if (!/^https?:\/\//.test(value)) return false;
         try { return Boolean(new URL(value).hostname); } catch { return false; }
     };
@@ -45,7 +48,7 @@
                         }
                         if (element.type === 'button') {
                             if (!text('label')) add('empty_button', 'У кнопки нет текста.', 'label');
-                            if (!safeLink(text('url'))) add('invalid_link', 'Недопустимая ссылка кнопки.', 'url', 'error');
+                            if (!safeLink(text('url'), true)) add('invalid_link', 'Недопустимая ссылка кнопки.', 'url', 'error');
                         }
                         if (element.type === 'html' && !text('html')) add('empty_html', 'HTML-элемент пуст.', 'html');
                         if (element.type === 'accordion' && (!Array.isArray(element.items) || !element.items.length || element.items.some(item=>!item || typeof item.title!=='string' || !item.title.trim()))) add('empty_accordion','Заполните заголовки пунктов аккордеона.','title');
@@ -53,8 +56,8 @@
                         if (['quotation','alert'].includes(element.type) && !text('text')) add('empty_text','Заполните текст элемента.','text');
                         if (element.type==='code' && !text('code')) add('empty_code','Добавьте код для отображения.','code');
                         if (element.type==='table' && (!element.columns?.length || !element.rows?.length)) add('empty_table','Добавьте столбцы и строки таблицы.','table_cell');
-                        if (element.type==='list' && Array.isArray(element.items) && element.items.some(item=>!safeLink(typeof item?.url==='string'?item.url:''))) add('invalid_link','Недопустимая ссылка пункта списка.','url','error');
-                        if (element.type==='icon' && !safeLink(text('url'))) add('invalid_link','Недопустимая ссылка иконки.','url','error');
+                        if (element.type==='list' && Array.isArray(element.items) && element.items.some(item=>!safeLink(typeof item?.url==='string'?item.url:'',true))) add('invalid_link','Недопустимая ссылка пункта списка.','url','error');
+                        if (element.type==='icon' && !safeLink(text('url'),true)) add('invalid_link','Недопустимая ссылка иконки.','url','error');
                         if(['panel','overlay'].includes(element.type) && !safeLink(text('url')))add('invalid_link','Недопустимая ссылка карточки.','url','error');
                         if(['grid','gallery'].includes(element.type) && (!Array.isArray(element.items) || !element.items.length))add('empty_items','Добавьте карточки.','title');
                         if(['grid','gallery'].includes(element.type) && Array.isArray(element.items) && element.items.some(item=>!safeLink(typeof item?.url==='string'?item.url:'')))add('invalid_link','Недопустимая ссылка карточки.','url','error');

@@ -1,4 +1,7 @@
 (() => {
+    const headerModules = {header_logo:['Логотип','image'],header_menu:['Меню','list'],header_search:['Поиск','search'],header_cart:['Мини-корзина','shopping-cart'],header_account:['Личный кабинет','user-round'],header_favorites:['Избранное','heart'],header_toggle:['Кнопка меню','panel-left']};
+    window.ShopsBoxEditor ||= {};
+    window.ShopsBoxEditor.layoutHeaderModules = headerModules;
     const initialize = (editor = document.querySelector('[data-appearance-editor]'), configuration = {}) => {
     const field = editor?.querySelector('[data-layout-document]');
     if (!field) return;
@@ -11,10 +14,12 @@
     const sharedPages = Object.entries(JSON.parse(surfaceOptions?.sharedPages || '{}'));
     const sharedSurfaces = ['top', 'sidebar', 'bottom'];
     const headerSurfaces = new Set(JSON.parse(surfaceOptions?.headerSurfaces || '[]'));
-    const headerModules = {header_logo:['Логотип','image'],header_menu:['Меню','list'],header_search:['Поиск','search'],header_cart:['Мини-корзина','shopping-cart'],header_account:['Личный кабинет','user-round'],header_favorites:['Избранное','heart']};
     const headerDevice = surface => surface.split('-')[1];
-    const placedModules = surface => new Set(state.sections.filter(section=>headerSurfaces.has(section.surface) && headerDevice(section.surface) === headerDevice(surface)).flatMap(section=>section.rows.flatMap(row=>row.columns.flatMap(column=>column.elements.map(element=>element.type)))).filter(type=>Object.hasOwn(headerModules,type)));
+    const isHeaderGrid = surface => headerSurfaces.has(surface) && surface.endsWith('-grid');
+    const headerModes = surface => surface.endsWith('-dialog') ? ['grid','positions'] : [isHeaderGrid(surface) ? 'grid' : 'positions'];
+    const placedModules = surface => new Set(state.sections.filter(section=>headerSurfaces.has(section.surface) && headerDevice(section.surface) === headerDevice(surface) && headerModes(section.surface).some(mode=>headerModes(surface).includes(mode))).flatMap(section=>section.rows.flatMap(row=>row.columns.flatMap(column=>column.elements.map(element=>element.type)))).filter(type=>Object.hasOwn(headerModules,type)));
     const allowedInPosition = (surface, type) => Object.hasOwn(headerModules,type) ? headerSurfaces.has(surface)
+        && (type !== 'header_toggle' || isHeaderGrid(surface))
         : headerSurfaces.has(surface) ? !['catalog','product','cart','footer_menu'].includes(type)
         : surface === 'footer' ? footerTypes.has(type)
         : sharedSurfaces.includes(surface) ? footerTypes.has(type) && type !== 'footer_menu' : type !== 'footer_menu';
@@ -35,7 +40,7 @@
     let iconNames=['check','heart'];
     try {const values=JSON.parse(editor.querySelector('[data-layout-icon-options]')?.value || '[]');if(Array.isArray(values)&&values.length)iconNames=values.filter(value=>typeof value==='string'&&/^[a-z0-9-]+$/.test(value));}catch{}
     const iconTitles={'arrow-down':'Стрелка вниз','arrow-left':'Стрелка влево','arrow-right':'Стрелка вправо','arrow-up':'Стрелка вверх','camera-off':'Нет фотографии','check':'Галочка','chevron-right':'Указатель вправо','code':'Код','columns-2':'Колонки','copy':'Копия','external-link':'Внешняя ссылка','eye-off':'Скрыто','eye':'Просмотр','folder':'Папка','grid-2x2':'Сетка','grip-vertical':'Перемещение','heading':'Заголовок','heart':'Сердце','history':'История','image':'Изображение','layers':'Слои','list':'Список','locate-fixed':'Расположение','lock-keyhole':'Замок','message-circle':'Сообщение','minus':'Минус','monitor':'Монитор','mouse-pointer-2':'Указатель','panel-left':'Боковая панель','pencil':'Карандаш','plus':'Плюс','redo-2':'Повторить','refresh-cw':'Обновить','settings-2':'Настройки','shopping-bag':'Пакет','shopping-cart':'Корзина','smartphone':'Телефон','tablet':'Планшет','ticket-percent':'Скидка','trash-2':'Корзина удаления','type':'Текст','undo-2':'Отменить','user-round':'Пользователь','x':'Крестик','zoom-in':'Увеличение'};
-    const presets = { one: [12], two: [6, 6], wideLeft: [8, 4], wideRight: [4, 8], three: [4, 4, 4], four: [3, 3, 3, 3] };
+    const presets = { one: [12], two: [6, 6], wideLeft: [8, 4], wideRight: [4, 8], three: [4, 4, 4], wideCenter: [3, 6, 3], four: [3, 3, 3, 3] };
     let state;
     try { state = JSON.parse(field.value); } catch { state = null; }
     const error = text => {
@@ -97,7 +102,7 @@
     };
     const notify = () => { editor.dispatchEvent(new Event('appearance:sections-changed')); configuration.onChange?.(state); };
     const newColumn = span => ({ id: id('column'), span, align: 'top', elements: [] });
-    const newRow = () => ({ id: id('row'), gap: 24, columns: [newColumn(12)] });
+    const newRow = (spans = [12], gap = 24) => ({ id: id('row'), gap, columns: spans.map(newColumn) });
     const clone = node => {
         const copy = structuredClone(node);
         const renew = item => {
@@ -170,12 +175,19 @@
             const authoredSections = state.sections.filter(section => !requiredNode(section.id));
             if (authoredSections.some(section => section.rows.some(row => row.columns.some(column => column.elements.some(element => !allowedInPosition(section.surface, element.type)))))) throw new Error('Этот элемент нельзя добавить в выбранную позицию.');
             const placed = new Set();
+            const headerGrids = new Set();
             for (const section of authoredSections.filter(item=>headerSurfaces.has(item.surface))) {
+                if (isHeaderGrid(section.surface)) {
+                    if (headerGrids.has(section.surface)) throw new Error('Шапка собирается в одной секции.');
+                    headerGrids.add(section.surface);
+                }
                 for (const element of section.rows.flatMap(row=>row.columns.flatMap(column=>column.elements))) {
                     if (!Object.hasOwn(headerModules,element.type)) continue;
-                    const key = headerDevice(section.surface) + ':' + element.type;
-                    if (placed.has(key)) throw new Error('В одной версии шапки модуль можно разместить только один раз.');
-                    placed.add(key);
+                    for (const mode of headerModes(section.surface)) {
+                        const key = headerDevice(section.surface) + ':' + mode + ':' + element.type;
+                        if (placed.has(key)) throw new Error('В одной версии шапки модуль можно разместить только один раз.');
+                        placed.add(key);
+                    }
                 }
             }
             if (authoredSections.length > 48 || ['home', 'catalog', 'product', 'cart', 'page', 'footer', ...sharedSurfaces, ...headerSurfaces].some(surface => authoredSections.filter(section => (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
@@ -252,7 +264,13 @@
         if (!location?.column) return;
         const canAddCatalog = !pageMode && (location.section.surface || 'home') === 'home' && ![...elementMap().values()].some(element => element.type === 'catalog' && !requiredNode(element.id));
         const placed = headerSurfaces.has(location.section.surface) ? placedModules(location.section.surface) : new Set();
-        library.replaceChildren(...[...pickerChoices].filter(([type]) => allowedInPosition(location.section.surface, type) && !placed.has(type) && (type !== 'catalog' || canAddCatalog)).map(([, choice]) => choice));
+        const choices = [...pickerChoices].filter(([type]) => allowedInPosition(location.section.surface, type) && !placed.has(type) && (type !== 'catalog' || canAddCatalog));
+        const modules = choices.filter(([type])=>type !== 'header_logo' && Object.hasOwn(headerModules,type));
+        if (modules.length) {
+            const basic = choices.filter(choice=>!modules.includes(choice));
+            const group = (title, items) => [el('h3',{class:'layout-picker-group'},title), ...items.map(([,choice])=>choice)];
+            library.replaceChildren(...group('Элементы',basic),...group('Модули шапки',modules));
+        } else library.replaceChildren(...choices.map(([,choice])=>choice));
         targetColumn = columnId; targetBefore = before || ''; dialog.showModal();
     };
     const deviceHeader = (group, subject) => {
@@ -510,12 +528,28 @@
             body.append(checkField('Открывать в новой вкладке', element.new_tab, value => commit(() => { element.new_tab = value; }, false)));
         } else if (element.type === 'footer_menu') {
             body.append(button('list', 'Открыть меню подвала', () => editor.dispatchEvent(new Event('appearance:open-footer-menu')), 'Открыть меню подвала'));
+        } else if (element.type === 'header_toggle') {
+            body.append(button('panel-left', 'Редактировать панель', () => editor.dispatchEvent(new CustomEvent('appearance:open-header-dialog',{detail:{surface:locate(element.id).section.surface}})), 'Редактировать панель'));
         } else if (element.type === 'contacts') {
             body.append(textField('Заголовок', element.title ?? '', value => { element.title = value; }, 160, false, 'title'));
-            for (const [key,label] of [['show_phone','Показывать телефон'],['show_email','Показывать email'],['show_address','Показывать адрес']]) {
+            for (const [key,label] of [['show_phone','Показывать основной телефон'],['show_email','Показывать email'],['show_address','Показывать адрес']]) {
                 const toggle = checkField(label, element[key] !== false, value => commit(() => { element[key] = value; }, false), key);
                 toggle.dataset.layoutTab = 'content'; body.append(toggle);
             }
+            const phones = el('div', {class:'layout-contact-phones','data-layout-tab':'content'});
+            (element.extra_phones || []).forEach((phone,index) => {
+                const row = el('div',{class:'layout-contact-phone'});
+                const field = textField('Дополнительный телефон '+(index+1),phone,value=>{element.extra_phones[index]=value;},45,false,'extra_phone');
+                field.querySelector('input').inputMode = 'tel';
+                row.append(field,button('trash-2','Удалить дополнительный телефон '+(index+1),()=>commit(()=>element.extra_phones.splice(index,1),true,element.id)));
+                phones.append(row);
+            });
+            const addPhone = button('plus','Добавить номер телефона',()=>commit(()=>{(element.extra_phones ||= []).push('');},true,element.id),'Добавить номер телефона');
+            addPhone.disabled = (element.extra_phones?.length || 0) >= 6;
+            phones.append(addPhone);
+            body.append(phones);
+            const gap = numberField('Расстояние между контактами, px',element.contact_gap ?? 12,0,48,1,value=>{element.contact_gap=value;},'contact_gap');
+            gap.dataset.layoutTab = 'settings'; body.append(gap);
         } else if (element.type === 'categories') {
             body.append(textField('Заголовок', element.title || '', value => { element.title = value; }, 160, false, 'title'));
             if(!pageMode)body.append(button('image','Изображения категорий',()=>editor.dispatchEvent(new CustomEvent('appearance:select-section',{detail:{name:'categories'}})),'Изображения категорий'));
@@ -681,7 +715,7 @@
                 });
                 reset.dataset.layoutResetPreset=section.id;tools.append(reset);
             }
-            panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
+            if (!isHeaderGrid(section.surface)) panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
             tools.children[0].disabled = requiredNode(section.id) || state.sections.filter(item => !requiredNode(item.id) && (item.surface || 'home') === (section.surface || 'home')).length >= 16;
             tools.children[1].disabled = requiredNode(section.id);
             if (!pageMode && !['footer', ...sharedSurfaces].includes(section.surface) && !headerSurfaces.has(section.surface) && !requiredNode(section.id)) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар'], ['cart', 'Корзина']], value => {
@@ -747,7 +781,7 @@
                 rowTools.children[2].disabled = requiredNode(row.id) || section.rows.length >= 6;
                 rowTools.children[3].disabled = requiredNode(row.id) || section.rows.length === 1;
                 const currentPreset = Object.entries(presets).find(([, spans]) => spans.join(',') === row.columns.map(column => column.span).join(','))?.[0] || 'custom';
-                const composition = choiceField('Состав строки', currentPreset, [['one', '1 колонка'], ['two', '2 колонки поровну'], ['wideLeft', '2 колонки (2:1)'], ['wideRight', '2 колонки (1:2)'], ['three', '3 колонки'], ['four', '4 колонки'], ['custom', 'Свои пропорции']], key => {
+                const composition = choiceField('Состав строки', currentPreset, [['one', '1 колонка'], ['two', '2 колонки поровну'], ['wideLeft', '2 колонки (2:1)'], ['wideRight', '2 колонки (1:2)'], ['three', '3 колонки'], ['wideCenter','3 колонки с широким центром'], ['four', '4 колонки'], ['custom', 'Свои пропорции']], key => {
                     if (!presets[key]) return;
                     commit(() => {
                         const spans = presets[key];
@@ -937,6 +971,12 @@
         const map = elementMap();
         commit(() => (event.detail.columns || []).forEach(value => { const column = columnById(value.id); if (column) column.elements = value.elements.map(id => map.get(id)).filter(Boolean); }));
     });
+    editor.addEventListener('appearance:header-grid-create', event => {
+        const {surface, rows} = event.detail;
+        if (!isHeaderGrid(surface) || state.sections.some(section=>section.surface === surface) || !Array.isArray(rows) || !rows.length || rows.length > 6) return;
+        if (!rows.every(spans=>Array.isArray(spans) && spans.length <= 4 && spans.every(span=>Number.isInteger(span) && span > 0) && spans.reduce((total, span)=>total+span,0) === 12)) return;
+        event.detail.created = commit(() => state.sections.push({id:id('section'), label:'Каркас шапки', surface, placement:'after', visibility:'all', background:'', padding:null, rows:rows.map(spans=>newRow(spans, 8))}));
+    });
     editor.addEventListener('appearance:layout-command',event=>{
         const {action,key}=event.detail,where=locate(key);
         if(action==='add-section'){
@@ -969,9 +1009,10 @@
             return;
         }
         if(!where)return;
+        if (isHeaderGrid(where.section.surface) && !where.row && (action === 'copy' || action === 'delete')) return;
         if ((action === 'copy' || action === 'delete') && requiredNode(key)) return;
         if(action==='add-row'){
-            commit(()=>{const rows=where.section.rows;rows.splice(where.row?rows.indexOf(where.row)+1:rows.length,0,newRow());});
+            commit(()=>{const rows=where.section.rows;rows.splice(where.row?rows.indexOf(where.row)+1:rows.length,0,newRow([12], isHeaderGrid(where.section.surface) ? 8 : 24));});
             return;
         }
         if(action==='copy'){

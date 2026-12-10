@@ -211,6 +211,31 @@ profiles.positionedHeader={
  healthPaths:profiles.builderCommerce.healthPaths,
 };
 profiles.positionedHeader.healthAssets=profiles.positionedHeader.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
+profiles.headerGrid={
+ base:'58a778c964e6a076f71b70654e32594a20670dbb',prefix:'shopsbox-header-grid',baseCount:938,count:938,maintenance:true,
+ cacheBeforeTwigLint:true,
+ files:[
+  'backend/public/assets/editor-navigation.js',
+  'backend/public/assets/header-footer-editor.css',
+  'backend/public/assets/header-footer-editor.js',
+  'backend/public/assets/layout-blocks.css',
+  'backend/public/assets/layout-editor.css',
+  'backend/public/assets/layout-editor.js',
+  'backend/public/assets/layout-preflight.js',
+  'backend/public/assets/layout-structure.js',
+  'backend/public/assets/store-chrome.css',
+  'backend/public/assets/store-chrome.js',
+  'backend/src/Tenant/Application/Service/LayoutDocumentNormalizer.php',
+  'backend/src/Tenant/Application/Service/StoreChromeNormalizer.php',
+  'backend/templates/storefront/_chrome_header.html.twig',
+  'backend/templates/storefront/_layout.html.twig',
+  'backend/templates/storefront/_layout_section.html.twig',
+  'backend/templates/tenant/_appearance_header_positions.html.twig',
+  'backend/templates/tenant/store_appearance.html.twig',
+ ],
+ healthPaths:profiles.builderCommerce.healthPaths,
+};
+profiles.headerGrid.healthAssets=profiles.headerGrid.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 const resolveAutoloadVerifier=profile=>{const file=profile.autoloadVerifier??'verify-guided-launch-autoload.php';if(typeof file!=='string'||!/^verify-[a-z0-9-]+-autoload\.php$/.test(file))throw Error('Invalid autoload verifier');return file;};
 const assertReleaseManifest=profile=>{
  if(profile.manifestFinalized===false)throw Error('Release manifest is not finalized; regenerate native-builder-files.json after the candidate commit');
