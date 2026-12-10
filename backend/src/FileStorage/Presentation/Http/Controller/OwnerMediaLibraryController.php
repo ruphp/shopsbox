@@ -70,7 +70,7 @@ final readonly class OwnerMediaLibraryController
                 foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::styles($theme) as $style) $images = array_merge($images, $style['images'] ?? []);
                 foreach ($images as $image) $banners['system-kit:'.$theme.':'.$image] = true;
             }
-            return $this->pickerResponse(['items' => array_map(fn (StoreMediaFileView $file): array => $this->pickerItem($file) + ['folder_id' => $file->folderId, 'system_category' => isset($banners[$file->id]) ? 'banners' : 'images'], array_merge($library->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->logoImages(), $this->systemMediaCatalog->kitImages())), 'folders' => $this->folders->listing($settings->storeId, $settings->tenantId, 'image')]);
+            return $this->pickerResponse(['items' => array_map(fn (StoreMediaFileView $file): array => $this->pickerItem($file) + ['folder_id' => $file->folderId, 'system_category' => isset($banners[$file->id]) ? 'banners' : 'images'], array_merge($library->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->logoImages(), $this->systemMediaCatalog->kitImages(), $this->systemMediaCatalog->decorativeImages())), 'folders' => $this->folders->listing($settings->storeId, $settings->tenantId, 'image')]);
         } catch (StoreSettingsAccessDenied) { return $this->pickerResponse(['error' => 'Медиатека магазина недоступна.'], 403); }
         catch (InvalidArgumentException $error) { return $this->pickerResponse(['error' => $error->getMessage()], 422); }
         catch (\RuntimeException) { return $this->pickerResponse(['error' => 'Хранилище недоступно. Проверьте медиатеку перед повторной загрузкой.'], 503); }

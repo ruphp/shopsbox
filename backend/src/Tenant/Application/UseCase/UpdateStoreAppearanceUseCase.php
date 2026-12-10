@@ -70,6 +70,7 @@ final readonly class UpdateStoreAppearanceUseCase
         $images = [];
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->bannerImages() as $image) $images[$image->id] = $image;
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->logoImages() as $image) $images[$image->id] = $image;
+        foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->decorativeImages() as $image) $images[$image->id] = $image;
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->kitImages() as $image) $images[$image->id] = $image;
         foreach ($this->mediaLibraryRepository->listByStore($current->storeId, 'image') as $image) {
             $images[$image->id] = $image;

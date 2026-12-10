@@ -22,6 +22,15 @@ final class SystemMediaCatalog
         $items=[];foreach(\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES as $theme=>$label)$items[]=new \App\FileStorage\Application\Dto\StoreMediaFileView('system-logo:'.$theme,$theme,'/assets/system-media/logos/'.$theme.'/logo.svg','image/svg+xml','image',0,$label,'2026-12-09 00:00:00','Логотип тематики: '.$label);return $items;
     }
 
+    public function decorativeImages(): array
+    {
+        $files = [];
+        foreach (['benefit'=>$this->benefitIcons(), 'review'=>$this->reviewAvatars()] as $kind=>$items) {
+            foreach ($items as $item) $files[] = new \App\FileStorage\Application\Dto\StoreMediaFileView('system-'.$kind.':'.$item['key'], $item['key'], $item['url'], $kind==='benefit'?'image/svg+xml':'image/jpeg', 'image', 0, $item['label'], '2026-12-10 00:00:00', $item['label']);
+        }
+        return $files;
+    }
+
     public static function brandIcon(?string $id, string $purpose, string $color): ?string
     {
         $themes=[];foreach(array_keys(\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES) as $theme)$themes['system-logo:'.$theme]=$theme;

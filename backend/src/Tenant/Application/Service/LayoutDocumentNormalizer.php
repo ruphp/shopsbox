@@ -14,6 +14,7 @@ final class LayoutDocumentNormalizer
     {
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->bannerImages() as $image) $images[$image->id] = $image;
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->logoImages() as $image) $images[$image->id] = $image;
+        foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->decorativeImages() as $image) $images[$image->id] = $image;
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->kitImages() as $image) $images[$image->id] = $image;
         if (($document['version'] ?? null) !== 1) $this->invalid('Версия макета не поддерживается. Обновите редактор.');
         try {

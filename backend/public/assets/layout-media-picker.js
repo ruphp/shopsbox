@@ -12,7 +12,7 @@
         let busy = false, loading = false, loaded = false, requestId = 0, listRequest = null, opener = null;
         const listen = (node, event, callback) => node.addEventListener(event, callback, { signal: lifecycle.signal });
         const image = name => { const node = document.createElement('img'); node.src = '/assets/editor-icons/' + name + '.svg'; node.alt = ''; return node; };
-        const allItems = () => [...catalog.values(), ...extra];
+        const allItems = () => [...new Map([...catalog.values(), ...extra].map(item => [item.id, item])).values()];
         const current = () => allItems().find(item => item.id === selected);
         const shared = item => item.source === 'shared' || item.id.startsWith('system-');
         const sharedFolder = item => {

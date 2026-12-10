@@ -42,6 +42,20 @@ fs.mkdirSync(output, { recursive: true });
                         return failures;
                     });
                     assert.deepEqual(overlap, [], theme + '/' + style + '/' + width);
+                    const buyer = page.locator('[data-buyer-header]');
+                    await buyer.locator('summary').click();
+                    await page.waitForFunction(() => { const box=document.querySelector('.buyer-header-menu').getBoundingClientRect();return box.left>=15&&box.right<=innerWidth-15; });
+                    assert.equal(await buyer.locator('[data-buyer-caption]').textContent(), 'Войти');
+                    await page.keyboard.press('Escape');
+                    assert.equal(await buyer.getAttribute('open'), null);
+                    const examples = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../resources/storefront-kits', theme, 'kit.json'), 'utf8')).pages;
+                    if (width === 1440) for (const example of examples) {
+                        const link = page.locator('.storefront-footer a[href$="/pages/' + example.slug + '"]');
+                        assert.ok(await link.count());
+                        const response = await context.request.get(new URL(await link.first().getAttribute('href'), origin).href);
+                        assert.equal(response.status(), 200);
+                        assert.ok((await response.text()).includes(example.title));
+                    }
                     if (width === 320) {
                         await page.locator('[data-responsive-menu-toggle]').click();
                         await page.locator('.chrome-menu-close').waitFor({ state: 'visible' });
