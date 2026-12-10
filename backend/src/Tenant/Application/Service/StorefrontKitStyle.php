@@ -22,25 +22,49 @@ final class StorefrontKitStyle
             $theme['chrome']['footer']['show_logo']=true;
         }
         $theme['sections'] = $style['sections'];
+        $theme['home_layout'] = $style['home_layout'] ?? 'classic';
+        $theme['hero_presentation'] = $style['hero_presentation'] ?? 'slider';
+        if (isset($style['header_layout'])) $theme['chrome']['header']['layout'] = $style['header_layout'];
+        if (isset($style['commerce_templates'])) $theme['commerce_templates'] = (new CommerceTemplateSettings())->normalize(array_replace_recursive($theme['commerce_templates'] ?? [], $style['commerce_templates']));
         if (isset($style['collection_layouts'])) $theme['collection_layouts'] = (new CollectionLayoutSettings())->normalize(array_replace($theme['collection_layouts'] ?? [], $style['collection_layouts']));
-        if (count($style['images']) !== 3 || count($theme['hero_slides']) !== 3) throw new \DomainException('Three kit banners required');
+        $slideCount = count($style['images']);
+        if ($slideCount < 1 || $slideCount > 5) throw new \DomainException('One to five kit banners required');
+        $slides = array_values($theme['hero_slides'] ?? []);
+        if ($slides === []) throw new \DomainException('Kit slide content missing');
+        $theme['hero_slides'] = [];
+        for ($index = 0; $index < $slideCount; ++$index) $theme['hero_slides'][] = $slides[$index] ?? $slides[0];
         foreach ($theme['hero_slides'] as $index => &$slide) {
             $image = $media[$style['images'][$index]] ?? throw new \DomainException('Kit banner missing');
             $slide = array_replace($slide, $style['slide_overrides'][$index] ?? []);
             $slide['image_id'] = $image instanceof \App\FileStorage\Application\Dto\StoreMediaFileView ? $image->id : $image->id();
             $slide['image_url'] = $image instanceof \App\FileStorage\Application\Dto\StoreMediaFileView ? $image->publicUrl : $image->publicUrl();
+            if (isset($style['mobile_images'][$index])) {
+                $mobileImage = $media[$style['mobile_images'][$index]] ?? throw new \DomainException('Kit mobile banner missing');
+                $slide['mobile_image_id'] = $mobileImage instanceof \App\FileStorage\Application\Dto\StoreMediaFileView ? $mobileImage->id : $mobileImage->id();
+                $slide['mobile_image_url'] = $mobileImage instanceof \App\FileStorage\Application\Dto\StoreMediaFileView ? $mobileImage->publicUrl : $mobileImage->publicUrl();
+            }
             $slide['text_tone'] = $style['tone']; $slide['height'] = $style['hero_height'];
-            $slide['mobile_layout'] = 'below'; $slide['overlay'] = 0;
+            $slide['mobile_layout'] = $style['slide_overrides'][$index]['mobile_layout'] ?? (isset($style['home_layout']) ? 'background' : 'below');
+            $slide['overlay'] = $style['slide_overrides'][$index]['overlay'] ?? 0;
         }
         unset($slide);
         $theme['hero_image_id'] = $theme['hero_slides'][0]['image_id']; $theme['hero_image_url'] = $theme['hero_slides'][0]['image_url'];
         foreach ($theme['product_blocks'] as &$block) {
             $block['columns'] = $style['featured_columns'];
+            if ($block['id'] === 'kit-featured' && isset($style['featured_layout'])) $block['layout'] = $style['featured_layout'];
+            if ($block['id'] === 'kit-featured' && isset($style['featured_limit'])) $block['limit'] = $style['featured_limit'];
             if ($block['id'] === 'kit-collection') $block['layout'] = $style['collection_layout'];
         }
         unset($block);
         $theme['commerce_templates']['catalog']['columns'] = $style['featured_columns'];
         $theme['content_image_id'] = $theme['hero_slides'][0]['image_id']; $theme['content_image_url'] = $theme['hero_slides'][0]['image_url'];
+        if (isset($style['content_image'])) foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->kitImages() as $image) {
+            if ($image->publicUrl === '/assets/demo/'.$themeId.'/'.$style['content_image']) {
+                $theme['content_image_id'] = $image->id;
+                $theme['content_image_url'] = $image->publicUrl;
+                break;
+            }
+        }
         return $theme;
     }
 }

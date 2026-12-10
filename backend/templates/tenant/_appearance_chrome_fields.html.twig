@@ -2,7 +2,7 @@
 {% set group = group|default('all') %}
 <input type="hidden" name="chrome_present" value="1">
 {% if group in ['all', 'layout'] %}
-<label class="appearance-field"><span>Расположение</span><select name="chrome[{{ part }}][layout]">{% for value, label in (part == 'header' ? {'inline':'Логотип и меню в строку','stacked':'Логотип сверху, меню ниже'} : {'simple':'Компактный подвал','columns':'Подвал с колонками'}) %}<option value="{{ value }}" {{ config.layout == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+<label class="appearance-field"><span>Расположение</span><select name="chrome[{{ part }}][layout]">{% for value, label in (part == 'header' ? {'inline':'Логотип и меню в строку','stacked':'Логотип сверху, меню ниже','centered':'Логотип по центру, меню ниже','search':'Шапка с поиском по каталогу','drawer':'Логотип по центру, выдвижное меню'} : {'simple':'Компактный подвал','columns':'Подвал с колонками'}) %}<option value="{{ value }}" {{ config.layout == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
 {% endif %}
 {% if part == 'header' and group in ['all', 'tools'] %}
 <label class="appearance-field"><span>Подпись входа покупателя</span><input name="chrome[header][buyer_label]" maxlength="40" value="{{ config.buyer_label }}"></label>

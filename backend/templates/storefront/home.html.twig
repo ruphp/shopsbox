@@ -4,6 +4,8 @@
 {% set theme = store.themeSettings %}
 {% set sections = theme.sections|default(['hero', 'featured']) %}
 {% set template = theme.template|default('classic') %}
+{% set home_layout = theme.home_layout|default('classic') %}
+{% set hero_presentation = theme.hero_presentation|default('slider') %}
 {% set primary_color = theme.primary_color|default('#0077b6') %}
 {% set hero_slides = theme.hero_slides|default([]) %}
 {% if hero_slides is empty %}
@@ -43,9 +45,24 @@
 {% endblock %}
 
 {% block storefront_content %}
-    <div class="storefront-page storefront-template-{{ template }}">
+    <div class="storefront-page storefront-template-{{ template }} home-layout-{{ home_layout }}">
+        {% if home_layout == 'catalog' %}
+            <aside class="home-catalog-sidebar">
+                <details open data-home-categories>
+                    <summary>Категории <img src="/assets/editor-icons/chevron-right.svg" alt=""></summary>
+                    <nav aria-label="Категории магазина">
+                        <a class="home-catalog-all" href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Весь каталог</a>
+                        {% for category in view.categories %}<a href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: category.slug}) }}">{{ category.name }}<img src="/assets/editor-icons/chevron-right.svg" alt=""></a>{% endfor %}
+                    </nav>
+                </details>
+            </aside>
+        {% endif %}
+        <div class="home-section-stream">
         {% for section in sections %}
             {% if section == 'hero' %}
+                {% if hero_presentation == 'mosaic' %}
+                    {% include 'storefront/_hero_mosaic.html.twig' %}
+                {% else %}
                 <section class="storefront-hero-slider" data-storefront-section="hero" data-hero-slider data-autoplay="{{ theme.hero_autoplay|default(true) ? '1' : '0' }}" data-interval="{{ theme.hero_interval|default(5) * 1000 }}" aria-label="Главные предложения">
                     <div class="storefront-hero-slides">
                         {% for slide in hero_slides %}
@@ -78,13 +95,14 @@
                         </div>
                     {% endif %}
                 </section>
+                {% endif %}
             {% elseif section == 'featured' or section starts with 'product:' %}
                 {% set product_block_id = section == 'featured' ? (view.productBlocks|first).id|default('featured') : section|slice(8) %}
                 {% set product_block = view.productBlocksById[product_block_id]|default(view.productBlocks|first) %}
                 {% if product_block and (product_block_id != 'starter-examples' or product_block.products is not empty) %}
                 <section class="section storefront-featured" data-storefront-section="product:{{ product_block_id }}">
                     <div class="wrap">
-                        <h2>{{ product_block.title }}</h2>
+                        <header class="home-product-heading"><h2>{{ product_block.title }}</h2>{% if home_layout != 'classic' %}<a href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}" title="Открыть весь каталог">Весь каталог <img src="/assets/editor-icons/arrow-right.svg" alt=""></a>{% endif %}</header>
 
                         {% include 'storefront/_product_cards.html.twig' %}
                     </div>
@@ -191,7 +209,9 @@
                 </section>
             {% endif %}
         {% endfor %}
+        </div>
     </div>
-    {% if hero_slides|length > 1 %}<script src="/assets/storefront-slider.js?v=20261013" defer></script>{% endif %}
+    {% if hero_slides|length > 1 and hero_presentation == 'slider' %}<script src="/assets/storefront-slider.js?v=20261210-optional-slides" defer></script>{% endif %}
+    {% if home_layout == 'catalog' %}<script src="/assets/storefront-compositions.js?v=20261210" defer></script>{% endif %}
     <script src="/assets/storefront-carousel.js?v=20261203-collections" defer></script>
 {% endblock %}

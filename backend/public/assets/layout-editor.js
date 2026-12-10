@@ -121,6 +121,11 @@
         } catch (exception) { state = before; renderSidebar(); error(exception.message); return false; }
         field.value = JSON.stringify(state);
         syncControls();
+        root.querySelectorAll('[data-layout-device-visibility]').forEach(input => {
+            const location = locate(input.closest('[data-layout-node]').dataset.layoutNode);
+            const node = location?.element || location?.column;
+            if (node) input.checked = node.responsive?.[input.dataset.layoutDeviceVisibility]?.hidden ?? node.responsive?.tablet?.hidden ?? false;
+        });
         if (render) renderSidebar();
         notify();
         if (focus) selectNode(focus);
@@ -166,6 +171,19 @@
             commit(() => update(inherit ? '' : input.value), false);
         }), input);
         return group;
+    };
+    const imagePicker = (node, idKey, urlKey, label) => {
+        const picker = el('div', { class: 'layout-image-picker' }), thumbnail = el('img', { alt: '' });
+        const refresh = () => { thumbnail.src = node[urlKey] || '/assets/editor-icons/image.svg'; thumbnail.classList.toggle('is-empty', !node[urlKey]); remove.disabled = !node[idKey]; };
+        const choose = button('image', label, async () => {
+            const item = await window.ShopsBoxEditor.mediaPicker.pick(node[idKey] || '');
+            if (!item || events.signal.aborted) return;
+            if (commit(() => { node[idKey] = item.id; node[urlKey] = item.url; }, false)) refresh();
+        }, label);
+        choose.dataset.layoutField = idKey; choose.dataset.layoutImageChoose = '';
+        const remove = button('trash-2', 'Убрать изображение', () => { if (commit(() => { node[idKey] = ''; node[urlKey] = ''; }, false)) refresh(); });
+        picker.append(thumbnail, choose, remove); refresh();
+        return picker;
     };
     const openPicker = (columnId, before = '') => { targetColumn = columnId;targetBefore=before;dialog.showModal(); };
     const deviceHeader = (group, subject) => {
@@ -279,6 +297,39 @@
         };
         group.addEventListener('appearance:responsive-device', render); render(); return group;
     };
+    const responsiveVisibilityFields = node => {
+        const group = el('div', { class: 'layout-responsive-fields' });
+        for (const [device, label] of [['tablet', 'Скрыть на планшете'], ['mobile', 'Скрыть на телефоне']]) {
+            const control = checkField(label, node.responsive?.[device]?.hidden ?? node.responsive?.tablet?.hidden ?? false, hidden => {
+                commit(() => { node.responsive ||= {}; node.responsive[device] ||= {}; node.responsive[device].hidden = hidden; }, false);
+            });
+            control.querySelector('input').dataset.layoutField = 'responsive-hidden';
+            control.querySelector('input').dataset.layoutDeviceVisibility = device;
+            group.append(control);
+        }
+        return group;
+    };
+    const responsiveColumnFields = column => {
+        const group = el('div', { class: 'layout-responsive-fields', 'data-column-responsive': '' });
+        for (const [device, title] of [['tablet', 'Планшет'], ['mobile', 'Телефон']]) {
+            group.append(el('strong', {}, title));
+            const settings = column.responsive?.[device] || {};
+            const update = (key, value) => commit(() => {
+                column.responsive ||= {}; column.responsive[device] ||= {};
+                if (value === '') delete column.responsive[device][key];
+                else column.responsive[device][key] = key === 'hidden' ? value : Number(value);
+                if (!Object.keys(column.responsive[device]).length) delete column.responsive[device];
+                if (!Object.keys(column.responsive).length) delete column.responsive;
+            }, false);
+            group.append(choiceField('Ширина (из 12)', settings.span ?? 0, [[0, 'Авто'], ...Array.from({ length: 12 }, (_, i) => [i + 1, String(i + 1)])], value => update('span', value), 'column-' + device + '-span'));
+            group.append(choiceField('Порядок', settings.order ?? '', [['', 'По умолчанию'], [0, 'Исходный'], ...[1, 2, 3, 4].map(value => [value, String(value)])], value => update('order', value), 'column-' + device + '-order'));
+            const hidden = checkField('Скрыть: ' + title, settings.hidden ?? column.responsive?.tablet?.hidden ?? false, value => update('hidden', value));
+            hidden.querySelector('input').dataset.layoutField = 'column-' + device + '-hidden';
+            hidden.querySelector('input').dataset.layoutDeviceVisibility = device;
+            group.append(hidden);
+        }
+        return group;
+    };
     const selectNode = nodeId => {
         const location = locate(nodeId);
         if (!location) return;
@@ -327,19 +378,13 @@
         body.append(tools);
         if (['heading', 'text'].includes(element.type)) {
             body.append(textField(element.type === 'heading' ? 'Заголовок' : 'Текст', element.text, value => { element.text = value; }, element.type === 'heading' ? 160 : 4000, element.type === 'text', 'text'));
-            if (element.type === 'heading') body.append(choiceField('Уровень заголовка', element.level, [[2, 'H2'], [3, 'H3'], [4, 'H4']], value => commit(() => { element.level = Number(value); }, false), 'level'));
+            if (element.type === 'heading') {
+                const allowH1 = (!pageMode && (locate(element.id)?.section.surface || 'home') === 'home' && editor.closest('[data-appearance-editor]')?.querySelector('[name=home_layout]')?.value === 'free') || element.level === 1;
+                body.append(choiceField('Уровень заголовка', element.level, (allowH1 ? [1, 2, 3, 4] : [2, 3, 4]).map(level => [level, 'H' + level]), value => commit(() => { element.level = Number(value); }, false), 'level'));
+            }
             body.append(colorField('Цвет текста', element.color, '#10263d', value => { element.color = value; }));
         } else if (element.type === 'image') {
-            const picker = el('div', { class: 'layout-image-picker' }), thumbnail = el('img', { alt: '' });
-            const refresh = () => { thumbnail.src = element.image_url || '/assets/editor-icons/image.svg'; thumbnail.classList.toggle('is-empty', !element.image_url); remove.disabled = !element.image_id; };
-            const choose = button('image', 'Выбрать изображение', async () => {
-                const item = await window.ShopsBoxEditor.mediaPicker.pick(element.image_id);
-                if (!item || events.signal.aborted) return;
-                if (commit(() => { element.image_id = item.id; element.image_url = item.url; }, false)) refresh();
-            }, 'Выбрать изображение');
-            choose.dataset.layoutField = 'image_id'; choose.dataset.layoutImageChoose = '';
-            const remove = button('trash-2', 'Убрать изображение', () => { if (commit(() => { element.image_id = ''; element.image_url = ''; }, false)) refresh(); });
-            picker.append(thumbnail, choose, remove); refresh(); body.append(picker);
+            body.append(imagePicker(element, 'image_id', 'image_url', 'Выбрать изображение'));
             const alt = textField('Описание изображения (alt)', element.alt, value => { element.alt = value; }, 180, false, 'alt');
             alt.querySelector('input').disabled = element.decorative === true; body.append(alt);
             const decorative = checkField('Декоративное изображение', element.decorative === true, value => {
@@ -399,7 +444,7 @@
             body.append(numberField('Карточек в ряд', element.columns, 1, 3, 1, value => { element.columns = value; }, 'columns'));
             body.append(choiceField('Вид подборки', element.layout, [['grid', 'Сетка'], ['carousel', 'Карусель']], value => commit(() => { element.layout = value; }, false), 'layout'));
         }
-        body.append(responsiveFields(element));
+        body.append(responsiveFields(element), responsiveVisibilityFields(element));
         const destinations = [];
         state.sections.forEach((section, s) => section.rows.forEach((row, r) => row.columns.forEach((column, c) => destinations.push([column.id, `${section.label || 'Секция ' + (s + 1)} / ${r + 1} / ${c + 1}`]))));
         body.append(choiceField('Переместить в колонку', column.id, destinations, value => {
@@ -463,6 +508,12 @@
                 if (section.surface === 'catalog') panel.append(choiceField('Показывать', section.visibility || 'first', [['first', 'Только на первой странице'], ['all', 'На всех страницах']], value => commit(() => { section.visibility = value; }, false), 'visibility'));
             }
             panel.append(colorField('Фон', section.background, '#ffffff', value => { section.background = value; }));
+            panel.append(imagePicker(section, 'background_image_id', 'background_image_url', 'Фоновое изображение'));
+            panel.append(choiceField('Положение фона', section.background_position ?? 'center', [['center', 'По центру'], ['top', 'Сверху'], ['bottom', 'Снизу'], ['left', 'Слева'], ['right', 'Справа']], value => commit(() => { section.background_position = value; }, false), 'background_position'));
+            panel.append(numberField('Затемнение фона, %', section.background_overlay ?? 0, 0, 90, 1, value => { section.background_overlay = value; }, 'background_overlay'));
+            panel.append(choiceField('Цвет текста', section.text_tone ?? 'auto', [['auto', 'По теме'], ['light', 'Светлый'], ['dark', 'Тёмный']], value => commit(() => { section.text_tone = value; }, false), 'text_tone'));
+            panel.append(choiceField('Минимальная высота', section.min_height ?? 'auto', [['auto', 'По содержимому'], ['compact', 'Компактная'], ['regular', 'Обычная'], ['tall', 'Высокая'], ['viewport', 'По высоте экрана']], value => commit(() => { section.min_height = value; }, false), 'min_height'));
+            panel.append(choiceField('Ширина содержимого', section.content_width ?? 'inherit', [['inherit', 'По теме'], ['narrow', 'Узкая'], ['standard', 'Стандартная'], ['wide', 'Широкая'], ['full', 'На всю ширину']], value => commit(() => { section.content_width = value; }, false), 'content_width'));
             const padding = numberField('Отступы сверху и снизу', section.padding ?? 32, 0, 64, 16, value => { section.padding = value; }, 'padding');
             padding.querySelector('input').disabled = section.padding === null;
             panel.append(checkField('Отступы по теме', section.padding === null, value => {
@@ -505,6 +556,14 @@
                 row.columns.forEach((column, columnIndex) => {
                     const columnEditor = el('section', { class: 'layout-column-editor', 'data-layout-node': column.id });
                     columnEditor.append(el('h4', {}, 'Колонка ' + (columnIndex + 1)), choiceField('Содержимое по высоте', column.align, [['top', 'Сверху'], ['center', 'По центру'], ['bottom', 'Снизу']], value => commit(() => { column.align = value; }, false), 'column-align'));
+                    columnEditor.append(colorField('Фон колонки', column.background ?? '', '#ffffff', value => { column.background = value; }));
+                    const backgroundPicker = imagePicker(column, 'background_image_id', 'background_image_url', 'Фон колонки');
+                    backgroundPicker.dataset.layoutTab = 'settings'; columnEditor.append(backgroundPicker);
+                    columnEditor.append(choiceField('Внутренние отступы', column.padding ?? '', [['', 'По умолчанию'], ...[0, 16, 32, 48, 64].map(value => [value, value + ' px'])], value => commit(() => {
+                        if (value === '') delete column.padding; else column.padding = Number(value);
+                    }, false), 'column-padding'));
+                    columnEditor.append(choiceField('Минимальная высота', column.min_height ?? 'auto', [['auto', 'По содержимому'], ['compact', 'Компактная'], ['regular', 'Обычная'], ['tall', 'Высокая']], value => commit(() => { column.min_height = value; }, false), 'column-min-height'));
+                    columnEditor.append(responsiveColumnFields(column));
                     const list = el('div', { class: 'layout-element-list', 'data-column-id': column.id });
                     column.elements.forEach(element => list.append(renderElement(element, column, opened)));
                     columnEditor.append(list, button('plus', 'Добавить элемент', () => openPicker(column.id), 'Добавить элемент'));
@@ -698,6 +757,7 @@
         } catch (error) { message = error.message; }
         editor.dispatchEvent(new CustomEvent('appearance:section-inserted', { detail: { success, message } }));
     });
+    editor.closest('[data-appearance-editor]')?.querySelector('[name=home_layout]')?.addEventListener('change', () => renderSidebar(), { signal: events.signal });
     syncControls(); renderSidebar();
     field.value = JSON.stringify(state);
     notify();

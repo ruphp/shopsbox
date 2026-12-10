@@ -10,7 +10,7 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 final class LayoutDocumentNormalizer
 {
     /** @param array<string, StoreMediaFileView> $images @param list<string> $productBlockIds */
-    public function normalize(array $document, array $images, array $productBlockIds, bool $page = false): array
+    public function normalize(array $document, array $images, array $productBlockIds, bool $page = false, bool $allowH1 = false): array
     {
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->bannerImages() as $image) $images[$image->id] = $image;
         foreach ((new \App\FileStorage\Application\SystemMediaCatalog())->logoImages() as $image) $images[$image->id] = $image;
@@ -51,7 +51,8 @@ final class LayoutDocumentNormalizer
                             $value['size'] = $this->choice($element['size'] ?? 'normal', ['small', 'normal', 'large']);
                             if ($type === 'heading') {
                                 $level = $element['level'] ?? 2;
-                                if (!is_int($level) || !in_array($level, [2, 3, 4], true)) $this->invalid('В секции доступны заголовки H2, H3 и H4.');
+                                $levels = $allowH1 && !$page && $surface === 'home' ? [1, 2, 3, 4] : [2, 3, 4];
+                                if (!is_int($level) || !in_array($level, $levels, true)) $this->invalid('Выберите доступный уровень заголовка секции.');
                                 $value['level'] = $level;
                             }
                         } elseif ($type === 'image') {
@@ -105,6 +106,15 @@ final class LayoutDocumentNormalizer
                         $elements[] = $value;
                     }
                     $columns[] = ['id' => $columnId, 'span' => $span, 'align' => $this->choice($column['align'] ?? 'top', ['top', 'center', 'bottom']), 'elements' => $elements];
+                    $columnIndex = array_key_last($columns);
+                    $columns[$columnIndex] += $this->backgroundMedia($column, $images);
+                    if (array_key_exists('background', $column)) $columns[$columnIndex]['background'] = $this->color($column['background']);
+                    if (array_key_exists('padding', $column)) $columns[$columnIndex]['padding'] = $this->integer($column['padding'], [0, 16, 32, 48, 64]);
+                    if (array_key_exists('min_height', $column)) $columns[$columnIndex]['min_height'] = $this->choice($column['min_height'], ['auto', 'compact', 'regular', 'tall']);
+                    if (array_key_exists('responsive', $column)) {
+                        $responsive = $this->responsiveColumn($column['responsive']);
+                        if ($responsive !== []) $columns[$columnIndex]['responsive'] = $responsive;
+                    }
                 }
                 if ($width !== 12) $this->invalid('Ширина колонок в строке должна составлять 12 долей.');
                 $rows[] = ['id' => $rowId, 'gap' => $this->integer($row['gap'] ?? 24, [8, 16, 24, 32]), 'columns' => $columns];
@@ -118,6 +128,19 @@ final class LayoutDocumentNormalizer
                 'background' => $this->color($section['background'] ?? ''),
                 'padding' => isset($section['padding']) ? $this->integer($section['padding'], [0, 16, 32, 48, 64]) : null, 'rows' => $rows,
             ];
+            $sectionIndex = array_key_last($sections);
+            $sections[$sectionIndex] += $this->backgroundMedia($section, $images);
+            foreach ([
+                'background_position' => ['center', 'top', 'bottom', 'left', 'right'],
+                'text_tone' => ['auto', 'light', 'dark'],
+                'min_height' => ['auto', 'compact', 'regular', 'tall', 'viewport'],
+                'content_width' => ['inherit', 'narrow', 'standard', 'wide', 'full'],
+            ] as $key => $choices) {
+                if (array_key_exists($key, $section)) $sections[$sectionIndex][$key] = $this->choice($section[$key], $choices);
+            }
+            if (array_key_exists('background_overlay', $section)) {
+                $sections[$sectionIndex]['background_overlay'] = $this->integer($section['background_overlay'], range(0, 90));
+            }
             if (array_key_exists('source_preset', $section)) {
                 $source=$section['source_preset'];
                 if(!is_array($source)||($source['version']??null)!==1||!is_string($source['id']??null)||!in_array($source['id'],array_column(LandingSectionPresets::catalog()['items'],'id'),true))$this->invalid('Исходная заготовка секции не поддерживается.');
@@ -135,6 +158,35 @@ final class LayoutDocumentNormalizer
         }
 
         return ['version' => 1, 'sections' => $sections];
+    }
+
+    /** @param array<string, StoreMediaFileView> $images */
+    private function backgroundMedia(array $node, array $images): array
+    {
+        if (!array_key_exists('background_image_id', $node) && !array_key_exists('background_image_url', $node)) return [];
+        $imageId = $this->text(array_key_exists('background_image_id', $node) ? $node['background_image_id'] : '', 80);
+        if ($imageId !== '' && !isset($images[$imageId])) $this->invalid('Выберите фон из медиатеки своего магазина.');
+        return ['background_image_id' => $imageId, 'background_image_url' => $imageId === '' ? '' : $images[$imageId]->publicUrl];
+    }
+
+    private function responsiveColumn(mixed $value): array
+    {
+        if (!is_array($value) || ($value !== [] && array_is_list($value))) $this->invalid('Некорректные адаптивные настройки колонки.');
+        $result = [];
+        foreach (['tablet', 'mobile'] as $device) {
+            if (!array_key_exists($device, $value)) continue;
+            $settings = $value[$device];
+            if (!is_array($settings) || ($settings !== [] && array_is_list($settings))) $this->invalid('Некорректные настройки колонки устройства.');
+            $normalized = [];
+            if (array_key_exists('span', $settings)) $normalized['span'] = $this->integer($settings['span'], range(0, 12));
+            if (array_key_exists('order', $settings)) $normalized['order'] = $this->integer($settings['order'], range(0, 4));
+            if (array_key_exists('hidden', $settings)) {
+                if (!is_bool($settings['hidden'])) $this->invalid('Некорректная видимость колонки.');
+                $normalized['hidden'] = $settings['hidden'];
+            }
+            if ($normalized !== []) $result[$device] = $normalized;
+        }
+        return $result;
     }
 
     private function responsiveRow(mixed $value, int $columnCount): array
@@ -171,6 +223,10 @@ final class LayoutDocumentNormalizer
             }
             foreach (['spacing_before', 'spacing_after'] as $key) {
                 if (array_key_exists($key, $settings)) $normalized[$key] = $this->integer($settings[$key], [0, 8, 16, 24, 32, 48, 64]);
+            }
+            if (array_key_exists('hidden', $settings)) {
+                if (!is_bool($settings['hidden'])) $this->invalid('Некорректная видимость элемента.');
+                $normalized['hidden'] = $settings['hidden'];
             }
             if ($normalized !== []) $result[$device] = $normalized;
         }

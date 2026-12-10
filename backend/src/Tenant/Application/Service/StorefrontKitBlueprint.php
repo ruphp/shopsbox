@@ -14,10 +14,16 @@ final class StorefrontKitBlueprint
 
     public static function build(array $current, string $name, string $themeId, string $styleId): array
     {
-        $styles = StorefrontKitCatalog::styles($themeId);
+        $styles = StorefrontKitCatalog::styles($themeId, includeArchived: true);
         $root = dirname(__DIR__, 4).'/resources/storefront-kits/'.$themeId.'/';
         $kit = json_decode(file_get_contents($root.'kit.json'), true, 32, JSON_THROW_ON_ERROR);
         if (!isset($styles[$styleId])) throw new \InvalidArgumentException('Выберите доступный стиль тематики.');
+        $slideCount = count($styles[$styleId]['images']);
+        if ($slideCount < 1 || $slideCount > 5) throw new \DomainException('One to five kit banners required');
+        $slides = [];
+        for ($index = 0; $index < $slideCount; ++$index) {
+            $slides[] = $kit['slides'][$index] ?? $kit['slides'][0] ?? throw new \DomainException('Kit slide content missing');
+        }
         unset($current['appearance_draft']);
         $theme = array_replace($current, StoreStylePresets::initialTheme($name, $styles[$styleId]['preset']));
         $theme['configured'] = true;
@@ -29,7 +35,7 @@ final class StorefrontKitBlueprint
             'secondary_label'=>'Помочь выбрать', 'secondary_url'=>'#section-kit-selection', 'alignment'=>$slide['alignment'],
             'vertical_alignment'=>'center', 'content_width'=>'narrow', 'mobile_layout'=>'below', 'height'=>'tall', 'image_position'=>'center',
             'text_tone'=>'dark', 'button_style'=>'accent', 'content_order'=>'text-first', 'overlay'=>0,
-        ], $kit['slides']);
+        ], $slides);
         $existing = array_values($current['product_blocks'] ?? []);
         $theme['product_blocks'] = [];
         foreach (['featured','collection'] as $index=>$key) {

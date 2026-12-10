@@ -9,10 +9,8 @@
 .layout-column-add { position:absolute; bottom:-26px; left:50%; transform:translateX(-50%); width:24px;height:24px;padding:4px;opacity:0;pointer-events:none;border-radius:50%; }
 .layout-column-add img { display:block;width:14px;height:14px; }
 .layout-column:hover > .layout-column-add, .layout-column:focus-within > .layout-column-add { opacity:1;pointer-events:auto; }
-.layout-column:not(:has(.layout-element:not([data-layout-empty="1"]))) > .layout-column-add { display:none; }
+.layout-column:not(.has-column-background):not([style*="background-color:"]):not(:has(.layout-element:not([data-layout-empty="1"]))) > .layout-column-add { display:none; }
 .layout-element[data-layout-empty="1"] { display:block;position:absolute;width:100%;height:0;min-height:0;margin:0;padding:0;pointer-events:none; }
 .layout-element[data-layout-empty="1"] > .layout-element-tools { display:none; }
-.layout-section:not(:has(.layout-element:not([data-layout-empty="1"]))) { display:block; height:0; margin:0; padding:0; pointer-events:none; }
-.layout-row:not(:has(.layout-element:not([data-layout-empty="1"]))) { display:grid; height:0; margin:0; padding:0; }
 .layout-section .sortable-ghost { opacity: .3; }
 @media (hover:none) { .layout-element:not([data-layout-empty="1"]) > .layout-element-tools { opacity:1;pointer-events:auto; } }

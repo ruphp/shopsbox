@@ -54,7 +54,7 @@ final readonly class StoreStarterContent
     /** Explicit first-run POST only. A store row lock makes retries idempotent. */
     public function applyKit(string $storeId, string $tenantId, string $themeId, string $styleId, bool $withProducts, bool $withContent, bool $restoreProducts = false): void
     {
-        $styles = \App\Tenant\Application\Service\StorefrontKitCatalog::styles($themeId);
+        $styles = \App\Tenant\Application\Service\StorefrontKitCatalog::styles($themeId, includeArchived: true);
         if (!isset($styles[$styleId])) throw new \InvalidArgumentException('Выберите доступный стиль.');
         $this->em->getConnection()->transactional(function () use ($storeId,$tenantId,$themeId,$styleId,$withProducts,$withContent,$restoreProducts): void {
             $store = $this->em->find(Store::class, $storeId);

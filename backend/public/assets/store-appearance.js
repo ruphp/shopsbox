@@ -23,6 +23,8 @@
     const productBlockEditors = editor.querySelector('[data-product-block-editors]');
     const productBlockTemplate = editor.querySelector('[data-product-block-template]');
     const sectionOptions = editor.querySelector('.section-options');
+    const heroFixed = () => (editor.querySelector('[name="home_layout"]')?.value || 'classic') === 'classic';
+    const heroOptional = () => editor.querySelector('[name="home_layout"]')?.value === 'free';
     const blockLibrary = editor.querySelector('[data-preview-block-library]');
     const previewStage = editor.querySelector('[data-preview-stage]');
     const blockDialog = editor.querySelector('[data-block-library-dialog]');
@@ -169,19 +171,34 @@
     const updateRichPreviews = previewChanged;
 
     const updateSections = () => {
+        const hero = sectionControl('hero');
+        if (hero) {
+            const enabled = hero.querySelector('input[type="checkbox"]');
+            enabled.disabled = !heroOptional();
+            if (!heroOptional()) enabled.checked = true;
+            const requiredInput = hero.querySelector('[data-hero-required-input], input[type="hidden"][value="hero"]');
+            if (requiredInput) requiredInput.disabled = heroOptional();
+            const label = heroOptional() ? 'Баннер' : 'Главный блок (не удаляемый)';
+            hero.querySelector('[data-section-label]').textContent = label;
+            const addLabel = blockLibrary.querySelector('[data-preview-add="hero"] strong');
+            if (addLabel) addLabel.textContent = label;
+        }
+        if (hero && heroFixed()) sectionOptions.prepend(hero);
         const controls = [...sectionOptions.querySelectorAll('[data-section-control]')];
         controls.forEach((control, index) => {
             const isHero = control.dataset.sectionControl === 'hero';
             const position = control.querySelector('.section-position');
             position.replaceChildren(...controls.map((item, optionIndex) => new Option(String(optionIndex + 1), String(optionIndex + 1))));
             position.value = String(index + 1);
-            control.querySelector('.section-drag-handle').draggable = !isHero;
-            control.querySelector('[data-section-up]').disabled = isHero || index <= 1;
-            control.querySelector('[data-section-down]').disabled = isHero || index === controls.length - 1;
+            const fixed = isHero && heroFixed();
+            position.disabled = fixed;
+            control.querySelector('.section-drag-handle').draggable = !fixed;
+            control.querySelector('[data-section-up]').disabled = fixed || index <= (heroFixed() ? 1 : 0);
+            control.querySelector('[data-section-down]').disabled = fixed || index === controls.length - 1;
         });
         const addButtons = [...blockLibrary.querySelectorAll('[data-preview-add]')];
         addButtons.forEach((button) => {
-            button.hidden = sectionEnabled(sectionControl(button.dataset.previewAdd));
+            button.hidden = (button.dataset.previewAdd === 'hero' && !heroOptional()) || sectionEnabled(sectionControl(button.dataset.previewAdd));
         });
         blockLibrary.querySelector('[data-preview-library-empty]').hidden = addButtons.some((button) => !button.hidden) || productBlocks().length < 6;
         previewChanged();
@@ -193,7 +210,7 @@
         const enabled = [...sectionOptions.querySelectorAll('[data-section-control]')].filter(sectionEnabled);
         const index = enabled.indexOf(control);
         const target = enabled[index + direction];
-        if (!target || target.dataset.sectionControl === 'hero') return;
+        if (!target || (heroFixed() && (control.dataset.sectionControl === 'hero' || target.dataset.sectionControl === 'hero'))) return;
         if (direction < 0) sectionOptions.insertBefore(control, target);
         else sectionOptions.insertBefore(target, control);
         updateSections();
@@ -333,7 +350,7 @@
             controls.filter((control) => !orderedNames.includes(control.dataset.sectionControl))
                 .forEach((control) => sectionOptions.appendChild(control));
             const hero = sectionControl('hero');
-            if (hero) sectionOptions.prepend(hero);
+            if (hero && heroFixed()) sectionOptions.prepend(hero);
             updateSections();
             blockDialog.close();
             previewStage.scrollTo({ top: 0, behavior: 'smooth' });
@@ -431,6 +448,7 @@
                 updateSections();
                 blockDialog.close();
             } else if (previewAction.matches('[data-preview-hide]')) {
+                if (name === 'hero' && !heroOptional()) return;
                 control.querySelector('input[type="checkbox"]').checked = false;
                 updateSections();
             } else if (previewAction.matches('[data-preview-up]')) {
@@ -451,8 +469,8 @@
         const sectionAction = event.target.closest('[data-section-up], [data-section-down]');
         if (sectionAction) {
             const control = sectionAction.closest('[data-section-control]');
-            if (control.dataset.sectionControl === 'hero') return;
-            if (sectionAction.matches('[data-section-up]') && control.previousElementSibling?.dataset.sectionControl !== 'hero') {
+            if (heroFixed() && control.dataset.sectionControl === 'hero') return;
+            if (sectionAction.matches('[data-section-up]') && control.previousElementSibling && (!heroFixed() || control.previousElementSibling.dataset.sectionControl !== 'hero')) {
                 sectionOptions.insertBefore(control, control.previousElementSibling);
             } else if (sectionAction.matches('[data-section-down]') && control.nextElementSibling) {
                 sectionOptions.insertBefore(control.nextElementSibling, control);
@@ -486,6 +504,8 @@
     });
 
     editor.querySelectorAll('[name="template"]').forEach((input) => input.addEventListener('change', updateTemplate));
+    editor.querySelector('[name="home_layout"]')?.addEventListener('change', () => editor.dispatchEvent(new Event('appearance:sections-changed')));
+    editor.querySelector('[name="hero_presentation"]')?.addEventListener('change', previewChanged);
     editor.querySelectorAll('[name="primary_color"]').forEach((input) => input.addEventListener('change', updateColor));
     editor.querySelectorAll('[data-global-style]').forEach((input) => input.addEventListener('change', updateGlobalStyle));
     editor.querySelectorAll('[name="logo_image_id"]').forEach((input) => input.addEventListener('change', updateLogo));
@@ -493,9 +513,9 @@
     sectionOptions.addEventListener('change', (event) => {
         if (event.target.matches('.section-position')) {
             const control = event.target.closest('[data-section-control]');
-            if (control.dataset.sectionControl !== 'hero') {
+            if (!heroFixed() || control.dataset.sectionControl !== 'hero') {
                 const controls = [...sectionOptions.querySelectorAll('[data-section-control]')];
-                const index = Math.max(1, Number(event.target.value) - 1);
+                const index = Math.max(heroFixed() ? 1 : 0, Number(event.target.value) - 1);
                 const target = controls[index];
                 if (target && target !== control) sectionOptions.insertBefore(control, index < controls.indexOf(control) ? target : target.nextElementSibling);
             }
@@ -522,7 +542,7 @@
         .sort((left, right) => Number(left.querySelector('.section-position').value) - Number(right.querySelector('.section-position').value));
     orderedControls.forEach((control) => sectionOptions.appendChild(control));
     const heroControl = sectionOptions.querySelector('[data-section-control="hero"]');
-    if (heroControl) sectionOptions.prepend(heroControl);
+    if (heroControl && heroFixed()) sectionOptions.prepend(heroControl);
 
     slides.addEventListener('dragstart', (event) => {
         if (!event.target.matches('.appearance-slide-handle')) return;
@@ -546,6 +566,7 @@
 
     sectionOptions.addEventListener('dragstart', (event) => {
         if (!event.target.matches('.section-drag-handle')) return;
+        if (heroFixed() && event.target.closest('[data-section-control]').dataset.sectionControl === 'hero') { event.preventDefault(); return; }
         event.target.closest('[data-section-control]').classList.add('is-dragging');
     });
     sectionOptions.addEventListener('dragend', () => {
@@ -558,7 +579,7 @@
         event.preventDefault();
         const target = event.target.closest('[data-section-control]');
         if (!target || target === dragging) return;
-        if (target.dataset.sectionControl === 'hero') {
+        if (heroFixed() && target.dataset.sectionControl === 'hero') {
             sectionOptions.insertBefore(dragging, heroControl.nextElementSibling);
             return;
         }

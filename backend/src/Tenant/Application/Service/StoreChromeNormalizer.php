@@ -35,7 +35,7 @@ final class StoreChromeNormalizer
                     if (!in_array($item, ['style','custom','none'], true)) $this->invalid('Выберите режим фона.');
                     $value[$key] = $item;
                 } elseif ($key === 'layout') {
-                    if (!in_array($item, $part === 'header' ? ['inline', 'stacked'] : ['simple', 'columns'], true)) $this->invalid('Выберите вариант расположения.');
+                    if (!in_array($item, $part === 'header' ? ['inline', 'stacked', 'centered', 'search', 'drawer'] : ['simple', 'columns'], true)) $this->invalid('Выберите вариант расположения.');
                     $value[$key] = $item;
                 } elseif ($key === 'logo_height') {
                     if ((!is_int($item) && (!is_string($item) || !preg_match('/^\d{2}$/D', $item))) || (int) $item < 24 || (int) $item > ($part === 'header' ? 96 : 64)) $this->invalid('Проверьте высоту логотипа.');

@@ -7,50 +7,54 @@ final class LandingSectionPresets
     public static function catalog(): array
     {
         $items = [];
-        foreach (self::all() as $recipe) $items[] = $recipe + ['theme'=>'common', 'style'=>'', 'style_name'=>'Универсальный'];
+        foreach (self::all() as $recipe) $items[] = $recipe + ['theme'=>'common', 'style'=>'', 'style_name'=>'Универсальный', 'archived'=>false];
         $allStyles=[];
-        foreach (StorefrontKitCatalog::THEMES as $themeId=>$themeName) foreach (StorefrontKitCatalog::styles($themeId) as $styleId=>$style) {
+        foreach (StorefrontKitCatalog::THEMES as $themeId=>$themeName) {
+            $activeStyles=StorefrontKitCatalog::styles($themeId);
             $kit=json_decode(file_get_contents(dirname(__DIR__,4).'/resources/storefront-kits/'.$themeId.'/kit.json'),true,32,JSON_THROW_ON_ERROR);
-            $allStyles[$themeId.':'.$styleId]=['id'=>$styleId,'theme'=>$themeId,'name'=>$style['name']];
-            $recipes=self::all();
-            if($themeId==='gifts'){
-                $corporate=array_values(array_filter($recipes,static fn(array $item):bool=>$item['id']==='inquiry'))[0];
-                $corporate['id']='corporate';$corporate['title']=$corporate['section']['label']='Корпоративные подарки';$recipes[]=$corporate;
-            }
-            if($themeId==='cosmetics'){
-                $guide=array_values(array_filter($recipes,static fn(array $item):bool=>$item['id']==='materials'))[0];
-                $guide['id']='guide';$guide['title']=$guide['section']['label']='Перед выбором';$recipes[]=$guide;
-            }
-            foreach ($recipes as $recipe) {
-                $corporate=$recipe['id']==='corporate';$guide=$recipe['id']==='guide';
-                $recipe['id'] = $themeId.'-'.$styleId.'-'.$recipe['id'];
-                $recipe += ['theme'=>$themeId,'style'=>$styleId,'style_name'=>$style['name']];
-                $photo = 0;
-                foreach ($recipe['section']['rows'] as &$row) {
-                    if (in_array($styleId,['powder','garden','ribbon','bluehour'],true)) $row['columns'] = array_reverse($row['columns']);
-                    foreach ($row['columns'] as &$column) foreach ($column['elements'] as &$element) {
-                        if ($element['type'] === 'image') {
-                            $name = $style['images'][$photo++ % 3];
-                            $element['image_id'] = 'system-kit:'.$themeId.':'.$name;
-                            $element['image_url'] = '/assets/demo/'.$themeId.'/'.$name;
-                            $element['alt'] = $themeName;
-                        }
-                        if($corporate){
-                            if($element['type']==='heading')$element['text']='Подарки для команды и партнёров';
-                            if($element['type']==='text')$element['text']='Укажите повод, количество наборов, бюджет и желаемую дату. Состав и сроки подтверждаются отдельно.';
-                            if($element['type']==='form')$element['title']='Обсудить подарочную партию';
-                        }elseif($guide){
-                            if($element['type']==='heading')$element['text']=$kit['guide_title'];
-                            if($element['type']==='text')$element['text']=$kit['guide_text'];
-                        }else{
-                            if ($element['type'] === 'heading' && $element['text'] === 'Найдите свою вещь') $element['text'] = $kit['library_heading'] ?? ($themeId==='flowers'?'Цветы для ваших людей':'Подарки с вниманием к деталям');
-                            if ($element['type'] === 'form' && $element['kind'] === 'inquiry') $element['title'] = $kit['library_inquiry_title'] ?? ($themeId==='flowers'?'Поможем выбрать букет':'Поможем подобрать подарок');
-                        }
-                    }
-                    unset($column,$element);
+            foreach (StorefrontKitCatalog::styles($themeId, includeArchived: true) as $styleId=>$style) {
+                $archived=($style['archived'] ?? !isset($activeStyles[$styleId])) === true;
+                $allStyles[$themeId.':'.$styleId]=['id'=>$styleId,'theme'=>$themeId,'name'=>$style['name'],'archived'=>$archived];
+                $recipes=self::all();
+                if($themeId==='gifts'){
+                    $corporate=array_values(array_filter($recipes,static fn(array $item):bool=>$item['id']==='inquiry'))[0];
+                    $corporate['id']='corporate';$corporate['title']=$corporate['section']['label']='Корпоративные подарки';$recipes[]=$corporate;
                 }
-                unset($row);
-                $items[] = $recipe;
+                if($themeId==='cosmetics'){
+                    $guide=array_values(array_filter($recipes,static fn(array $item):bool=>$item['id']==='materials'))[0];
+                    $guide['id']='guide';$guide['title']=$guide['section']['label']='Перед выбором';$recipes[]=$guide;
+                }
+                foreach ($recipes as $recipe) {
+                    $corporate=$recipe['id']==='corporate';$guide=$recipe['id']==='guide';
+                    $recipe['id'] = $themeId.'-'.$styleId.'-'.$recipe['id'];
+                    $recipe += ['theme'=>$themeId,'style'=>$styleId,'style_name'=>$style['name'],'archived'=>$archived];
+                    $photo = 0;
+                    foreach ($recipe['section']['rows'] as &$row) {
+                        if (in_array($styleId,['powder','garden','ribbon','bluehour'],true)) $row['columns'] = array_reverse($row['columns']);
+                        foreach ($row['columns'] as &$column) foreach ($column['elements'] as &$element) {
+                            if ($element['type'] === 'image') {
+                                $name = $style['images'][$photo++ % count($style['images'])];
+                                $element['image_id'] = 'system-kit:'.$themeId.':'.$name;
+                                $element['image_url'] = '/assets/demo/'.$themeId.'/'.$name;
+                                $element['alt'] = $themeName;
+                            }
+                            if($corporate){
+                                if($element['type']==='heading')$element['text']='Подарки для команды и партнёров';
+                                if($element['type']==='text')$element['text']='Укажите повод, количество наборов, бюджет и желаемую дату. Состав и сроки подтверждаются отдельно.';
+                                if($element['type']==='form')$element['title']='Обсудить подарочную партию';
+                            }elseif($guide){
+                                if($element['type']==='heading')$element['text']=$kit['guide_title'];
+                                if($element['type']==='text')$element['text']=$kit['guide_text'];
+                            }else{
+                                if ($element['type'] === 'heading' && $element['text'] === 'Найдите свою вещь') $element['text'] = $kit['library_heading'] ?? ($themeId==='flowers'?'Цветы для ваших людей':'Подарки с вниманием к деталям');
+                                if ($element['type'] === 'form' && $element['kind'] === 'inquiry') $element['title'] = $kit['library_inquiry_title'] ?? ($themeId==='flowers'?'Поможем выбрать букет':'Поможем подобрать подарок');
+                            }
+                        }
+                        unset($column,$element);
+                    }
+                    unset($row);
+                    $items[] = $recipe;
+                }
             }
         }
         return ['version'=>1,'themes'=>[['id'=>'common','name'=>'Универсальные'],...array_map(static fn(string $id,string $name):array=>['id'=>$id,'name'=>$name],array_keys(StorefrontKitCatalog::THEMES),array_values(StorefrontKitCatalog::THEMES))], 'styles'=>array_values($allStyles), 'items'=>$items];

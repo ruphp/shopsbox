@@ -16,6 +16,18 @@ final class StoreChromeNormalizerTest extends TestCase
         self::assertSame(['header' => StoreChromeNormalizer::HEADER, 'footer' => StoreChromeNormalizer::FOOTER], $service->normalize([], [], []));
         self::assertSame([], $service->normalize(['header' => ['links_present' => '1']], [], [])['header']['links']);
     }
+
+    public function testAllHeaderLayoutsPreserveMerchantModulesAndNavigation(): void
+    {
+        $service = new StoreChromeNormalizer();
+        foreach (['inline', 'stacked', 'centered', 'search', 'drawer'] as $layout) {
+            $input = ['layout' => $layout, 'brand_text' => 'Own brand', 'tagline' => 'Own tagline', 'show_phone' => true, 'phone_number' => '+7 999 123-45-67', 'show_cart' => false, 'buyer_show_name' => false, 'buyer_label' => 'Account', 'links' => [['label' => 'Own category', 'type' => 'category', 'target' => 'own-category', 'new_tab' => false]]];
+            $actual = $service->normalize(['header' => $input], ['own-category'], [])['header'];
+            self::assertSame(array_replace(StoreChromeNormalizer::HEADER, $input), $actual);
+        }
+        $this->expectException(InvalidTenantInput::class);
+        $service->normalize(['footer' => ['layout' => 'search']], [], []);
+    }
     public function testBackgroundModesAreIndependentFromTextAndPreserveLegacyColors(): void
     {
         $service=new StoreChromeNormalizer();

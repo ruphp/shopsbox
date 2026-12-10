@@ -73,6 +73,8 @@ final readonly class UpdateStoreAppearanceInput
         public ?array $collectionLayouts = null,
         public ?string $stylePreset = null,
         public ?array $storefrontTools = null,
+        public ?string $homeLayout = null,
+        public ?string $heroPresentation = null,
     ) {
     }
 }

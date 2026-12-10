@@ -12,7 +12,7 @@ final class SystemMediaCatalog
         foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES as $theme=>$label) {
             $kit=json_decode(file_get_contents(dirname(__DIR__,3).'/resources/storefront-kits/'.$theme.'/kit.json'),true,64,JSON_THROW_ON_ERROR);
             $images=array_column($kit['slides'] ?? [],'image');
-            foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::styles($theme) as $style) $images=array_merge($images,$style['images'] ?? []);
+            foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::styles($theme, includeArchived: true) as $style) $images=array_merge($images,$style['images'] ?? []);
             foreach ($images as $image) $banners['system-kit:'.$theme.':'.$image]=true;
         }
         $folders=[['id'=>'shared:root','name'=>'Системная','parent'=>'','system'=>true]];

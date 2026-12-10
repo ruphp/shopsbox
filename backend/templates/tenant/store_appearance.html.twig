@@ -31,6 +31,8 @@
     {% set theme = appearanceTheme|default(settings.themeSettings) %}
     {% set uploadedMediaImages = mediaImages|filter(image => not (image.id starts with 'system-banner:')) %}
     {% set template = theme.template|default('classic') %}
+    {% set homeLayout = theme.home_layout|default('classic') %}
+    {% set heroPresentation = theme.hero_presentation|default('slider') %}
     {% set primaryColor = theme.primary_color|default('#0077b6') %}
     {% set fontFamily = theme.font_family|default('system') %}
     {% set contentWidth = theme.content_width|default('standard') %}
@@ -38,7 +40,7 @@
     {% set cornerStyle = theme.corner_style|default('soft') %}
     {% set sectionSpacing = theme.section_spacing|default('standard') %}
     {% set cardStyle = theme.card_style|default('outlined') %}
-    {% set sections = theme.sections|default(['hero', 'featured']) %}
+    {% set sections = homeLayout == 'free' ? theme.sections|default([]) : theme.sections|default(['hero', 'featured']) %}
     {% set logoImageId = theme.logo_image_id|default('') %}
     {% set showStoreNameWithLogo = theme.show_store_name_with_logo|default(false) %}
     {% set heroImageId = theme.hero_image_id|default('') %}
@@ -99,7 +101,7 @@
     {% set reviews = theme.reviews|default([]) %}
     {% set reviewAvatarKeys = systemReviewAvatars|map(item => item.key) %}
     {% set faqs = theme.faqs|default([]) %}
-    {% set sectionLabels = {'hero': 'Главный блок (не удаляемый)', 'categories': 'Категории', 'benefits': 'Преимущества', 'content': 'Текст и изображение', 'reviews': 'Отзывы', 'faq': 'Частые вопросы', 'contacts': 'Контакты'} %}
+    {% set sectionLabels = {'hero': homeLayout == 'free' ? 'Баннер' : 'Главный блок (не удаляемый)', 'categories': 'Категории', 'benefits': 'Преимущества', 'content': 'Текст и изображение', 'reviews': 'Отзывы', 'faq': 'Частые вопросы', 'contacts': 'Контакты'} %}
     {% for productBlock in productBlocks %}
         {% set sectionLabels = sectionLabels|merge({('product:' ~ productBlock.id): productBlock.title}) %}
     {% endfor %}
@@ -183,6 +185,18 @@
                     <button class="appearance-library-open" type="button" data-block-library-open data-editor-panel="layout">Добавить блок</button>
 
                     {% include 'tenant/_appearance_design.html.twig' %}
+                    <fieldset class="appearance-group" data-editor-panel="style">
+                        <legend>Композиция главной</legend>
+                        <label class="appearance-field">
+                            <span>Композиция</span>
+                            <select name="home_layout">
+                                {% for value, label in {'classic': 'Классическая', 'catalog': 'Каталог', 'promotional': 'Промовитрина', 'brand': 'Бренд', 'collections': 'Коллекции', 'story': 'История', 'free': 'Свободная композиция'} %}
+                                    <option value="{{ value }}" {{ homeLayout == value ? 'selected' : '' }}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    </fieldset>
+
                     <fieldset class="appearance-group" data-editor-panel="style">
                         <legend>Шаблон</legend>
                         <div class="template-options">
@@ -334,6 +348,13 @@
                     {% include 'tenant/_appearance_feedback.html.twig' %}
                     <fieldset class="appearance-group" data-config-section="hero" data-editor-panel="layout">
                         <legend>Баннеры</legend>
+                        <label class="appearance-field">
+                            <span>Вид главного блока</span>
+                            <select name="hero_presentation">
+                                <option value="slider" {{ heroPresentation == 'slider' ? 'selected' : '' }}>Слайдер</option>
+                                <option value="mosaic" {{ heroPresentation == 'mosaic' ? 'selected' : '' }}>Мозаика</option>
+                            </select>
+                        </label>
                         <p class="field-hint">Первый слайд содержит единственный H1 страницы. Остальные заголовки выводятся как H2, чтобы сохранить правильную SEO-структуру.</p>
                         <div class="appearance-slider-settings">
                             <label class="active-check">
@@ -532,8 +553,8 @@
                                     <span class="section-drag-handle" draggable="true" title="Перетащить блок" aria-label="Перетащить блок">↕</span>
                                     <label>
                                         {% if section == 'hero' %}
-                                            <input type="hidden" name="enabled_sections[]" value="hero">
-                                            <input type="checkbox" value="hero" checked disabled>
+                                            <input type="hidden" name="enabled_sections[]" value="hero" data-hero-required-input {{ homeLayout == 'free' ? 'disabled' : '' }}>
+                                            <input type="checkbox" name="enabled_sections[]" value="hero" {{ homeLayout != 'free' or 'hero' in sections ? 'checked' : '' }} {{ homeLayout != 'free' ? 'disabled' : '' }}>
                                         {% else %}
                                             <input type="checkbox" name="enabled_sections[]" value="{{ section }}" {{ section in sections ? 'checked' : '' }}>
                                         {% endif %}
@@ -715,19 +736,19 @@
     </section>
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
-    <script src="/assets/store-appearance.js?v=20261210-legal-notice" defer></script>
+    <script src="/assets/store-appearance.js?v=20261210-flower-layouts" defer></script>
     <script src="/assets/layout-media-picker.js?v=20261210-folder-fix" defer></script>
-    <script src="/assets/layout-editor.js?v=20261209-structure" defer></script>
+    <script src="/assets/layout-editor.js?v=20261210-free-composition" defer></script>
     <script src="/assets/layout-structure.js?v=20261209-structure" defer></script>
-    <script src="/assets/editor-object-fields.js?v=20261209-quiz" defer></script>
+    <script src="/assets/editor-object-fields.js?v=20261210-free-composition" defer></script>
     <script src="/assets/appearance-design.js?v=20261208-tools" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261210-independent-background" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261209-drilldown" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261210-flower-layouts" defer></script>
     <script src="/assets/page-layout-editor.js?v=20261209-structure" defer></script>
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261210-section-save" defer></script>
-    <script src="/assets/landing-section-presets.js?v=20261209-library-scroll" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261210-section-save" defer></script>
+    <script src="/assets/landing-section-presets.js?v=20261210-flower-archive" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261210-flower-layouts" defer></script>
     <script src="/assets/layout-preflight.js?v=20261209-quiz" defer></script>
     <script src="/assets/appearance-history.js?v=20261210-section-save" defer></script>
     {% include 'tenant/_owner_help_scripts.html.twig' %}

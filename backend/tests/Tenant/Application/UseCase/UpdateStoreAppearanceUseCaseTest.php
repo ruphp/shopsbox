@@ -16,6 +16,281 @@ use PHPUnit\Framework\TestCase;
 
 final class UpdateStoreAppearanceUseCaseTest extends TestCase
 {
+    public function testLegacyHomeCompositionDefaultsAndHeroFirstRemainUnchanged(): void
+    {
+        $repository = $this->createStub(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $case = new UpdateStoreAppearanceUseCase($repository, $this->createStub(EntityFlusher::class), $media);
+
+        foreach ([null, 'classic'] as $homeLayout) {
+            $preview = $case->preview(new UpdateStoreAppearanceInput(
+                'owner@example.test', 'classic', '#0077b6', 'Hero', '', ['content', 'hero', 'categories'], homeLayout: $homeLayout,
+            ));
+            self::assertSame('classic', $preview->theme['home_layout']);
+            self::assertSame('slider', $preview->theme['hero_presentation']);
+            self::assertSame(['hero', 'content', 'categories'], $preview->theme['sections']);
+        }
+    }
+
+    public function testNewHomeCompositionsPreserveHeroPositionAndKeepItMandatory(): void
+    {
+        $repository = $this->createStub(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $case = new UpdateStoreAppearanceUseCase($repository, $this->createStub(EntityFlusher::class), $media);
+
+        foreach (['catalog', 'promotional', 'brand', 'collections', 'story'] as $homeLayout) {
+            $preview = $case->preview(new UpdateStoreAppearanceInput(
+                'owner@example.test', 'classic', '#0077b6', 'Hero', '', ['categories', 'hero', 'content', 'hero'],
+                homeLayout: $homeLayout, heroPresentation: 'mosaic',
+            ));
+            self::assertSame($homeLayout, $preview->theme['home_layout']);
+            self::assertSame('mosaic', $preview->theme['hero_presentation']);
+            self::assertSame(['categories', 'hero', 'content'], $preview->theme['sections']);
+            $missingHero = $case->preview(new UpdateStoreAppearanceInput(
+                'owner@example.test', 'classic', '#0077b6', 'Hero', '', ['content'], homeLayout: $homeLayout,
+            ));
+            self::assertSame(['hero', 'content'], $missingHero->theme['sections']);
+        }
+    }
+
+    public function testCachedHomeCompositionPayloadPreservesPublishedAndDraftValues(): void
+    {
+        foreach ([
+            ['home_layout' => 'brand', 'hero_presentation' => 'mosaic'],
+            ['home_layout' => 'catalog', 'hero_presentation' => 'slider', 'appearance_draft' => ['home_layout' => 'brand', 'hero_presentation' => 'mosaic']],
+        ] as $theme) {
+            $repository = $this->createStub(StoreRepository::class);
+            $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings($theme));
+            $media = $this->createStub(StoreMediaLibraryRepository::class);
+            $media->method('listByStore')->willReturn([]);
+            $case = new UpdateStoreAppearanceUseCase($repository, $this->createStub(EntityFlusher::class), $media);
+            $input = (new \App\Tenant\Presentation\Http\Form\UpdateStoreAppearanceForm())->fromRequest(
+                new \Symfony\Component\HttpFoundation\Request([], [
+                    'enabled_sections' => ['hero', 'content'], 'section_positions' => ['hero' => 2, 'content' => 1],
+                ]), 'owner@example.test',
+            );
+            $preview = $case->preview($input);
+            self::assertSame('brand', $preview->theme['home_layout']);
+            self::assertSame('mosaic', $preview->theme['hero_presentation']);
+            self::assertSame(['content', 'hero'], $preview->theme['sections']);
+
+            $reset = $case->preview(new UpdateStoreAppearanceInput(
+                'owner@example.test', 'classic', '#0077b6', 'Hero', '', ['content', 'hero'], homeLayout: 'classic', heroPresentation: 'slider',
+            ));
+            self::assertSame('classic', $reset->theme['home_layout']);
+            self::assertSame('slider', $reset->theme['hero_presentation']);
+            self::assertSame(['hero', 'content'], $reset->theme['sections']);
+        }
+    }
+
+    public function testFreeCompositionCanHideTheBannerAndStartWithNoEnabledSections(): void
+    {
+        $case = $this->appearanceCase();
+        foreach ([[], ['content'], ['content', 'hero']] as $sections) {
+            $preview = $case->preview(new UpdateStoreAppearanceInput(
+                'owner@example.test', 'classic', '#0077b6', 'Saved banner', 'Saved description', $sections,
+                heroSlides: [['title'=>'Saved banner', 'text'=>'Saved description', 'button_label'=>'Browse', 'button_url'=>'/products', 'mobile_layout'=>'background', 'overlay'=>0]], homeLayout: 'free',
+            ));
+            self::assertSame('free', $preview->theme['home_layout']);
+            self::assertSame($sections, $preview->theme['sections']);
+            self::assertSame('Saved banner', $preview->theme['hero_title']);
+            self::assertSame('Saved description', $preview->theme['hero_text']);
+            self::assertSame('/products', $preview->theme['hero_slides'][0]['button_url']);
+            self::assertSame('background', $preview->theme['hero_slides'][0]['mobile_layout']);
+            self::assertSame(0, $preview->theme['hero_slides'][0]['overlay']);
+        }
+    }
+
+    public function testFreeCompositionCountsH1OnlyInEnabledHomeSections(): void
+    {
+        $case = $this->appearanceCase();
+        $document = $this->headingDocument([
+            ['id'=>'section-one', 'levels'=>[1, 2]],
+            ['id'=>'section-two', 'levels'=>[1]],
+        ]);
+        foreach ([[], ['layout:section-one'], ['layout:section-two'], ['hero']] as $sections) {
+            $preview = $case->preview(new UpdateStoreAppearanceInput(
+                'owner@example.test', 'classic', '#0077b6', 'Saved banner', '', $sections,
+                layoutDocument: $document, homeLayout: 'free',
+            ));
+            self::assertSame($sections, $preview->theme['sections']);
+            self::assertSame(1, $preview->theme['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][0]['level']);
+            self::assertSame(1, $preview->theme['layout_document']['sections'][1]['rows'][0]['columns'][0]['elements'][0]['level']);
+        }
+    }
+
+    public function testOtherCompositionsStillRejectAnEmptySectionList(): void
+    {
+        $case = $this->appearanceCase();
+        foreach ([null, 'classic', 'catalog', 'promotional', 'brand', 'collections', 'story'] as $homeLayout) {
+            try {
+                $case->preview(new UpdateStoreAppearanceInput(
+                    'owner@example.test', 'classic', '#0077b6', 'Banner', '', [], homeLayout: $homeLayout,
+                ));
+                self::fail('Empty composition accepted without free opt-in');
+            } catch (InvalidTenantInput $error) {
+                self::assertSame('sections', $error->field);
+            }
+        }
+    }
+
+    public function testFreeCompositionRejectsMultipleVisibleH1BeforeAnyWrite(): void
+    {
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $flusher = $this->createMock(EntityFlusher::class);
+        $flusher->expects(self::never())->method('flush');
+        $versions = $this->createMock(\App\Tenant\Application\Contracts\AppearanceRevisionRepository::class);
+        $versions->expects(self::never())->method('save');
+        $case = new UpdateStoreAppearanceUseCase($repository, $flusher, $media, $versions);
+        foreach ([
+            [['hero', 'layout:section-one'], [['id'=>'section-one', 'levels'=>[1]]]],
+            [['layout:section-one'], [['id'=>'section-one', 'levels'=>[1, 1]]]],
+            [['layout:section-one', 'layout:section-two'], [['id'=>'section-one', 'levels'=>[1]], ['id'=>'section-two', 'levels'=>[1]]]],
+        ] as [$sections, $definitions]) {
+            try {
+                $case->execute(new UpdateStoreAppearanceInput(
+                    'owner@example.test', 'classic', '#0077b6', 'Banner', '', $sections,
+                    action: 'publish', layoutDocument: $this->headingDocument($definitions), appearanceVersion: 'expected-version', homeLayout: 'free',
+                ));
+                self::fail('Multiple visible home H1 accepted');
+            } catch (InvalidTenantInput $error) {
+                self::assertSame('layout_document', $error->field);
+            }
+        }
+    }
+
+    public function testNativeH1RequiresFreeLayoutAndCannotLeakToOtherSurfaces(): void
+    {
+        $case = $this->appearanceCase();
+        foreach (['classic', 'catalog', 'promotional', 'brand', 'collections', 'story'] as $homeLayout) {
+            try {
+                $case->preview(new UpdateStoreAppearanceInput(
+                    'owner@example.test', 'classic', '#0077b6', 'Banner', '', ['layout:section-one'],
+                    layoutDocument: $this->headingDocument([['id'=>'section-one', 'levels'=>[1]]]), homeLayout: $homeLayout,
+                ));
+                self::fail('Native H1 accepted outside free composition');
+            } catch (InvalidTenantInput $error) {
+                self::assertSame('layout_document', $error->field);
+            }
+        }
+        foreach (['catalog', 'product'] as $surface) {
+            try {
+                $case->preview(new UpdateStoreAppearanceInput(
+                    'owner@example.test', 'classic', '#0077b6', 'Banner', '', ['layout:section-one'],
+                    layoutDocument: $this->headingDocument([['id'=>'section-one', 'surface'=>$surface, 'levels'=>[1]]]), homeLayout: 'free',
+                ));
+                self::fail('Native H1 accepted on a non-home surface');
+            } catch (InvalidTenantInput $error) {
+                self::assertSame('layout_document', $error->field);
+            }
+        }
+    }
+
+    public function testCachedPayloadPreservesFreeCompositionAndItsHiddenBanner(): void
+    {
+        $document = $this->headingDocument([['id'=>'section-one', 'levels'=>[1]]]);
+        foreach ([
+            ['home_layout'=>'free', 'sections'=>['layout:section-one'], 'layout_document'=>$document],
+            ['home_layout'=>'classic', 'appearance_draft'=>['home_layout'=>'free', 'sections'=>['layout:section-one'], 'layout_document'=>$document]],
+        ] as $theme) {
+            $case = $this->appearanceCase($theme);
+            $input = (new \App\Tenant\Presentation\Http\Form\UpdateStoreAppearanceForm())->fromRequest(
+                new \Symfony\Component\HttpFoundation\Request([], ['enabled_sections'=>['layout:section-one'], 'layout_document'=>json_encode($document, JSON_THROW_ON_ERROR)]),
+                'owner@example.test',
+            );
+            $preview = $case->preview($input);
+            self::assertSame('free', $preview->theme['home_layout']);
+            self::assertSame(['layout:section-one'], $preview->theme['sections']);
+            self::assertSame(1, $preview->theme['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][0]['level']);
+            try {
+                $case->preview(new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Banner', '', [], homeLayout: 'free'));
+                self::fail('Cached payload silently discarded native sections');
+            } catch (InvalidTenantInput $error) {
+                self::assertSame('layout_document', $error->field);
+            }
+        }
+    }
+
+    public function testFreeCompositionUsesTheExistingVersionedSavePath(): void
+    {
+        $settings = $this->settings(['home_layout'=>'classic']);
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($settings);
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $flusher = $this->createMock(EntityFlusher::class);
+        $flusher->expects(self::never())->method('flush');
+        $versions = $this->createMock(\App\Tenant\Application\Contracts\AppearanceRevisionRepository::class);
+        $versions->expects(self::once())->method('save')->with('store-id', 'tenant-id', 'expected-version', self::callback(static function (array $theme): bool {
+            self::assertSame('free', $theme['home_layout']);
+            self::assertSame(['layout:section-one'], $theme['sections']);
+            self::assertSame('Saved banner', $theme['hero_title']);
+            self::assertSame(1, $theme['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][0]['level']);
+            return true;
+        }), 'publish');
+        $case = new UpdateStoreAppearanceUseCase($repository, $flusher, $media, $versions);
+        self::assertSame($settings, $case->execute(new UpdateStoreAppearanceInput(
+            'owner@example.test', 'classic', '#0077b6', 'Saved banner', '', ['layout:section-one'], action: 'publish',
+            layoutDocument: $this->headingDocument([['id'=>'section-one', 'levels'=>[1]]]), appearanceVersion: 'expected-version', homeLayout: 'free',
+        )));
+    }
+
+    public function testForgedCompositionValuesAreRejectedBeforeSaving(): void
+    {
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
+        $repository->expects(self::never())->method('updateSettingsForOwnerEmail');
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $case = new UpdateStoreAppearanceUseCase($repository, $this->createStub(EntityFlusher::class), $media);
+        foreach (['home_layout', 'hero_presentation'] as $field) {
+            foreach (['', 'arbitrary', '<script>', 'Free', 'free '] as $value) {
+                $input = (new \App\Tenant\Presentation\Http\Form\UpdateStoreAppearanceForm())->fromRequest(
+                    new \Symfony\Component\HttpFoundation\Request([], ['enabled_sections' => ['hero'], $field => $value]), 'owner@example.test',
+                );
+                try {
+                    $case->execute($input);
+                    self::fail('Forged composition accepted');
+                } catch (InvalidTenantInput $error) {
+                    self::assertSame($field, $error->field);
+                }
+            }
+        }
+    }
+
+    public function testHomeCompositionUsesTheSamePreviewAndNativeSavePayload(): void
+    {
+        $settings = $this->settings();
+        $repository = $this->createMock(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($settings);
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        $flusher = $this->createMock(EntityFlusher::class);
+        $flusher->expects(self::once())->method('flush');
+        $case = new UpdateStoreAppearanceUseCase($repository, $flusher, $media);
+        $input = new UpdateStoreAppearanceInput(
+            'owner@example.test', 'classic', '#0077b6', 'Hero', '', ['categories', 'hero', 'content'],
+            homeLayout: 'collections', heroPresentation: 'mosaic',
+        );
+        $preview = $case->preview($input);
+        $repository->expects(self::once())->method('updateSettingsForOwnerEmail')->willReturnCallback(
+            static function (...$arguments) use ($preview, $settings): StoreSettingsView {
+                self::assertSame($preview->theme, $arguments[14]);
+                return $settings;
+            },
+        );
+        self::assertSame($settings, $case->execute($input));
+    }
+
     public function testTwoColumnProductBlockSurvivesAppearanceSave(): void
     {
         $repository=$this->createStub(StoreRepository::class);$repository->method('findSettingsByOwnerEmail')->willReturn($this->settings());
@@ -245,6 +520,8 @@ final class UpdateStoreAppearanceUseCaseTest extends TestCase
                 self::callback(static fn (array $theme): bool => $theme === [
                     'configured' => true,
                     'template' => 'accent',
+                    'home_layout' => 'classic',
+                    'hero_presentation' => 'slider',
                     'primary_color' => '#16876b',
                     'accent' => 'green',
                     'font_family' => 'serif',
@@ -575,5 +852,26 @@ final class UpdateStoreAppearanceUseCaseTest extends TestCase
             usage: 'Товар',
             createdAt: '2026-10-12 12:00',
         );
+    }
+
+    private function appearanceCase(array $theme = []): UpdateStoreAppearanceUseCase
+    {
+        $repository = $this->createStub(StoreRepository::class);
+        $repository->method('findSettingsByOwnerEmail')->willReturn($this->settings($theme));
+        $media = $this->createStub(StoreMediaLibraryRepository::class);
+        $media->method('listByStore')->willReturn([]);
+        return new UpdateStoreAppearanceUseCase($repository, $this->createStub(EntityFlusher::class), $media);
+    }
+
+    private function headingDocument(array $definitions): array
+    {
+        $sections = [];
+        foreach ($definitions as $definition) {
+            $id = $definition['id'];
+            $elements = [];
+            foreach ($definition['levels'] as $index => $level) $elements[] = ['id'=>'heading-'.$id.'-'.$index, 'type'=>'heading', 'level'=>$level, 'text'=>'Native heading'];
+            $sections[] = ['id'=>$id, 'surface'=>$definition['surface'] ?? 'home', 'rows'=>[['id'=>'row-'.$id, 'columns'=>[['id'=>'column-'.$id, 'span'=>12, 'elements'=>$elements]]]]];
+        }
+        return ['version'=>1, 'sections'=>$sections];
     }
 }

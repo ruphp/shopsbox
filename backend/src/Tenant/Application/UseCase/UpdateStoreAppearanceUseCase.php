@@ -19,6 +19,8 @@ use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 final readonly class UpdateStoreAppearanceUseCase
 {
     private const TEMPLATES = ['classic', 'catalog', 'accent'];
+    private const HOME_LAYOUTS = ['classic', 'catalog', 'promotional', 'brand', 'collections', 'story', 'free'];
+    private const HERO_PRESENTATIONS = ['slider', 'mosaic'];
     private const FONT_FAMILIES = ['system', 'modern', 'humanist', 'serif'];
     private const CONTENT_WIDTHS = ['compact', 'standard', 'wide'];
     private const PAGE_BACKGROUNDS = ['white', 'soft', 'cool'];
@@ -152,13 +154,21 @@ final readonly class UpdateStoreAppearanceUseCase
         }
         $productBlocks = $this->normalizeProductBlocks($productBlockInputs);
         $currentAppearance = is_array($current->themeSettings['appearance_draft'] ?? null) ? $current->themeSettings['appearance_draft'] : $current->themeSettings;
+        $homeLayout = $input->homeLayout ?? $currentAppearance['home_layout'] ?? $current->themeSettings['home_layout'] ?? 'classic';
+        if (!in_array($homeLayout, self::HOME_LAYOUTS, true)) {
+            throw InvalidTenantInput::forField('home_layout', 'Выберите композицию главной страницы.');
+        }
+        $heroPresentation = $input->heroPresentation ?? $currentAppearance['hero_presentation'] ?? $current->themeSettings['hero_presentation'] ?? 'slider';
+        if (!in_array($heroPresentation, self::HERO_PRESENTATIONS, true)) {
+            throw InvalidTenantInput::forField('hero_presentation', 'Выберите вид главного блока.');
+        }
         $designTokens = (new StoreDesignTokens())->normalize($input->designTokens ?? (array) ($currentAppearance['design_tokens'] ?? []));
         $existingLayout = $currentAppearance['layout_document'] ?? ['version' => 1, 'sections' => []];
         if (!is_array($existingLayout)) throw InvalidTenantInput::forField('layout_document', 'Некорректный сохраненный макет.');
         if ($input->layoutDocument === null && !empty($existingLayout['sections'])) {
             throw InvalidTenantInput::forField('layout_document', 'Обновите редактор перед изменением витрины со свободными секциями.');
         }
-        $layout = (new LayoutDocumentNormalizer())->normalize($input->layoutDocument ?? $existingLayout, $images, array_column($productBlocks, 'id'));
+        $layout = (new LayoutDocumentNormalizer())->normalize($input->layoutDocument ?? $existingLayout, $images, array_column($productBlocks, 'id'), allowH1: $homeLayout === 'free');
         $layoutIds = array_column($layout['sections'], 'id');
         $firstProductBlock = $productBlocks[0];
         $featuredTitle = $firstProductBlock['title'];
@@ -283,11 +293,21 @@ final readonly class UpdateStoreAppearanceUseCase
                 || (str_starts_with($section, 'product:') && in_array(substr($section, 8), $productBlockIds, true))
                 || (str_starts_with($section, 'layout:') && in_array(substr($section, 7), $layoutIds, true)),
         )));
-        if ($sections === []) {
+        if ($sections === [] && $homeLayout !== 'free') {
             throw InvalidTenantInput::forField('sections', 'Добавьте хотя бы один блок витрины.');
         }
-        $sections = array_values(array_filter($sections, static fn (string $section): bool => $section !== 'hero'));
-        array_unshift($sections, 'hero');
+        if ($homeLayout !== 'free' && ($homeLayout === 'classic' || !in_array('hero', $sections, true))) {
+            $sections = array_values(array_filter($sections, static fn (string $section): bool => $section !== 'hero'));
+            array_unshift($sections, 'hero');
+        }
+        $homeH1Count = in_array('hero', $sections, true) ? 1 : 0;
+        foreach ($layout['sections'] as $section) {
+            if (($section['surface'] ?? 'home') !== 'home' || !in_array('layout:'.$section['id'], $sections, true)) continue;
+            foreach ($section['rows'] as $row) foreach ($row['columns'] as $column) foreach ($column['elements'] as $element) {
+                if ($element['type'] === 'heading' && $element['level'] === 1) ++$homeH1Count;
+            }
+        }
+        if ($homeH1Count > 1) throw InvalidTenantInput::forField('layout_document', 'На главной странице может быть только один заголовок H1. Скройте баннер или измените уровень заголовка секции.');
 
         $logo = $this->selectedImage($input->logoImageId, $images, 'logo_image_id');
         $heroImage = $this->selectedImage($input->heroImageId, $images, 'hero_image_id');
@@ -337,6 +357,8 @@ final readonly class UpdateStoreAppearanceUseCase
         $themeSettings = [
             'configured' => true,
             'template' => $template,
+            'home_layout' => $homeLayout,
+            'hero_presentation' => $heroPresentation,
             'primary_color' => $primaryColor,
             'accent' => $this->legacyAccent($primaryColor),
             'font_family' => $fontFamily,

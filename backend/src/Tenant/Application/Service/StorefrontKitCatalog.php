@@ -6,10 +6,16 @@ final class StorefrontKitCatalog
 {
     public const THEMES = ['flowers'=>'Цветы','gifts'=>'Подарки и товары для дома','cosmetics'=>'Косметика и парфюмерия'];
 
-    public static function styles(string $theme): array
+    public static function styles(string $theme, bool $includeArchived = false): array
     {
         if (!isset(self::THEMES[$theme])) throw new \InvalidArgumentException('Выберите доступную тематику.');
-        return json_decode(file_get_contents(dirname(__DIR__,4).'/resources/storefront-kits/'.$theme.'/styles.json'),true,32,JSON_THROW_ON_ERROR)['styles'];
+        $root = dirname(__DIR__,4).'/resources/storefront-kits/'.$theme.'/';
+        $styles = json_decode(file_get_contents($root.'styles.json'),true,32,JSON_THROW_ON_ERROR)['styles'];
+        if ($includeArchived && is_file($root.'archived-styles.json')) {
+            $archived = json_decode(file_get_contents($root.'archived-styles.json'),true,32,JSON_THROW_ON_ERROR)['styles'];
+            $styles += $archived;
+        }
+        return $styles;
     }
 
     public static function pages(string $theme): array

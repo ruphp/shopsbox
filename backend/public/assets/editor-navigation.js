@@ -145,7 +145,7 @@
                 const title = item(name, open, section ? 'layers' : 'chevron-right');
                 line.append(title);
                 const enabled = control.querySelector('input[type=checkbox]');
-                if (key !== 'hero') line.append(action('eye-off', enabled.checked ? 'Скрыть секцию' : 'Показать секцию', () => { enabled.checked = !enabled.checked; enabled.dispatchEvent(new Event('change', { bubbles: true })); render(); }));
+                if (key !== 'hero' || editor.querySelector('[name="home_layout"]')?.value === 'free') line.append(action('eye-off', enabled.checked ? 'Скрыть секцию' : 'Показать секцию', () => { if (enabled.disabled) return; enabled.checked = !enabled.checked; enabled.dispatchEvent(new Event('change', { bubbles: true })); render(); }));
                 wrapper.classList.toggle('is-disabled', !enabled.checked); wrapper.append(line);
                 const selector = section ? nodeSelector('section', section.id) : `[data-storefront-section="${key}"]`;
                 addHover(title, selector);
@@ -155,10 +155,11 @@
             });
             library.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'));
             screen.append(list, item('Добавить секцию', () => api.readySectionLibrary.open(editor), 'plus', 'editor.add-block'),item('Пустая секция',()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section'}})),'plus'), item('Другие блоки', () => editor.querySelector('[data-block-library-open]').click(), 'layers'));
-            sortables.push(new Sortable(list, { draggable: '.navigation-tree-section:not([data-navigation-section=hero])', handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {
+            const heroFixed = () => (editor.querySelector('[name="home_layout"]')?.value || 'classic') === 'classic';
+            sortables.push(new Sortable(list, { draggable: heroFixed() ? '.navigation-tree-section:not([data-navigation-section=hero])' : '.navigation-tree-section', handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {
                 const options = editor.querySelector('.section-options');
                 [...list.querySelectorAll('[data-navigation-section]')].forEach(section => { const control = [...options.children].find(control => control.dataset.sectionControl === section.dataset.navigationSection); if (control) options.append(control); });
-                const hero = options.querySelector('[data-section-control=hero]'); if (hero) options.prepend(hero);
+                const hero = options.querySelector('[data-section-control=hero]'); if (hero && heroFixed()) options.prepend(hero);
                 editor.dispatchEvent(new Event('appearance:sections-changed')); editor.dispatchEvent(new Event('appearance:drag-end'));
             }) }));
         };

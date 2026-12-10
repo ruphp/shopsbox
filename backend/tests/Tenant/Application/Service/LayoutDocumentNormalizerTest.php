@@ -12,6 +12,92 @@ use PHPUnit\Framework\TestCase;
 
 final class LayoutDocumentNormalizerTest extends TestCase
 {
+    public function testAbsentSectionMediaAndSizeFieldsPreserveExactLegacyDocument(): void
+    {
+        $document = ['version' => 1, 'sections' => [[
+            'id' => 'section-one', 'label' => 'Legacy', 'background' => '#abcdef', 'padding' => null,
+            'rows' => [['id' => 'row-one', 'gap' => 24, 'columns' => [[
+                'id' => 'column-one', 'span' => 12, 'align' => 'top', 'elements' => [],
+            ]]]],
+        ]]];
+        self::assertSame($document, (new LayoutDocumentNormalizer())->normalize($document, [], []));
+    }
+
+    public function testSectionBackgroundMediaUsesOnlyAuthoritativeOwnOrSystemUrls(): void
+    {
+        $normalizer = new LayoutDocumentNormalizer();
+        $own = new StoreMediaFileView('own-image', 'image.jpg', '/media/own.jpg', 'image/jpeg', 'image', 10, '', '2026-12-10');
+        $system = (new \App\FileStorage\Application\SystemMediaCatalog())->bannerImages()[0];
+        foreach ([$own, $system] as $image) {
+            $document = $this->document();
+            $document['sections'][0] += ['background_image_id' => $image->id, 'background_image_url' => 'https://foreign.test/forged.jpg'];
+            $images = $image === $own ? [$own->id => $own] : [];
+            $result = $normalizer->normalize($document, $images, []);
+            self::assertSame($image->id, $result['sections'][0]['background_image_id']);
+            self::assertSame($image->publicUrl, $result['sections'][0]['background_image_url']);
+            self::assertSame($result, $normalizer->normalize($result, $images, []));
+            self::assertSame($image->publicUrl, $normalizer->normalize($document, $images, [], true)['sections'][0]['background_image_url']);
+        }
+        $document = $this->document();
+        $document['sections'][0]['background_image_url'] = 'javascript:alert(1)';
+        $section = $normalizer->normalize($document, [], [])['sections'][0];
+        self::assertSame('', $section['background_image_id']);
+        self::assertSame('', $section['background_image_url']);
+    }
+
+    public function testSectionSizeAndMediaChoicesPreserveExplicitDefaultsAndZero(): void
+    {
+        $normalizer = new LayoutDocumentNormalizer();
+        $choices = [
+            'background_position' => ['center', 'top', 'bottom', 'left', 'right'],
+            'background_overlay' => [0, 1, 45, 90],
+            'text_tone' => ['auto', 'light', 'dark'],
+            'min_height' => ['auto', 'compact', 'regular', 'tall', 'viewport'],
+            'content_width' => ['inherit', 'narrow', 'standard', 'wide', 'full'],
+        ];
+        foreach ($choices as $key => $values) foreach ($values as $value) {
+            $document = $this->document();
+            $document['sections'][0][$key] = $value;
+            $result = $normalizer->normalize($document, [], []);
+            self::assertSame($value, $result['sections'][0][$key]);
+            self::assertSame($result, $normalizer->normalize($result, [], []));
+            self::assertSame($value, $normalizer->normalize($document, [], [], true)['sections'][0][$key]);
+            foreach (array_diff(array_keys($choices), [$key]) as $absent) self::assertArrayNotHasKey($absent, $result['sections'][0]);
+        }
+    }
+
+    #[DataProvider('invalidSectionMediaAndSizes')]
+    public function testInvalidSectionMediaAndSizesAreRejected(string $key, mixed $value): void
+    {
+        $document = $this->document();
+        $document['sections'][0][$key] = $value;
+        $this->expectException(InvalidTenantInput::class);
+        (new LayoutDocumentNormalizer())->normalize($document, [], []);
+    }
+
+    public static function invalidSectionMediaAndSizes(): iterable
+    {
+        yield 'foreign store image' => ['background_image_id', 'another-store'];
+        yield 'raw URL as image ID' => ['background_image_id', 'https://evil.test/image.jpg'];
+        yield 'array image ID' => ['background_image_id', []];
+        yield 'null image ID' => ['background_image_id', null];
+        yield 'unknown position' => ['background_position', 'cover'];
+        yield 'CSS position injection' => ['background_position', 'center;background:red'];
+        yield 'null position' => ['background_position', null];
+        yield 'negative overlay' => ['background_overlay', -1];
+        yield 'excessive overlay' => ['background_overlay', 91];
+        yield 'string overlay' => ['background_overlay', '45'];
+        yield 'float overlay' => ['background_overlay', 45.5];
+        yield 'boolean overlay' => ['background_overlay', false];
+        yield 'unknown text tone' => ['text_tone', 'white'];
+        yield 'array text tone' => ['text_tone', []];
+        yield 'numeric height' => ['min_height', 500];
+        yield 'unknown height' => ['min_height', '100vh'];
+        yield 'CSS height injection' => ['min_height', 'auto;display:none'];
+        yield 'unknown width' => ['content_width', '100%'];
+        yield 'null width' => ['content_width', null];
+    }
+
     private function document(array $elements = []): array
     {
         return ['version' => 1, 'sections' => [['id' => 'section-one', 'rows' => [['id' => 'row-one', 'columns' => [['id' => 'column-one', 'span' => 12, 'elements' => $elements]]]]]]];

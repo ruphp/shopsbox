@@ -20,12 +20,15 @@ final readonly class UpdateStoreAppearanceForm
             catch (\JsonException) { throw InvalidTenantInput::forField('layout_document', 'Некорректный документ макета.'); }
             if (!is_array($layout)) throw InvalidTenantInput::forField('layout_document', 'Некорректный документ макета.');
         }
+        $homeLayout = $request->request->has('home_layout') ? $request->request->getString('home_layout') : null;
+        $heroPresentation = $request->request->has('hero_presentation') ? $request->request->getString('hero_presentation') : null;
         $enabled = array_values(array_map('strval', $request->request->all('enabled_sections')));
         $positions = $request->request->all('section_positions');
         usort($enabled, static function (string $left, string $right) use ($positions): int {
             return ((int) ($positions[$left] ?? 99)) <=> ((int) ($positions[$right] ?? 99));
         });
-        if (($heroIndex = array_search('hero', $enabled, true)) !== false) {
+        // Missing layout is resolved against saved settings by the use case.
+        if ($homeLayout === 'classic' && ($heroIndex = array_search('hero', $enabled, true)) !== false) {
             array_splice($enabled, $heroIndex, 1);
             array_unshift($enabled, 'hero');
         }
@@ -97,6 +100,8 @@ final readonly class UpdateStoreAppearanceForm
             $request->request->has('collection_layouts_present') ? $request->request->all('collection_layouts') : null,
             $request->request->getString('style_preset') ?: null,
             $request->request->has('storefront_tools_present') ? $request->request->all('storefront_tools') : null,
+            $homeLayout,
+            $heroPresentation,
         );
     }
 

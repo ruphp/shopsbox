@@ -79,7 +79,8 @@
         const items = controls().filter(enabled);
         const control = controlFor(name);
         const target = items[items.indexOf(control) + direction];
-        if (!target || name === 'hero' || target.dataset.sectionControl === 'hero') return;
+        const fixedHero = (form.elements.home_layout?.value || 'classic') === 'classic';
+        if (!target || (fixedHero && (name === 'hero' || target.dataset.sectionControl === 'hero'))) return;
         sectionOptions.insertBefore(direction < 0 ? control : target, direction < 0 ? target : control);
         sectionsChanged();
     };
@@ -101,7 +102,8 @@
             const toolbar = document.createElement('div');
             toolbar.className = 'builder-section-tools';
             toolbar.setAttribute('aria-label', 'Управление блоком');
-            const actions = name.startsWith('layout:')?['edit','copy','delete']:['hero', 'header', 'footer', 'catalog', 'product'].includes(name) ? ['edit'] : ['edit', 'hide'];
+            const freeHero = name === 'hero' && form.elements.home_layout?.value === 'free';
+            const actions = name.startsWith('layout:')?['edit','copy','delete']:freeHero ? ['edit','hide'] : ['hero', 'header', 'footer', 'catalog', 'product'].includes(name) ? ['edit'] : ['edit', 'hide'];
             const icons = { copy:'copy',delete:'trash-2', edit: 'pencil', hide: 'eye-off' };
             const labels = { copy:'Копировать секцию',delete:'Удалить секцию', edit: 'Редактировать блок', hide: 'Скрыть блок' };
             actions.forEach(action => {

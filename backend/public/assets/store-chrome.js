@@ -18,6 +18,10 @@
         const toggle = header.querySelector('[data-responsive-menu-toggle]');
         const brand = header.querySelector('.brand');
         if (!menu || !toggle) return;
+        const backdrop = header.querySelector('[data-chrome-backdrop]');
+        header.querySelectorAll('button[aria-label], summary[aria-label], a[aria-label]').forEach(control => {
+            if (!control.title) control.title = control.getAttribute('aria-label');
+        });
         let queued = false;
         const close = () => { header.classList.remove('is-menu-open'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Открыть меню'); document.documentElement.classList.remove('has-store-menu-open'); };
         const fit = () => {
@@ -32,10 +36,12 @@
                 const copy = module.cloneNode(true); copy.classList.add('chrome-measure-contacts'); copy.inert = true; copy.setAttribute('aria-hidden', 'true'); row.append(copy);
                 const width = copy.getBoundingClientRect().width; copy.remove(); return sum + width;
             }, 0);
-            const available = row.clientWidth - (header.classList.contains('chrome-stacked') ? 0 : Math.min(brand.getBoundingClientRect().width, 500) + modulesWidth + 24 * (modules.length + 1));
+            const lowerMenu = header.classList.contains('chrome-centered') || header.classList.contains('chrome-search');
+            const searchContacts = header.classList.contains('chrome-search') ? row.querySelector('.chrome-header-contacts') : null;
+            const available = lowerMenu ? row.clientWidth - (searchContacts && innerWidth > 900 ? searchContacts.getBoundingClientRect().width + 24 : 0) : row.clientWidth - (header.classList.contains('chrome-stacked') ? 0 : Math.min(brand.getBoundingClientRect().width, 500) + modulesWidth + 24 * (modules.length + 1));
             const hasLinks = !!menu.querySelector('a');
             header.classList.toggle('has-no-store-menu', !hasLinks);
-            const collapsed = window.matchMedia('(max-width: 900px)').matches || hasLinks && (needed > available || header.classList.contains('is-menu-open'));
+            const collapsed = window.matchMedia('(max-width: 900px)').matches || hasLinks && (header.classList.contains('chrome-drawer') || needed > available || header.classList.contains('is-menu-open'));
             header.classList.toggle('is-collapsed-menu', collapsed);
             if (!collapsed) close();
         };
@@ -44,14 +50,18 @@
         brand.querySelectorAll('img').forEach(img => img.addEventListener('load', schedule));
         window.addEventListener('resize', schedule);
         document.fonts?.ready.then(schedule);
-        header.querySelector('[data-chrome-backdrop]').addEventListener('click', close);
+        backdrop.addEventListener('click', close);
         header.querySelector('.chrome-menu-close').addEventListener('click', close);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && header.classList.contains('is-menu-open')) close();
+        });
         let wasOpen = false;
         new MutationObserver(() => {
             const open = header.classList.contains('is-menu-open') && header.classList.contains('is-collapsed-menu');
+            toggle.title = open ? 'Закрыть меню' : 'Открыть меню';
             document.documentElement.classList.toggle('has-store-menu-open', open);
             if (open && !wasOpen) header.querySelector('.chrome-menu-close').focus();
-            if (!open && wasOpen && menu.contains(document.activeElement)) (header.classList.contains('is-collapsed-menu') ? toggle : menu.querySelector('a'))?.focus();
+            if (!open && wasOpen && (menu.contains(document.activeElement) || document.activeElement === backdrop)) (header.classList.contains('is-collapsed-menu') ? toggle : menu.querySelector('a'))?.focus();
             wasOpen = open;
         }).observe(header, { attributes: true, attributeFilter: ['class'] });
         menu.addEventListener('keydown', event => {

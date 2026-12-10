@@ -38,10 +38,13 @@ final class TemplateDemoFactory
     public function selection(string $slug): array
     {
         $parts = explode('--', $slug);
-        if (count($parts) !== 2 || !isset(StorefrontKitCatalog::THEMES[$parts[0]]) || !isset(StorefrontKitCatalog::styles($parts[0])[$parts[1]])) {
+        if (count($parts) !== 2 || !isset(StorefrontKitCatalog::THEMES[$parts[0]])) {
             throw new \InvalidArgumentException('Шаблон не найден.');
         }
-        return ['theme' => $parts[0], 'style' => $parts[1], 'name' => StorefrontKitCatalog::styles($parts[0])[$parts[1]]['name']];
+        $styles = StorefrontKitCatalog::styles($parts[0], includeArchived: true);
+        if (!isset($styles[$parts[1]])) throw new \InvalidArgumentException('Шаблон не найден.');
+        $archived = !isset(StorefrontKitCatalog::styles($parts[0])[$parts[1]]);
+        return ['theme' => $parts[0], 'style' => $parts[1], 'name' => $styles[$parts[1]]['name'].($archived ? ' (архивный стиль)' : ''), 'archived' => $archived];
     }
 
     public function home(string $slug): StorefrontHomeView
@@ -93,6 +96,7 @@ final class TemplateDemoFactory
         foreach ($appearance['product_blocks'] as $config) {
             $key = $config['id'] === 'kit-featured' ? 'featured' : 'collection';
             $selected = array_map(static fn(string $productSlug): StorefrontProductView => $products[$productSlug], $kit[$key]);
+            $selected = array_slice($selected, 0, $config['limit']);
             $blocks[] = new StorefrontProductBlockView($config['id'], $config['title'], $config['columns'], $config['show_description'], $config['layout'], false, 5, $selected, $config['mobile_columns'] ?? 1);
         }
         return new StorefrontHomeView($store, array_values($products), array_values($categories), $blocks);

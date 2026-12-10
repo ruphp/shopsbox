@@ -116,12 +116,15 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
             $tree[$variant['product_id']]['children'][] = ['label' => 'Вариант: '.$variant['name'], 'href' => '/owner/products/'.$variant['product_id'].'#variants'];
         }
         $productUsageCount = count($usage);
+        $columnBackground = ['rows' => [[
+            'columns' => [['background_image_id' => $file->id()]],
+        ]]];
         $pageNames = $this->entityManager->getConnection()->fetchFirstColumn(
-            'SELECT draft_title FROM store_merchant_pages WHERE store_id=:store AND (draft_layout @> CAST(:image AS jsonb) OR published_layout @> CAST(:image AS jsonb))',
-            ['store' => $file->store()->id(), 'image' => json_encode(['sections' => [['rows' => [['columns' => [['elements' => [['type' => 'image', 'image_id' => $file->id()]]]]]]]]], JSON_THROW_ON_ERROR)],
+            'SELECT draft_title FROM store_merchant_pages WHERE store_id=:store AND (draft_layout @> CAST(:image AS jsonb) OR published_layout @> CAST(:image AS jsonb) OR draft_layout @> CAST(:background AS jsonb) OR published_layout @> CAST(:background AS jsonb) OR draft_layout @> CAST(:columnBackground AS jsonb) OR published_layout @> CAST(:columnBackground AS jsonb))',
+            ['store' => $file->store()->id(), 'image' => json_encode(['sections' => [['rows' => [['columns' => [['elements' => [['type' => 'image', 'image_id' => $file->id()]]]]]]]]], JSON_THROW_ON_ERROR), 'background' => json_encode(['sections' => [['background_image_id' => $file->id()]]], JSON_THROW_ON_ERROR), 'columnBackground' => json_encode(['sections' => [$columnBackground]], JSON_THROW_ON_ERROR)],
         );
         foreach ($pageNames as $name) $usage[] = 'Страница: '.$name;
-        $libraryNames = $this->entityManager->getConnection()->fetchFirstColumn('SELECT name FROM store_section_library WHERE store_id=:store AND section @> CAST(:image AS jsonb)', ['store' => $file->store()->id(), 'image' => json_encode(['rows' => [['columns' => [['elements' => [['type' => 'image', 'image_id' => $file->id()]]]]]]], JSON_THROW_ON_ERROR)]);
+        $libraryNames = $this->entityManager->getConnection()->fetchFirstColumn('SELECT name FROM store_section_library WHERE store_id=:store AND (section @> CAST(:image AS jsonb) OR section @> CAST(:background AS jsonb) OR section @> CAST(:columnBackground AS jsonb))', ['store' => $file->store()->id(), 'image' => json_encode(['rows' => [['columns' => [['elements' => [['type' => 'image', 'image_id' => $file->id()]]]]]]], JSON_THROW_ON_ERROR), 'background' => json_encode(['background_image_id' => $file->id()], JSON_THROW_ON_ERROR), 'columnBackground' => json_encode($columnBackground, JSON_THROW_ON_ERROR)]);
         foreach ($libraryNames as $name) $usage[] = 'Библиотека секций: '.$name;
         $theme = $file->store()->themeSettings();
         $usage = [...$usage, ...$this->themeUsageLabels($file->id(), $theme)];
@@ -162,8 +165,10 @@ final readonly class DoctrineStoreMediaLibraryRepository implements StoreMediaLi
         }
         if (($theme['content_image_id'] ?? null) === $fileId) { $usage[] = $prefix.'Текстовый блок'; }
         foreach ((array) ($theme['layout_document']['sections'] ?? []) as $section) {
+            if (($section['background_image_id'] ?? '') === $fileId) $usage[] = $prefix.'Фон секции: '.(string) ($section['label'] ?? 'Секция');
             foreach ((array) ($section['rows'] ?? []) as $row) {
                 foreach ((array) ($row['columns'] ?? []) as $column) {
+                    if (($column['background_image_id'] ?? '') === $fileId) $usage[] = $prefix.'Фон колонки: '.(string) ($section['label'] ?? 'Секция');
                     foreach ((array) ($column['elements'] ?? []) as $element) {
                         if (is_array($element) && ($element['type'] ?? '') === 'image' && ($element['image_id'] ?? '') === $fileId) {
                             $usage[] = $prefix.'Свободная секция: '.(string) ($section['label'] ?? 'Секция');

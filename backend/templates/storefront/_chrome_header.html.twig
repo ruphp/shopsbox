@@ -5,7 +5,7 @@
 {% set buyerPreview = readOnlyPreview|default(false) or appearancePreview|default(false) %}
 {% set buyerHeader = buyer_header(store.id, buyerPreview, templateDemo|default(false)) %}
 {% set buyerShowName = header.buyer_show_name is defined ? header.buyer_show_name : true %}
-<header class="header storefront-header responsive-header {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if headerBackgroundMode == 'none' %}background:transparent;{% elseif headerBackgroundMode == 'custom' and header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
+<header class="header storefront-header responsive-header chrome-home-{{ storefront_theme.home_layout|default('classic') }} {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if headerBackgroundMode == 'none' %}background:transparent;{% elseif headerBackgroundMode == 'custom' and header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
     <div class="wrap nav storefront-header-row responsive-header-row">
         <a class="brand" data-header-module="branding" href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">
             {% if storefront_logo %}<img class="storefront-logo" src="{{ storefront_logo }}" alt="{{ header.brand_text|default('') ?: store.name }}">{% endif %}
@@ -14,9 +14,15 @@
             {% if header and header.tagline %}<small class="chrome-tagline">{{ header.tagline }}</small>{% endif %}
             {% if header %}</span>{% endif %}
         </a>
-        <button class="responsive-menu-toggle" type="button" aria-expanded="false" aria-controls="storefront-menu" aria-label="Открыть меню" data-responsive-menu-toggle><span></span><span></span><span></span></button>
+        {% if header and header.layout == 'search' %}
+            <form class="chrome-header-search" data-header-module="header" role="search" method="get" action="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">
+                <input type="search" name="q" value="{{ view.criteria.search|default('') }}" maxlength="100" aria-label="Поиск по каталогу" placeholder="Поиск по каталогу">
+                <button type="submit" aria-label="Найти товары" title="Найти товары"><span class="chrome-search-icon" aria-hidden="true"></span></button>
+            </form>
+        {% endif %}
+        <button class="responsive-menu-toggle" type="button" aria-expanded="false" aria-controls="storefront-menu" aria-label="Открыть меню" title="Открыть меню" data-responsive-menu-toggle><span></span><span></span><span></span></button>
         <nav class="links storefront-menu responsive-menu" id="storefront-menu" aria-label="Навигация витрины" data-header-module="header-menu" data-responsive-menu>
-            <button type="button" class="chrome-menu-close" aria-label="Закрыть меню"><img src="/assets/editor-icons/x.svg" alt=""></button>
+            <button type="button" class="chrome-menu-close" aria-label="Закрыть меню" title="Закрыть меню"><img src="/assets/editor-icons/x.svg" alt=""></button>
             {% if header %}
                 {% for link in store_navigation_links(store.id, storefront_route_slug, route_prefix, header.links, moderationPageLinks|default([])) %}<a href="{{ link.href }}"{% if link.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ link.label }}</a>{% endfor %}
             {% else %}

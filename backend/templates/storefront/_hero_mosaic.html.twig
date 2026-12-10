@@ -1,0 +1,18 @@
+<section class="home-hero-mosaic" data-storefront-section="hero" aria-label="Главные предложения">
+    {% for slide in hero_slides %}
+        {% set slide_image = slide.image_url|default('') %}
+        {% set mobile_image = slide.mobile_image_url|default('') ?: slide_image %}
+        <article class="home-mosaic-panel tone-{{ slide.text_tone|default('dark') }} align-{{ slide.alignment|default('left') }} vertical-{{ slide.vertical_alignment|default('center') }} content-{{ slide.content_width|default('medium') }} mobile-{{ slide.mobile_layout|default('background') }} buttons-{{ slide.button_style|default('accent') }} order-{{ slide.content_order|default('text-first') }}" data-home-banner="{{ loop.index0 }}" style="--mosaic-position:{{ slide.image_position|default('center') }};--mosaic-overlay:{{ slide.overlay|default(0) / 100 }}">
+            {% if slide_image %}<picture><source media="(max-width:600px)" srcset="{{ mobile_image }}"><img src="{{ slide_image }}" alt="" loading="{{ loop.first ? 'eager' : 'lazy' }}" decoding="async"></picture>{% endif %}
+            <div class="home-mosaic-copy">
+                {% if slide.eyebrow|default('') %}<p class="home-mosaic-eyebrow">{{ slide.eyebrow }}</p>{% endif %}
+                {% if loop.first %}<h1>{{ slide.title }}</h1>{% else %}<h2>{{ slide.title }}</h2>{% endif %}
+                {% if slide.text|default('') %}<div class="home-mosaic-description">{{ slide.text|sanitize_html('app.hero') }}</div>{% endif %}
+                <div class="home-mosaic-actions">
+                    {% if slide.button_label|default('') %}<a class="button" href="{{ slide.button_url|default('') ?: path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">{{ slide.button_label }}</a>{% endif %}
+                    {% if loop.first and slide.secondary_label|default('') and slide.secondary_url|default('') %}<a class="button button-secondary" href="{{ slide.secondary_url }}">{{ slide.secondary_label }}</a>{% endif %}
+                </div>
+            </div>
+        </article>
+    {% endfor %}
+</section>

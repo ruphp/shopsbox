@@ -42,17 +42,22 @@
             const filters = el('div','ready-section-filters'), theme = el('select'), style = el('select');
             theme.dataset.readyTheme = ''; style.dataset.readyStyle = '';
             for (const [label,control] of [['Тематика',theme],['Стиль',style]]) { const field = el('label'); field.append(el('span','',label),control); filters.append(field); }
+            const archive = el('input'), archiveLabel = el('label','active-check');
+            archive.type = 'checkbox'; archive.dataset.readyArchive = ''; archive.disabled = true;
+            archiveLabel.append(archive,document.createTextNode(' Архив'));
+            const browseable = item => archive.checked || item.archived !== true;
             const status = el('p','ready-section-status'), grid = el('div','landing-section-presets');status.setAttribute('role','status');status.dataset.readySectionsStatus = '';grid.dataset.readySections = '';
             const tabs=el('div','layout-picker-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Вид заготовок');
             for(const [key,label] of [['pages','Целые страницы'],['sections','Секции']]){const tab=el('button','',label);tab.type='button';tab.setAttribute('role','tab');tab.dataset.readyTab=key;tab.setAttribute('aria-selected',key===mode);tab.addEventListener('click',()=>{mode=key;tabs.querySelectorAll('button').forEach(button=>button.setAttribute('aria-selected',button===tab));if(mode==='pages'){if(!theme.value||theme.value==='common')theme.value='flowers';styles();style.value='';}if(data)render();},{signal:events.signal});tabs.append(tab);}
-            host.append(tabs,filters,status,grid);status.textContent = 'Загрузка...';
+            host.append(tabs,filters,archiveLabel,status,grid);status.textContent = 'Загрузка...';
             const render = () => {
                 grid.replaceChildren(); status.textContent = '';
                 if(mode==='pages'){
-                    const visible=data.styles.filter(item=>(!theme.value||item.theme===theme.value)&&(!style.value||item.id===style.value));
+                    const visible=data.styles.filter(item=>browseable(item)&&(!theme.value||item.theme===theme.value)&&(!style.value||item.id===style.value));
                     if(!visible.length)status.textContent='Готовых страниц для этого фильтра пока нет.';
                     for(const item of visible){
                         const card=el('article','landing-section-preset ready-page-preset');card.dataset.readyPage=item.id;
+                        if(item.archived === true)card.dataset.readyArchived = '';
                         const photo=el('img','ready-page-preview');photo.src='/assets/system-media/kit-previews/'+item.theme+'/'+item.id+'.webp';photo.alt='Главная страница: '+item.name;photo.loading='lazy';
                         const apply=el('button','button button-secondary','Открыть заготовку');apply.type='button';
                         apply.addEventListener('click',()=>{
@@ -61,14 +66,15 @@
                             inserted();
                             const api=window.ShopsBoxEditor,leave=()=>api.requestEditorExit(null,url.href);
                             if(api.merchantPages?.active())api.merchantPages.leave(leave);else leave();
-                        },{signal:events.signal});card.append(photo,el('strong','',item.name),el('small','',(data.themes.find(theme=>theme.id===item.theme)?.name || '')+' - исходная страница'),apply);grid.append(card);
+                        },{signal:events.signal});card.append(photo,el('strong','',item.name),el('small','',(data.themes.find(theme=>theme.id===item.theme)?.name || '')+' - исходная страница'+(item.archived === true?' - Архив':'')),apply);grid.append(card);
                     }
                     return;
                 }
-                const visible = data.items.filter(item=>(!theme.value || item.theme===theme.value)&&(!style.value || item.style===style.value));
+                const visible = data.items.filter(item=>browseable(item)&&(!theme.value || item.theme===theme.value)&&(!style.value || item.style===style.value));
                 if (!visible.length) status.textContent = 'Заготовок пока нет.';
                 for (const item of visible) {
                     const card = el('article','landing-section-preset');card.dataset.readyPreset = item.id;
+                    if(item.archived === true)card.dataset.readyArchived = '';
                     const add = el('button','button button-secondary','Добавить');add.type = 'button';add.dataset.readySection = item.id;add.setAttribute('aria-label','Добавить: '+item.title);
                     add.addEventListener('click',()=>{
                         if (disposed || !target.isConnected) return;
@@ -77,18 +83,19 @@
                         if (result?.success) inserted();
                         else if (!disposed) status.textContent = result?.message || 'Не удалось добавить секцию.';
                     },{signal:events.signal});
-                    card.append(preview(item.section),el('strong','',item.title),el('small','',item.style_name),add);grid.append(card);
+                    card.append(preview(item.section),el('strong','',item.title),el('small','',item.style_name+(item.archived === true?' - Архив':'')),add);grid.append(card);
                 }
             };
-            const styles = () => { style.replaceChildren(new Option('Все стили','')); const list=data.styles.filter(item=>!theme.value || item.theme===theme.value);list.forEach(item=>style.append(new Option(item.name,item.id)));style.disabled=list.length===0; };
+            const styles = (selected = '') => { style.replaceChildren(new Option('Все стили','')); const list=data.styles.filter(item=>browseable(item)&&(!theme.value || item.theme===theme.value));list.forEach(item=>style.append(new Option(item.name+(item.archived === true?' - Архив':''),item.id)));style.disabled=list.length===0;style.value=list.some(item=>item.id===selected)?selected:'';return list; };
             const load = () => catalog().then(result=>{
                 if (disposed) return; data=result;
                 theme.replaceChildren(new Option('Все тематики',''),...data.themes.map(item=>new Option(item.name,item.id)));
-                theme.value='flowers'; styles(); style.value=mode==='pages'?'':data.styles[0]?.id || '';render();
+                theme.value='flowers'; const available=styles(); style.value=mode==='pages'?'':available[0]?.id || '';archive.disabled=false;render();
             }).catch(error=>{
                 if (disposed || error.name==='AbortError') return;
                 status.textContent=error.message || 'Нет связи с сервером.';const retry=el('button','button button-secondary','Повторить');retry.type='button';retry.addEventListener('click',()=>{retry.remove();load();},{signal:events.signal});grid.replaceChildren(retry);
             });
+            archive.addEventListener('change',()=>{if(data){styles(style.value);render();}},{signal:events.signal});
             theme.addEventListener('change',()=>{styles();render();},{signal:events.signal});style.addEventListener('change',render,{signal:events.signal});load();
             return () => { disposed=true;events.abort();host.classList.remove('ready-section-library');delete host.dataset.readyLibrary; };
         };
