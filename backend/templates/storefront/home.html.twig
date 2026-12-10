@@ -2,7 +2,7 @@
 
 {% set store = view.store %}
 {% set theme = store.themeSettings %}
-{% set sections = theme.sections|default(['hero', 'featured']) %}
+{% set sections = theme.sections is defined ? theme.sections : ['hero', 'featured'] %}
 {% set template = theme.template|default('classic') %}
 {% set home_layout = theme.home_layout|default('classic') %}
 {% set hero_presentation = theme.hero_presentation|default('slider') %}

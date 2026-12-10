@@ -430,6 +430,7 @@ final readonly class UpdateStoreAppearanceUseCase
                 $input->chrome ?? $currentAppearance['chrome'],
                 array_map(static fn ($category): string => $category->slug, $this->categories?->listByStore($current->storeId) ?? []),
                 array_column(array_filter($this->merchantPages?->listForOwner($email, $current->storeId) ?? [], static fn (array $page): bool => $page['published_title'] !== null), 'slug'),
+                is_array($currentAppearance['chrome'] ?? null) ? $currentAppearance['chrome'] : [],
             );
         }
         if ($input->commerceTemplates !== null || array_key_exists('commerce_templates', $currentAppearance)) {

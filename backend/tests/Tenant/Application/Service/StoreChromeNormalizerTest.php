@@ -74,4 +74,37 @@ final class StoreChromeNormalizerTest extends TestCase
             catch (InvalidTenantInput) {self::assertTrue(true);}
         }
     }
+
+    public function testExplicitMobilePresentationAndCachedPayloadPreservation(): void
+    {
+        $service = new StoreChromeNormalizer();
+        foreach (['legacy', 'compact', 'centered', 'search', 'minimal', 'utility'] as $layout) {
+            foreach (['outline', 'plain', 'soft'] as $style) {
+                foreach (['inline', 'stacked', 'text'] as $brand) {
+                    $fields = ['mobile_layout' => $layout, 'tool_style' => $style, 'brand_layout' => $brand, 'mobile_show_contacts' => '0'];
+                    $current = $service->normalize(['header' => $fields], [], []);
+                    self::assertSame($layout, $current['header']['mobile_layout']);
+                    self::assertSame($style, $current['header']['tool_style']);
+                    self::assertSame($brand, $current['header']['brand_layout']);
+                    self::assertFalse($current['header']['mobile_show_contacts']);
+                    $cached = $service->normalize(['header' => ['brand_text' => 'Updated brand']], [], [], $current);
+                    foreach (array_keys($fields) as $key) self::assertSame($current['header'][$key], $cached['header'][$key]);
+                    self::assertSame('Updated brand', $cached['header']['brand_text']);
+                    $reset = $service->normalize(['header' => ['mobile_layout' => 'legacy', 'tool_style' => 'outline', 'brand_layout' => 'inline', 'mobile_show_contacts' => '1']], [], [], $current);
+                    self::assertSame('legacy', $reset['header']['mobile_layout']);
+                    self::assertTrue($reset['header']['mobile_show_contacts']);
+                }
+            }
+        }
+    }
+
+    public function testForgedMobilePresentationIsRejected(): void
+    {
+        foreach (['mobile_layout', 'tool_style', 'brand_layout', 'mobile_show_contacts'] as $field) {
+            foreach (['custom', '', null, [], 42] as $value) {
+                try { (new StoreChromeNormalizer())->normalize(['header' => [$field => $value]], [], []); self::fail('Forged mobile field accepted'); }
+                catch (InvalidTenantInput $error) { self::assertSame('chrome', $error->field); }
+            }
+        }
+    }
 }

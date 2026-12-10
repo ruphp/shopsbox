@@ -14,8 +14,66 @@
             }
             return pending;
         };
-        const preview = section => {
+        const nativePages = new Map();
+        const nativePage = url => {
+            if (!nativePages.has(url)) nativePages.set(url, fetch(url, {credentials:'same-origin',signal:lifecycle.signal}).then(response => {
+                if (!response.ok || response.redirected) throw new Error('Превью недоступно');
+                return response.text();
+            }).catch(error => { nativePages.delete(url); throw error; }));
+            return nativePages.get(url);
+        };
+        const preview = (section, item = null, registerCleanup = () => {}) => {
             const box = el('div','ready-section-preview'); box.setAttribute('aria-hidden','true');
+            if (item?.preview?.url && item.preview.section_id) {
+                const url = new URL(item.preview.url, location.origin);
+                if (url.origin !== location.origin || !url.pathname.startsWith('/templates/demo/')) return box;
+                let disposed = false, height = 900;
+                const frame = el('iframe'); frame.title = 'Предпросмотр секции'; frame.loading = 'lazy'; frame.tabIndex = -1;
+                frame.setAttribute('sandbox','allow-same-origin'); frame.setAttribute('scrolling','no'); frame.referrerPolicy = 'no-referrer';
+                frame.dataset.readyNativePreview = 'loading';
+                box.style.position = 'relative';
+                Object.assign(frame.style,{position:'absolute',border:'0',width:'1440px',height:height+'px',maxWidth:'none',left:'50%',top:'50%',transformOrigin:'center'});
+                const fit = () => { frame.style.transform = 'translate(-50%,-50%) scale('+Math.min(box.clientWidth/1440,box.clientHeight/height)+')'; };
+                const observer = new ResizeObserver(fit); observer.observe(box);
+                registerCleanup(() => { disposed = true; observer.disconnect(); });
+                frame.addEventListener('load',async () => {
+                    if (disposed || !frame.contentDocument) return;
+                    const doc = frame.contentDocument;
+                    const target = doc.querySelector('[data-layout-section]');
+                    if (!target) return;
+                    await doc.fonts?.ready;
+                    const backgroundUrls = [section.background_image_url,...section.rows.flatMap(row=>row.columns.map(column=>column.background_image_url))].filter(Boolean);
+                    const backgrounds = backgroundUrls.map(url => { const image = doc.createElement('img'); image.src = new URL(url,location.href).href; return image; });
+                    await Promise.all([...doc.images,...backgrounds].map(image => image.decode().catch(() => {})));
+                    if (disposed) return;
+                    doc.body.style.transform = '';
+                    const bounds = target.getBoundingClientRect();
+                    if (target.dataset.sectionHeight === 'viewport') target.style.minHeight = bounds.height+'px';
+                    height = Math.max(1,Math.ceil(bounds.height));
+                    doc.body.style.transform = 'translateY('+(-bounds.top)+'px)';
+                    frame.style.height = height+'px'; fit();
+                    frame.contentWindow.requestAnimationFrame(() => { if (!disposed) frame.dataset.readyNativePreview = 'ready'; });
+                },{once:true});
+                nativePage(url.href).then(html => {
+                    if (disposed) return;
+                    const doc = new DOMParser().parseFromString(html,'text/html');
+                    const target = [...doc.querySelectorAll('[data-layout-section]')].find(node => node.dataset.layoutSection === item.preview.section_id);
+                    if (!target) throw new Error('Превью недоступно');
+                    let content = target.cloneNode(true);
+                    for (let parent = target.parentElement; parent && parent !== doc.body; parent = parent.parentElement) {
+                        const wrapper = parent.cloneNode(false); wrapper.append(content); content = wrapper;
+                    }
+                    doc.body.replaceChildren(content);
+                    doc.querySelectorAll('script,base,meta[http-equiv="refresh"]').forEach(node => node.remove());
+                    doc.querySelectorAll('img').forEach(image => image.loading = 'eager');
+                    const reset = doc.createElement('style'); reset.textContent = 'html,body{margin:0!important;overflow:hidden!important}'; doc.head.append(reset);
+                    frame.srcdoc = '<!doctype html>'+doc.documentElement.outerHTML; box.append(frame); fit();
+                }).catch(error => {
+                    if (disposed || error.name === 'AbortError') return;
+                    observer.disconnect(); box.replaceChildren(el('span','ready-section-status','Превью недоступно'));
+                });
+                return box;
+            }
             const content = el('div','ready-section-preview-content');
             for (const row of section.rows) {
                 const line = el('div','ready-section-preview-row'); line.style.gridTemplateColumns = row.columns.map(column=>column.span+'fr').join(' ');
@@ -37,11 +95,13 @@
         };
         const mount = (host, target, after = '', inserted = () => {}, initialMode = 'sections') => {
             const events = new AbortController(); let disposed = false, data;
+            let previewCleanups = [];
+            const clearPreviews = () => { previewCleanups.forEach(cleanup => cleanup()); previewCleanups = []; };
             let mode=initialMode;
             host.replaceChildren(); host.classList.add('ready-section-library'); host.dataset.readyLibrary = '';
             const filters = el('div','ready-section-filters'), theme = el('select'), style = el('select');
             theme.dataset.readyTheme = ''; style.dataset.readyStyle = '';
-            for (const [label,control] of [['Тематика',theme],['Стиль',style]]) { const field = el('label'); field.append(el('span','',label),control); filters.append(field); }
+            for (const [label,control] of [['Тематика',theme],['Оформление',style]]) { const field = el('label'); control.setAttribute('aria-label',label); field.append(el('span','',label),control); filters.append(field); }
             const archive = el('input'), archiveLabel = el('label','active-check');
             archive.type = 'checkbox'; archive.dataset.readyArchive = ''; archive.disabled = true;
             archiveLabel.append(archive,document.createTextNode(' Архив'));
@@ -51,6 +111,7 @@
             for(const [key,label] of [['pages','Целые страницы'],['sections','Секции']]){const tab=el('button','',label);tab.type='button';tab.setAttribute('role','tab');tab.dataset.readyTab=key;tab.setAttribute('aria-selected',key===mode);tab.addEventListener('click',()=>{mode=key;tabs.querySelectorAll('button').forEach(button=>button.setAttribute('aria-selected',button===tab));if(mode==='pages'){if(!theme.value||theme.value==='common')theme.value='flowers';styles();style.value='';}if(data)render();},{signal:events.signal});tabs.append(tab);}
             host.append(tabs,filters,archiveLabel,status,grid);status.textContent = 'Загрузка...';
             const render = () => {
+                clearPreviews();
                 grid.replaceChildren(); status.textContent = '';
                 if(mode==='pages'){
                     const visible=data.styles.filter(item=>browseable(item)&&(!theme.value||item.theme===theme.value)&&(!style.value||item.id===style.value));
@@ -83,10 +144,10 @@
                         if (result?.success) inserted();
                         else if (!disposed) status.textContent = result?.message || 'Не удалось добавить секцию.';
                     },{signal:events.signal});
-                    card.append(preview(item.section),el('strong','',item.title),el('small','',item.style_name+(item.archived === true?' - Архив':'')),add);grid.append(card);
+                    card.append(preview(item.section,item,cleanup=>previewCleanups.push(cleanup)),el('strong','',item.title),el('small','',item.style_name+(item.archived === true?' - Архив':'')),add);grid.append(card);
                 }
             };
-            const styles = (selected = '') => { style.replaceChildren(new Option('Все стили','')); const list=data.styles.filter(item=>browseable(item)&&(!theme.value || item.theme===theme.value));list.forEach(item=>style.append(new Option(item.name+(item.archived === true?' - Архив':''),item.id)));style.disabled=list.length===0;style.value=list.some(item=>item.id===selected)?selected:'';return list; };
+            const styles = (selected = '') => { style.replaceChildren(new Option('Все оформления','')); const list=data.styles.filter(item=>browseable(item)&&(!theme.value || item.theme===theme.value));list.forEach(item=>style.append(new Option(item.name+(item.archived === true?' - Архив':''),item.id)));style.disabled=list.length===0;style.value=list.some(item=>item.id===selected)?selected:'';return list; };
             const load = () => catalog().then(result=>{
                 if (disposed) return; data=result;
                 theme.replaceChildren(new Option('Все тематики',''),...data.themes.map(item=>new Option(item.name,item.id)));
@@ -97,7 +158,7 @@
             });
             archive.addEventListener('change',()=>{if(data){styles(style.value);render();}},{signal:events.signal});
             theme.addEventListener('change',()=>{styles();render();},{signal:events.signal});style.addEventListener('change',render,{signal:events.signal});load();
-            return () => { disposed=true;events.abort();host.classList.remove('ready-section-library');delete host.dataset.readyLibrary; };
+            return () => { disposed=true;events.abort();clearPreviews();host.classList.remove('ready-section-library');delete host.dataset.readyLibrary; };
         };
         let currentDialog;
         const open = (target, after = '', mode = 'sections') => {
@@ -108,10 +169,9 @@
             const head = el('div','appearance-block-dialog-head'), title = el('h2','','Библиотека');
             const close = el('button','icon-button'); close.type='button';close.setAttribute('aria-label','Закрыть библиотеку');close.title='Закрыть библиотеку';
             const cross = el('img');cross.src='/assets/editor-icons/x.svg';cross.alt='';close.append(cross);head.append(title,close);
-            const body = el('div','ready-library-body'),empty=el('button','layout-command','Пустая секция'),host=el('div');empty.type='button';empty.dataset.readyEmpty='';
+            const body = el('div','ready-library-body'),host=el('div');
             body.tabIndex=0;body.setAttribute('role','region');body.setAttribute('aria-label','Содержимое библиотеки');
-            empty.addEventListener('click',()=>{target.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:after.replace(/^layout:/,''),after}}));dialog.close();});
-            body.append(empty,host);dialog.append(head,body);document.body.append(dialog);currentDialog=dialog;
+            body.append(host);dialog.append(head,body);document.body.append(dialog);currentDialog=dialog;
             close.addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
             const disposeView=mount(host,target,after,()=>dialog.close(),mode);
             dialog.addEventListener('close',()=>{disposeView();dialog.remove();if(currentDialog===dialog)currentDialog=null;if(previous?.isConnected&&!currentDialog)previous.focus({preventScroll:true});},{once:true});

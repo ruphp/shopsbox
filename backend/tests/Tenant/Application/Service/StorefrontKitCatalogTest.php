@@ -18,16 +18,18 @@ final class StorefrontKitCatalogTest extends TestCase
     {
         $styles = StorefrontKitCatalog::styles('flowers');
         self::assertSame(self::ACTIVE, array_keys($styles));
-        self::assertSame(['catalog', 'promotional', 'brand', 'collections', 'story'], array_column($styles, 'home_layout'));
+        self::assertSame(array_fill(0, 5, 'free'), array_column($styles, 'home_layout'));
+        self::assertSame(['catalog', 'promotional', 'brand', 'collections', 'story'], array_column($styles, 'native_composition'));
         self::assertSame(['search', 'inline', 'centered', 'drawer', 'stacked'], array_column($styles, 'header_layout'));
         self::assertSame(['slider', 'mosaic', 'slider', 'slider', 'slider'], array_column($styles, 'hero_presentation'));
         self::assertCount(5, array_unique(array_column($styles, 'name')));
-        $sections = ['hero', 'benefits', 'product:kit-featured', 'categories', 'content', 'layout:kit-promotion', 'product:kit-collection', 'layout:kit-selection', 'faq', 'layout:kit-contact'];
+        self::assertSame([4, 0, 0, 32, 6], array_column(array_column($styles, 'tokens'), 'button_radius'));
+        self::assertSame([[18, 10], [20, 12], [8, 8], [24, 12], [20, 10]], array_map(static fn(array $style): array => [$style['tokens']['button_x'], $style['tokens']['button_y']], array_values($styles)));
         self::assertSame([1, 3, 1, 1, 1], array_map(static fn(array $style): int => count($style['images']), array_values($styles)));
         foreach ($styles as $style) {
             self::assertMatchesRegularExpression('/[А-Яа-яЁё]/u', $style['name']);
-            self::assertEqualsCanonicalizing($sections, $style['sections']);
-            self::assertCount(10, array_unique($style['sections']));
+            self::assertCount(8, array_unique($style['sections']));
+            foreach ($style['sections'] as $section) self::assertStringStartsWith('layout:', $section);
             self::assertContains($style['featured_columns'], [2, 3, 4]);
             self::assertContains($style['featured_limit'], [4, 6]);
             self::assertContains($style['featured_layout'], ['grid', 'carousel']);
@@ -45,10 +47,10 @@ final class StorefrontKitCatalogTest extends TestCase
     public function testCompositionsOrderTheSameEditableNodesForTheirPurpose(): void
     {
         $styles = StorefrontKitCatalog::styles('flowers');
-        self::assertSame(['hero', 'product:kit-featured'], array_slice($styles['flower-market']['sections'], 0, 2));
+        self::assertSame(['layout:kit-intro', 'layout:kit-assortment'], array_slice($styles['flower-market']['sections'], 0, 2));
         self::assertSame(4, $styles['flower-market']['featured_columns']);
         self::assertSame(4, $styles['flower-market']['featured_limit']);
-        self::assertSame(['hero', 'categories', 'product:kit-featured'], array_slice($styles['flower-mosaic']['sections'], 0, 3));
+        self::assertSame(['layout:kit-mosaic', 'layout:kit-categories', 'layout:kit-assortment'], array_slice($styles['flower-mosaic']['sections'], 0, 3));
         self::assertSame('tall', $styles['flower-atelier']['hero_height']);
         self::assertSame(2, $styles['flower-atelier']['featured_columns']);
         foreach (['flower-market', 'flower-atelier'] as $id) {
@@ -59,8 +61,8 @@ final class StorefrontKitCatalogTest extends TestCase
                 self::assertSame(0, $slide['overlay']);
             }
         }
-        self::assertSame(['categories', 'product:kit-featured', 'product:kit-collection', 'hero'], array_slice($styles['flower-collections']['sections'], 0, 4));
-        self::assertSame(['hero', 'content', 'benefits', 'layout:kit-selection', 'product:kit-featured'], array_slice($styles['flower-story']['sections'], 0, 5));
+        self::assertSame(['layout:kit-categories', 'layout:kit-assortment', 'layout:kit-collection', 'layout:kit-intro'], array_slice($styles['flower-collections']['sections'], 0, 4));
+        self::assertSame(['layout:kit-intro', 'layout:kit-story', 'layout:kit-benefits', 'layout:kit-selection', 'layout:kit-assortment'], array_slice($styles['flower-story']['sections'], 0, 5));
     }
 
     public function testArchivedDefinitionsAreUnchangedAndOnlyLoadedExplicitly(): void

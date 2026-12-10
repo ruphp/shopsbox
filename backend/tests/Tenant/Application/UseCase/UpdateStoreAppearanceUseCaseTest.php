@@ -854,6 +854,16 @@ final class UpdateStoreAppearanceUseCaseTest extends TestCase
         );
     }
 
+    public function testCachedChromeFormPreservesNewHeaderPresentationChoices(): void
+    {
+        $profile=['mobile_layout'=>'centered','tool_style'=>'plain','mobile_show_contacts'=>false,'brand_layout'=>'stacked'];
+        $preview=$this->appearanceCase(['chrome'=>['header'=>$profile]])->preview(new UpdateStoreAppearanceInput(
+            'owner@example.test','classic','#0077b6','Banner','',['hero'],chrome:['header'=>['brand_text'=>'Changed']],
+        ));
+        foreach($profile as $key=>$value)self::assertSame($value,$preview->theme['chrome']['header'][$key]);
+        self::assertSame('Changed',$preview->theme['chrome']['header']['brand_text']);
+    }
+
     private function appearanceCase(array $theme = []): UpdateStoreAppearanceUseCase
     {
         $repository = $this->createStub(StoreRepository::class);

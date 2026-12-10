@@ -12,7 +12,7 @@
         <header class="launch-guide-heading"><h2 id="launch-guide-title">Подготовьте магазин к запуску</h2><span>{{ launch.completedCount }} из 2</span></header>
         <ol class="launch-steps">
         {% set steps = [
-            {id:'appearance',title:'Тематика и стиль',copy:'Выберите подходящую основу и демо-содержимое. Всё можно изменить позже.',url:path('owner_store_start'),action:'Выбрать тематику и стиль',ready:launch.appearanceReady,available:true},
+            {id:'appearance',title:'Тематика и оформление',copy:'Выберите подходящую основу и демо-содержимое. Всё можно изменить позже.',url:path('owner_store_start'),action:'Выбрать тематику и оформление',ready:launch.appearanceReady,available:true},
             {id:'publication',title:'Опубликовать магазин',copy:'Укажите название магазина, выберите поддомен и откройте сайт для покупателей.',url:path('owner_store_publication'),action:'Перейти к публикации',ready:launch.publicationSubmitted,available:launch.appearanceReady}
         ] %}
         {% for step in steps %}

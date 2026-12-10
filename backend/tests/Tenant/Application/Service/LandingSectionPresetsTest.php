@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Tests\Tenant\Application\Service;
 
 use App\Tenant\Application\Exception\InvalidTenantInput;
-use App\Tenant\Application\Service\{LandingSectionPresets, LayoutDocumentNormalizer, StorefrontKitCatalog};
+use App\Tenant\Application\Service\{LandingSectionPresets, LayoutDocumentNormalizer, StorefrontKitBlueprint, StorefrontKitCatalog};
 use PHPUnit\Framework\TestCase;
 
 final class LandingSectionPresetsTest extends TestCase
@@ -39,19 +39,19 @@ final class LandingSectionPresetsTest extends TestCase
     {
         $catalog=LandingSectionPresets::catalog();
         self::assertCount(15,array_filter($catalog['styles'],static fn(array $style):bool=>!$style['archived']));
-        self::assertCount(218,array_filter($catalog['items'],static fn(array $item):bool=>!$item['archived']));
         self::assertCount(count($catalog['items']),array_unique(array_column($catalog['items'],'id')));
         foreach($catalog['styles'] as $style) {
             self::assertIsBool($style['archived']);
             $recipes=array_filter($catalog['items'],static fn(array $item):bool=>$item['theme']===$style['theme']&&$item['style']===$style['id']);
-            self::assertCount($style['theme']==='flowers'?13:14,$recipes);
+            if ($style['theme'] !== 'flowers' || $style['archived']) self::assertCount($style['theme']==='flowers'?13:14,$recipes);
+            else self::assertNotEmpty($recipes);
             foreach($recipes as $recipe)self::assertSame($style['archived'],$recipe['archived']);
         }
         foreach($catalog['items'] as $item) {
             $section=$item['section'];
             foreach($section['rows'] as &$row)foreach($row['columns'] as &$column)foreach($column['elements'] as &$element)if($element['type']==='products')$element['block_id']='featured';
             unset($row,$column,$element);
-            $normalized=(new LayoutDocumentNormalizer())->normalize(['version'=>1,'sections'=>[$section]],[],['featured']);
+            $normalized=(new LayoutDocumentNormalizer())->normalize(['version'=>1,'sections'=>[$section]],[],['featured'],allowH1:$item['native']??false);
             foreach($normalized['sections'][0]['rows'] as $row)foreach($row['columns'] as $column)foreach($column['elements'] as $element)if($element['type']==='image'&&$item['theme']!=='common') {
                 self::assertStringStartsWith('system-kit:'.$item['theme'].':',$element['image_id']);
                 self::assertFileExists(dirname(__DIR__,4).'/public'.$element['image_url']);
@@ -66,7 +66,7 @@ final class LandingSectionPresetsTest extends TestCase
             foreach(StorefrontKitCatalog::styles($themeId,includeArchived:true) as $styleId=>$style) {
                 $images=$style['images'];
                 self::assertNotEmpty($images,$themeId.':'.$styleId);
-                $recipes=array_filter($catalog['items'],static fn(array $item):bool=>$item['theme']===$themeId&&$item['style']===$styleId);
+                $recipes=array_filter($catalog['items'],static fn(array $item):bool=>$item['theme']===$themeId&&$item['style']===$styleId&&empty($item['native']));
                 foreach($recipes as $recipe) {
                     $imageIds=[];
                     foreach($recipe['section']['rows'] as $row)foreach($row['columns'] as $column)foreach($column['elements'] as $element) {
@@ -75,6 +75,43 @@ final class LandingSectionPresetsTest extends TestCase
                     $expected=array_map(static fn(int $index):string=>'system-kit:'.$themeId.':'.$images[$index % count($images)],array_keys($imageIds));
                     self::assertSame($expected,$imageIds,$recipe['id']);
                 }
+            }
+        }
+    }
+
+    public function testActiveFlowerLibraryUsesActualNativePageSectionsWithoutLegacyRecipes(): void
+    {
+        $catalog=LandingSectionPresets::catalog();
+        $kit=json_decode(file_get_contents(dirname(__DIR__,4).'/resources/storefront-kits/flowers/kit.json'),true,32,JSON_THROW_ON_ERROR);
+        foreach(StorefrontKitCatalog::styles('flowers') as $styleId=>$style) {
+            $page=StorefrontKitBlueprint::build([],$kit['name'],'flowers',$styleId);
+            self::assertSame('free',$page['home_layout'],$styleId);
+            $pageSections=array_column($page['layout_document']['sections'],null,'id');
+            $visible=[];
+            foreach($page['sections'] as $key) {
+                self::assertStringStartsWith('layout:',$key);
+                $visible[]=$pageSections[substr($key,7)];
+            }
+            $recipes=array_values(array_filter($catalog['items'],static fn(array $item):bool=>$item['theme']==='flowers'&&$item['style']===$styleId));
+            self::assertCount(count($visible),$recipes,$styleId);
+            foreach($visible as $index=>$section) {
+                $recipe=$recipes[$index];
+                self::assertTrue($recipe['native']);self::assertFalse($recipe['archived']);
+                self::assertSame('flowers-'.$styleId.'-native-'.$section['id'],$recipe['id']);
+                self::assertSame(['url'=>'/templates/demo/flowers--'.$styleId,'section_id'=>$section['id']],$recipe['preview']);
+                foreach($section['rows'] as &$row)foreach($row['columns'] as &$column)foreach($column['elements'] as &$element) {
+                    if($element['type']==='products')$element['block_id']='@first';
+                }
+                unset($row,$column,$element);
+                self::assertSame($section,$recipe['section']);
+                foreach(['hero_slides','product_blocks','featured_title','home_layout'] as $legacyKey) self::assertArrayNotHasKey($legacyKey,$recipe['section']);
+                foreach($section['rows'] as &$row)foreach($row['columns'] as &$column)foreach($column['elements'] as &$element) {
+                    if($element['type']==='products')$element['block_id']='featured';
+                }
+                unset($row,$column,$element);
+                $section['source_preset']=['id'=>$recipe['id'],'version'=>1];
+                $normalized=(new LayoutDocumentNormalizer())->normalize(['version'=>1,'sections'=>[$section]],[],['featured'],allowH1:true);
+                self::assertSame($section['source_preset'],$normalized['sections'][0]['source_preset']);
             }
         }
     }

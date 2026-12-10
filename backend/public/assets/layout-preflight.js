@@ -1,5 +1,8 @@
 (() => {
-    const types = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
+    const types = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', categories:'Категории', accordion:'Аккордеон', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
+    Object.assign(types,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
+    Object.assign(types,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
+    Object.assign(types,{contacts:'Контакты магазина'});
     const invalid = () => [{ code: 'invalid_document', severity: 'error', message: 'Не удалось прочитать макет. Обновите редактор.', node: '', section: '', surface: '', field: '' }];
     const safeLink = value => {
         if (!value) return true;
@@ -9,7 +12,7 @@
         try { return Boolean(new URL(value).hostname); } catch { return false; }
     };
     const scan = (document, enabled = null) => {
-        if (document?.version !== 1 || !Array.isArray(document.sections) || document.sections.length > 24) return invalid();
+        if (document?.version !== 1 || !Array.isArray(document.sections) || document.sections.length > 48) return invalid();
         const issues = []; let count = 0;
         for (const section of document.sections) {
             if (!section || !Array.isArray(section.rows)) return invalid();
@@ -23,8 +26,16 @@
                         const text = key => typeof element[key] === 'string' ? element[key].trim() : '';
                         const add = (code, message, field, severity = 'warning') => issues.push({ code, message, field, severity, node: element.id, section: typeof section.label === 'string' && section.label ? section.label : 'Секция', surface: section.surface || 'home', type: types[element.type] });
                         if (['heading', 'text'].includes(element.type) && !text('text')) add('empty_text', element.type === 'heading' ? 'Пустой заголовок.' : 'Пустой текстовый элемент.', 'text');
+                        if (['heading', 'text'].includes(element.type) && Object.hasOwn(element,'font_weight') && ![300,400,500,600,700,800].includes(element.font_weight)) add('invalid_font_weight','Выберите доступную насыщенность шрифта.','font_weight','error');
+                        if (element.type === 'text' && Object.hasOwn(element,'format') && !['plain','html'].includes(element.format)) add('invalid_text_format','Выберите формат текста.','format','error');
+                        if (element.type === 'contacts') {
+                            const switches = ['show_phone','show_email','show_address'];
+                            const malformed = switches.find(key => Object.hasOwn(element,key) && typeof element[key] !== 'boolean');
+                            if (malformed) add('invalid_contacts','Проверьте видимость контактных данных.',malformed,'error');
+                            else if (switches.every(key => element[key] === false)) add('contacts_hidden','Все контактные данные скрыты.','show_phone');
+                        }
                         if (element.type === 'image') {
-                            if (!text('image_id')) add('empty_image', 'Изображение не выбрано.', 'image_id');
+                            if (!text('image_id') && !text('mobile_image_id')) add('empty_image', 'Изображение не выбрано.', 'image_id');
                             else if (!text('alt') && element.decorative !== true) add('missing_alt', 'У изображения нет описания alt.', 'alt');
                         }
                         if (element.type === 'button') {
@@ -32,6 +43,16 @@
                             if (!safeLink(text('url'))) add('invalid_link', 'Недопустимая ссылка кнопки.', 'url', 'error');
                         }
                         if (element.type === 'html' && !text('html')) add('empty_html', 'HTML-элемент пуст.', 'html');
+                        if (element.type === 'accordion' && (!Array.isArray(element.items) || !element.items.length || element.items.some(item=>!item || typeof item.title!=='string' || !item.title.trim()))) add('empty_accordion','Заполните заголовки пунктов аккордеона.','title');
+                        if (['list','description_list'].includes(element.type) && (!Array.isArray(element.items) || !element.items.length)) add('empty_items','Добавьте пункты.','text');
+                        if (['quotation','alert'].includes(element.type) && !text('text')) add('empty_text','Заполните текст элемента.','text');
+                        if (element.type==='code' && !text('code')) add('empty_code','Добавьте код для отображения.','code');
+                        if (element.type==='table' && (!element.columns?.length || !element.rows?.length)) add('empty_table','Добавьте столбцы и строки таблицы.','table_cell');
+                        if (element.type==='list' && Array.isArray(element.items) && element.items.some(item=>!safeLink(typeof item?.url==='string'?item.url:''))) add('invalid_link','Недопустимая ссылка пункта списка.','url','error');
+                        if (element.type==='icon' && !safeLink(text('url'))) add('invalid_link','Недопустимая ссылка иконки.','url','error');
+                        if(['panel','overlay'].includes(element.type) && !safeLink(text('url')))add('invalid_link','Недопустимая ссылка карточки.','url','error');
+                        if(['grid','gallery'].includes(element.type) && (!Array.isArray(element.items) || !element.items.length))add('empty_items','Добавьте карточки.','title');
+                        if(['grid','gallery'].includes(element.type) && Array.isArray(element.items) && element.items.some(item=>!safeLink(typeof item?.url==='string'?item.url:'')))add('invalid_link','Недопустимая ссылка карточки.','url','error');
                         if(element.type==='promotion') {
                             if(!text('coupon_code')) add('promotion_code','Не указан промокод акции.','coupon_code');
                             if(!safeLink(text('button_url'))) add('invalid_link','Недопустимая ссылка акции.','button_url','error');
@@ -78,7 +99,7 @@
             if (!exists) { status.textContent = 'Макет изменился. Выполните проверку ещё раз.'; return; }
             modal.close(); root.dispatchEvent(new CustomEvent('appearance:focus-layout-node', { detail: { key: issue.node } }));
             const tabs = root.querySelector(root === editor ? '[data-navigation-node-tabs]' : '[data-page-node-tabs]');
-            const content = tabs?.querySelector('[data-navigation-tab=content]'); if (content && !content.hidden) content.click();
+            const tab = tabs?.querySelector(issue.field === 'font_weight' ? '[data-navigation-tab=settings]' : '[data-navigation-tab=content]'); if (tab && !tab.hidden) tab.click();
             const target = [...root.querySelectorAll('[data-layout-node]')].find(node => node.dataset.layoutNode === issue.node);
             const field = [...(target?.querySelectorAll('[data-layout-field]') || [])].find(node => node.dataset.layoutField === issue.field);
             field?.scrollIntoView({ block: 'nearest' }); field?.focus();

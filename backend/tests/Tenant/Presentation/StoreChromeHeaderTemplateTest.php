@@ -37,4 +37,26 @@ final class StoreChromeHeaderTemplateTest extends TestCase
             self::assertStringContainsString('title="Найти товары"', $html);
         }
     }
+
+    public function testMobileFieldsRenderNativeControlsAndKeepPreviewNonOrderable(): void
+    {
+        foreach (['compact', 'centered', 'search', 'minimal', 'utility'] as $layout) {
+            $fields = ['mobile_layout' => $layout, 'tool_style' => 'plain', 'brand_layout' => 'text', 'mobile_show_contacts' => false];
+            $fixture = storeChromeLayoutFixture('', $fields, true);
+            $html = $fixture['inline'];
+            self::assertStringContainsString('data-mobile-layout="'.$layout.'"', $html);
+            self::assertStringContainsString('data-mobile-show-contacts="0"', $html);
+            self::assertStringNotContainsString('class="storefront-logo"', $html);
+            self::assertStringContainsString('Merchant brand with a longer name', $html);
+            self::assertStringContainsString('data-summary-url=""', $html);
+            self::assertStringContainsString('data-favorites-link aria-label="Избранное" title="Избранное" aria-disabled="true" tabindex="-1"', $html);
+            self::assertStringNotContainsString('method="post"', $html);
+            foreach ($fields as $key => $value) self::assertStringContainsString('name="chrome[header]['.$key.']"', $fixture['admin_all']);
+            self::assertStringContainsString('value="'.$layout.'" selected', $fixture['admin_all']);
+        }
+        $disabled = storeChromeLayoutFixture('', ['show_cart' => false], true, false, false)['inline'];
+        self::assertStringNotContainsString('data-header-cart ', $disabled);
+        self::assertStringNotContainsString('data-buyer-header ', $disabled);
+        self::assertStringNotContainsString('data-favorites-link', $disabled);
+    }
 }

@@ -9,6 +9,10 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 
 final class LayoutDocumentNormalizer
 {
+    public const ICONS = ['arrow-down', 'arrow-left', 'arrow-right', 'arrow-up', 'camera-off', 'check', 'chevron-right', 'code', 'columns-2', 'copy', 'external-link', 'eye-off', 'eye', 'folder', 'grid-2x2', 'grip-vertical', 'heading', 'heart', 'history', 'image', 'layers', 'list', 'locate-fixed', 'lock-keyhole', 'message-circle', 'minus', 'monitor', 'mouse-pointer-2', 'panel-left', 'pencil', 'plus', 'redo-2', 'refresh-cw', 'settings-2', 'shopping-bag', 'shopping-cart', 'smartphone', 'tablet', 'ticket-percent', 'trash-2', 'type', 'undo-2', 'user-round', 'x', 'zoom-in'];
+    private const PRESENTATIONAL_TYPES = ['list', 'quotation', 'alert', 'code', 'icon', 'description_list', 'table'];
+    private const MEDIA_TYPES = ['panel', 'overlay', 'grid', 'gallery'];
+
     /** @param array<string, StoreMediaFileView> $images @param list<string> $productBlockIds */
     public function normalize(array $document, array $images, array $productBlockIds, bool $page = false, bool $allowH1 = false): array
     {
@@ -24,10 +28,10 @@ final class LayoutDocumentNormalizer
         $elementCount = 0;
         $sections = [];
         $surfaceCounts = [];
-        foreach ($this->items($document['sections'] ?? [], $page ? 8 : 24) as $section) {
+        foreach ($this->items($document['sections'] ?? [], $page ? 16 : 48) as $section) {
             $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', 'catalog', 'product']);
             $surfaceCounts[$surface] = ($surfaceCounts[$surface] ?? 0) + 1;
-            if ($surfaceCounts[$surface] > 8) $this->invalid('На каждой странице может быть не больше 8 дополнительных секций.');
+            if ($surfaceCounts[$surface] > 16) $this->invalid('На каждой странице может быть не больше 16 дополнительных секций.');
             $sectionId = $this->id($section, $seen);
             $rows = [];
             foreach ($this->items($section['rows'] ?? [], 6, 1) as $row) {
@@ -43,12 +47,14 @@ final class LayoutDocumentNormalizer
                     foreach ($this->items($column['elements'] ?? [], 12) as $element) {
                         if (++$elementCount > 100) $this->invalid('В макете может быть не больше 100 элементов.');
                         $elementId = $this->id($element, $seen);
-                        $type = $this->choice($element['type'] ?? null, ['heading', 'text', 'image', 'button', 'products', 'html', 'divider', 'form', 'quiz', 'promotion']);
+                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES));
                         $value = ['id' => $elementId, 'type' => $type, 'align' => $this->choice($element['align'] ?? 'left', ['left', 'center', 'right'])];
                         if ($type === 'heading' || $type === 'text') {
-                            $value['text'] = $this->text($element['text'] ?? '', $type === 'heading' ? 160 : 4000);
+                            $value['text'] = $this->text($element['text'] ?? '', $type === 'heading' ? 160 : 5000);
                             $value['color'] = $this->color($element['color'] ?? '');
                             $value['size'] = $this->choice($element['size'] ?? 'normal', ['small', 'normal', 'large']);
+                            if(array_key_exists('font_weight',$element))$value['font_weight']=$this->integer($element['font_weight'],[300,400,500,600,700,800]);
+                            if($type==='text' && array_key_exists('format',$element))$value['format']=$this->choice($element['format'],['plain','html']);
                             if ($type === 'heading') {
                                 $level = $element['level'] ?? 2;
                                 $levels = $allowH1 && !$page && $surface === 'home' ? [1, 2, 3, 4] : [2, 3, 4];
@@ -60,6 +66,11 @@ final class LayoutDocumentNormalizer
                             if ($imageId !== '' && !isset($images[$imageId])) $this->invalid('Выберите изображение из медиатеки своего магазина.');
                             $value['image_id'] = $imageId;
                             $value['image_url'] = $imageId === '' ? '' : $images[$imageId]->publicUrl;
+                            $value += $this->backgroundMedia($element, $images, 'mobile_image_id', 'mobile_image_url');
+                            if (array_key_exists('max_width', $element)) {
+                                if (!is_int($element['max_width']) || $element['max_width'] < 0 || $element['max_width'] > 1600) $this->invalid('Ширина изображения должна быть от 0 до 1600 пикселей.');
+                                $value['max_width'] = $element['max_width'];
+                            }
                             $value['alt'] = $this->text($element['alt'] ?? '', 180);
                             $value['ratio'] = $this->choice($element['ratio'] ?? 'auto', ['auto', 'square', 'landscape', 'portrait']);
                             $value['fit'] = $this->choice($element['fit'] ?? 'cover', ['cover', 'contain']);
@@ -70,6 +81,35 @@ final class LayoutDocumentNormalizer
                             $value['url'] = $this->url($element['url'] ?? '');
                             $value['style'] = $this->choice($element['style'] ?? 'primary', ['primary', 'secondary', 'link']);
                             $value['new_tab'] = ($element['new_tab'] ?? false) === true;
+                        } elseif ($type === 'contacts') {
+                            $value['title']=$this->text($element['title'] ?? '',160);
+                            foreach(['show_phone','show_email','show_address'] as $key){
+                                $setting=array_key_exists($key,$element)?$element[$key]:true;
+                                if(!is_bool($setting))$this->invalid('Проверьте видимость контактных данных.');
+                                $value[$key]=$setting;
+                            }
+                        } elseif ($type === 'categories') {
+                            $settings = $element + ['title' => '', 'columns' => 3, 'mobile_columns' => 1, 'image_ratio' => 'square', 'image_fit' => 'cover'];
+                            $value['title'] = $this->text($settings['title'], 160);
+                            $value['columns'] = $this->integer($settings['columns'], [1, 2, 3, 4]);
+                            $value['mobile_columns'] = $this->integer($settings['mobile_columns'], [1, 2]);
+                            $value['image_ratio'] = $this->choice($settings['image_ratio'], ['square', 'portrait', 'landscape']);
+                            $value['image_fit'] = $this->choice($settings['image_fit'], ['cover', 'contain']);
+                        } elseif ($type === 'accordion') {
+                            $itemIds = [];
+                            $value['items'] = [];
+                            foreach ($this->items(array_key_exists('items', $element) ? $element['items'] : [], 12) as $item) {
+                                $value['items'][] = [
+                                    'id' => $this->id($item, $itemIds),
+                                    'title' => $this->text(array_key_exists('title', $item) ? $item['title'] : '', 160),
+                                    'text' => $this->text(array_key_exists('text', $item) ? $item['text'] : '', 4000),
+                                ];
+                            }
+                        } elseif (in_array($type, self::PRESENTATIONAL_TYPES, true)) {
+                            $value += $this->presentationalElement($type, $element);
+                        } elseif (in_array($type, self::MEDIA_TYPES, true)) {
+                            try { $value += NativeMediaElementNormalizer::normalize($type, $element, $images); }
+                            catch (\DomainException $error) { $this->invalid($error->getMessage()); }
                         } elseif ($type === 'form' || $type==='quiz') {
                             try { $value = array_merge($value, $type==='quiz' ? \App\Commerce\Leads\QuizDefinition::normalize($element) : \App\Commerce\Leads\LeadFormDefinition::normalize($element)); }
                             catch (\DomainException $error) { $this->invalid($error->getMessage()); }
@@ -93,7 +133,7 @@ final class LayoutDocumentNormalizer
                             $blockId = $this->text($element['block_id'] ?? '', 40);
                             if (!in_array($blockId, $productBlockIds, true)) $this->invalid('Выберите существующую товарную подборку для элемента.');
                             $value['block_id'] = $blockId;
-                            $value['columns'] = $this->integer($element['columns'] ?? 1, [1, 2, 3]);
+                            $value['columns'] = $this->integer($element['columns'] ?? 1, [1, 2, 3, 4, 5]);
                             $value['layout'] = $this->choice($element['layout'] ?? 'grid', ['grid', 'carousel']);
                         }
                         foreach (['spacing_before', 'spacing_after'] as $key) {
@@ -130,16 +170,21 @@ final class LayoutDocumentNormalizer
             ];
             $sectionIndex = array_key_last($sections);
             $sections[$sectionIndex] += $this->backgroundMedia($section, $images);
+            $sections[$sectionIndex] += $this->backgroundMedia($section, $images, 'mobile_background_image_id', 'mobile_background_image_url');
             foreach ([
                 'background_position' => ['center', 'top', 'bottom', 'left', 'right'],
+                'mobile_background_position' => ['center', 'top', 'bottom', 'left', 'right'],
+                'background_overlay_tone' => ['dark', 'light'],
+                'mobile_background_overlay_tone' => ['dark', 'light'],
                 'text_tone' => ['auto', 'light', 'dark'],
                 'min_height' => ['auto', 'compact', 'regular', 'tall', 'viewport'],
                 'content_width' => ['inherit', 'narrow', 'standard', 'wide', 'full'],
+                'vertical_alignment' => ['top', 'center', 'bottom'],
             ] as $key => $choices) {
                 if (array_key_exists($key, $section)) $sections[$sectionIndex][$key] = $this->choice($section[$key], $choices);
             }
-            if (array_key_exists('background_overlay', $section)) {
-                $sections[$sectionIndex]['background_overlay'] = $this->integer($section['background_overlay'], range(0, 90));
+            foreach (['background_overlay', 'mobile_background_overlay'] as $key) {
+                if (array_key_exists($key, $section)) $sections[$sectionIndex][$key] = $this->integer($section[$key], range(0, 90));
             }
             if (array_key_exists('source_preset', $section)) {
                 $source=$section['source_preset'];
@@ -160,13 +205,65 @@ final class LayoutDocumentNormalizer
         return ['version' => 1, 'sections' => $sections];
     }
 
-    /** @param array<string, StoreMediaFileView> $images */
-    private function backgroundMedia(array $node, array $images): array
+    private function presentationalElement(string $type, array $element): array
     {
-        if (!array_key_exists('background_image_id', $node) && !array_key_exists('background_image_url', $node)) return [];
-        $imageId = $this->text(array_key_exists('background_image_id', $node) ? $node['background_image_id'] : '', 80);
+        if ($type === 'list' || $type === 'description_list') {
+            $ids = [];
+            $value = ['items' => []];
+            foreach ($this->items(($element + ['items' => []])['items'], 12) as $item) {
+                $item += ['text' => '', 'title' => '', 'url' => ''];
+                $normalized = ['id' => $this->id($item, $ids)];
+                if ($type === 'description_list') $normalized['title'] = $this->text($item['title'], 160);
+                $normalized['text'] = $this->text($item['text'], 4000);
+                if ($type === 'list') $normalized['url'] = $this->url($item['url']);
+                $value['items'][] = $normalized;
+            }
+            if ($type === 'list') $value['style'] = $this->choice(($element + ['style' => 'bullet'])['style'], ['plain', 'bullet', 'numbered']);
+            else $value['layout'] = $this->choice(($element + ['layout' => 'stacked'])['layout'], ['stacked', 'horizontal']);
+            return $value;
+        }
+        if ($type === 'quotation' || $type === 'alert') {
+            $settings = $element + ['text' => '', 'author' => '', 'tone' => 'info'];
+            $value = ['text' => $this->text($settings['text'], 4000)];
+            if ($type === 'quotation') $value['author'] = $this->text($settings['author'], 160);
+            else $value['tone'] = $this->choice($settings['tone'], ['info', 'success', 'warning', 'danger']);
+            return $value;
+        }
+        if ($type === 'code') {
+            $settings = $element + ['code' => '', 'language' => 'plain'];
+            if (!is_string($settings['code']) || mb_strlen($settings['code']) > 16000 || str_contains($settings['code'], "\0")) $this->invalid('Код слишком длинный или имеет неверный формат.');
+            return ['code' => $settings['code'], 'language' => $this->choice($settings['language'], ['plain', 'html', 'css', 'javascript', 'php', 'json'])];
+        }
+        if ($type === 'icon') {
+            $settings = $element + ['icon' => 'check', 'size' => 32, 'color' => '', 'url' => ''];
+            return [
+                'icon' => $this->choice($settings['icon'], ['', ...self::ICONS]),
+                'size' => $this->integer($settings['size'], [24, 32, 48, 64]),
+                'color' => $this->color($settings['color']), 'url' => $this->url($settings['url']),
+            ];
+        }
+        $settings = $element + ['columns' => [], 'rows' => [], 'striped' => false];
+        if (!is_bool($settings['striped'])) $this->invalid('Некорректное чередование строк таблицы.');
+        $columnIds = $rowIds = [];
+        $value = ['columns' => [], 'rows' => [], 'striped' => $settings['striped']];
+        foreach ($this->items($settings['columns'], 6) as $column) {
+            $value['columns'][] = ['id' => $this->id($column, $columnIds), 'title' => $this->text(($column + ['title' => ''])['title'], 160)];
+        }
+        foreach ($this->items($settings['rows'], 20) as $row) {
+            $cells = ($row + ['cells' => []])['cells'];
+            if (!is_array($cells) || !array_is_list($cells) || count($cells) > count($value['columns'])) $this->invalid('Число ячеек не должно превышать число колонок таблицы.');
+            $value['rows'][] = ['id' => $this->id($row, $rowIds), 'cells' => array_map(fn (mixed $cell): string => $this->text($cell, 1000), $cells)];
+        }
+        return $value;
+    }
+
+    /** @param array<string, StoreMediaFileView> $images */
+    private function backgroundMedia(array $node, array $images, string $idKey = 'background_image_id', string $urlKey = 'background_image_url'): array
+    {
+        if (!array_key_exists($idKey, $node) && !array_key_exists($urlKey, $node)) return [];
+        $imageId = $this->text(array_key_exists($idKey, $node) ? $node[$idKey] : '', 80);
         if ($imageId !== '' && !isset($images[$imageId])) $this->invalid('Выберите фон из медиатеки своего магазина.');
-        return ['background_image_id' => $imageId, 'background_image_url' => $imageId === '' ? '' : $images[$imageId]->publicUrl];
+        return [$idKey => $imageId, $urlKey => $imageId === '' ? '' : $images[$imageId]->publicUrl];
     }
 
     private function responsiveColumn(mixed $value): array

@@ -52,4 +52,18 @@ final class MerchantPageLayoutTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         MerchantPageLayout::decode('{broken');
     }
+
+    public function testMerchantPageAcceptsSixteenSectionsAndRejectsSeventeen(): void
+    {
+        $sections = [];
+        for ($i = 0; $i < 17; ++$i) $sections[] = ['id' => 'section-'.$i, 'rows' => [[
+            'id' => 'row-'.$i, 'columns' => [['id' => 'column-'.$i, 'span' => 12, 'elements' => []]],
+        ]]];
+        $service = $this->service();
+        $result = $service->normalize('owner', 'store', ['version' => 1, 'sections' => array_slice($sections, 0, 16)]);
+        self::assertCount(16, $result['sections']);
+        self::assertSame($result, $service->normalize('owner', 'store', $result));
+        $this->expectException(\InvalidArgumentException::class);
+        $service->normalize('owner', 'store', ['version' => 1, 'sections' => $sections]);
+    }
 }

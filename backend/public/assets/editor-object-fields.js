@@ -1,5 +1,5 @@
 (() => {
-    const content = new Set(['text', 'label', 'url', 'html', 'image_id', 'background_image_id', 'alt', 'decorative', 'block_id', 'section-label', 'title', 'description', 'submit_label', 'trigger_label', 'questions', 'coupon_code','button_label','button_url']);
+    const content = new Set(['text', 'label', 'url', 'html', 'code', 'author', 'meta', 'image_id', 'background_image_id', 'mobile_background_image_id', 'alt', 'decorative', 'block_id', 'section-label', 'title', 'description', 'submit_label', 'trigger_label', 'questions', 'coupon_code','button_label','button_url']);
     const advanced = new Set(['destination', 'surface', 'placement', 'visibility', 'responsive-hidden']);
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};
     window.ShopsBoxEditor.objectFields = (body, tabs, selected) => {

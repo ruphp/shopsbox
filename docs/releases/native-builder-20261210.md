@@ -1,0 +1,40 @@
+# Native Builder - 2026-12-10
+
+Status: local candidate under final QA. Not a claim of production publication or complete YOOtheme parity.
+
+## Confirmed Decisions
+
+- The owner confirmed there are no other production stores, only his test store. Do not retain an opaque editor architecture for hypothetical merchants. Do not reset his account, catalog or identity to replace the layout.
+- Naming: topic is Flowers; its five complete variants are designs, not five color palettes.
+- New flower pages use only native sections, rows, columns and elements. Sections are not handwritten components that cannot be rebuilt from the element picker.
+- Creation and ready content are separate. A new section starts with one empty row and one empty column. Automatic fragments extracted from demo sections were removed from Add Element. Ready pages and sections remain in Library; previous flower designs remain in its explicit archive.
+- Mobile hero photographs keep a meaningful height and use cover/focal cropping. Three slides are not a requirement.
+- All five designs have distinct header profiles, including mobile navigation, tools and brand presentation. Button radius, spacing and treatments also vary and remain editable.
+- Hover/selection uses one blue outline for the actual section, row, column or element, synchronized between tree and preview.
+- Curated demo review names and portraits must be paired deliberately. No inferred gender selection or arbitrary avatar pairing.
+
+## Native Content
+
+The picker currently exposes 24 actual types: heading, text, image, button, products, categories, accordion, contacts, HTML, divider, form, quiz, promotion, list, quotation, alert, code, icon, description list, table, panel, overlay, grid and gallery.
+
+This is not the complete YOOtheme catalog or settings surface. Exact gaps and partial implementations are tracked in [the parity inventory](../product/builder-yootheme-parity.md). Grid/gallery are not claimed to provide lightbox, filters or a slider. Code displays escaped source. Form/quiz retain the structural labels required by their existing native contracts.
+
+Formatted text uses the real Symfony `app.hero` sanitizer. Contact elements bind only public store contact fields, never private account fallback. Images use authorized media IDs and canonical URLs. Section/column backgrounds and nested media items participate in media-usage checks.
+
+## Existing Test Page
+
+The owner editor opens a pure converted candidate for active legacy sections. It preserves content, media IDs, product bindings, existing native node IDs/order and original legacy fields. Opening the editor does not publish or write the converted theme. Save uses the normal CSRF/version/edit-session protected path. `?legacy=1` opens the original stored layout before migration; there is no account/product reset or provider-tour change.
+
+Unsupported or over-limit content is refused without truncation. A conversion failure leaves the original editor available with an error notice.
+
+## Verification
+
+Final PHP, browser, visual, release manifest and production checks are recorded below as they finish. Earlier mixed-generation browser runs are not acceptance evidence.
+
+- PHP: 1208 tests / 10885 assertions PASS, including authorized media, sanitizer, compatible defaults and converter limits.
+- `builder-clean-creation.cjs`: 24-type picker, clean contacts/text, formatting, font weight, save/reload/public rendering PASS.
+- `builder-legacy-conversion.cjs`: candidate GET leaves storage unchanged; explicit Save/reload/public rendering PASS. A single picture switches its actual `currentSrc` between desktop/mobile sources; scripts are stripped.
+- Five flower designs: stable-generation home/catalog/product/public and native owner save/reload browser run passed. Screenshot generation is recorded in `backend/var/flowers-native/run-status.json`; visual review remains separate from functional acceptance.
+- Actual 640x480 preview assets regenerated from the isolated app at 1280x960, without the demo navigation bar. No invented visual mockups.
+- Visual follow-up: Story uses its dedicated mobile photograph instead of cutting the subject off the wide banner. Converted benefit icons and review portraits use editable native image width, not legacy-specific CSS.
+- Production preflight read-only manifest still reports `015c45e2bb5f74d4a67ad4cbddb007002faa4a3c` before this release. No production theme, catalog, identity or SiteWidget history has been changed by this candidate.

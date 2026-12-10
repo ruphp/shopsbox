@@ -4,6 +4,8 @@ namespace App\Tenant\Application\Service;
 
 final class LandingSectionPresets
 {
+    private static array $nativePages = [];
+
     public static function catalog(): array
     {
         $items = [];
@@ -15,6 +17,26 @@ final class LandingSectionPresets
             foreach (StorefrontKitCatalog::styles($themeId, includeArchived: true) as $styleId=>$style) {
                 $archived=($style['archived'] ?? !isset($activeStyles[$styleId])) === true;
                 $allStyles[$themeId.':'.$styleId]=['id'=>$styleId,'theme'=>$themeId,'name'=>$style['name'],'archived'=>$archived];
+                if ($themeId === 'flowers' && !$archived) {
+                    $cacheKey=hash('sha256',json_encode([$themeId,$styleId,$kit,$style],JSON_THROW_ON_ERROR));
+                    $page=self::$nativePages[$cacheKey] ??= StorefrontKitBlueprint::build([],$kit['name'],$themeId,$styleId);
+                    if (($page['home_layout'] ?? '') === 'free') {
+                        $sections=array_column($page['layout_document']['sections'],'id');
+                        $nativeSections=array_combine($sections,$page['layout_document']['sections']);
+                        foreach ($page['sections'] as $key) {
+                            if (!str_starts_with($key,'layout:') || !isset($nativeSections[substr($key,7)])) continue;
+                            $section=$nativeSections[substr($key,7)];
+                            foreach ($section['rows'] as &$row) foreach ($row['columns'] as &$column) foreach ($column['elements'] as &$element) {
+                                if ($element['type'] === 'products') $element['block_id']='@first';
+                            }
+                            unset($row,$column,$element);
+                            $items[]=['id'=>$themeId.'-'.$styleId.'-native-'.$section['id'],'title'=>$section['label'],'icon'=>'layers',
+                                'theme'=>$themeId,'style'=>$styleId,'style_name'=>$style['name'],'archived'=>false,'native'=>true,'section'=>$section,
+                                'preview'=>['url'=>'/templates/demo/'.$themeId.'--'.$styleId,'section_id'=>$section['id']]];
+                        }
+                        continue;
+                    }
+                }
                 $recipes=self::all();
                 if($themeId==='gifts'){
                     $corporate=array_values(array_filter($recipes,static fn(array $item):bool=>$item['id']==='inquiry'))[0];

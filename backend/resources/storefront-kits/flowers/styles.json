@@ -5,8 +5,10 @@
       "name": "Цветочный маркет",
       "preset": "sage",
       "font_family": "humanist",
-      "home_layout": "catalog",
+      "home_layout": "free",
+      "native_composition": "catalog",
       "header_layout": "search",
+      "header_settings": {"layout":"search", "mobile_layout":"search", "tool_style":"plain", "brand_layout":"inline", "mobile_show_contacts":false, "logo_height":40},
       "hero_presentation": "slider",
       "content_width": "wide",
       "card_style": "outlined",
@@ -24,7 +26,9 @@
         "card_padding": 16,
         "card_radius": 4,
         "image_radius": 4,
-        "button_radius": 4
+        "button_radius": 4,
+        "button_x": 18,
+        "button_y": 10
       },
       "images": ["botanical-one.webp"],
       "mobile_images": ["hydrangea.webp"],
@@ -43,15 +47,17 @@
         "catalog": {"columns": 4, "per_page": 24, "image_ratio": "square", "image_fit": "contain", "purchase_controls": "compact", "show_description": false, "variant_picker": "select"},
         "product": {"layout": "balanced", "thumbnails": "below", "description": "summary", "attributes": "summary", "variant_picker": "cards"}
       },
-      "sections": ["hero", "product:kit-featured", "categories", "benefits", "product:kit-collection", "layout:kit-promotion", "content", "layout:kit-selection", "faq", "layout:kit-contact"]
+      "sections": ["layout:kit-intro", "layout:kit-assortment", "layout:kit-benefits", "layout:kit-collection", "layout:kit-story", "layout:kit-selection", "layout:kit-reviews", "layout:kit-help"]
     },
     "flower-mosaic": {
       "name": "Цветочная мозаика",
       "preset": "mono",
       "font_family": "modern",
       "primary_color": "#ad263e",
-      "home_layout": "promotional",
+      "home_layout": "free",
+      "native_composition": "promotional",
       "header_layout": "inline",
+      "header_settings": {"layout":"inline", "mobile_layout":"compact", "tool_style":"soft", "brand_layout":"inline", "mobile_show_contacts":false, "logo_height":36},
       "hero_presentation": "mosaic",
       "content_width": "wide",
       "card_style": "flat",
@@ -70,6 +76,8 @@
         "card_radius": 0,
         "image_radius": 0,
         "button_radius": 0,
+        "button_x": 20,
+        "button_y": 12,
         "input_radius": 0,
         "card_border": 0
       },
@@ -90,15 +98,17 @@
         "catalog": {"columns": 3, "per_page": 12, "image_ratio": "square", "image_fit": "cover", "purchase_controls": "button", "show_description": false, "variant_picker": "buttons"},
         "product": {"layout": "wide", "thumbnails": "below", "description": "below", "attributes": "below", "variant_picker": "buttons"}
       },
-      "sections": ["hero", "categories", "product:kit-featured", "layout:kit-promotion", "benefits", "product:kit-collection", "layout:kit-selection", "content", "faq", "layout:kit-contact"]
+      "sections": ["layout:kit-mosaic", "layout:kit-categories", "layout:kit-assortment", "layout:kit-benefits", "layout:kit-story", "layout:kit-selection", "layout:kit-reviews", "layout:kit-help"]
     },
     "flower-atelier": {
       "name": "Цветочное ателье",
       "content_image": "hydrangea-detail.webp",
       "preset": "rose",
       "font_family": "serif",
-      "home_layout": "brand",
+      "home_layout": "free",
+      "native_composition": "brand",
       "header_layout": "centered",
+      "header_settings": {"layout":"centered", "mobile_layout":"centered", "tool_style":"plain", "brand_layout":"text", "mobile_show_contacts":false, "logo_height":60},
       "hero_presentation": "slider",
       "content_width": "wide",
       "card_style": "flat",
@@ -117,6 +127,8 @@
         "card_radius": 0,
         "image_radius": 0,
         "button_radius": 0,
+        "button_x": 8,
+        "button_y": 8,
         "card_border": 0
       },
       "images": ["powder-one.webp"],
@@ -136,15 +148,17 @@
         "catalog": {"columns": 2, "per_page": 12, "image_ratio": "portrait", "image_fit": "contain", "purchase_controls": "separate", "show_description": true, "show_category": false, "variant_picker": "select"},
         "product": {"layout": "wide", "image_ratio": "portrait", "thumbnails": "left", "description": "below", "attributes": "summary", "variant_picker": "cards"}
       },
-      "sections": ["hero", "product:kit-featured", "content", "benefits", "product:kit-collection", "categories", "layout:kit-selection", "layout:kit-promotion", "faq", "layout:kit-contact"]
+      "sections": ["layout:kit-intro", "layout:kit-assortment", "layout:kit-story", "layout:kit-benefits", "layout:kit-collection", "layout:kit-reviews", "layout:kit-selection", "layout:kit-help"]
     },
     "flower-collections": {
       "name": "Цветочные коллекции",
       "preset": "sky",
       "font_family": "modern",
       "primary_color": "#7b365e",
-      "home_layout": "collections",
+      "home_layout": "free",
+      "native_composition": "collections",
       "header_layout": "drawer",
+      "header_settings": {"layout":"drawer", "mobile_layout":"minimal", "tool_style":"plain", "brand_layout":"inline", "mobile_show_contacts":false, "logo_height":32},
       "hero_presentation": "slider",
       "content_width": "wide",
       "card_style": "outlined",
@@ -162,7 +176,9 @@
         "card_padding": 18,
         "card_radius": 6,
         "image_radius": 6,
-        "button_radius": 4
+        "button_radius": 32,
+        "button_x": 24,
+        "button_y": 12
       },
       "images": ["orchid-one.webp"],
       "mobile_images": ["hatbox.webp"],
@@ -176,15 +192,17 @@
         "catalog": {"columns": 3, "per_page": 24, "image_ratio": "landscape", "image_fit": "contain", "purchase_controls": "compact", "show_description": false, "show_category": true, "variant_picker": "buttons"},
         "product": {"layout": "reverse", "image_ratio": "landscape", "thumbnails": "left", "description": "summary", "attributes": "below", "variant_picker": "cards"}
       },
-      "sections": ["categories", "product:kit-featured", "product:kit-collection", "hero", "benefits", "layout:kit-promotion", "content", "layout:kit-selection", "faq", "layout:kit-contact"]
+      "sections": ["layout:kit-categories", "layout:kit-assortment", "layout:kit-collection", "layout:kit-intro", "layout:kit-story", "layout:kit-benefits", "layout:kit-selection", "layout:kit-help"]
     },
     "flower-story": {
       "name": "Цветочная история",
       "content_image": "hatbox.webp",
       "preset": "pine-night",
       "font_family": "serif",
-      "home_layout": "story",
+      "home_layout": "free",
+      "native_composition": "story",
       "header_layout": "stacked",
+      "header_settings": {"layout":"stacked", "mobile_layout":"utility", "tool_style":"soft", "brand_layout":"stacked", "mobile_show_contacts":true, "logo_height":48},
       "hero_presentation": "slider",
       "content_width": "standard",
       "card_style": "flat",
@@ -202,7 +220,9 @@
         "card_padding": 20,
         "card_radius": 4,
         "image_radius": 4,
-        "button_radius": 4,
+        "button_radius": 6,
+        "button_x": 20,
+        "button_y": 10,
         "card_border": 0
       },
       "images": ["garden-one.webp"],
@@ -220,7 +240,7 @@
         "catalog": {"columns": 2, "per_page": 12, "image_ratio": "portrait", "image_fit": "cover", "purchase_controls": "separate", "show_description": true, "variant_picker": "buttons"},
         "product": {"layout": "balanced", "image_ratio": "portrait", "thumbnails": "below", "description": "below", "attributes": "below", "variant_picker": "buttons"}
       },
-      "sections": ["hero", "content", "benefits", "layout:kit-selection", "product:kit-featured", "product:kit-collection", "categories", "layout:kit-promotion", "faq", "layout:kit-contact"]
+      "sections": ["layout:kit-intro", "layout:kit-story", "layout:kit-benefits", "layout:kit-selection", "layout:kit-assortment", "layout:kit-collection", "layout:kit-reviews", "layout:kit-help"]
     }
   }
 }

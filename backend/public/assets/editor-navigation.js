@@ -18,7 +18,10 @@
             restored = [{ kind: 'home', title: 'Конструктор' }, { kind: 'pages', title: 'Информационные страницы' }, { kind: 'merchant-page', slug: requestedPage, title: 'Страница' }];
             const url = new URL(location.href); url.searchParams.delete('page'); window.history.replaceState(null, '', url);
         }
-        const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
+        const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', categories:'Категории', accordion:'Аккордеон', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
+        Object.assign(labels,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
+        Object.assign(labels,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
+        Object.assign(labels,{contacts:'Контакты магазина'});
         let stack = restored?.length ? restored.filter(state=>state.kind!=='library') : [{ kind: 'home', title: 'Конструктор' }];
         let currentTab = 'content';
         let rendering = false;
@@ -59,9 +62,14 @@
         const highlight = (selector, scroll = false) => {
             const doc = editor.querySelector('[data-appearance-frame]').contentDocument;
             doc?.querySelectorAll('.navigation-highlight').forEach(node => node.classList.remove('navigation-highlight'));
+            doc?.documentElement.classList.remove('has-builder-hover');
             if (!selector) return;
             const nodes = doc?.querySelectorAll(selector) || [];
-            nodes.forEach(node => node.classList.add('navigation-highlight'));
+            nodes.forEach(node => {
+                node.dataset.builderOutlineLabel = node.dataset.layoutElement ? labels[node.dataset.layoutType] || 'Элемент' : node.dataset.layoutColumn ? 'Колонка' : node.dataset.layoutRow ? 'Строка' : 'Секция';
+                node.classList.add('navigation-highlight');
+            });
+            doc?.documentElement.classList.toggle('has-builder-hover',nodes.length>0);
             if (scroll) nodes[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         };
         const selectors = { header: '.storefront-header', branding: '.storefront-header .brand', 'header-menu': '.storefront-header .storefront-menu', 'header-contacts': '.chrome-header-contacts', 'header-tools': '.chrome-header-tools', footer: '.storefront-footer', 'cart-tools': '[data-header-cart]', catalog: '[data-catalog-component]', product: '[data-product-component]' };
@@ -132,9 +140,23 @@
         const renderTree = state => {
             const sections = documentState().sections;
             const controls = [...editor.querySelectorAll('[data-section-control]')];
+            const freeHome = state.surface === 'home' && editor.querySelector('[name=home_layout]')?.value === 'free';
             const list = element('div', 'navigation-tree');
+            if (state.surface === 'home') {
+                const control = editor.querySelector('template[data-native-conversion-control]')?.content.cloneNode(true);
+                const link = control?.querySelector('[data-native-conversion-link]');
+                if (link) {
+                    link.addEventListener('click', event => {
+                        event.preventDefault(); event.stopPropagation();
+                        const url = link.href;
+                        if (api.hasUncommittedAppearance?.()) api.requestEditorExit(null, url, 'Главная');
+                        else location.assign(url);
+                    });
+                    screen.append(control);
+                }
+            }
             if (state.surface !== 'home') list.append(item(state.surface === 'catalog' ? 'Каталог товаров' : 'Товар и покупка', () => openPanel(panelById(state.surface)), 'shopping-bag'));
-            controls.filter(control => (control.dataset.templateSurface || 'home') === state.surface).forEach(control => {
+            controls.filter(control => (control.dataset.templateSurface || 'home') === state.surface && (!freeHome || control.dataset.sectionControl.startsWith('layout:') || control.querySelector('input[type=checkbox]').checked)).forEach(control => {
                 const key = control.dataset.sectionControl;
                 const section = key.startsWith('layout:') ? sections.find(section => 'layout:' + section.id === key) : null;
                 const wrapper = element('section', 'navigation-tree-section');
@@ -150,11 +172,11 @@
                 const selector = section ? nodeSelector('section', section.id) : `[data-storefront-section="${key}"]`;
                 addHover(title, selector);
                 if (section) api.structure(section,wrapper,{target:editor,scope:screen,sortables,focus:api.layoutFocus,highlight:(kind,id,scroll)=>highlight(id?nodeSelector(kind,id):'',scroll)});
-                const insert=action('plus','Добавить секцию после: '+name,()=>api.readySectionLibrary.open(editor,key));insert.classList.add('structure-section-insert');wrapper.append(insert);
+                const insert=action('plus','Добавить секцию после: '+name,()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:section?.id,after:key}})));insert.classList.add('structure-section-insert');wrapper.append(insert);
                 list.append(wrapper);
             });
             library.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'));
-            screen.append(list, item('Добавить секцию', () => api.readySectionLibrary.open(editor), 'plus', 'editor.add-block'),item('Пустая секция',()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section'}})),'plus'), item('Другие блоки', () => editor.querySelector('[data-block-library-open]').click(), 'layers'));
+            screen.append(list, item('Добавить секцию',()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section'}})),'plus','editor.add-block'));
             const heroFixed = () => (editor.querySelector('[name="home_layout"]')?.value || 'classic') === 'classic';
             sortables.push(new Sortable(list, { draggable: heroFixed() ? '.navigation-tree-section:not([data-navigation-section=hero])' : '.navigation-tree-section', handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {
                 const options = editor.querySelector('.section-options');
@@ -290,14 +312,17 @@
             const doc = event.detail.frame.contentDocument;
             const signal = controller.signal;
             doc.addEventListener('mouseover', e => {
-                const node = e.target.closest('[data-layout-element],[data-layout-row],[data-layout-section],[data-storefront-section]');
+                const node = e.target.closest('[data-layout-element],[data-layout-column],[data-layout-row],[data-layout-section],[data-storefront-section]');
                 editor.querySelectorAll('.navigation-tree-highlight').forEach(node => node.classList.remove('navigation-tree-highlight'));
+                highlight('');
                 if (node) {
-                    const selector=node.dataset.layoutElement?`[data-navigation-element="${node.dataset.layoutElement}"]`:node.dataset.layoutRow?`[data-structure-row="${node.dataset.layoutRow}"]`:node.dataset.storefrontSection?`[data-navigation-section="${node.dataset.storefrontSection}"] > .navigation-tree-heading`:'';
+                    node.dataset.builderOutlineLabel=node.dataset.layoutElement?labels[node.dataset.layoutType] || 'Элемент':node.dataset.layoutColumn?'Колонка':node.dataset.layoutRow?'Строка':'Секция';
+                    node.classList.add('navigation-highlight');doc.documentElement.classList.add('has-builder-hover');
+                    const selector=node.dataset.layoutElement?`[data-navigation-element="${node.dataset.layoutElement}"]`:node.dataset.layoutColumn?`[data-structure-column="${node.dataset.layoutColumn}"]`:node.dataset.layoutRow?`[data-structure-row="${node.dataset.layoutRow}"]`:node.dataset.storefrontSection?`[data-navigation-section="${node.dataset.storefrontSection}"] > .navigation-tree-heading`:'';
                     if(selector)editor.querySelector(selector)?.classList.add('navigation-tree-highlight');
                 }
             }, { signal });
-            doc.addEventListener('mouseleave',()=>editor.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight')),{signal});
+            doc.addEventListener('mouseleave',()=>{highlight('');editor.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight'));},{signal});
             render();
         });
         const collapse = () => { editor.classList.add('is-sidebar-hidden'); editor.querySelector('[data-navigation-reopen]').focus(); };

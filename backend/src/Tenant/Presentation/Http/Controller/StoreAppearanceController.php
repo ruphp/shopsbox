@@ -108,6 +108,21 @@ final readonly class StoreAppearanceController
             try { $theme = \App\Tenant\Application\Service\StorefrontKitBlueprint::build($theme, $settings->name, $kitId, $request->query->getString('kit_style')); }
             catch (\InvalidArgumentException $error) { return $this->privateEditorResponse(new Response($error->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY)); }
         }
+        $mediaImages = array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages(), $this->systemMediaCatalog->decorativeImages());
+        $openedNative = false;
+        $conversionError = null;
+        $legacySections = array_filter($theme['sections'] ?? ['hero', 'featured'], static fn(mixed $key): bool => !is_string($key) || !str_starts_with($key, 'layout:'));
+        if (!$openedKit && !$request->query->getBoolean('legacy') && ($legacySections !== [] || $request->query->getBoolean('native'))) {
+            try {
+                $images = [];
+                foreach ($mediaImages as $image) $images[$image->id] = $image;
+                $converted = (new \App\Tenant\Application\Service\LegacyThemeLayoutConverter())->convert($theme, $images, $settings->name);
+                $openedNative = $converted !== $theme;
+                $theme = $converted;
+            } catch (\DomainException|InvalidTenantInput $error) {
+                $conversionError = $error->getMessage();
+            }
+        }
         $response = new Response($this->twig->render('tenant/store_appearance.html.twig', [
             'settings' => $settings,
             'appearanceTheme' => $theme,
@@ -115,11 +130,13 @@ final readonly class StoreAppearanceController
             'editingToken' => $this->editSessions->begin($request->getSession(), $settings->storeId, $settings->tenantId, $settings->themeSettings),
             'openedRevision' => false,
             'openedKit' => $openedKit,
+            'openedNative' => $openedNative,
+            'conversionError' => $conversionError,
             'hasAppearanceDraft' => false,
             'draftSaved' => false,
             'published' => $request->query->getBoolean('published'),
             'previewMissing' => $request->query->getBoolean('preview_missing'),
-            'mediaImages' => array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages(), $this->systemMediaCatalog->decorativeImages()),
+            'mediaImages' => $mediaImages,
             'categories' => $this->categoryRepository->listByStore($settings->storeId),
             'products' => $this->listProducts->execute($settings->storeId),
             'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),

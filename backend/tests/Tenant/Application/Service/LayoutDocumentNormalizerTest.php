@@ -182,7 +182,7 @@ final class LayoutDocumentNormalizerTest extends TestCase
         yield 'oversized HTML' => [['type' => 'html', 'html' => str_repeat('x', 16001)]];
         yield 'HTML height' => [['type' => 'html', 'height' => 1201]];
         yield 'h1' => [['type' => 'heading', 'level' => 1]];
-        yield 'oversized text' => [['type' => 'text', 'text' => str_repeat('x', 4001)]];
+        yield 'oversized text' => [['type' => 'text', 'text' => str_repeat('x', 5001)]];
         yield 'css injection' => [['type' => 'text', 'color' => 'red;display:none']];
         yield 'foreign media' => [['type' => 'image', 'image_id' => 'another-store']];
         yield 'decorative string' => [['type' => 'image', 'decorative' => 'true']];
@@ -252,17 +252,67 @@ final class LayoutDocumentNormalizerTest extends TestCase
     public function testSectionLimitIsPerSurface(): void
     {
         $sections = [];
-        foreach (['home', 'catalog', 'product'] as $surface) for ($i = 0; $i < 8; ++$i) {
+        foreach (['home', 'catalog', 'product'] as $surface) for ($i = 0; $i < 16; ++$i) {
             $section = $this->document()['sections'][0];
             $section['id'] = 'section-'.$surface.'-'.$i; $section['surface'] = $surface;
             $section['rows'][0]['id'] = 'row-'.$surface.'-'.$i;
             $section['rows'][0]['columns'][0]['id'] = 'column-'.$surface.'-'.$i;
             $sections[] = $section;
         }
-        self::assertCount(24, (new LayoutDocumentNormalizer())->normalize(['version' => 1, 'sections' => $sections], [], [])['sections']);
+        $normalizer = new LayoutDocumentNormalizer();
+        $result = $normalizer->normalize(['version' => 1, 'sections' => $sections], [], []);
+        self::assertCount(48, $result['sections']);
+        self::assertSame($result, $normalizer->normalize($result, [], []));
         $sections[0]['surface'] = 'catalog';
         $this->expectException(InvalidTenantInput::class);
+        $this->expectExceptionMessage('16 дополнительных секций');
         (new LayoutDocumentNormalizer())->normalize(['version' => 1, 'sections' => $sections], [], []);
+    }
+
+    public function testTotalSectionLimitRejectsFortyNine(): void
+    {
+        $sections = [];
+        for ($i = 0; $i < 49; ++$i) $sections[] = ['id' => 'section-'.$i, 'rows' => [[
+            'id' => 'row-'.$i, 'columns' => [['id' => 'column-'.$i, 'span' => 12, 'elements' => []]],
+        ]]];
+        $this->expectException(InvalidTenantInput::class);
+        $this->expectExceptionMessage('Недопустимое число секций');
+        (new LayoutDocumentNormalizer())->normalize(['version' => 1, 'sections' => $sections], [], []);
+    }
+
+    public function testPageSectionLimitAcceptsSixteenAndRejectsSeventeen(): void
+    {
+        $sections = [];
+        for ($i = 0; $i < 17; ++$i) $sections[] = ['id' => 'section-'.$i, 'rows' => [[
+            'id' => 'row-'.$i, 'columns' => [['id' => 'column-'.$i, 'span' => 12, 'elements' => []]],
+        ]]];
+        $normalizer = new LayoutDocumentNormalizer();
+        $result = $normalizer->normalize(['version' => 1, 'sections' => array_slice($sections, 0, 16)], [], [], true);
+        self::assertCount(16, $result['sections']);
+        self::assertSame($result, $normalizer->normalize($result, [], [], true));
+        $this->expectException(InvalidTenantInput::class);
+        $normalizer->normalize(['version' => 1, 'sections' => $sections], [], [], true);
+    }
+
+    public function testLargerSectionCapacityStillEnforcesOneHundredElements(): void
+    {
+        $sections = [];
+        $count = 0;
+        for ($i = 0; $i < 16; ++$i) {
+            $elements = [];
+            for ($j = 0; $j < 12 && $count < 100; ++$j) $elements[] = ['id' => 'element-'.$count++, 'type' => 'text', 'text' => 'Content'];
+            $sections[] = ['id' => 'section-'.$i, 'rows' => [[
+                'id' => 'row-'.$i, 'columns' => [['id' => 'column-'.$i, 'span' => 12, 'elements' => $elements]],
+            ]]];
+        }
+        $normalizer = new LayoutDocumentNormalizer();
+        $result = $normalizer->normalize(['version' => 1, 'sections' => $sections], [], []);
+        self::assertCount(16, $result['sections']);
+        self::assertSame($result, $normalizer->normalize($result, [], []));
+        $sections[15]['rows'][0]['columns'][0]['elements'][] = ['id' => 'element-100', 'type' => 'text'];
+        $this->expectException(InvalidTenantInput::class);
+        $this->expectExceptionMessage('100 элементов');
+        $normalizer->normalize(['version' => 1, 'sections' => $sections], [], []);
     }
 
     public function testPageLayoutsAreIndependentAndKeepPlacementAndVisibility(): void

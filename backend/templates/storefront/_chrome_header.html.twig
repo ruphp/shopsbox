@@ -5,17 +5,21 @@
 {% set buyerPreview = readOnlyPreview|default(false) or appearancePreview|default(false) %}
 {% set buyerHeader = buyer_header(store.id, buyerPreview, templateDemo|default(false)) %}
 {% set buyerShowName = header.buyer_show_name is defined ? header.buyer_show_name : true %}
-<header class="header storefront-header responsive-header chrome-home-{{ storefront_theme.home_layout|default('classic') }} {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if headerBackgroundMode == 'none' %}background:transparent;{% elseif headerBackgroundMode == 'custom' and header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
+{% set mobileLayout = header.mobile_layout|default('legacy') %}
+{% set brandLayout = header.brand_layout|default('inline') %}
+{% set toolStyle = header.tool_style|default('outline') %}
+{% set mobileShowContacts = header.mobile_show_contacts is defined ? header.mobile_show_contacts : true %}
+<header class="header storefront-header responsive-header chrome-home-{{ storefront_theme.home_layout|default('classic') }} {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header" data-mobile-layout="{{ mobileLayout }}" data-tool-style="{{ toolStyle }}" data-brand-layout="{{ brandLayout }}" data-mobile-show-contacts="{{ mobileShowContacts ? '1' : '0' }}"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if headerBackgroundMode == 'none' %}background:transparent;{% elseif headerBackgroundMode == 'custom' and header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
     <div class="wrap nav storefront-header-row responsive-header-row">
         <a class="brand" data-header-module="branding" href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">
-            {% if storefront_logo %}<img class="storefront-logo" src="{{ storefront_logo }}" alt="{{ header.brand_text|default('') ?: store.name }}">{% endif %}
+            {% if storefront_logo and brandLayout != 'text' %}<img class="storefront-logo" src="{{ storefront_logo }}" alt="{{ header.brand_text|default('') ?: store.name }}">{% endif %}
             {% if header %}<span class="chrome-brand-copy">{% endif %}
-            {% if not storefront_logo or show_store_name_with_logo %}<span class="storefront-brand-name">{{ header.brand_text|default('') ?: store.name }}</span>{% endif %}
+            {% if not storefront_logo or show_store_name_with_logo or brandLayout == 'text' %}<span class="storefront-brand-name">{{ header.brand_text|default('') ?: store.name }}</span>{% endif %}
             {% if header and header.tagline %}<small class="chrome-tagline">{{ header.tagline }}</small>{% endif %}
             {% if header %}</span>{% endif %}
         </a>
-        {% if header and header.layout == 'search' %}
-            <form class="chrome-header-search" data-header-module="header" role="search" method="get" action="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">
+        {% if header and (header.layout == 'search' or mobileLayout == 'search') %}
+            <form class="chrome-header-search{{ header.layout != 'search' ? ' chrome-mobile-search-only' : '' }}" data-header-module="header" role="search" method="get" action="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">
                 <input type="search" name="q" value="{{ view.criteria.search|default('') }}" maxlength="100" aria-label="Поиск по каталогу" placeholder="Поиск по каталогу">
                 <button type="submit" aria-label="Найти товары" title="Найти товары"><span class="chrome-search-icon" aria-hidden="true"></span></button>
             </form>
@@ -32,6 +36,7 @@
             {% if not readOnlyPreview|default(false) and (not header or header.show_cart) %}
                 {% set cart_count = app.session.get('shopsbox_cart_' ~ store.slug)|default([])|length %}
             {% endif %}
+            <div class="chrome-drawer-tools" data-mobile-header-tools></div>
         </nav>
         {% if header and ((header.show_phone and headerPhone) or (header.show_email and store.contactEmail)) %}
             <address class="chrome-header-contacts" data-header-module="header-contacts">

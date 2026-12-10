@@ -25,6 +25,13 @@ final class StorefrontKitStyle
         $theme['home_layout'] = $style['home_layout'] ?? 'classic';
         $theme['hero_presentation'] = $style['hero_presentation'] ?? 'slider';
         if (isset($style['header_layout'])) $theme['chrome']['header']['layout'] = $style['header_layout'];
+        if (array_key_exists('header_settings', $style)) {
+            $settings = $style['header_settings'];
+            $allowed = array_flip(['layout', 'mobile_layout', 'tool_style', 'brand_layout', 'mobile_show_contacts', 'logo_height']);
+            if (!is_array($settings) || array_diff_key($settings, $allowed) !== []) throw new \DomainException('Invalid curated kit header settings');
+            $normalized = (new StoreChromeNormalizer())->normalize(['header'=>$settings], [], [])['header'];
+            $theme['chrome']['header'] = array_replace($theme['chrome']['header'] ?? [], array_intersect_key($normalized, $settings));
+        }
         if (isset($style['commerce_templates'])) $theme['commerce_templates'] = (new CommerceTemplateSettings())->normalize(array_replace_recursive($theme['commerce_templates'] ?? [], $style['commerce_templates']));
         if (isset($style['collection_layouts'])) $theme['collection_layouts'] = (new CollectionLayoutSettings())->normalize(array_replace($theme['collection_layouts'] ?? [], $style['collection_layouts']));
         $slideCount = count($style['images']);
@@ -64,6 +71,10 @@ final class StorefrontKitStyle
                 $theme['content_image_url'] = $image->publicUrl;
                 break;
             }
+        }
+        if ($themeId === 'flowers' && isset($style['native_composition'])) {
+            $kit = json_decode(file_get_contents(dirname(__DIR__, 4).'/resources/storefront-kits/flowers/kit.json'), true, 32, JSON_THROW_ON_ERROR);
+            $theme['layout_document'] = NativeFlowerKitComposition::build($kit, $style, $theme);
         }
         return $theme;
     }

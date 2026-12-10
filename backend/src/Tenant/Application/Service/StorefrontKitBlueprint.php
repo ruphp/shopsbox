@@ -70,8 +70,10 @@ final class StorefrontKitBlueprint
         ]);
         $theme['layout_document'] = (new LayoutDocumentNormalizer())->normalize($document,[],['kit-featured','kit-collection']);
         $theme = StorefrontKitStyle::apply($theme, $styles[$styleId], $media, $themeId);
-        $reviewPosition=array_search('faq',$theme['sections'],true);
-        array_splice($theme['sections'],$reviewPosition===false?count($theme['sections']):$reviewPosition,0,['reviews']);
+        if ($themeId !== 'flowers' || !isset($styles[$styleId]['native_composition'])) {
+            $reviewPosition=array_search('faq',$theme['sections'],true);
+            array_splice($theme['sections'],$reviewPosition===false?count($theme['sections']):$reviewPosition,0,['reviews']);
+        }
         $theme['hero_title'] = $theme['hero_slides'][0]['title']; $theme['hero_text'] = $theme['hero_slides'][0]['text'];
         return $theme;
     }

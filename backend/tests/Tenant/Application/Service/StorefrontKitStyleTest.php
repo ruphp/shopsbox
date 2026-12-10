@@ -12,7 +12,7 @@ final class StorefrontKitStyleTest extends TestCase
     {
         $styles = StorefrontKitCatalog::styles('flowers');
         self::assertCount(5, $styles);
-        self::assertSame(['catalog', 'promotional', 'brand', 'collections', 'story'], array_column($styles, 'home_layout'));
+        self::assertSame(['catalog', 'promotional', 'brand', 'collections', 'story'], array_column($styles, 'native_composition'));
         $counts = ['flower-market'=>1, 'flower-mosaic'=>3, 'flower-atelier'=>1, 'flower-collections'=>1, 'flower-story'=>1];
         $schemes = [];
         foreach ($styles as $id => $style) {
@@ -25,7 +25,8 @@ final class StorefrontKitStyleTest extends TestCase
             self::assertSame('merchant-logo', $result['logo_image_id']);
             self::assertSame('/merchant-logo.png', $result['logo_image_url']);
             self::assertSame($style['sections'], $result['sections']);
-            self::assertContains('hero', $result['sections']);
+            self::assertNotContains('hero', $result['sections']);
+            self::assertSame(array_map(static fn(array $section): string => 'layout:'.$section['id'], $result['layout_document']['sections']), $result['sections']);
             self::assertSame($style['home_layout'], $result['home_layout']);
             self::assertSame($style['hero_presentation'], $result['hero_presentation']);
             self::assertSame($style['header_layout'], $result['chrome']['header']['layout']);
@@ -63,6 +64,49 @@ final class StorefrontKitStyleTest extends TestCase
             }
         }
         self::assertCount(3, $input['hero_slides']);
+    }
+
+    #[DataProvider('curatedHeaderProfiles')]
+    public function testCuratedHeaderProfilesMatchActualJsonAndPreserveMerchantHeaderFields(string $id, array $expected): void
+    {
+        $style = StorefrontKitCatalog::styles('flowers')[$id];
+        self::assertSame($expected, $style['header_settings']);
+        $input = $this->theme();
+        $header = ['brand_text'=>'Мой бренд', 'tagline'=>'Моя подпись', 'show_cart'=>false, 'show_phone'=>true, 'phone_number'=>'+7 999 123-45-67', 'links'=>[['label'=>'Моя страница', 'type'=>'page', 'target'=>'my-page', 'new_tab'=>false]], 'background_mode'=>'custom', 'background'=>'#ffffff', 'text_color'=>'#222222'];
+        $input['chrome']['header'] = $header;
+        $result = StorefrontKitStyle::apply($input, $style, $this->media());
+        $merged = array_replace($header, $expected);
+        self::assertCount(count($merged), $result['chrome']['header']);
+        foreach ($merged as $key=>$value) self::assertSame($value, $result['chrome']['header'][$key]);
+        self::assertSame($header, $input['chrome']['header']);
+        self::assertSame('merchant-logo', $result['logo_image_id']);
+    }
+
+    public static function curatedHeaderProfiles(): iterable
+    {
+        yield ['flower-market', ['layout'=>'search', 'mobile_layout'=>'search', 'tool_style'=>'plain', 'brand_layout'=>'inline', 'mobile_show_contacts'=>false, 'logo_height'=>40]];
+        yield ['flower-mosaic', ['layout'=>'inline', 'mobile_layout'=>'compact', 'tool_style'=>'soft', 'brand_layout'=>'inline', 'mobile_show_contacts'=>false, 'logo_height'=>36]];
+        yield ['flower-atelier', ['layout'=>'centered', 'mobile_layout'=>'centered', 'tool_style'=>'plain', 'brand_layout'=>'text', 'mobile_show_contacts'=>false, 'logo_height'=>60]];
+        yield ['flower-collections', ['layout'=>'drawer', 'mobile_layout'=>'minimal', 'tool_style'=>'plain', 'brand_layout'=>'inline', 'mobile_show_contacts'=>false, 'logo_height'=>32]];
+        yield ['flower-story', ['layout'=>'stacked', 'mobile_layout'=>'utility', 'tool_style'=>'soft', 'brand_layout'=>'stacked', 'mobile_show_contacts'=>true, 'logo_height'=>48]];
+    }
+
+    public function testMissingHeaderProfileDoesNotResetExistingEditableHeaderSettings(): void
+    {
+        $input = $this->theme();
+        $input['chrome']['header'] = ['layout'=>'drawer', 'mobile_layout'=>'utility', 'tool_style'=>'soft', 'brand_layout'=>'stacked', 'mobile_show_contacts'=>false, 'logo_height'=>56, 'brand_text'=>'Мой бренд'];
+        $style = StorefrontKitCatalog::styles('flowers', includeArchived: true)['botanical'];
+        self::assertArrayNotHasKey('header_settings', $style);
+        $result = StorefrontKitStyle::apply($input, $style, $this->media());
+        self::assertSame($input['chrome']['header'], $result['chrome']['header']);
+    }
+
+    public function testCuratedHeaderProfileCannotReplaceMerchantNavigation(): void
+    {
+        $style = StorefrontKitCatalog::styles('flowers')['flower-market'];
+        $style['header_settings']['links'] = [];
+        $this->expectException(\DomainException::class);
+        StorefrontKitStyle::apply($this->theme(), $style, $this->media());
     }
 
     public function testEditorialPhotoIsIndependentFromTheHero(): void

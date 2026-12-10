@@ -22,5 +22,13 @@ final class SectionBackgroundUsageTest extends TestCase
         self::assertSame([], $method->invoke($repository, 'another-photo', $theme));
         $theme['layout_document']['sections'][0]['rows'][0]['columns'][0]['background_image_id'] = 'column-photo';
         self::assertSame(['Фон колонки: Главная фотография'], $method->invoke($repository, 'column-photo', $theme));
+        $theme['layout_document']['sections'][0]['mobile_background_image_id']='mobile-photo';
+        self::assertSame(['Мобильный фон секции: Главная фотография'],$method->invoke($repository,'mobile-photo',$theme));
+        $theme['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][]=['type'=>'panel','image_id'=>'panel-photo'];
+        $theme['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][]=['type'=>'gallery','items'=>[['image_id'=>'gallery-photo']]];
+        self::assertSame(['Свободная секция: Главная фотография'],$method->invoke($repository,'panel-photo',$theme));
+        self::assertSame(['Галерея или сетка: Главная фотография'],$method->invoke($repository,'gallery-photo',$theme));
+        $theme['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][0]['mobile_image_id']='mobile-element-photo';
+        self::assertSame(['Мобильное изображение: Главная фотография'],$method->invoke($repository,'mobile-element-photo',$theme));
     }
 }

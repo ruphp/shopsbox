@@ -10,7 +10,10 @@
         const events = new AbortController();
         let root, builder, selection = initialSelection==='library'?'tree':initialSelection, tab = 'content', loading = false, dragging = false;
         let sortables = [], history = [], position = -1, lastRecord = 0;
-        const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
+        const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', categories:'Категории', accordion:'Аккордеон', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
+        Object.assign(labels,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
+        Object.assign(labels,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
+        Object.assign(labels,{contacts:'Контакты магазина'});
         const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', form: 'type', quiz:'layers', promotion:'ticket-percent', html: 'code', divider: 'minus' };
         const el = (tag, className = '', text = '') => { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; };
         const icon = name => { const image = el('img'); image.src = '/assets/editor-icons/' + name + '.svg'; image.alt = ''; return image; };
@@ -33,8 +36,9 @@
         };
         const highlight = (kind, id, scroll = false) => {
             const doc = frame.contentDocument; doc?.querySelectorAll('.navigation-highlight').forEach(node => node.classList.remove('navigation-highlight'));
+            doc?.documentElement.classList.remove('has-builder-hover');
             const target = kind === 'content' ? doc?.querySelector('[data-page-content]') : doc?.querySelector(`[data-layout-${kind}="${id}"]`);
-            target?.classList.add('navigation-highlight');
+            if(target){target.dataset.builderOutlineLabel=kind==='element'?labels[target.dataset.layoutType] || 'Элемент':kind==='column'?'Колонка':kind==='row'?'Строка':kind==='content'?'Основной текст':'Секция';target.classList.add('navigation-highlight');doc.documentElement.classList.add('has-builder-hover');}
             if(scroll)target?.scrollIntoView({block:'center',behavior:'smooth'});
         };
         const show = value => { selection = value; tab = 'content'; render(); };
@@ -103,7 +107,7 @@
             const undo = command('undo-2', 'Отменить изменение макета страницы', () => restore(position - 1)); undo.disabled = position <= 0;
             const redo = command('redo-2', 'Повторить изменение макета страницы', () => restore(position + 1)); redo.disabled = position >= history.length - 1;
             tools.append(undo, redo); path.append(tools);
-            if (selection === 'tree') { const ready = button('Добавить секцию', () => api.readySectionLibrary.open(root), 'layers'); ready.dataset.pageReadySections = ''; path.append(ready); }
+            if (selection === 'tree') { const ready = button('Библиотека', () => api.readySectionLibrary.open(root), 'layers'); ready.dataset.pageReadySections = ''; path.append(ready); }
             for (const placement of ['before', 'content', 'after']) {
                 if (placement === 'content') { const content = button('Основной текст', () => show('content'), 'type'); content.dataset.pageContentEdit = ''; tree.append(content); continue; }
                 const sections = documentState().sections.filter(section => (section.placement || 'after') === placement);
@@ -124,7 +128,22 @@
         mount(data.layout || { version: 1, sections: [] }); history = [JSON.stringify(documentState())]; position = 0; render();
         return {
             document: documentState, selection: () => selection,
-            frameReady: frame => { root.dispatchEvent(new CustomEvent('appearance:canvas-ready', { detail: { frame } })); frame.contentDocument.addEventListener('click', event => { if (event.target.closest('[data-page-content]') && !event.target.closest('a,button')) show('content'); }, { signal: events.signal });frame.contentDocument.addEventListener('mouseover',event=>{tree.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight'));const id=event.target.closest('[data-layout-element]')?.dataset.layoutElement;if(id)tree.querySelector(`[data-page-element="${id}"]`)?.classList.add('navigation-tree-highlight');},{signal:events.signal});frame.contentDocument.addEventListener('mouseleave',()=>tree.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight')),{signal:events.signal}); },
+            frameReady: frame => {
+                root.dispatchEvent(new CustomEvent('appearance:canvas-ready', { detail: { frame } }));
+                const doc=frame.contentDocument;
+                doc.addEventListener('click',event=>{if(event.target.closest('[data-page-content]')&&!event.target.closest('a,button'))show('content');},{signal:events.signal});
+                doc.addEventListener('mouseover',event=>{
+                    tree.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight'));
+                    const node=event.target.closest('[data-layout-element],[data-layout-column],[data-layout-row],[data-layout-section]');
+                    highlight('none','');
+                    if(!node)return;
+                    const kind=node.dataset.layoutElement?'element':node.dataset.layoutColumn?'column':node.dataset.layoutRow?'row':'section';
+                    const id=node.getAttribute('data-layout-'+kind);highlight(kind,id);
+                    const selector=kind==='element'?`[data-page-element="${id}"]`:kind==='column'?`[data-structure-column="${id}"]`:kind==='row'?`[data-structure-row="${id}"]`:`[data-page-section="${id}"] > .navigation-tree-heading`;
+                    tree.querySelector(selector)?.classList.add('navigation-tree-highlight');
+                },{signal:events.signal});
+                doc.addEventListener('mouseleave',()=>{highlight('none','');tree.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight'));},{signal:events.signal});
+            },
             dispose: () => { events.abort(); builder?.dispose(); sortables.forEach(item => item.destroy()); host.replaceChildren(); tree.replaceChildren(); path.replaceChildren(); },
         };
     };

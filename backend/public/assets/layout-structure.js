@@ -20,8 +20,14 @@
             node.addEventListener('focusin',()=>highlight(kind,key));node.addEventListener('focusout',()=>highlight('',''));
         };
         const addElement = (column,before='') => command('plus','Добавить элемент',()=>target.dispatchEvent(new CustomEvent('appearance:add-layout-element',{detail:{column,before}})),'structure-insert');
-        const labels={heading:'Заголовок',text:'Текст',image:'Изображение',button:'Кнопка',products:'Товары',form:'Форма обращения',quiz:'Квиз-подбор',promotion:'Акция с промокодом',html:'HTML',divider:'Разделитель'};
-        const icons={heading:'heading',text:'type',image:'image',button:'mouse-pointer-2',products:'shopping-bag',form:'message-circle',quiz:'layers',promotion:'ticket-percent',html:'code',divider:'minus'};
+        const labels={heading:'Заголовок',text:'Текст',image:'Изображение',button:'Кнопка',products:'Товары',categories:'Категории',accordion:'Аккордеон',form:'Форма обращения',quiz:'Квиз-подбор',promotion:'Акция с промокодом',html:'HTML',divider:'Разделитель'};
+        const icons={heading:'heading',text:'type',image:'image',button:'mouse-pointer-2',products:'shopping-bag',categories:'grid-2x2',accordion:'list',form:'message-circle',quiz:'layers',promotion:'ticket-percent',html:'code',divider:'minus'};
+        Object.assign(labels,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
+        Object.assign(icons,{list:'list',quotation:'type',alert:'message-circle',code:'code',icon:'heart',description_list:'list',table:'grid-2x2'});
+        Object.assign(labels,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
+        Object.assign(icons,{panel:'panel-left',overlay:'image',grid:'grid-2x2',gallery:'image'});
+        Object.assign(labels,{contacts:'Контакты магазина'});
+        Object.assign(icons,{contacts:'smartphone'});
         wrapper.querySelector('.navigation-tree-heading')?.append(tools('section',section.id));
         const rows=make('div','structure-rows');rows.dataset.structureRows=section.id;
         section.rows.forEach((row,index)=>{
@@ -37,7 +43,7 @@
                 column.elements.forEach(node=>{
                     const item=make('div','structure-element');item.dataset.structureElement=node.id;
                     if(page)item.dataset.pageElement=node.id;else item.dataset.navigationElement=node.id;
-                    const title=make('button','navigation-item structure-element-handle');title.type='button';title.append(icon(icons[node.type]),make('span','',labels[node.type] || 'Элемент'));title.title=node.text || node.label || labels[node.type];title.addEventListener('click',()=>focus(node.id));
+                    const title=make('button','navigation-item structure-element-handle');title.type='button';title.append(icon(icons[node.type]),make('span','',labels[node.type] || 'Элемент'));title.title=node.text || node.label || node.title || labels[node.type];title.addEventListener('click',()=>focus(node.id));
                     item.append(title,tools('element',node.id),addElement(column.id,node.id));hover(item,'element',node.id);list.append(item);
                 });
                 box.append(list,addElement(column.id));grid.append(box);

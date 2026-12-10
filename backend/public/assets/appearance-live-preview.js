@@ -218,7 +218,7 @@
     schedule(true);
     form.addEventListener('submit', () => { submitting = true; pending?.abort(); clearTimeout(timer); });
     const beforeUnload = event => {
-        if (submitting || snapshot() === initial) return;
+        if (submitting || (snapshot() === initial && !editor.querySelector('[data-appearance-initial-change]'))) return;
         event.preventDefault();
         event.returnValue = '';
     };

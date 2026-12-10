@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/assets/storefront.css?v=20261209-carousel-mobile">
     <link rel="stylesheet" href="/assets/storefront-collections.css?v=20261203">
     <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261209-platform-credit">
-    <link rel="stylesheet" href="/assets/store-chrome.css?v=20261210-flower-layouts">
+    <link rel="stylesheet" href="/assets/store-chrome.css?v=20261210-native-headers">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261209-carousel-mobile">
     <link rel="stylesheet" href="/assets/storefront-tools.css?v=20261209-cart-progress">
     <link rel="stylesheet" href="/assets/storefront-leads.css?v=20261209-quiz">
@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="/assets/storefront-merchandising.css?v=20261209">
     {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}<link rel="stylesheet" href="/assets/storefront-favorites.css?v=20261209">{% endif %}
     {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261209-carousel-mobile">{% endif %}
-    {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261210-free-composition">{% endif %}
+    {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261210-native-content"><link rel="stylesheet" href="/assets/layout-media-elements.css?v=20261210-native-content">{% endif %}
     <link rel="stylesheet" href="/assets/storefront-compositions.css?v=20261210">
 {% endblock %}
 
@@ -78,7 +78,7 @@
     <script src="/assets/storefront-leads.js?v=20261209-quiz" defer></script>
     <script src="/assets/storefront-quiz.js?v=20261209-quiz" defer></script>
     <script src="/assets/storefront-promotions.js?v=20261208" defer></script>
-    <script src="/assets/store-chrome.js?v=20261210-flower-layouts" defer></script>
+    <script src="/assets/store-chrome.js?v=20261210-native-headers" defer></script>
     <script src="/assets/storefront-purchase.js?v=20261208-tools" defer></script>
     {% if store.themeSettings.commerce_templates.catalog.quick_view_enabled|default(false) %}<script src="/assets/storefront-merchandising.js?v=20261209" defer></script>{% endif %}
     {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) and not (readOnlyPreview|default(false) or appearancePreview|default(false)) %}<script src="/assets/storefront-favorites.js?v=20261209" defer></script>{% endif %}

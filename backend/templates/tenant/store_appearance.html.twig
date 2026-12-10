@@ -9,12 +9,12 @@
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
-    <link rel="stylesheet" href="/assets/layout-editor.css?v=20261209-library-scroll">
+    <link rel="stylesheet" href="/assets/layout-editor.css?v=20261210-native-creation">
     <link rel="stylesheet" href="/assets/appearance-design.css?v=20261208-tools">
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
     <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261209-drilldown">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-card-variants">
-    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261210-section-save">
+    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261210-native-structure">
     <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261208-dialog-icons">
     <link rel="stylesheet" href="/assets/layout-media-picker.css?v=20261210-folder-fix">
     <link rel="stylesheet" href="/assets/layout-preflight.css?v=20261204">
@@ -115,6 +115,9 @@
 
     <section class="section appearance-page" data-appearance-editor data-store-id="{{ settings.storeId }}" data-store-timezone="{{ settings.timezone }}" data-store-settings-url="{{ path('owner_store_settings') }}" data-merchant-pages-url="{{ path('owner_merchant_pages') }}" data-page-editor-url="{{ path('owner_page_editor_list') }}" data-page-editor-token="{{ csrf_token('merchant_pages') }}" data-section-library-url="{{ path('owner_section_library') }}" data-section-library-token="{{ csrf_token('section_library') }}" data-media-picker-url="{{ path('owner_media_picker') }}" data-media-picker-token="{{ csrf_token('owner_media') }}" data-media-folders-url="{{ path('owner_media_folder_create') }}">
         <div class="wrap">
+            <input type="hidden" disabled data-layout-icon-options value="{{ constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::ICONS')|json_encode }}">
+            {% if openedNative|default(false) or openedKit|default(false) %}<input type="hidden" disabled data-appearance-initial-change>{% endif %}
+            {% if sections|filter(key => not (key starts with 'layout:')) is not empty %}<template data-native-conversion-control><a class="navigation-item" href="{{ path('owner_store_appearance', {native: 1}) }}" data-native-conversion-link><span>Перевести в секции конструктора</span><img src="/assets/editor-icons/layers.svg" alt=""></a></template>{% endif %}
             <header class="appearance-heading">
                 <div>
                     <p class="eyebrow">Внешний вид</p>
@@ -130,6 +133,8 @@
             {% set editorNotices = [
                 {id: 'error', show: error is defined, text: error|default(''), kind: 'is-error'},
                 {id: 'kit', show: openedKit|default(false), text: 'Открыта исходная заготовка. Товары и данные магазина не изменены. Сохраните оформление после проверки.', kind: ''},
+                {id: 'native', show: openedNative|default(false), text: 'Блоки переведены в секции конструктора. Проверьте страницу и сохраните оформление. До сохранения сайт не изменён.', kind: ''},
+                {id: 'conversion-error', show: conversionError|default(null) is not null, text: conversionError|default(''), kind: 'is-error'},
                 {id: 'saved', show: app.request.query.getBoolean('saved'), text: 'Оформление сохранено и применено к сайту.', kind: 'is-success'},
                 {id: 'published', show: published|default(false), text: appearancePublishedNotice, kind: 'is-success'}
             ] %}
@@ -738,18 +743,18 @@
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
     <script src="/assets/store-appearance.js?v=20261210-flower-layouts" defer></script>
     <script src="/assets/layout-media-picker.js?v=20261210-folder-fix" defer></script>
-    <script src="/assets/layout-editor.js?v=20261210-free-composition" defer></script>
-    <script src="/assets/layout-structure.js?v=20261209-structure" defer></script>
-    <script src="/assets/editor-object-fields.js?v=20261210-free-composition" defer></script>
+    <script src="/assets/layout-editor.js?v=20261210-native-creation" defer></script>
+    <script src="/assets/layout-structure.js?v=20261210-native-creation" defer></script>
+    <script src="/assets/editor-object-fields.js?v=20261210-native-structure" defer></script>
     <script src="/assets/appearance-design.js?v=20261208-tools" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261210-independent-background" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261210-flower-layouts" defer></script>
-    <script src="/assets/page-layout-editor.js?v=20261209-structure" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261210-native-preview" defer></script>
+    <script src="/assets/page-layout-editor.js?v=20261210-native-creation" defer></script>
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261210-section-save" defer></script>
-    <script src="/assets/landing-section-presets.js?v=20261210-flower-archive" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261210-flower-layouts" defer></script>
-    <script src="/assets/layout-preflight.js?v=20261209-quiz" defer></script>
-    <script src="/assets/appearance-history.js?v=20261210-section-save" defer></script>
+    <script src="/assets/landing-section-presets.js?v=20261210-native-library" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261210-native-creation" defer></script>
+    <script src="/assets/layout-preflight.js?v=20261210-native-creation" defer></script>
+    <script src="/assets/appearance-history.js?v=20261210-native-preview" defer></script>
     {% include 'tenant/_owner_help_scripts.html.twig' %}
 {% endblock %}

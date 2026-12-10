@@ -10,7 +10,7 @@
         return last?.kind==='merchant-page'?form.action+'?page='+encodeURIComponent(last.slug):form.action;
     };
     const leave=()=>{editor.dispatchEvent(new Event('appearance:exit-approved'));window.location.assign(destination(exitTarget));};
-    api.hasUncommittedAppearance=()=>key()!==baseline;
+    api.hasUncommittedAppearance=()=>!!editor.querySelector('[data-appearance-initial-change]')||key()!==baseline;
     const syncSave=()=>form.querySelectorAll('button[name=appearance_action]').forEach(button=>{button.disabled=submitting||!api.hasUncommittedAppearance();});
     for(const event of ['input','change','appearance:change','appearance:sections-changed','appearance:canvas-ready'])editor.addEventListener(event,()=>queueMicrotask(syncSave));
     syncSave();

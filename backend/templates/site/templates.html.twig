@@ -1,6 +1,6 @@
 {% extends 'site/_layout.html.twig' %}
 {% block title %}Готовые шаблоны интернет-магазинов - ShopsBox{% endblock %}
-{% block meta_description %}Выберите готовую тематику и стиль интернет-магазина ShopsBox. Цветы, подарки и товары для дома: живые демо, каталог и готовые секции.{% endblock %}
+{% block meta_description %}Выберите готовую тематику и оформление интернет-магазина ShopsBox. Цветы, подарки и товары для дома: живые демо, каталог и готовые секции.{% endblock %}
 {% block canonical_url %}{{ site_public_base_url ~ path('site_templates') }}{% endblock %}
 {% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/site/template-gallery.css?v=20261209">{% endblock %}
 {% block body %}
@@ -14,7 +14,7 @@
                 <article class="template-card" data-template-card="{{ theme.id }}">
                     <a class="template-preview" data-template-demo href="{{ path('template_demo_storefront_home', {storeSlug: style.slug}) }}"><img data-template-image src="{{ style.preview }}" alt="{{ theme.name }} - {{ style.name }}" width="640" height="480" loading="lazy"></a>
                     <div class="template-card-content"><h2>{{ theme.name }}</h2><p>{{ theme.description }}</p>
-                        <label for="template-style-{{ theme.id }}">Стиль<select id="template-style-{{ theme.id }}" data-template-style>{% for option in theme.styles %}<option value="{{ option.id }}" data-preview="{{ option.preview }}" data-name="{{ option.name }}" data-demo="{{ path('template_demo_storefront_home', {storeSlug: option.slug}) }}" data-use="{{ path('site_template_use', {storeSlug: option.slug}) }}">{{ option.name }}</option>{% endfor %}</select></label>
+                        <label for="template-style-{{ theme.id }}">Оформление<select id="template-style-{{ theme.id }}" data-template-style>{% for option in theme.styles %}<option value="{{ option.id }}" data-preview="{{ option.preview }}" data-name="{{ option.name }}" data-demo="{{ path('template_demo_storefront_home', {storeSlug: option.slug}) }}" data-use="{{ path('site_template_use', {storeSlug: option.slug}) }}">{{ option.name }}</option>{% endfor %}</select></label>
                         <div class="template-actions"><a class="button button-secondary" data-template-demo href="{{ path('template_demo_storefront_home', {storeSlug: style.slug}) }}">Посмотреть демо</a><a class="button" data-template-use href="{{ path('site_template_use', {storeSlug: style.slug}) }}">Выбрать шаблон</a></div>
                     </div>
                 </article>

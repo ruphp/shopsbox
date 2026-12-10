@@ -1,8 +1,9 @@
 {% set sectionBackgroundImage = layoutSection.background_image_url|default('') %}
+{% set sectionMobileBackgroundImage = layoutSection.mobile_background_image_url|default('') %}
 {% set sectionTone = layoutSection.text_tone|default('auto') %}
 {% set sectionHeight = layoutSection.min_height|default('auto') %}
 {% set sectionWidth = layoutSection.content_width|default('inherit') %}
-<section id="section-{{ layoutSection.id }}" class="section layout-section{{ sectionBackgroundImage ? ' has-section-background' : '' }}" data-storefront-section="layout:{{ layoutSection.id }}" data-layout-section="{{ layoutSection.id }}"{% if sectionTone in ['light', 'dark'] %} data-section-tone="{{ sectionTone }}"{% endif %}{% if sectionHeight != 'auto' %} data-section-height="{{ sectionHeight }}"{% endif %}{% if sectionWidth != 'inherit' %} data-section-width="{{ sectionWidth }}"{% endif %}{% if layoutSection.surface|default('home') != 'home' %} data-template-visibility="{{ layoutSection.visibility }}"{% if layoutSection.surface == 'catalog' and layoutSection.visibility == 'first' and view.page|default(1) > 1 %} hidden{% endif %}{% endif %} style="{% if layoutSection.padding is not null %}padding-block:{{ layoutSection.padding }}px;{% endif %}{% if layoutSection.background %}background-color:{{ layoutSection.background }};{% endif %}{% if sectionBackgroundImage %}--layout-section-image:url('{{ sectionBackgroundImage|e('css') }}');--layout-section-position:{{ layoutSection.background_position|default('center') }};--layout-section-overlay:{{ layoutSection.background_overlay|default(0) / 100 }};{% endif %}">
+<section id="section-{{ layoutSection.id }}" class="section layout-section{{ sectionBackgroundImage or sectionMobileBackgroundImage ? ' has-section-background' : '' }}" data-storefront-section="layout:{{ layoutSection.id }}" data-layout-section="{{ layoutSection.id }}"{% if layoutSection.vertical_alignment is defined %} data-section-align="{{ layoutSection.vertical_alignment }}"{% endif %}{% if sectionTone in ['light', 'dark'] %} data-section-tone="{{ sectionTone }}"{% endif %}{% if sectionHeight != 'auto' %} data-section-height="{{ sectionHeight }}"{% endif %}{% if sectionWidth != 'inherit' %} data-section-width="{{ sectionWidth }}"{% endif %}{% if layoutSection.surface|default('home') != 'home' %} data-template-visibility="{{ layoutSection.visibility }}"{% if layoutSection.surface == 'catalog' and layoutSection.visibility == 'first' and view.page|default(1) > 1 %} hidden{% endif %}{% endif %} style="{% if layoutSection.padding is not null %}padding-block:{{ layoutSection.padding }}px;{% endif %}{% if layoutSection.background %}background-color:{{ layoutSection.background }};{% endif %}{% if sectionBackgroundImage %}--layout-section-image:url('{{ sectionBackgroundImage|e('css') }}');{% endif %}{% if sectionBackgroundImage or sectionMobileBackgroundImage %}--layout-section-position:{{ layoutSection.background_position|default('center') }};--layout-section-overlay:{{ layoutSection.background_overlay|default(0) / 100 }};{% endif %}{% if sectionMobileBackgroundImage %}--layout-section-mobile-image:url('{{ sectionMobileBackgroundImage|e('css') }}');{% endif %}{% if layoutSection.mobile_background_position is defined %}--layout-section-mobile-position:{{ layoutSection.mobile_background_position }};{% endif %}{% if layoutSection.mobile_background_overlay is defined %}--layout-section-mobile-overlay:{{ layoutSection.mobile_background_overlay / 100 }};{% endif %}{% if layoutSection.background_overlay_tone is defined %}--layout-section-overlay-rgb:{{ layoutSection.background_overlay_tone == 'light' ? '255 255 255' : '0 0 0' }};{% endif %}{% if layoutSection.mobile_background_overlay_tone is defined %}--layout-section-mobile-overlay-rgb:{{ layoutSection.mobile_background_overlay_tone == 'light' ? '255 255 255' : '0 0 0' }};{% endif %}">
     <div class="wrap">
         {% import 'storefront/_layout_element_style.html.twig' as elementStyle %}
         {% for row in layoutSection.rows %}
@@ -23,20 +24,98 @@
                     {% set columnBackground = column.background_image_url|default('') %}
                     <div class="layout-column align-{{ column.align }}{{ columnResponsive ? ' has-responsive-column' : '' }}{{ columnBackground ? ' has-column-background' : '' }}" data-layout-column="{{ column.id }}"{% if column.min_height|default('auto') != 'auto' %} data-column-height="{{ column.min_height }}"{% endif %} style="--layout-span:{{ column.span }};{% if column.background|default('') %}background-color:{{ column.background }};{% endif %}{% if column.padding is defined %}padding:{{ column.padding }}px;{% endif %}{% if columnBackground %}--layout-column-image:url('{{ columnBackground|e('css') }}');{% endif %}{% if columnResponsive %}--column-order-tablet:{{ columnTabletOrder }};--column-order-mobile:{{ columnMobileOrder }};--column-display-tablet:{{ columnTabletHidden ? 'none' : 'flex' }};--column-display-mobile:{{ columnMobileHidden ? 'none' : 'flex' }};{% if column.responsive.tablet.span|default(0) > 0 %}--column-span-tablet:{{ column.responsive.tablet.span }};{% endif %}{% if column.responsive.mobile.span|default(0) > 0 %}--column-span-mobile:{{ column.responsive.mobile.span }};{% endif %}{% endif %}">
                         {% for element in column.elements %}
-                            {% set emptyElement = (element.type == 'image' and not element.image_url) or (element.type in ['heading','text'] and not element.text) or (element.type == 'button' and not element.label) %}
+                            {% set elementCategories = element.type == 'categories' ? view.categories|default([]) : [] %}
+                            {% set contactsVisible = element.type == 'contacts' and ((element.show_phone and store.contactPhone|default('')) or (element.show_email and store.contactEmail|default('')) or (element.show_address and (store.contactCity|default('') or store.contactAddress|default('')))) %}
+                            {% set accordionItems = element.type == 'accordion' ? element.items|filter(item => item.title|trim != '' and item.text|trim != '') : [] %}
+                            {% set listItems = element.type == 'list' ? element.items|filter(item => item.text|trim != '') : [] %}
+                            {% set descriptionItems = element.type == 'description_list' ? element.items|filter(item => item.title|trim != '' and item.text|trim != '') : [] %}
+                            {% set tableRows = element.type == 'table' ? element.rows|filter(row => row.cells|filter(cell => cell|trim != '') is not empty) : [] %}
+                            {% set mediaItems = element.type in ['grid','gallery'] ? element.items|filter(item => element.type == 'gallery' ? item.image_url != '' : (item.image_url != '' or item.title != '' or item.meta != '' or item.text != '' or (item.button_label != '' and item.url != ''))) : [] %}
+                            {% set emptyElement = (element.type == 'image' and not element.image_url) or (element.type in ['heading','text'] and not element.text) or (element.type in ['quotation','alert'] and element.text == '') or (element.type == 'button' and not element.label) or (element.type == 'html' and not element.html) or (element.type == 'categories' and elementCategories is empty) or (element.type == 'accordion' and accordionItems is empty) or (element.type == 'list' and listItems is empty) or (element.type == 'description_list' and descriptionItems is empty) or (element.type == 'table' and (element.columns is empty or tableRows is empty)) or (element.type == 'code' and element.code|trim == '') or (element.type == 'icon' and not element.icon) %}
                             {% set adaptive = element.responsive|default({}) is not empty or element.spacing_before|default(0) != 0 or element.spacing_after|default(0) != 0 %}
+                            {% if element.type in ['panel','overlay'] %}{% set emptyElement = not element.image_url and not element.title and not element.meta and not element.text and not (element.button_label and element.url) %}{% elseif element.type in ['grid','gallery'] %}{% set emptyElement = mediaItems is empty %}{% endif %}
+                            {% if element.type == 'contacts' %}{% set emptyElement = not contactsVisible %}{% endif %}
+                            {% if element.type == 'image' %}{% set emptyElement = not (element.image_url or element.mobile_image_url|default('')) %}{% endif %}
                             {% set adaptiveVisibility = element.responsive.tablet.hidden is defined or element.responsive.mobile.hidden is defined %}
                             {% set elementTabletHidden = element.responsive.tablet.hidden|default(false) %}
                             {% set elementMobileHidden = element.responsive.mobile.hidden is defined ? element.responsive.mobile.hidden : elementTabletHidden %}
                             <div class="layout-element layout-element-{{ element.type }} text-{{ element.align }}{{ adaptive ? ' has-responsive' : '' }}{{ adaptiveVisibility ? ' has-responsive-visibility' : '' }}" data-layout-element="{{ element.id }}" data-layout-type="{{ element.type }}" data-layout-empty="{{ emptyElement ? '1' : '0' }}"{% if adaptive %} style="{{ elementStyle.variables(element) }}{% if adaptiveVisibility %}--element-display-tablet:{{ elementTabletHidden ? 'none' : 'block' }};--element-display-mobile:{{ elementMobileHidden ? 'none' : 'block' }};{% endif %}"{% endif %}>
                                 {% if element.type == 'heading' and element.text %}
-                                    <h{{ element.level }} class="layout-heading size-{{ element.size }}"{% if element.color %} style="color:{{ element.color }}"{% endif %}>{{ element.text }}</h{{ element.level }}>
+                                    <h{{ element.level }} class="layout-heading size-{{ element.size }}"{% if element.color or element.font_weight is defined %} style="{% if element.color %}color:{{ element.color }};{% endif %}{% if element.font_weight is defined %}font-weight:{{ element.font_weight }};{% endif %}"{% endif %}>{{ element.text }}</h{{ element.level }}>
                                 {% elseif element.type == 'text' and element.text %}
-                                    <div class="layout-text size-{{ element.size }}"{% if element.color %} style="color:{{ element.color }}"{% endif %}>{{ element.text|nl2br }}</div>
-                                {% elseif element.type == 'image' and element.image_url %}
-                                    <img class="layout-image ratio-{{ element.ratio }} fit-{{ element.fit }}" src="{{ element.image_url }}" alt="{{ element.decorative|default(false) ? '' : element.alt }}" loading="lazy" decoding="async">
+                                    <div class="layout-text size-{{ element.size }}"{% if element.color or element.font_weight is defined %} style="{% if element.color %}color:{{ element.color }};{% endif %}{% if element.font_weight is defined %}font-weight:{{ element.font_weight }};{% endif %}"{% endif %}>{% if element.format|default('plain') == 'html' %}{{ element.text|sanitize_html('app.hero') }}{% else %}{{ element.text|nl2br }}{% endif %}</div>
+                                {% elseif element.type == 'image' and not emptyElement %}
+                                    {% if element.mobile_image_url|default('') %}<picture class="layout-picture"><source media="(max-width: 640px)" srcset="{{ element.mobile_image_url }}">{% endif %}<img class="layout-image ratio-{{ element.ratio }} fit-{{ element.fit }}" src="{{ element.image_url ?: element.mobile_image_url }}" alt="{{ element.decorative|default(false) ? '' : element.alt }}"{% if element.max_width|default(0) > 0 %} style="max-width:min(100%,{{ element.max_width }}px)"{% endif %} loading="lazy" decoding="async">{% if element.mobile_image_url|default('') %}</picture>{% endif %}
                                 {% elseif element.type == 'button' and element.label %}
                                     <a class="{{ element.style == 'link' ? 'layout-link' : ('button' ~ (element.style == 'secondary' ? ' button-secondary' : '')) }}" href="{{ element.url ?: path(storefront_products_route, {storeSlug: storefront_route_slug}) }}"{% if element.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ element.label }}</a>
+                                {% elseif element.type in ['panel','overlay','grid','gallery'] and not emptyElement %}
+                                    {% include 'storefront/_layout_media_element.html.twig' %}
+                                {% elseif element.type == 'contacts' and contactsVisible %}
+                                    <div class="layout-contacts">
+                                        {% if element.title %}<h2 class="layout-heading size-normal">{{ element.title }}</h2>{% endif %}
+                                        <address>
+                                            {% if element.show_phone and store.contactPhone|default('') %}<a href="tel:{{ store.contactPhone|replace({' ': '', '(': '', ')': '', '-': '', '.': ''}) }}">{{ store.contactPhone }}</a>{% endif %}
+                                            {% if element.show_email and store.contactEmail|default('') %}<a href="mailto:{{ store.contactEmail }}">{{ store.contactEmail }}</a>{% endif %}
+                                            {% if element.show_address %}{% if store.contactCity|default('') %}<span>{{ store.contactCity }}</span>{% endif %}{% if store.contactAddress|default('') %}<span>{{ store.contactAddress|nl2br }}</span>{% endif %}{% endif %}
+                                        </address>
+                                    </div>
+                                {% elseif element.type == 'categories' and elementCategories is not empty %}
+                                    {% set categoryImages = theme.category_images|default(store.themeSettings.category_images|default({})) %}
+                                    <div class="layout-categories" style="--layout-category-columns:{{ element.columns }};--layout-category-mobile-columns:{{ element.mobile_columns }}">
+                                        {% if element.title %}<h2 class="layout-heading size-normal">{{ element.title }}</h2>{% endif %}
+                                        <nav class="layout-categories-grid" aria-label="{{ element.title ?: 'Категории товаров' }}">
+                                            {% for category in elementCategories %}
+                                                {% set categoryImage = categoryImages[category.slug]|default({}) %}
+                                                <a class="layout-category" href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: category.slug}) }}">
+                                                    <span class="layout-category-media ratio-{{ element.image_ratio }} fit-{{ element.image_fit }}">
+                                                        {% if categoryImage.image_url|default('') %}<img src="{{ categoryImage.image_url }}" alt="" loading="lazy" decoding="async">{% endif %}
+                                                    </span>
+                                                    <span class="layout-category-name">{{ category.name }}</span>
+                                                </a>
+                                            {% endfor %}
+                                        </nav>
+                                    </div>
+                                {% elseif element.type == 'accordion' and accordionItems is not empty %}
+                                    <div class="layout-accordion">
+                                        {% for item in accordionItems %}
+                                            <details class="layout-accordion-item" data-accordion-item="{{ item.id }}">
+                                                <summary>{{ item.title }}</summary>
+                                                <div class="layout-text">{{ item.text|nl2br }}</div>
+                                            </details>
+                                        {% endfor %}
+                                    </div>
+                                {% elseif element.type == 'list' and listItems is not empty %}
+                                    {% set listTag = element.style == 'numbered' ? 'ol' : 'ul' %}
+                                    <{{ listTag }} class="layout-list style-{{ element.style }}">
+                                        {% for item in listItems %}
+                                            <li>{% if item.url %}<a href="{{ item.url }}">{{ item.text|nl2br }}</a>{% else %}{{ item.text|nl2br }}{% endif %}</li>
+                                        {% endfor %}
+                                    </{{ listTag }}>
+                                {% elseif element.type == 'quotation' and element.text != '' %}
+                                    <figure class="layout-quotation">
+                                        <blockquote>{{ element.text|nl2br }}</blockquote>
+                                        {% if element.author != '' %}<figcaption>{{ element.author }}</figcaption>{% endif %}
+                                    </figure>
+                                {% elseif element.type == 'alert' and element.text != '' %}
+                                    <div class="layout-alert tone-{{ element.tone }}">{{ element.text|nl2br }}</div>
+                                {% elseif element.type == 'code' and not emptyElement %}
+                                    <pre class="layout-code" data-language="{{ element.language }}"><code>{{ element.code }}</code></pre>
+                                {% elseif element.type == 'icon' and element.icon %}
+                                    {% set iconLabel = element.icon|replace({'-': ' '}) %}
+                                    {% if element.url %}<a class="layout-icon-link" href="{{ element.url }}" aria-label="{{ iconLabel }}">{% endif %}
+                                        <span class="layout-icon"{% if element.url %} aria-hidden="true"{% else %} role="img" aria-label="{{ iconLabel }}"{% endif %} style="--layout-icon-image:url('/assets/editor-icons/{{ element.icon }}.svg');--layout-icon-size:{{ element.size }}px;{% if element.color %}color:{{ element.color }};{% endif %}"></span>
+                                    {% if element.url %}</a>{% endif %}
+                                {% elseif element.type == 'description_list' and descriptionItems is not empty %}
+                                    <dl class="layout-description-list layout-{{ element.layout }}">
+                                        {% for item in descriptionItems %}<div><dt>{{ item.title }}</dt><dd>{{ item.text|nl2br }}</dd></div>{% endfor %}
+                                    </dl>
+                                {% elseif element.type == 'table' and not emptyElement %}
+                                    <div class="layout-table-scroll" tabindex="0" role="region" aria-label="Таблица">
+                                        <table class="layout-table{{ element.striped ? ' is-striped' : '' }}">
+                                            {% if element.columns|filter(column => column.title|trim != '') is not empty %}<thead><tr>{% for tableColumn in element.columns %}<th scope="col">{{ tableColumn.title }}</th>{% endfor %}</tr></thead>{% endif %}
+                                            <tbody>{% for tableRow in tableRows %}<tr>{% for tableColumn in element.columns %}<td>{{ tableRow.cells[loop.index0]|default('')|nl2br }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+                                        </table>
+                                    </div>
                                 {% elseif element.type == 'products' %}
                                     {% set product_block = layoutProductBlocks[element.block_id]|default(view.productBlocksById[element.block_id]|default(null)) %}
                                     {% if product_block %}
@@ -51,7 +130,7 @@
                                     {% include 'storefront/_lead_form.html.twig' with {lead: store_lead_form(store, element, page.slug|default(''), readOnlyPreview|default(false) or appearancePreview|default(false))} %}
                                 {% elseif element.type == 'promotion' %}
                                     {% include 'storefront/_promotion.html.twig' with {promotion:store_promotion(store,element)} %}
-                                {% elseif element.type == 'html' %}
+                                {% elseif element.type == 'html' and element.html %}
                                     {% set htmlDocument = '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src https: data:; style-src &#39;unsafe-inline&#39;; form-action &#39;none&#39;; base-uri &#39;none&#39;"><style>body{margin:0;font:16px/1.5 Arial,sans-serif;overflow-wrap:anywhere}*{box-sizing:border-box}img,table{max-width:100%}</style></head><body>' ~ element.html ~ '</body></html>' %}
                                     <iframe class="layout-html" title="HTML-блок" sandbox="" referrerpolicy="no-referrer" loading="lazy" style="height:{{ element.height }}px" srcdoc="{{ htmlDocument }}"></iframe>
                                 {% endif %}

@@ -28,4 +28,7 @@ assert.deepEqual(codes(document([quiz])),[]);
 assert.deepEqual(codes(document([{...quiz,questions:[null]}])),['quiz_questions']);
 assert.deepEqual(codes(document([{...quiz,questions:[{title:'Question',options:[null,null]}]}])),['quiz_questions']);
 assert.deepEqual(codes(document([{...quiz,questions:[]}])),['quiz_questions']);
+assert.deepEqual(codes(document([{type:'categories',title:''},{type:'accordion',items:[{id:'one',title:'Question',text:'Answer'}]}])),[]);
+assert.deepEqual(codes(document([{type:'accordion',items:[]}])),['empty_accordion']);
+assert.deepEqual(codes(document([{type:'accordion',items:[{title:'',text:'Draft'}]}])),['empty_accordion']);
 console.log('PASS layout preflight scan: warnings, field paths, disabled sections, decorative images, safe links, malformed documents and read-only source');

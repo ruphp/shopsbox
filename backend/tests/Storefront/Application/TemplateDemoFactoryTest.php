@@ -27,9 +27,15 @@ final class TemplateDemoFactoryTest extends TestCase
                 self::assertSame('+777777777',$view->store->themeSettings['chrome']['header']['phone_number']);
                 self::assertTrue($view->store->themeSettings['chrome']['header']['show_phone']);
                 self::assertCount(3,$view->store->themeSettings['reviews']);
-                self::assertContains('reviews',$view->store->themeSettings['sections']);
                 self::assertSame('Примеры отзывов',$view->store->themeSettings['reviews_title']);
-                self::assertSame('', $view->store->themeSettings['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][0]['coupon_code']);
+                if ($theme['id'] === 'flowers') {
+                    self::assertSame('free', $view->store->themeSettings['home_layout']);
+                    self::assertCount(8, $view->store->themeSettings['sections']);
+                    foreach ($view->store->themeSettings['sections'] as $section) self::assertStringStartsWith('layout:', $section);
+                } else {
+                    self::assertContains('reviews', $view->store->themeSettings['sections']);
+                    self::assertSame('', $view->store->themeSettings['layout_document']['sections'][0]['rows'][0]['columns'][0]['elements'][0]['coupon_code']);
+                }
                 foreach ($view->featuredProducts as $product) {
                     self::assertNotEmpty($product->imageUrl);
                     self::assertSame($view->store->id, $product->storeId);

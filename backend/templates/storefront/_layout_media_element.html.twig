@@ -1,0 +1,58 @@
+{% macro panel(item, kind) %}
+    {% set hasButton = item.button_label != '' and item.url != '' %}
+    {% set hasContent = item.image_url != '' or item.title != '' or item.meta != '' or item.text != '' or hasButton %}
+    {% if hasContent %}
+        {% set linked = item.url != '' and not hasButton %}
+        {% set tag = linked ? 'a' : 'article' %}
+        <div class="layout-media-frame">
+            <{{ tag }} class="layout-media-{{ kind }} style-{{ item.style }} position-{{ item.image_position }} tone-{{ item.tone }}{{ item.image_url ? ' has-image' : '' }}"{% if linked %} href="{{ item.url }}"{% if not item.title and not item.text and not item.meta %} aria-label="{{ item.alt ?: 'Изображение' }}"{% endif %}{% endif %} style="--layout-media-ratio:{{ item.ratio == 'square' ? '1 / 1' : (item.ratio == 'portrait' ? '3 / 4' : '4 / 3') }};--layout-media-fit:{{ item.fit }};--layout-media-overlay:{{ item.overlay / 100 }}">
+                {% if item.image_url %}<span class="layout-media-visual"><img src="{{ item.image_url }}" alt="{{ item.alt }}" loading="lazy" decoding="async"></span>{% endif %}
+                {% if item.title or item.meta or item.text or hasButton %}
+                    <div class="layout-media-body">
+                        {% if item.meta %}<p class="layout-media-meta">{{ item.meta }}</p>{% endif %}
+                        {% if item.title %}<h3 class="layout-media-title">{{ item.title }}</h3>{% endif %}
+                        {% if item.text %}<div class="layout-media-copy">{{ item.text|nl2br }}</div>{% endif %}
+                        {% if hasButton %}<a class="button layout-media-button" href="{{ item.url }}">{{ item.button_label }}</a>{% endif %}
+                    </div>
+                {% endif %}
+            </{{ tag }}>
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% macro galleryItem(item) %}
+    {% if item.image_url %}
+        {% set hasCaption = item.title != '' or item.meta != '' or item.text != '' or (item.button_label != '' and item.url != '') %}
+        <figure class="layout-media-gallery-item style-{{ item.style }}" style="--layout-media-ratio:{{ item.ratio == 'square' ? '1 / 1' : (item.ratio == 'portrait' ? '3 / 4' : '4 / 3') }};--layout-media-fit:{{ item.fit }}">
+            {% if item.url %}<a class="layout-media-image-link" href="{{ item.url }}" aria-label="{{ item.title ?: (item.alt ?: 'Изображение') }}">{% endif %}
+                <span class="layout-media-visual"><img src="{{ item.image_url }}" alt="{{ item.alt }}" loading="lazy" decoding="async"></span>
+            {% if item.url %}</a>{% endif %}
+            {% if hasCaption %}
+                <figcaption class="layout-media-body">
+                    {% if item.meta %}<span class="layout-media-meta">{{ item.meta }}</span>{% endif %}
+                    {% if item.title %}<span class="layout-media-title">{% if item.url %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</span>{% endif %}
+                    {% if item.text %}<span class="layout-media-copy">{{ item.text|nl2br }}</span>{% endif %}
+                    {% if item.button_label and item.url %}<a class="layout-media-caption-link" href="{{ item.url }}">{{ item.button_label }}</a>{% endif %}
+                </figcaption>
+            {% endif %}
+        </figure>
+    {% endif %}
+{% endmacro %}
+
+{% if element.type in ['panel', 'overlay'] %}
+    {{ _self.panel(element, element.type) }}
+{% elseif element.type in ['grid', 'gallery'] %}
+    {% set items = element.items|filter(item => element.type == 'gallery' ? item.image_url != '' : (item.image_url != '' or item.title != '' or item.meta != '' or item.text != '' or (item.button_label != '' and item.url != ''))) %}
+    {% if items is not empty %}
+        <div class="layout-media-group">
+            <div class="layout-media-{{ element.type }}" style="--layout-media-columns:{{ element.columns }};--layout-media-mobile-columns:{{ element.mobile_columns }}">
+                {% for item in items %}
+                    {% set displayItem = item|merge({ratio:element.ratio, fit:element.fit, style:element.style}) %}
+                    <div class="layout-media-cell" data-media-item="{{ item.id }}">
+                        {% if element.type == 'gallery' %}{{ _self.galleryItem(displayItem) }}{% else %}{{ _self.panel(displayItem, 'panel') }}{% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+{% endif %}
