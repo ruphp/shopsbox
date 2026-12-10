@@ -104,6 +104,8 @@ for (const name of Object.keys(profiles)) {
     module.exports.main(['node', 'release', 'apply', name]);
     assert.equal(scripts.length, 3);
     const apply = scripts[2];
+    if (name === 'builderCommerce') assert.ok(apply.includes('console cache:clear;console lint:twig templates'));
+    else assert.ok(apply.includes('console lint:twig templates;console cache:clear'));
     if (['nativeBuilder','builderControls','builderCommerce'].includes(name)) {
         if (name === 'nativeBuilder') nativeBuilderApply = apply;
         assert.ok(apply.includes('set -o noclobber'));

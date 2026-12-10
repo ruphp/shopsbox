@@ -51,6 +51,7 @@ profiles.builderControls={
 profiles.builderControls.healthAssets=profiles.builderControls.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 profiles.builderCommerce={
  base:'74d66b8eac529d02ba6b746202716a13feda6c40',prefix:'shopsbox-builder-commerce',baseCount:936,count:937,maintenance:true,
+ cacheBeforeTwigLint:true,
  files:[
   'backend/public/assets/appearance-live-preview.js',
   'backend/public/assets/editor-navigation.css',
@@ -203,7 +204,7 @@ ${maintenance?String.raw`maintenance_on
 publication_started=1`:String.raw`if test -f "$stage/autoload-before.sha256";then sha256sum -c "$stage/autoload-before.sha256" >/dev/null;fi`}
 for path in "\${files[@]}" "\${autoload_files[@]}";do publish "$stage/candidate/$path" "$path";done
 for path in "\${files[@]}";do case "$path" in *.php) docker exec -u www-data -w /var/www/shopsbox/backend projects-shopsbox-1 php -l "\${path#backend/}";; esac;done
-console lint:twig templates;console cache:clear
+${profile.cacheBeforeTwigLint?'console cache:clear;console lint:twig templates':'console lint:twig templates;console cache:clear'}
 tree "$commit";sha256sum -c "$stage/backup/protected.sha256" >/dev/null
 for path in "\${autoload_files[@]}";do cmp -s "$root/$path" "$stage/candidate/$path";done
 ${maintenance?'maintenance_health':String.raw`test "$(curl -sS --max-time 30 --resolve shopsbox.ru:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://shopsbox.ru/register)" = 200`}
