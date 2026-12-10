@@ -79,6 +79,7 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec',
         await row(0).locator('.structure-element-handle').click();
         await editor.locator('[data-layout-field=label]:visible').fill('Позвонить в магазин');
         await editor.locator('[data-layout-field=url]:visible').fill('tel:+79001112233');
+        await editor.locator('[data-navigation-node-tabs]').getByRole('tab',{name:'Настройки',exact:true}).click();
         await editor.locator('[data-layout-field=style]:visible').selectOption('link');
         await back();
         await add(0,0,'contacts');
