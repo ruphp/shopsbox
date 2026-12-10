@@ -76,6 +76,8 @@ const changed = async (page, action) => {
     let page;
     try {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+        context.setDefaultTimeout(30000);
+        context.setDefaultNavigationTimeout(60000);
         let verifiedStore = false;
         await context.addInitScript(({ id, origin }) => {
             if (window.top === window && location.origin === origin) localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off');
@@ -211,6 +213,11 @@ const changed = async (page, action) => {
         await publicPage.goto(origin + '/s/' + fixture.slug);
         const block = type => publicPage.locator('[data-layout-element="' + report.added[type] + '"]');
         const nativeImage = block('image').locator('img.layout-image');
+        await nativeImage.scrollIntoViewIfNeeded();
+        await publicPage.waitForFunction(id => {
+            const image = document.querySelector('[data-layout-element="' + id + '"] img.layout-image');
+            return image?.complete && image.naturalWidth > 0;
+        }, report.added.image, { timeout: 30000 });
         await nativeImage.evaluate(image => image.decode());
         assert.equal(await nativeImage.getAttribute('alt'), 'Native width-limited image');
         assert.match(await nativeImage.getAttribute('style'), /max-width:\s*min\(100%,\s*160px\)/);

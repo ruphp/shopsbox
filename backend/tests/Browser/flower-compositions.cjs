@@ -14,7 +14,7 @@ const adminOnly = process.argv.includes('--admin-only');
 const admin = process.argv.includes('--admin') || adminOnly;
 const homeOnly = process.argv.includes('--home-only');
 const fixtureArg = process.argv.find(arg => arg.startsWith('--fixture-file='));
-const output = path.resolve(__dirname, '../../var/flowers-native');
+const output = process.env.SHOPSBOX_QA_OUTPUT ? path.resolve(process.env.SHOPSBOX_QA_OUTPUT) : path.resolve(__dirname, '../../var/flowers-native');
 const contractFiles = [
     'resources/storefront-kits/flowers/styles.json',
     'src/Tenant/Application/Service/NativeFlowerKitComposition.php',
