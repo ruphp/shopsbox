@@ -766,16 +766,18 @@
         const doc = activeFrame.contentDocument;
         if (!doc) return;
         doc.querySelectorAll('[data-layout-section],[data-layout-row],[data-layout-column],[data-layout-element]').forEach(node=>node.classList.toggle('is-layout-selected',[node.dataset.layoutSection,node.dataset.layoutRow,node.dataset.layoutColumn,node.dataset.layoutElement].includes(selected)));
-        doc.querySelectorAll('.layout-element-tools, .layout-column-add, .layout-empty-edit').forEach(node => node.remove());
+        doc.querySelectorAll('.layout-element-tools, .layout-element-add, .layout-column-add, .layout-empty-edit').forEach(node => node.remove());
         doc.querySelectorAll('[data-layout-element]').forEach(element => {
             const tools = doc.createElement('div'); tools.className = 'layout-element-tools';
-            for (const [action, image, title] of [['edit', 'pencil', 'Редактировать элемент'], ['copy', 'copy', 'Копировать элемент'], ['delete', 'trash-2', 'Удалить элемент']]) {
+            for (const [action, image, title] of [['locate', 'locate-fixed', 'Показать в дереве'], ['edit', 'pencil', 'Редактировать элемент'], ['copy', 'copy', 'Копировать элемент'], ['delete', 'trash-2', 'Удалить элемент']]) {
                 const tool = doc.createElement('button');tool.type = 'button';
                 tool.dataset.layoutAction = action; tool.title = title; tool.setAttribute('aria-label', title);
                 const imageNode = doc.createElement('img'); imageNode.src = `/assets/editor-icons/${image}.svg`; imageNode.alt = '';
                 tool.append(imageNode); tools.append(tool);
             }
-            element.append(tools);
+            const add = doc.createElement('button'); add.type = 'button'; add.className = 'layout-element-add';add.dataset.layoutAction='add';add.title='Добавить элемент после';add.setAttribute('aria-label',add.title);
+            const plus=doc.createElement('img');plus.src='/assets/editor-icons/plus.svg';plus.alt='';add.append(plus);
+            element.append(tools,add);
         });
         doc.querySelectorAll('[data-layout-column]').forEach(column => {
             const add = doc.createElement('button'); add.type = 'button'; add.className = 'layout-column-add'; add.dataset.layoutColumnAdd = column.dataset.layoutColumn;add.title='Добавить элемент';add.setAttribute('aria-label','Добавить элемент');
@@ -792,7 +794,11 @@
                 const key = element.dataset.layoutElement;
                 const action = event.target.closest('[data-layout-action]')?.dataset.layoutAction;
                 if (event.target.closest('a') || action) event.preventDefault();
-                if (action === 'copy') duplicateElement(key);
+                if (action === 'locate') editor.dispatchEvent(new CustomEvent('appearance:locate-layout',{detail:{key}}));
+                else if (action === 'add') {
+                    const location=locate(key);
+                    if (location?.column) openPicker(location.column.id,location.column.elements[location.column.elements.indexOf(location.element)+1]?.id);
+                } else if (action === 'copy') duplicateElement(key);
                 else if (action === 'delete') removeElement(key);
                 else if (action === 'edit' || (!action && !event.target.closest('button, summary, details'))) selectNode(key);
             }, { capture: true, signal: events.signal });
@@ -809,7 +815,12 @@
         });
     });
     editor.addEventListener('appearance:focus-layout-node', event => selectNode(event.detail.key));
-    editor.addEventListener('appearance:add-layout-element', event => openPicker(event.detail.column,event.detail.before));
+    editor.addEventListener('appearance:add-layout-element', event => {
+        const {column,after,before}=event.detail;
+        const siblings=columnById(column)?.elements || [];
+        const index=siblings.findIndex(element=>element.id===after);
+        openPicker(column,index<0?before:siblings[index+1]?.id);
+    });
     editor.addEventListener('appearance:layout-order', event => {
         if (pageMode && event.detail.sections) {
             const order=event.detail.sections,byId=new Map(state.sections.map(section=>[section.id,section]));
@@ -833,7 +844,10 @@
             return;
         }
         if(!where)return;
-        if(action==='add-row'){commit(()=>where.section.rows.push(newRow()));return;}
+        if(action==='add-row'){
+            commit(()=>{const rows=where.section.rows;rows.splice(where.row?rows.indexOf(where.row)+1:rows.length,0,newRow());});
+            return;
+        }
         if(action==='copy'){
             if(where.element){duplicateElement(key);return;}
             if(where.row){commit(()=>where.section.rows.splice(where.section.rows.indexOf(where.row)+1,0,prepareInsertedHeadings(clone(where.row))));return;}

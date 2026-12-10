@@ -103,7 +103,7 @@ const drag = async (page, source, target) => {
             blockedWrites.push(request.method() + ' ' + url.pathname);
             return route.abort();
         });
-        await context.addInitScript(id => localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'), fixture.store);
+        await context.addInitScript(id => { if (window===window.top) localStorage.setItem('shopsbox-appearance-autosave:' + id, 'off'); }, fixture.store);
         const token = (await (await context.request.get(origin + '/auth/login/csrf')).json()).token;
         const login = await context.request.post(origin + '/auth/login', { form: { email: fixture.email, password: 'Workflow-local-2026!', _token: token }, maxRedirects: 0 });
         assert.equal(login.status(), 302);
@@ -139,7 +139,9 @@ const drag = async (page, source, target) => {
         const elementEntry = id => page.locator('[data-structure-element="' + id + '"]');
         const openAdd = async columnId => {
             await tree(page);
-            await page.locator('[data-structure-column="' + columnId + '"] > .structure-insert').click();
+            const add=page.locator('[data-structure-column="' + columnId + '"] > .structure-insert');
+            await add.focus();
+            await add.click();
             const dialog = page.locator('[data-layout-element-dialog]');
             await dialog.waitFor({ state: 'visible' });
             assert.equal(await dialog.locator('[role=tab],[data-layout-picker-tab],[data-layout-preset-element]').count(), 0, 'Add Element has types only, no presets tabs');
@@ -163,7 +165,7 @@ const drag = async (page, source, target) => {
         await elementEntry(heading.id).locator('.structure-element-handle').click();
         await changed(page, () => page.locator('[data-layout-field=text]:visible').fill('Проверка структуры'));
         await tree(page);
-        for (const [kind, id, label, source] of [
+        for (const [kind, id, , source] of [
             ['section', section.id, 'Секция', sectionBox(section.id).locator(':scope > .navigation-tree-heading > .navigation-item').first()],
             ['row', rowId, 'Строка', page.locator('[data-structure-row="' + rowId + '"] > .structure-row-head')],
             ['column', firstColumnId, 'Колонка', page.locator('[data-structure-column="' + firstColumnId + '"] > .structure-column-head')],
@@ -171,23 +173,41 @@ const drag = async (page, source, target) => {
         ]) {
             const target = frame.locator('[data-layout-' + kind + '="' + id + '"]');
             await target.scrollIntoViewIfNeeded();
+            if (kind==='column') await source.locator('..').hover();
             await source.hover();
-            const outline = await target.evaluate(node => ({ active: node.classList.contains('navigation-highlight'), label: node.dataset.builderOutlineLabel, color: getComputedStyle(node).outlineColor, width: getComputedStyle(node).outlineWidth, style: getComputedStyle(node).outlineStyle, badge: getComputedStyle(node, '::before').content }));
+            const outline = await target.evaluate(node => ({ active: node.classList.contains('navigation-highlight'), color: getComputedStyle(node).outlineColor, width: getComputedStyle(node).outlineWidth, style: getComputedStyle(node).outlineStyle, badge: getComputedStyle(node, '::before').content }));
             assert.equal(outline.active, true, kind + ': hover target');
-            assert.equal(outline.label, label);
             assert.equal(outline.color, 'rgb(30, 135, 240)', kind + ': blue outline, not background fill');
             assert.equal(outline.width, '1px');
             assert.equal(outline.style, 'solid');
-            assert.ok(outline.badge.includes(label));
+            assert.equal(outline.badge,'none');
             await page.screenshot({ path: path.join(output, 'outline-' + kind + '.png'), animations: 'disabled' });
         }
         await elementEntry(heading.id).hover();
-        assert.equal(await frame.locator('[data-layout-element="' + heading.id + '"].navigation-highlight').count(), 1);
+        const canvasElement=frame.locator('[data-layout-element="' + heading.id + '"]');
+        const opacity=locator=>locator.evaluate(node=>getComputedStyle(node).opacity);
+        assert.equal(await frame.locator('.navigation-highlight').count(),1);
+        assert.equal(await opacity(canvasElement.locator('.layout-element-tools')), '0');
+        assert.equal(await opacity(elementEntry(heading.id).locator('.structure-tools')), '1');
+        assert.equal(await opacity(sectionBox(section.id).locator('.navigation-tree-heading .structure-tools')), '1');
+        assert.equal(await opacity(sectionBox(section.id).locator('.structure-add-row')), '1');
+        assert.equal(await opacity(sectionBox(section.id).locator('.structure-section-insert')), '1');
+        assert.equal(await elementEntry(heading.id).locator('.structure-element-handle').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(237, 237, 237)');
         await frame.locator('[data-layout-element="' + heading.id + '"] h2').hover();
         assert.ok(await elementEntry(heading.id).evaluate(node => node.classList.contains('navigation-tree-highlight')));
+        assert.equal(await canvasElement.evaluate(node=>getComputedStyle(node).outlineStyle),'none');
+        assert.equal(await opacity(canvasElement.locator('.layout-element-tools')), '1');
+        assert.equal(await opacity(canvasElement.locator('.layout-element-add')), '1');
+        assert.equal(await opacity(elementEntry(heading.id).locator('.structure-tools')), '0');
+        await page.locator('.appearance-controls').evaluate(node=>{node.scrollTop=0;});
+        await canvasElement.locator('[data-layout-action=locate]').click();
+        await page.waitForFunction(()=>document.querySelector('.appearance-controls').scrollTop>0);
+        assert.equal(await page.locator('[data-appearance-editor]').getAttribute('data-help-screen'),'tree');
         assert.equal(await frame.locator('[data-layout-action=drag],[data-builder-action=drag]').count(), 0);
 
-        await page.locator('[data-structure-row="' + rowId + '"] .structure-row-handle').click();
+        const rowHandle=page.locator('[data-structure-row="' + rowId + '"] .structure-row-handle');
+        await rowHandle.locator('..').locator('.navigation-tree-columns').hover();
+        await rowHandle.focus();await rowHandle.click();
         await changed(page, () => page.locator('[data-layout-field=preset]:visible').selectOption('two'));
         await tree(page);
         doc = await state(page);
@@ -198,15 +218,49 @@ const drag = async (page, source, target) => {
         doc = await state(page);
         assert.ok(findSection(doc, section.id).rows[0].columns[1].elements.some(element => element.id === heading.id));
         assert.ok(!findSection(doc, section.id).rows[0].columns[0].elements.some(element => element.id === heading.id));
+        const tall=await page.locator('[data-structure-column="' + secondColumnId + '"] .structure-element').boundingBox();
+        const opposite=await page.locator('[data-structure-column="' + firstColumnId + '"] .structure-elements').boundingBox();
+        assert.ok(Math.abs(tall.height-opposite.height)<=1,'One element stretches to the full height of its column');
+        const leftTarget=elementEntry(heading.id).getByRole('button',{name:'Показать в предпросмотре'});
+        await elementEntry(heading.id).hover();
+        await page.locator('[data-appearance-frame]').evaluate(frame=>frame.contentWindow.scrollTo(0,0));
+        await leftTarget.click();
+        await canvasElement.evaluate(async node=>{
+            for(let attempt=0;attempt<30 && !node.ownerDocument.defaultView.scrollY;attempt++) await new Promise(resolve=>setTimeout(resolve,30));
+            if (!node.ownerDocument.defaultView.scrollY) throw new Error('Expected left target to scroll the preview');
+        });
+        const first=doc.sections.find(item=>item.id===section.id).rows[0].columns[0].elements[0];
+        const contextualAdd=elementEntry(first.id).locator('.structure-insert');
+        await elementEntry(first.id).hover();
+        await contextualAdd.click();
+        await changed(page,()=>page.locator('[data-layout-element-dialog] [data-layout-add-type=divider]').click());
+        const ordered=findSection(await state(page),section.id).rows[0].columns[0].elements;
+        assert.equal(ordered[0].id,first.id);
+        assert.equal(ordered[1].type,'divider','The element plus inserts after its own element');
+        await tree(page);
         console.log('PASS empty Add Section, type-only Add Element, explicit two-column grid, hover and cross-column pointer drag');
 
-        await changed(page, () => sectionBox(section.id).getByRole('button', { name: 'Добавить пустую строку', exact: true }).click());
+        await changed(page, async () => {
+            const add=sectionBox(section.id).getByRole('button', { name: 'Добавить пустой контейнер', exact: true });
+            await add.focus();await add.click();
+        });
         await tree(page);
         const movedRow = findSection(await state(page), section.id).rows[1];
         assert.equal(movedRow.columns.length, 1);
         assert.deepEqual(movedRow.columns[0].elements, []);
-        const destination = await createSection();
-        await changed(page, () => drag(page, page.locator('[data-structure-row="' + movedRow.id + '"] .structure-row-handle'), page.locator('[data-structure-rows="' + destination.id + '"]')));
+        const beforeSection=new Set((await state(page)).sections.map(item=>item.id));
+        const nextSection=sectionBox(section.id).locator('.structure-section-insert');
+        await nextSection.focus();
+        await changed(page,()=>nextSection.click());
+        const orderedSections=(await state(page)).sections;
+        const destination=orderedSections[orderedSections.findIndex(item=>item.id===section.id)+1];
+        assert.ok(destination&&!beforeSection.has(destination.id));
+        assert.deepEqual(destination.rows[0].columns[0].elements,[]);
+        await changed(page, async () => {
+            const dragHandle=page.locator('[data-structure-row="' + movedRow.id + '"] .structure-row-handle');
+            await dragHandle.focus();
+            await drag(page,dragHandle,page.locator('[data-structure-rows="' + destination.id + '"]'));
+        });
         doc = await state(page);
         assert.ok(findSection(doc, destination.id).rows.some(row => row.id === movedRow.id));
         assert.ok(!findSection(doc, section.id).rows.some(row => row.id === movedRow.id));

@@ -24,7 +24,7 @@
     editor.querySelector('[data-editor-exit-confirm]').addEventListener('click',leave);
     exitDialog.addEventListener('cancel',()=>{exitTarget=null;});
     form.addEventListener('submit',async event=>{
-        event.preventDefault();if(submitting)return;
+        event.preventDefault();if(submitting||(!api.hasUncommittedAppearance()&&!event.submitter?.matches('[data-apply-native]')))return;
         if(!form.reportValidity()){editor.dispatchEvent(new Event('appearance:submit-failed'));return;}
         submitting=true;editor.inert=true;status('Сохранение...');const data=new FormData(form);data.set('appearance_action','publish');
         const request=new AbortController(),timeout=setTimeout(()=>request.abort(),20000);

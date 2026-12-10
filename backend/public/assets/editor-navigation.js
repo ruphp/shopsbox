@@ -61,14 +61,13 @@
         };
         const highlight = (selector, scroll = false) => {
             const doc = editor.querySelector('[data-appearance-frame]').contentDocument;
+            editor.querySelectorAll('.navigation-tree-highlight').forEach(node => node.classList.remove('navigation-tree-highlight'));
+            if (selector) editor.classList.remove('is-canvas-hovered');
             doc?.querySelectorAll('.navigation-highlight').forEach(node => node.classList.remove('navigation-highlight'));
             doc?.documentElement.classList.remove('has-builder-hover');
             if (!selector) return;
             const nodes = doc?.querySelectorAll(selector) || [];
-            nodes.forEach(node => {
-                node.dataset.builderOutlineLabel = node.dataset.layoutElement ? labels[node.dataset.layoutType] || 'Элемент' : node.dataset.layoutColumn ? 'Колонка' : node.dataset.layoutRow ? 'Строка' : 'Секция';
-                node.classList.add('navigation-highlight');
-            });
+            nodes[0]?.classList.add('navigation-highlight');
             doc?.documentElement.classList.toggle('has-builder-hover',nodes.length>0);
             if (scroll) nodes[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         };
@@ -308,21 +307,34 @@
         });
         listen(editor, 'appearance:sections-changed', () => { render(); });
         listen(editor, 'appearance:register-panel', () => { queueMicrotask(render); });
+        listen(editor.querySelector('.appearance-controls'), 'pointerenter', () => {
+            editor.classList.remove('is-canvas-hovered');
+            editor.querySelector('[data-appearance-frame]').contentDocument?.documentElement.classList.remove('has-canvas-pointer');
+            highlight('');
+        });
+        listen(editor, 'appearance:locate-layout', event => {
+            const id=event.detail.key;
+            if (current().kind!=='tree') tree(surface.value);
+            editor.classList.remove('is-sidebar-hidden');
+            editor.classList.add('is-canvas-hovered');
+            const entry=screen.querySelector(`[data-structure-element="${id}"]`);
+            entry?.classList.add('navigation-tree-highlight');
+            entry?.scrollIntoView({block:'center',behavior:'smooth'});
+        });
         listen(editor, 'appearance:canvas-ready', event => {
             const doc = event.detail.frame.contentDocument;
             const signal = controller.signal;
             doc.addEventListener('mouseover', e => {
                 const node = e.target.closest('[data-layout-element],[data-layout-column],[data-layout-row],[data-layout-section],[data-storefront-section]');
-                editor.querySelectorAll('.navigation-tree-highlight').forEach(node => node.classList.remove('navigation-tree-highlight'));
                 highlight('');
+                editor.classList.add('is-canvas-hovered');
+                doc.documentElement.classList.add('has-canvas-pointer');
                 if (node) {
-                    node.dataset.builderOutlineLabel=node.dataset.layoutElement?labels[node.dataset.layoutType] || 'Элемент':node.dataset.layoutColumn?'Колонка':node.dataset.layoutRow?'Строка':'Секция';
-                    node.classList.add('navigation-highlight');doc.documentElement.classList.add('has-builder-hover');
                     const selector=node.dataset.layoutElement?`[data-navigation-element="${node.dataset.layoutElement}"]`:node.dataset.layoutColumn?`[data-structure-column="${node.dataset.layoutColumn}"]`:node.dataset.layoutRow?`[data-structure-row="${node.dataset.layoutRow}"]`:node.dataset.storefrontSection?`[data-navigation-section="${node.dataset.storefrontSection}"] > .navigation-tree-heading`:'';
                     if(selector)editor.querySelector(selector)?.classList.add('navigation-tree-highlight');
                 }
             }, { signal });
-            doc.addEventListener('mouseleave',()=>{highlight('');editor.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight'));},{signal});
+            doc.addEventListener('mouseleave',()=>{editor.classList.remove('is-canvas-hovered');doc.documentElement.classList.remove('has-canvas-pointer');highlight('');},{signal});
             render();
         });
         const collapse = () => { editor.classList.add('is-sidebar-hidden'); editor.querySelector('[data-navigation-reopen]').focus(); };

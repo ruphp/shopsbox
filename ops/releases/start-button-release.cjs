@@ -31,6 +31,24 @@ const nativeBuilderManifest=require('./native-builder-files.json');
 profiles.nativeBuilder={base:'015c45e2bb5f74d4a67ad4cbddb007002faa4a3c',prefix:'shopsbox-native-builder',baseCount:921,count:nativeBuilderManifest.count,files:nativeBuilderManifest.files,newFiles:nativeBuilderManifest.newFiles,autoload:true,autoloadVerifier:'verify-native-builder-autoload.php',maintenance:true,manifestFinalized:nativeBuilderManifest.status==='ready',manifestCommit:nativeBuilderManifest.commit};
 profiles.nativeBuilder.healthPaths=['market','mosaic','atelier','collections','story'].map(name=>'/templates/demo/flowers--flower-'+name);
 profiles.nativeBuilder.healthAssets=[...new Set(['/assets/layout-media-elements.css','/assets/storefront-compositions.css','/assets/storefront-compositions.js',...nativeBuilderManifest.newFiles.filter(file=>/^backend\/public\/assets\/.*\.(?:css|js)$/.test(file)).map(file=>file.slice('backend/public'.length))])].sort();
+profiles.builderControls={
+ base:'0e3d6da9a573ab63920bf06d31861c9d98e68c46',prefix:'shopsbox-builder-controls',baseCount:936,count:936,maintenance:true,
+ files:[
+  'backend/public/assets/appearance-canvas.css',
+  'backend/public/assets/appearance-history.js',
+  'backend/public/assets/editor-navigation.css',
+  'backend/public/assets/editor-navigation.js',
+  'backend/public/assets/layout-canvas.css',
+  'backend/public/assets/layout-editor.js',
+  'backend/public/assets/layout-structure.js',
+  'backend/public/assets/page-layout-editor.js',
+  'backend/templates/tenant/appearance_canvas.html.twig',
+  'backend/templates/tenant/merchant_page_canvas.html.twig',
+  'backend/templates/tenant/store_appearance.html.twig',
+ ],
+ healthPaths:['/templates/demo/flowers--flower-market'],
+};
+profiles.builderControls.healthAssets=profiles.builderControls.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 const resolveAutoloadVerifier=profile=>{const file=profile.autoloadVerifier??'verify-guided-launch-autoload.php';if(typeof file!=='string'||!/^verify-[a-z0-9-]+-autoload\.php$/.test(file))throw Error('Invalid autoload verifier');return file;};
 const assertReleaseManifest=profile=>{
  if(profile.manifestFinalized===false)throw Error('Release manifest is not finalized; regenerate native-builder-files.json after the candidate commit');

@@ -37,7 +37,8 @@ const tree = async page => {
         assert.equal(await page.locator('[data-ready-library-dialog]').count(),0); assert.equal(libraryRequests,0);
         const add = async type => {
             await tree(page);
-            await page.locator('[data-structure-column="'+column.id+'"] > .structure-insert').click();
+            const plus=page.locator('[data-structure-column="'+column.id+'"] > .structure-insert');
+            await plus.focus();await plus.click();
             const dialog=page.locator('[data-layout-element-dialog]');
             assert.equal(await dialog.locator('[data-layout-picker-tab], [data-layout-preset-element], .layout-preset-library').count(),0);
             assert.equal(await dialog.locator('[data-layout-add-type]').count(),24);

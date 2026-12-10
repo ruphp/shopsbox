@@ -141,7 +141,8 @@ const changed = async (page, action) => {
                 assert.deepEqual(section.rows[0].columns[0].elements, []);
                 sectionIds.push(section.id); columnId = section.rows[0].columns[0].id;
             }
-            await page.locator('[data-structure-column="' + columnId + '"] > .structure-insert').click();
+            const plus=page.locator('[data-structure-column="' + columnId + '"] > .structure-insert');
+            await plus.focus();await plus.click();
             const dialog = page.locator('[data-layout-element-dialog]');
             const choices = await dialog.locator('[data-layout-add-type]').evaluateAll(nodes => nodes.map(node => node.dataset.layoutAddType));
             assert.deepEqual(choices.sort(), [...types].sort());
