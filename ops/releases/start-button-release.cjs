@@ -115,6 +115,34 @@ profiles.builderCart={
  healthPaths:profiles.builderCommerce.healthPaths,
 };
 profiles.builderCart.healthAssets=profiles.builderCart.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
+profiles.templateLayout={
+ base:'b248b97b56cd98a321888e1f70d1cb7332f93cb1',prefix:'shopsbox-template-layout',baseCount:937,count:937,maintenance:true,
+ cacheBeforeTwigLint:true,
+ files:[
+  'backend/public/assets/appearance-design.js',
+  'backend/public/assets/appearance-live-preview.js',
+  'backend/public/assets/editor-navigation.js',
+  'backend/public/assets/layout-editor.js',
+  'backend/public/assets/layout-preflight.js',
+  'backend/public/assets/store-chrome.css',
+  'backend/src/Tenant/Application/Dto/UpdateStoreAppearanceInput.php',
+  'backend/src/Tenant/Application/Service/LayoutDocumentNormalizer.php',
+  'backend/src/Tenant/Application/Service/StoreChromeNormalizer.php',
+  'backend/src/Tenant/Application/Service/StoreDesignTokens.php',
+  'backend/src/Tenant/Application/Service/StorefrontKitBlueprint.php',
+  'backend/src/Tenant/Application/UseCase/UpdateStoreAppearanceUseCase.php',
+  'backend/src/Tenant/Presentation/Http/Controller/StoreAppearanceController.php',
+  'backend/src/Tenant/Presentation/Http/Form/UpdateStoreAppearanceForm.php',
+  'backend/templates/storefront/_chrome_footer.html.twig',
+  'backend/templates/storefront/_chrome_header.html.twig',
+  'backend/templates/storefront/_layout.html.twig',
+  'backend/templates/tenant/_appearance_chrome_fields.html.twig',
+  'backend/templates/tenant/_appearance_design.html.twig',
+  'backend/templates/tenant/store_appearance.html.twig',
+ ],
+ healthPaths:profiles.builderCommerce.healthPaths,
+};
+profiles.templateLayout.healthAssets=profiles.templateLayout.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 const resolveAutoloadVerifier=profile=>{const file=profile.autoloadVerifier??'verify-guided-launch-autoload.php';if(typeof file!=='string'||!/^verify-[a-z0-9-]+-autoload\.php$/.test(file))throw Error('Invalid autoload verifier');return file;};
 const assertReleaseManifest=profile=>{
  if(profile.manifestFinalized===false)throw Error('Release manifest is not finalized; regenerate native-builder-files.json after the candidate commit');

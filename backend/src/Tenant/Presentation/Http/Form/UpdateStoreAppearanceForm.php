@@ -102,6 +102,7 @@ final readonly class UpdateStoreAppearanceForm
             $request->request->has('storefront_tools_present') ? $request->request->all('storefront_tools') : null,
             $homeLayout,
             $heroPresentation,
+            $request->request->has('design_style') ? $request->request->getString('design_style') : null,
         );
     }
 

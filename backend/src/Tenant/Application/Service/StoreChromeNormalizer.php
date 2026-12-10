@@ -10,17 +10,18 @@ final class StoreChromeNormalizer
 {
     public const HEADER = ['layout' => 'inline', 'sticky' => true, 'brand_text' => '', 'tagline' => '', 'logo_height' => 42, 'show_phone' => false, 'phone_number' => '', 'show_email' => false, 'show_cart' => true, 'buyer_show_name'=>true, 'buyer_label'=>'Войти', 'background_mode'=>'style', 'background' => '', 'text_color' => '', 'links' => [['label' => 'Главная', 'type' => 'home', 'target' => '', 'new_tab' => false], ['label' => 'Каталог', 'type' => 'catalog', 'target' => '', 'new_tab' => false]], 'mobile_layout' => 'legacy', 'tool_style' => 'outline', 'mobile_show_contacts' => true, 'brand_layout' => 'inline'];
     public const FOOTER = ['layout' => 'simple', 'text' => '', 'copyright' => '', 'show_brand' => true, 'show_logo' => false, 'show_domain' => true, 'show_contacts' => false, 'logo_height' => 32, 'background_mode'=>'style', 'background' => '', 'text_color' => '', 'links' => []];
+    public const MOBILE_HEADER = ['mobile_sticky' => 'inherit', 'mobile_logo_height' => ''];
 
     public function normalize(array $input, array $categories, array $pages, array $current = []): array
     {
         if (strlen(json_encode($input, JSON_THROW_ON_ERROR)) > 20000) $this->invalid('Настройки шапки и подвала слишком большие.');
         $result = [];
-        foreach (['header' => self::HEADER, 'footer' => self::FOOTER] as $part => $defaults) {
+        foreach (['header' => self::HEADER + self::MOBILE_HEADER, 'footer' => self::FOOTER] as $part => $defaults) {
             $raw = $input[$part] ?? [];
             if (!is_array($raw)) $this->invalid('Неверный формат настроек.');
             $value = $defaults;
             foreach ($defaults as $key => $default) {
-                $newHeaderField = $part === 'header' && in_array($key, ['mobile_layout', 'tool_style', 'mobile_show_contacts', 'brand_layout'], true);
+                $newHeaderField = $part === 'header' && (isset(self::MOBILE_HEADER[$key]) || in_array($key, ['mobile_layout', 'tool_style', 'mobile_show_contacts', 'brand_layout'], true));
                 $item = $newHeaderField
                     ? (array_key_exists($key, $raw) ? $raw[$key] : ($current['header'][$key] ?? $default))
                     : ($raw[$key] ?? $default);
@@ -38,7 +39,7 @@ final class StoreChromeNormalizer
                     if (!in_array($item, ['style','custom','none'], true)) $this->invalid('Выберите режим фона.');
                     $value[$key] = $item;
                 } elseif ($key === 'layout') {
-                    if (!in_array($item, $part === 'header' ? ['inline', 'stacked', 'centered', 'search', 'drawer'] : ['simple', 'columns'], true)) $this->invalid('Выберите вариант расположения.');
+                    if (!in_array($item, $part === 'header' ? ['inline', 'stacked', 'centered', 'search', 'drawer'] : ['simple', 'columns', 'sections'], true)) $this->invalid('Выберите вариант расположения.');
                     $value[$key] = $item;
                 } elseif ($key === 'mobile_layout' || $key === 'tool_style' || $key === 'brand_layout') {
                     $allowed = match ($key) {
@@ -48,7 +49,12 @@ final class StoreChromeNormalizer
                     };
                     if (!in_array($item, $allowed, true)) $this->invalid('Выберите доступный вариант шапки.');
                     $value[$key] = $item;
-                } elseif ($key === 'logo_height') {
+                } elseif ($key === 'mobile_sticky') {
+                    if (!in_array($item, ['inherit', 'sticky', 'static'], true)) $this->invalid('Выберите режим мобильной шапки.');
+                    $value[$key] = $item;
+                } elseif ($key === 'mobile_logo_height' && $item === '') {
+                    $value[$key] = '';
+                } elseif (in_array($key, ['logo_height', 'mobile_logo_height'], true)) {
                     if ((!is_int($item) && (!is_string($item) || !preg_match('/^\d{2}$/D', $item))) || (int) $item < 24 || (int) $item > ($part === 'header' ? 96 : 64)) $this->invalid('Проверьте высоту логотипа.');
                     $value[$key] = (int) $item;
                 } elseif (in_array($key, ['background', 'text_color'], true)) {

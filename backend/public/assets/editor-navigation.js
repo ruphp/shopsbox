@@ -44,8 +44,8 @@
         const registerPanels = () => panels().forEach((panel, index) => { panel.dataset.navigationPanel ||= panel.dataset.configSection || 'settings-' + index; });
         const panelById = id => panels().find(panel => panel.dataset.navigationPanel === id || panel.dataset.configSection === id);
         const current = () => stack[stack.length - 1];
-        const menuState = kind => ({ kind, title: { home: 'Конструктор', layout: 'Макет шаблона', header: 'Шапка', style: 'Стиль', pages: 'Информационные страницы', templates: 'Основные страницы', menus: 'Меню', settings: 'Настройки' }[kind] });
-        const treePath = value => [menuState('home'), menuState('templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара', cart: 'Корзина' }[value] }];
+        const menuState = kind => ({ kind, title: { home: 'Конструктор', layout: 'Макет шаблона', header: 'Шапка компьютера', style: 'Стиль', pages: 'Информационные страницы', templates: 'Основные страницы', menus: 'Меню', settings: 'Настройки' }[kind] });
+        const treePath = value => [menuState('home'), menuState(value === 'footer' ? 'layout' : 'templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара', cart: 'Корзина', footer: 'Подвал' }[value] }];
         const goTo = next => {
             if (api.merchantPages?.active()) { api.merchantPages.leave(() => { stack = next; currentTab = 'content'; render(); heading.focus({ preventScroll: true }); }); return; }
             if (next.length === 1 && stack.length > 1 && api.hasUncommittedAppearance?.()) { api.requestEditorExit(next, null, stack[1].title); return; }
@@ -75,23 +75,33 @@
         };
         const selectors = { header: '.storefront-header', branding: '.storefront-header .brand', 'header-menu': '.storefront-header .storefront-menu', 'header-contacts': '.chrome-header-contacts', 'header-tools': '.chrome-header-tools', footer: '.storefront-footer', 'cart-tools': '[data-header-cart]', catalog: '[data-catalog-component]', product: '[data-product-component]' };
         const nodeSelector = (kind, id) => `[data-layout-${kind === 'element' ? 'element' : kind}="${id}"]`;
+        const headerPreview = device => {
+            if (surface.value === 'footer') switchSurface('home');
+            editor.dispatchEvent(new CustomEvent('appearance:preview-device', { detail: { device } }));
+            editor.querySelector('[data-appearance-frame]').contentWindow?.scrollTo(0, 0);
+        };
         const openPanel = (panel, mode = '') => {
             if (!panel) return;
             let id = panel.dataset.configSection;
             if (id === 'header' && mode === 'menu') { panel = panelById('header-menu'); id = 'header-menu'; mode = ''; }
-            if (id === 'header' && mode !== 'layout') { stack = [menuState('home'), menuState('layout')]; navigate(menuState('header')); return; }
+            if (id === 'header' && mode !== 'layout') { headerPreview('desktop'); stack = [menuState('home'), menuState('layout')]; navigate(menuState('header')); return; }
+            if (id === 'header-mobile') headerPreview('mobile');
+            if (id === 'header' && mode === 'layout') headerPreview('desktop');
+            if (id === 'footer' && mode !== 'menu') switchSurface('footer');
             if (mode === 'menu') stack = [menuState('home'), menuState('menus')];
-            else if (['header', 'branding', 'header-menu', 'header-contacts', 'header-tools'].includes(id)) stack = current().kind === 'menus' ? [menuState('home'), menuState('menus')] : [menuState('home'), menuState('layout'), menuState('header')];
-            else if (['footer', 'cart-tools'].includes(id)) stack = [menuState('home'), menuState('layout')];
+            else if (['header', 'header-menu', 'header-contacts', 'header-tools'].includes(id)) stack = current().kind === 'menus' ? [menuState('home'), menuState('menus')] : [menuState('home'), menuState('layout'), menuState('header')];
+            else if (id === 'footer') stack = treePath('footer');
+            else if (['branding', 'header-mobile', 'cart-tools', 'feedback-widget'].includes(id)) stack = [menuState('home'), menuState('layout')];
             else if (panel.dataset.editorPanel === 'style') stack = [menuState('home'), menuState('style')];
             else if (panel.dataset.editorPanel === 'seo' || id === 'contacts') stack = [menuState('home'), menuState('settings')];
             else stack = treePath(['catalog', 'product'].includes(id) ? id : 'home');
-            navigate({ kind: 'panel', id: panel.dataset.navigationPanel, title: id === 'cart-tools' ? 'Мини-корзина' : panel.querySelector('legend').textContent.trim(), mode });
+            navigate({ kind: 'panel', id: panel.dataset.navigationPanel, title: ({ 'cart-tools': 'Мини-корзина', branding: 'Сайт', footer: mode === 'menu' ? 'Меню подвала' : 'Настройки подвала' })[id] || panel.querySelector('legend').textContent.trim(), mode });
         };
         const switchSurface = value => { if (surface.value !== value) { surface.value = value; surface.dispatchEvent(new Event('change')); } };
         const tree = value => { switchSurface(value); stack = treePath(value); currentTab = 'content'; render(); };
         const openNode = (id, kind, sectionId) => {
             const location = locateNode(id);
+            if (location?.section.surface === 'footer') switchSurface('footer');
             stack = treePath(surface.value);
             const ancestor = (node, nodeKind, title) => { if (node && node.id !== id) stack.push({ kind: 'node', id: node.id, nodeKind, sectionId, title }); };
             ancestor(location?.section, 'section', location?.section.label || 'Секция');
@@ -218,6 +228,7 @@
             let state = current();
             if (state.kind !== 'merchant-page') api.merchantPages?.deactivate();
             while (stack.length > 1 && ((state.kind === 'node' && !locateNode(state.id)) || (state.kind === 'panel' && !panelById(state.id)) || (state.kind === 'chrome-link' && !chromeLink(state)))) { stack.pop(); state = current(); }
+            if (stack.some(entry => entry.kind === 'tree' && entry.surface === 'footer')) switchSurface('footer');
             editor.dataset.navigationKind = state.kind;
             editor.dataset.helpScreen = state.kind;
             heading.textContent = state.title; heading.tabIndex = -1; back.hidden = stack.length < 2;
@@ -231,9 +242,16 @@
             if (state.kind === 'home') {
                 for (const kind of ['layout', 'style', 'templates', 'pages', 'menus', 'settings']) screen.append(item(menuState(kind).title, () => navigate(menuState(kind)), 'chevron-right', 'editor.menu.' + kind));
             } else if (state.kind === 'layout') {
-                screen.append(item('Шапка', () => openPanel(panelById('header'))), item('Подвал', () => openPanel(panelById('footer'))), item('Мини-корзина', () => openPanel(panelById('cart-tools'))), item('Виджет связи', () => openPanel(panelById('feedback-widget'))));
+                screen.append(
+                    item('Сайт', () => openPanel(panelById('branding')), 'image'),
+                    item('Шапка компьютера', () => openPanel(panelById('header')), 'monitor'),
+                    item('Мобильная шапка', () => openPanel(panelById('header-mobile')), 'smartphone'),
+                    item('Подвал', () => tree('footer'), 'layers'),
+                    item('Мини-корзина', () => openPanel(panelById('cart-tools')), 'shopping-cart'),
+                    item('Виджет связи', () => openPanel(panelById('feedback-widget')), 'message-circle')
+                );
             } else if (state.kind === 'header') {
-                for (const [id, title, image] of [['header', 'Расположение и фон', 'layers'], ['branding', 'Логотип и название', 'image'], ['header-menu', 'Меню', 'panel-left'], ['header-contacts', 'Контакты', 'smartphone'], ['header-tools', 'Кнопки магазина', 'shopping-cart']]) {
+                for (const [id, title, image] of [['header', 'Расположение и фон', 'layers'], ['header-menu', 'Меню', 'panel-left'], ['header-contacts', 'Контакты', 'smartphone'], ['header-tools', 'Кнопки магазина', 'shopping-cart']]) {
                     const entry = item(title, () => openPanel(panelById(id), id === 'header' ? 'layout' : ''), image);
                     addHover(entry, selectors[id]); screen.append(entry);
                 }
@@ -252,6 +270,7 @@
                 panels().filter(panel => panel.dataset.editorPanel === 'seo').forEach(panel => screen.append(item('SEO главной', () => openPanel(panel))));
                 screen.append(item('Контакты', () => openPanel(panelById('contacts'))));
             } else if (state.kind === 'tree') {
+                if (state.surface === 'footer') screen.append(item('Настройки подвала', () => openPanel(panelById('footer')), 'settings-2'));
                 if (state.surface === 'product') {
                     const select = product.cloneNode(true); select.hidden = false; select.removeAttribute('data-preview-product'); select.setAttribute('aria-label', 'Товар для шаблона'); select.className = 'navigation-product';
                     select.value = product.value; select.addEventListener('change', () => { product.value = select.value; product.dispatchEvent(new Event('change')); }); screen.append(select);

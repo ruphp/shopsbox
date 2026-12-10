@@ -24,7 +24,7 @@ final class StorefrontKitBlueprint
         for ($index = 0; $index < $slideCount; ++$index) {
             $slides[] = $kit['slides'][$index] ?? $kit['slides'][0] ?? throw new \DomainException('Kit slide content missing');
         }
-        unset($current['appearance_draft']);
+        unset($current['appearance_draft'], $current['design_style']);
         $theme = array_replace($current, StoreStylePresets::initialTheme($name, $styles[$styleId]['preset']));
         $theme['configured'] = true;
         $theme['hero_autoplay'] = false;

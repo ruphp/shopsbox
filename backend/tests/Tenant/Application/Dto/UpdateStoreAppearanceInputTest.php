@@ -14,12 +14,13 @@ final class UpdateStoreAppearanceInputTest extends TestCase
         $input = new UpdateStoreAppearanceInput('owner@example.test', 'classic', '#0077b6', 'Hero', '', ['hero']);
         self::assertNull($input->homeLayout);
         self::assertNull($input->heroPresentation);
+        self::assertNull($input->designStyle);
     }
 
     public function testCompositionPropertiesAreAppendedAndAcceptNamedValues(): void
     {
         $parameters = (new \ReflectionMethod(UpdateStoreAppearanceInput::class, '__construct'))->getParameters();
-        self::assertSame(['homeLayout', 'heroPresentation'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), array_slice($parameters, -2)));
+        self::assertSame(['homeLayout', 'heroPresentation', 'designStyle'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), array_slice($parameters, -3)));
         $input = new UpdateStoreAppearanceInput(
             'owner@example.test', 'classic', '#0077b6', 'Hero', '', ['hero'], homeLayout: 'story', heroPresentation: 'mosaic',
         );

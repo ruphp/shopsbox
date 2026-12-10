@@ -75,6 +75,7 @@ final readonly class UpdateStoreAppearanceInput
         public ?array $storefrontTools = null,
         public ?string $homeLayout = null,
         public ?string $heroPresentation = null,
+        public ?string $designStyle = null,
     ) {
     }
 }

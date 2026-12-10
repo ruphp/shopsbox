@@ -37,6 +37,7 @@
     let pending;
     let revision = 0;
     let scrollY = Number(editor.dataset.canvasScroll || 0);
+    let focusSurface = '';
     let submitting = false;
     let dragging = false;
     const setStatus = (text, error = false) => {
@@ -156,7 +157,9 @@
             document.addEventListener('submit', event => event.preventDefault(), true);
             document.addEventListener('dragstart', event => event.preventDefault());
         }
-        frame.contentWindow.scrollTo(0, scrollY);
+        if (focusSurface === 'footer') document.querySelector('.storefront-footer')?.scrollIntoView({block:'start'});
+        else frame.contentWindow.scrollTo(0, scrollY);
+        focusSurface = '';
         syncSlide();
         fit();
         editor.dispatchEvent(new CustomEvent('appearance:canvas-ready', { detail: { frame } }));
@@ -181,7 +184,7 @@
             }
             const html = await response.text();
             if (version !== revision || sent !== snapshot() || sentView !== viewKey()) return;
-            scrollY = frame.contentWindow.scrollY;
+            scrollY = focusSurface ? 0 : frame.contentWindow.scrollY;
             frame.classList.remove('is-ready');
             frame.srcdoc = html;
             rendered = sent;
@@ -214,7 +217,7 @@
     editor.addEventListener('appearance:drag-end', () => { dragging = false; schedule(true); });
     editor.addEventListener('appearance:select-section', event => { if (controlFor(event.detail?.name) || ['header', 'footer', 'catalog', 'product'].includes(event.detail?.name)) select(event.detail.name, event.detail.node || ''); });
     editor.addEventListener('appearance:sections-changed', surfaceUI);
-    surface.addEventListener('change', () => { previewPage = 1; scrollY = 0; surfaceUI(); schedule(true); });
+    surface.addEventListener('change', () => { previewPage = 1; focusSurface = surface.value; scrollY = 0; surfaceUI(); schedule(true); });
     product.addEventListener('change', () => { scrollY = 0; schedule(true); });
     cartPreview.addEventListener('change', () => { scrollY = 0; schedule(true); });
     form.addEventListener('input', () => schedule());

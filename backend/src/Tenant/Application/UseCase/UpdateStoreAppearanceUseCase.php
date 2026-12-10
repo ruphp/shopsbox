@@ -162,7 +162,10 @@ final readonly class UpdateStoreAppearanceUseCase
         if (!in_array($heroPresentation, self::HERO_PRESENTATIONS, true)) {
             throw InvalidTenantInput::forField('hero_presentation', 'Выберите вид главного блока.');
         }
-        $designTokens = (new StoreDesignTokens())->normalize($input->designTokens ?? (array) ($currentAppearance['design_tokens'] ?? []));
+        $design = new StoreDesignTokens();
+        $designStyle = $input->designStyle ?? $design->styleKey($currentAppearance);
+        $designTokens = $design->normalize($input->designTokens ?? (array) ($currentAppearance['design_tokens'] ?? []));
+        if ($input->designTokens !== null) $designTokens = array_replace($design->styleDefaults($designStyle), $designTokens);
         $existingLayout = $currentAppearance['layout_document'] ?? ['version' => 1, 'sections' => []];
         if (!is_array($existingLayout)) throw InvalidTenantInput::forField('layout_document', 'Некорректный сохраненный макет.');
         if ($input->layoutDocument === null && !empty($existingLayout['sections'])) {
@@ -423,6 +426,7 @@ final readonly class UpdateStoreAppearanceUseCase
             $themeSettings['layout_document'] = $layout;
         }
         if ($input->designTokens !== null || array_key_exists('design_tokens', $currentAppearance)) $themeSettings['design_tokens'] = $designTokens;
+        if ($input->designStyle !== null || array_key_exists('design_style', $currentAppearance)) $themeSettings['design_style'] = $designStyle;
         $themeSettings['color_scheme'] = StoreDesignTokens::colorScheme($designTokens['page_color'] ?? '#ffffff');
         $themeSettings['button_text_color'] = StoreDesignTokens::buttonTextColor($primaryColor);
         if ($input->chrome !== null || array_key_exists('chrome', $currentAppearance)) {

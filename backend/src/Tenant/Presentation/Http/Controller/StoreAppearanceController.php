@@ -108,7 +108,11 @@ final readonly class StoreAppearanceController
         $kitId=$request->query->getString('kit');
         $openedKit = isset(\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES[$kitId]);
         if ($openedKit) {
-            try { $theme = \App\Tenant\Application\Service\StorefrontKitBlueprint::build($theme, $settings->name, $kitId, $request->query->getString('kit_style')); }
+            try {
+                $kitStyle = $request->query->getString('kit_style');
+                $theme = \App\Tenant\Application\Service\StorefrontKitBlueprint::build($theme, $settings->name, $kitId, $kitStyle);
+                $theme['design_style'] = "kit:$kitId:$kitStyle";
+            }
             catch (\InvalidArgumentException $error) { return $this->privateEditorResponse(new Response($error->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY)); }
         }
         $mediaImages = array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages(), $this->systemMediaCatalog->decorativeImages());
@@ -145,6 +149,7 @@ final readonly class StoreAppearanceController
             'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
             'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId, true),
             'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
+            'designValues' => (new \App\Tenant\Application\Service\StoreDesignTokens())->editorValues($theme),
             'stylePresets' => \App\Tenant\Application\Service\StoreStylePresets::all(),
             'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
             'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
@@ -173,7 +178,7 @@ final readonly class StoreAppearanceController
             }
             $store = $this->previewStore($settings, $theme);
             $surface = $request->query->getString('surface', 'home');
-            $templates = ['home' => 'home', 'catalog' => 'products', 'product' => 'product', 'cart' => 'cart'];
+            $templates = ['home' => 'home', 'catalog' => 'products', 'product' => 'product', 'cart' => 'cart', 'footer' => 'home'];
             if (!isset($templates[$surface])) throw InvalidTenantInput::forField('preview_surface', 'Выберите страницу предпросмотра.');
             $extra = [];
             if ($surface === 'catalog') {
@@ -185,7 +190,10 @@ final readonly class StoreAppearanceController
             } elseif ($surface === 'cart') {
                 $view = null;
                 $extra = $this->cartPreview($store, $request->query->getString('cart_preview') === 'empty');
-            } else $view = $this->showStorefrontHome->forStore($store, true);
+            } else {
+                $view = $this->showStorefrontHome->forStore($store, true);
+                $extra['footerEditorPreview'] = $surface === 'footer';
+            }
             $response = new Response($this->twig->render('tenant/appearance_canvas.html.twig', $extra + [
                 'view' => $view,
                 'canvasTemplate' => 'storefront/'.$templates[$surface].'.html.twig',
@@ -370,6 +378,7 @@ final readonly class StoreAppearanceController
                 'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
                 'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId, true),
                 'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
+                'designValues' => (new \App\Tenant\Application\Service\StoreDesignTokens())->editorValues($this->appearanceTheme($settings->themeSettings)),
                 'stylePresets' => \App\Tenant\Application\Service\StoreStylePresets::all(),
                 'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
                 'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),

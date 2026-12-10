@@ -6,6 +6,7 @@
     const options = editor.querySelector('.section-options');
     const dialog = editor.querySelector('[data-layout-element-dialog]');
     const pageMode = configuration.page === true;
+    const footerTypes = new Set(JSON.parse(editor.querySelector('[data-footer-types]')?.dataset.footerTypes || '[]'));
     const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', categories: 'Категории', accordion: 'Аккордеон', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
     const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', categories: 'grid-2x2', accordion: 'list', form: 'type', quiz:'layers', promotion:'ticket-percent', html: 'code', divider: 'minus' };
     Object.assign(labels,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
@@ -155,7 +156,8 @@
             const catalogs = [...elementMap().values()].filter(element => element.type === 'catalog' && !requiredNode(element.id));
             if (catalogs.length > 1 || catalogs.some(element => (locate(element.id).section.surface || 'home') !== 'home')) throw new Error('Дополнительный каталог можно добавить только один раз на главной.');
             const authoredSections = state.sections.filter(section => !requiredNode(section.id));
-            if (authoredSections.length > 48 || ['home', 'catalog', 'product', 'cart', 'page'].some(surface => authoredSections.filter(section => (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
+            if (authoredSections.some(section => section.surface === 'footer' && section.rows.some(row => row.columns.some(column => column.elements.some(element => !footerTypes.has(element.type)))))) throw new Error('Этот элемент нельзя добавить в подвал.');
+            if (authoredSections.length > 48 || ['home', 'catalog', 'product', 'cart', 'page', 'footer'].some(surface => authoredSections.filter(section => (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
             if (new TextEncoder().encode(JSON.stringify(state)).length > 131072) throw new Error('Макет слишком большой. Уменьшите объем текста.');
         } catch (exception) { state = before; renderSidebar(); notify(); error(exception.message); return false; }
         field.value = JSON.stringify(state);
@@ -228,7 +230,7 @@
         const location = locate(columnId);
         if (!location?.column) return;
         const canAddCatalog = !pageMode && (location.section.surface || 'home') === 'home' && ![...elementMap().values()].some(element => element.type === 'catalog' && !requiredNode(element.id));
-        library.replaceChildren(...[...pickerChoices].filter(([type]) => type !== 'catalog' || canAddCatalog).map(([, choice]) => choice));
+        library.replaceChildren(...[...pickerChoices].filter(([type]) => location.section.surface === 'footer' ? footerTypes.has(type) : type !== 'catalog' || canAddCatalog).map(([, choice]) => choice));
         targetColumn = columnId; targetBefore = before || ''; dialog.showModal();
     };
     const deviceHeader = (group, subject) => {
@@ -658,12 +660,12 @@
             panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
             tools.children[0].disabled = requiredNode(section.id) || state.sections.filter(item => !requiredNode(item.id) && (item.surface || 'home') === (section.surface || 'home')).length >= 16;
             tools.children[1].disabled = requiredNode(section.id);
-            if (!pageMode && !requiredNode(section.id)) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар'], ['cart', 'Корзина']], value => {
+            if (!pageMode && section.surface !== 'footer' && !requiredNode(section.id)) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар'], ['cart', 'Корзина']], value => {
                 if (commit(() => { section.surface = value; section.placement ||= 'after'; section.visibility ||= 'first'; })) {
                     const surface = editor.querySelector('[data-preview-surface]'); surface.value = value; surface.dispatchEvent(new Event('change'));
                 }
             }, 'surface'));
-            if (section.surface && section.surface !== 'home' && !requiredNode(section.id)) {
+            if (section.surface && !['home', 'footer'].includes(section.surface) && !requiredNode(section.id)) {
                 panel.append(choiceField(pageMode ? 'Положение секции' : 'Положение относительно компонента', section.placement || 'after', [['before', pageMode ? 'Над основным текстом' : 'Над компонентом'], ['after', pageMode ? 'Под основным текстом' : 'Под компонентом']], value => commit(() => { section.placement = value; }, false), 'placement'));
                 if (section.surface === 'catalog') panel.append(choiceField('Показывать', section.visibility || 'first', [['first', 'Только на первой странице'], ['all', 'На всех страницах']], value => commit(() => { section.visibility = value; }, false), 'visibility'));
             }

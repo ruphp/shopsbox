@@ -13,6 +13,7 @@ final class LayoutDocumentNormalizer
     private const PRESENTATIONAL_TYPES = ['list', 'quotation', 'alert', 'code', 'icon', 'description_list', 'table'];
     private const MEDIA_TYPES = ['panel', 'overlay', 'grid', 'gallery'];
     private const COMMERCE_SURFACES = ['catalog', 'product', 'cart'];
+    public const FOOTER_TYPES = ['heading', 'text', 'image', 'button', 'accordion', 'contacts', 'html', 'divider', ...self::PRESENTATIONAL_TYPES, ...self::MEDIA_TYPES];
 
     public static function withCommerceSections(array $document): array
     {
@@ -63,7 +64,7 @@ final class LayoutDocumentNormalizer
         $systemCount = count(array_filter($requiredIds, static fn (string $id): bool => in_array($id, array_column($inputSections, 'id'), true)));
         if (count($inputSections) - $systemCount > 48) $this->invalid('Недопустимое число секций, строк, колонок или элементов.');
         foreach ($inputSections as $section) {
-            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', ...self::COMMERCE_SURFACES]);
+            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', ...self::COMMERCE_SURFACES, 'footer']);
             $sectionId = $this->id($section, $seen);
             $systemId = $page ? MerchantPageLayout::CONTENT : 'shopsbox-system-'.$surface;
             $pageContent = $page && $sectionId === $systemId;
@@ -94,6 +95,7 @@ final class LayoutDocumentNormalizer
                     foreach ($this->items($column['elements'] ?? [], 12) as $element) {
                         $elementId = $this->id($element, $seen);
                         $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES));
+                        if ($surface === 'footer' && !in_array($type, self::FOOTER_TYPES, true)) $this->invalid('Этот элемент нельзя добавить в подвал.');
                         $systemElement = $systemColumn && ($requiredElements[$elementId] ?? null) === $type;
                         $boundPageContent = $pageContent && $systemElement;
                         $this->checkSystemId($elementId, $systemElement);

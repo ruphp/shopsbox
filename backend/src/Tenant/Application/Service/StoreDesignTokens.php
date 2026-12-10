@@ -61,6 +61,37 @@ final class StoreDesignTokens
         return $result;
     }
 
+    public function styleKey(array $theme): string
+    {
+        if (is_string($theme['design_style'] ?? null)) return $theme['design_style'];
+        $kit = $theme['launch_setup']['theme'] ?? null;
+        $style = $theme['launch_setup']['style'] ?? null;
+        if (is_string($kit) && isset(StorefrontKitCatalog::THEMES[$kit]) && is_string($style) && isset(StorefrontKitCatalog::styles($kit, true)[$style])) return "kit:$kit:$style";
+        $preset = $theme['style_preset'] ?? null;
+        return is_string($preset) && isset(StoreStylePresets::all()[$preset]) ? "preset:$preset" : '';
+    }
+
+    public function styleDefaults(string $key): array
+    {
+        if ($key === '') return [];
+        $presets = StoreStylePresets::all();
+        $parts = explode(':', $key);
+        if (count($parts) === 2 && $parts[0] === 'preset' && isset($presets[$parts[1]])) return $presets[$parts[1]]['design_tokens'];
+        if (count($parts) === 3 && $parts[0] === 'kit' && isset(StorefrontKitCatalog::THEMES[$parts[1]])) {
+            $style = StorefrontKitCatalog::styles($parts[1], true)[$parts[2]] ?? null;
+            if ($style !== null) return $this->normalize(array_replace($presets[$style['preset']]['design_tokens'], $style['tokens']));
+        }
+        throw InvalidTenantInput::forField('design_tokens', 'Выберите доступный стиль.');
+    }
+
+    public function editorValues(array $theme): array
+    {
+        $style = $this->styleKey($theme);
+        $defaults = $this->styleDefaults($style);
+        $saved = $this->normalize($theme['design_tokens'] ?? []);
+        return ['style' => $style, 'defaults' => $defaults, 'overrides' => array_diff_assoc($saved, $defaults)];
+    }
+
     public static function colorScheme(string $color): string
     {
         return self::luminance($color) < 0.179 ? 'dark' : 'light';

@@ -2,8 +2,13 @@
 {% set group = group|default('all') %}
 <input type="hidden" name="chrome_present" value="1">
 {% if group in ['all', 'layout'] %}
-<label class="appearance-field"><span>Расположение</span><select name="chrome[{{ part }}][layout]">{% for value, label in (part == 'header' ? {'inline':'Логотип и меню в строку','stacked':'Логотип сверху, меню ниже','centered':'Логотип по центру, меню ниже','search':'Шапка с поиском по каталогу','drawer':'Логотип по центру, выдвижное меню'} : {'simple':'Компактный подвал','columns':'Подвал с колонками'}) %}<option value="{{ value }}" {{ config.layout == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
-{% if part == 'header' %}<label class="appearance-field"><span>Шапка на телефоне</span><select name="chrome[header][mobile_layout]">{% for value, label in {'legacy':'Как раньше','compact':'В одну строку: название, корзина, меню','centered':'Название по центру, кнопки ниже','search':'Поиск отдельной строкой','minimal':'Меню слева, название и корзина','utility':'Контакты сверху, название и кнопки ниже'} %}<option value="{{ value }}" {{ config.mobile_layout == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
+<label class="appearance-field"><span>Расположение</span><select name="chrome[{{ part }}][layout]">{% for value, label in (part == 'header' ? {'inline':'Логотип и меню в строку','stacked':'Логотип сверху, меню ниже','centered':'Логотип по центру, меню ниже','search':'Шапка с поиском по каталогу','drawer':'Логотип по центру, выдвижное меню'} : {'simple':'Компактный подвал','columns':'Подвал с колонками','sections':'Свои секции'}) %}<option value="{{ value }}" {{ config.layout == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+{% endif %}
+{% if part == 'header' and group in ['all', 'mobile'] %}
+<label class="appearance-field"><span>Расположение</span><select name="chrome[header][mobile_layout]">{% for value, label in {'legacy':'Стандартная мобильная шапка','compact':'В одну строку: название, корзина, меню','centered':'Название по центру, кнопки ниже','search':'Поиск отдельной строкой','minimal':'Меню слева, название и корзина','utility':'Контакты сверху, название и кнопки ниже'} %}<option value="{{ value }}" {{ config.mobile_layout == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+<label class="appearance-field"><span>Положение при прокрутке</span><select name="chrome[header][mobile_sticky]">{% for value, label in {'inherit':'Как на компьютере','sticky':'Закреплять','static':'Не закреплять'} %}<option value="{{ value }}"{{ config.mobile_sticky|default('inherit') == value ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+<label class="appearance-field"><span>Высота логотипа, px</span><input type="number" name="chrome[header][mobile_logo_height]" min="24" max="96" value="{{ config.mobile_logo_height|default('') }}" placeholder="Как на компьютере"></label>
+<label class="active-check"><input type="hidden" name="chrome[header][mobile_show_contacts]" value="0"><input type="checkbox" name="chrome[header][mobile_show_contacts]" value="1"{{ config.mobile_show_contacts ? ' checked' : '' }}> Показывать контакты</label>
 {% endif %}
 {% if part == 'header' and group in ['all', 'tools'] %}
 <label class="appearance-field"><span>Стиль кнопок шапки</span><select name="chrome[header][tool_style]">{% for value, label in {'outline':'С рамкой','plain':'Без рамки','soft':'Мягкая подложка'} %}<option value="{{ value }}" {{ config.tool_style == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
@@ -21,10 +26,9 @@
     <label class="appearance-field"><span>Подпись внизу</span><input type="text" name="chrome[footer][copyright]" maxlength="180" value="{{ config.copyright }}"></label>
 {% endif %}
 {% if part == 'header' and group in ['all', 'contacts'] %}
-    <label class="active-check"><input type="hidden" name="chrome[header][mobile_show_contacts]" value="0"><input type="checkbox" name="chrome[header][mobile_show_contacts]" value="1"{{ config.mobile_show_contacts ? ' checked' : '' }}> Показывать контакты на телефоне</label>
     <label class="appearance-field"><span>Телефон в шапке</span><input type="tel" name="chrome[header][phone_number]" maxlength="40" value="{{ config.phone_number }}" placeholder="{{ settings.contactPhone ?: '+7 (999) 123-45-67' }}"></label>
 {% endif %}
-{% if group in ['all', 'brand'] %}
+{% if group in ['all', 'layout'] %}
 <label class="appearance-field"><span>Высота логотипа, px</span><input type="number" name="chrome[{{ part }}][logo_height]" min="24" max="{{ part == 'header' ? 96 : 64 }}" value="{{ config.logo_height }}"></label>
 {% endif %}
 {% set toggles = part == 'header' ? {'sticky':{label:'Закреплять шапку',group:'layout'},'show_phone':{label:'Показывать телефон',group:'contacts'},'show_email':{label:'Показывать email',group:'contacts'},'show_cart':{label:'Показывать корзину',group:'tools'}} : {'show_brand':{label:'Название магазина'},'show_logo':{label:'Логотип'},'show_domain':{label:'Адрес магазина'},'show_contacts':{label:'Контакты магазина'}} %}

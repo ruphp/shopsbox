@@ -27,6 +27,19 @@ final class StoreDesignTokensTest extends TestCase
         }
     }
 
+    public function testSavedKitDefaultsAreInheritedAndDifferentValuesStayCustom(): void
+    {
+        $service = new StoreDesignTokens();
+        $key = 'kit:cosmetics:dew';
+        $defaults = $service->styleDefaults($key);
+        $saved = array_replace($defaults, ['page_color' => '#012345', 'card_radius' => 0]);
+        $editor = $service->editorValues(['launch_setup' => ['theme' => 'cosmetics', 'style' => 'dew'], 'design_tokens' => $saved]);
+        self::assertSame($key, $editor['style']);
+        self::assertSame($defaults, $editor['defaults']);
+        self::assertSame(['page_color' => '#012345', 'card_radius' => 0], $editor['overrides']);
+        self::assertSame($saved, array_replace($editor['defaults'], $editor['overrides']));
+    }
+
     public function testRejectsCssAndUnknownValues(): void
     {
         foreach ([['unknown' => 5], ['text_color' => 'red;display:none'], ['text_size' => '16px'], ['text_size' => 16.5], ['text_size' => []], ['card_shadow' => 'url(https://evil.test)']] as $input) {

@@ -122,7 +122,7 @@
             if (!modal.open) return;
             modal.querySelector('h2').textContent = result.root === editor ? 'Проверка оформления' : 'Проверка страницы';
             status.textContent = items.length ? 'Замечаний: ' + items.length : 'Замечаний в проверенных элементах нет.'; list.replaceChildren();
-            const surfaces = { home: 'Главная', catalog: 'Каталог', product: 'Товар', cart: 'Корзина', page: 'Страница' };
+            const surfaces = { home: 'Главная', catalog: 'Каталог', product: 'Товар', cart: 'Корзина', page: 'Страница', footer: 'Подвал' };
             for (const issue of items) {
                 const row = document.createElement('li'); row.dataset.preflightCode = issue.code; row.className = 'is-' + issue.severity;
                 const entry = document.createElement(issue.node ? 'button' : 'div');

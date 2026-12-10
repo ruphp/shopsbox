@@ -13,7 +13,7 @@ final class StoreChromeNormalizerTest extends TestCase
     public function testDefaultsAndExplicitEmptyMenu(): void
     {
         $service = new StoreChromeNormalizer();
-        self::assertSame(['header' => StoreChromeNormalizer::HEADER, 'footer' => StoreChromeNormalizer::FOOTER], $service->normalize([], [], []));
+        self::assertSame(['header' => StoreChromeNormalizer::HEADER + StoreChromeNormalizer::MOBILE_HEADER, 'footer' => StoreChromeNormalizer::FOOTER], $service->normalize([], [], []));
         self::assertSame([], $service->normalize(['header' => ['links_present' => '1']], [], [])['header']['links']);
     }
 
@@ -23,10 +23,23 @@ final class StoreChromeNormalizerTest extends TestCase
         foreach (['inline', 'stacked', 'centered', 'search', 'drawer'] as $layout) {
             $input = ['layout' => $layout, 'brand_text' => 'Own brand', 'tagline' => 'Own tagline', 'show_phone' => true, 'phone_number' => '+7 999 123-45-67', 'show_cart' => false, 'buyer_show_name' => false, 'buyer_label' => 'Account', 'links' => [['label' => 'Own category', 'type' => 'category', 'target' => 'own-category', 'new_tab' => false]]];
             $actual = $service->normalize(['header' => $input], ['own-category'], [])['header'];
-            self::assertSame(array_replace(StoreChromeNormalizer::HEADER, $input), $actual);
+            self::assertSame(array_replace(StoreChromeNormalizer::HEADER + StoreChromeNormalizer::MOBILE_HEADER, $input), $actual);
         }
         $this->expectException(InvalidTenantInput::class);
         $service->normalize(['footer' => ['layout' => 'search']], [], []);
+    }
+
+    public function testMobileOverridesAndSectionFooterAreIndependentOfDesktop(): void
+    {
+        $service = new StoreChromeNormalizer();
+        $value = $service->normalize(['header' => ['sticky' => '0', 'mobile_sticky' => 'sticky', 'logo_height' => '50', 'mobile_logo_height' => '32'], 'footer' => ['layout' => 'sections']], [], []);
+        self::assertFalse($value['header']['sticky']);
+        self::assertSame('sticky', $value['header']['mobile_sticky']);
+        self::assertSame(50, $value['header']['logo_height']);
+        self::assertSame(32, $value['header']['mobile_logo_height']);
+        self::assertSame('sections', $value['footer']['layout']);
+        self::assertSame(32, $service->normalize(['header' => []], [], [], $value)['header']['mobile_logo_height']);
+        self::assertSame('', $service->normalize(['header' => ['mobile_logo_height' => '']], [], [], $value)['header']['mobile_logo_height']);
     }
     public function testBackgroundModesAreIndependentFromTextAndPreserveLegacyColors(): void
     {

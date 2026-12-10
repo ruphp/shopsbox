@@ -22,22 +22,20 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec', 'COMPOSE=docker
         await ready();
         const menu = page.locator('[data-navigation-screen]');
         await menu.getByRole('button', { name: 'Макет шаблона', exact: true }).click();
-        await menu.getByRole('button', { name: 'Шапка', exact: true }).click();
-        await menu.getByRole('button', { name: 'Расположение и фон', exact: true }).click();
+        await menu.getByRole('button', { name: 'Мобильная шапка', exact: true }).click();
         await page.locator('[name="chrome[header][mobile_layout]"]').selectOption('search');
+        await page.locator('[name="chrome[header][mobile_show_contacts]"][type=checkbox]').uncheck();
         await ready();
         await page.locator('[data-navigation-back]').click();
-        await menu.getByRole('button', { name: 'Логотип и название', exact: true }).click();
+        await menu.getByRole('button', { name: 'Сайт', exact: true }).click();
         await page.locator('[name="chrome[header][brand_layout]"]').selectOption('text');
         await page.locator('[name="chrome[header][brand_text]"]').fill('Native long merchant brand with owner controls');
         await ready();
         await page.locator('[data-navigation-back]').click();
+        await menu.getByRole('button', { name: 'Шапка компьютера', exact: true }).click();
         await menu.getByRole('button', { name: 'Кнопки магазина', exact: true }).click();
         await page.locator('[name="chrome[header][tool_style]"]').selectOption('soft');
         await ready();
-        await page.locator('[data-navigation-back]').click();
-        await menu.getByRole('button', { name: 'Контакты', exact: true }).click();
-        await page.locator('[name="chrome[header][mobile_show_contacts]"][type=checkbox]').uncheck();
         await page.waitForFunction(() => {
             const frame = document.querySelector('[data-appearance-frame]'), header = frame.contentDocument?.querySelector('[data-storefront-chrome]');
             return frame.classList.contains('is-ready') && header?.dataset.mobileLayout === 'search' && header.dataset.toolStyle === 'soft' && header.dataset.brandLayout === 'text' && header.dataset.mobileShowContacts === '0';

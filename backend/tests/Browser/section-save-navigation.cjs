@@ -21,15 +21,14 @@ const output = path.resolve(__dirname, '../../var/section-save-navigation'); fs.
         assert.equal(await save.isVisible(), false); assert.ok(await page.locator('[data-preflight-open]').isVisible());
         const open = async () => {
             await menu.getByRole('button', { name: 'Макет шаблона', exact: true }).click();
-            await menu.getByRole('button', { name: 'Шапка', exact: true }).click();
-            await menu.getByRole('button', { name: 'Логотип и название', exact: true }).click();
+            await menu.getByRole('button', { name: 'Сайт', exact: true }).click();
         };
         await open(); assert.ok(await save.isDisabled());
         const field = page.locator('[name="chrome[header][brand_text]"]'), initial = await field.inputValue();
         await field.fill('Temporary'); assert.ok(await save.isEnabled());
         await field.fill(initial); assert.ok(await save.isDisabled());
         await field.fill('Discard me');
-        await back.click(); await back.click(); await back.click();
+        await back.click(); await back.click();
         await dialog.waitFor(); assert.match(await dialog.textContent(), /раздела «Макет шаблона»/);
         await dialog.locator('[data-editor-exit-cancel]').click(); assert.equal(await field.inputValue(), 'Discard me');
         await back.click(); await dialog.locator('[data-editor-exit-confirm]').click();
