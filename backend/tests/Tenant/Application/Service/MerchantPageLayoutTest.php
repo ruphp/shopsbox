@@ -63,7 +63,42 @@ final class MerchantPageLayoutTest extends TestCase
         $result = $service->normalize('owner', 'store', ['version' => 1, 'sections' => array_slice($sections, 0, 16)]);
         self::assertCount(16, $result['sections']);
         self::assertSame($result, $service->normalize('owner', 'store', $result));
+        $withContent = MerchantPageLayout::withContentSection($result);
+        self::assertCount(17, $service->normalize('owner', 'store', $withContent)['sections']);
         $this->expectException(\InvalidArgumentException::class);
         $service->normalize('owner', 'store', ['version' => 1, 'sections' => $sections]);
+    }
+
+    public function testPageHeadingAndBodyUseThePersistedCopyAndCannotBeHidden(): void
+    {
+        $document = MerchantPageLayout::withContentSection(MerchantPageLayout::EMPTY);
+        $section = &$document['sections'][0];
+        $section['enabled'] = false;
+        $section['placement'] = 'before';
+        [$heading, $text] = $section['rows'][0]['columns'][0]['elements'];
+        $heading['level'] = 3;
+        $section['rows'][0]['columns'][0]['elements'] = [
+            $heading + ['responsive' => ['mobile' => ['hidden' => true]]],
+            array_replace($text, ['text' => 'An unrelated duplicate', 'format' => 'html', 'font_weight' => 500]),
+        ];
+        $normalized = $this->service()->normalize('owner', 'store', $document);
+        self::assertSame($normalized, MerchantPageLayout::withContentSection($normalized));
+        $core = $normalized['sections'][0];
+        self::assertTrue($core['enabled']);
+        self::assertSame('content', $core['placement']);
+        [$heading, $text] = $core['rows'][0]['columns'][0]['elements'];
+        self::assertSame(1, $heading['level']);
+        self::assertArrayNotHasKey('responsive', $heading);
+        self::assertSame('', $text['text']);
+        self::assertArrayNotHasKey('format', $text);
+        self::assertSame(500, $text['font_weight']);
+    }
+
+    public function testDeletingAPartOfTheCoreSectionIsRejected(): void
+    {
+        $document = MerchantPageLayout::withContentSection(MerchantPageLayout::EMPTY);
+        array_pop($document['sections'][0]['rows'][0]['columns'][0]['elements']);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service()->normalize('owner', 'store', $document);
     }
 }

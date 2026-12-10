@@ -68,9 +68,12 @@ async function run() {
         assert.equal(await frame.locator('h1').count(), 1);
         assert.equal(await frame.locator('html').evaluate(() => window.__layout_xss), undefined);
         assert.equal(stored(fixture.a), initial);
-        const columnIds = (await state()).sections[0].rows[0].columns.map(c => c.id);
-        await tree(); await menu.getByRole('button', { name: 'Кнопка', exact: true }).click(); await advanced();
-        await section.locator('[data-layout-field=destination]:visible').selectOption(columnIds[0]);
+        const [left, right] = (await state()).sections[0].rows[0].columns;
+        const button = right.elements.find(element => element.type === 'button');
+        await tree();
+        const dragButton = menu.locator('[data-structure-element="' + button.id + '"] .structure-element-handle');
+        const leftColumn = menu.locator('[data-structure-elements="' + left.id + '"]');
+        await dragButton.dragTo(leftColumn);
         await settled(p);
         assert.equal((await state()).sections[0].rows[0].columns[0].elements.length, 3);
         await tree(); await menu.getByRole('button', { name: 'Заголовок', exact: true }).click(); await advanced();
@@ -103,7 +106,7 @@ async function run() {
         assert.equal((await state()).sections[0].rows[0].columns[1].elements[0]?.type, 'text', 'real canvas cross-column drag');
         await frame.locator('.layout-element-text').click();
         assert.ok(await section.locator('.layout-item[open]').count());
-        console.log('PASS add/edit five element types, image ownership, keyboard movement, unique duplication, lossless column changes and read-only preview');
+        console.log('PASS add/edit five element types, image ownership, tree movement, unique duplication, lossless column changes and read-only preview');
 
         const payload = await p.locator('form.appearance-layout').evaluate(f => Object.fromEntries(new FormData(f)));
         const canvas = origin + '/owner/store/appearance/canvas';

@@ -21,7 +21,7 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec', 'COMPOSE=docker
         await page.goto(origin + '/owner/store/appearance');
         await ready();
         const menu = page.locator('[data-navigation-screen]');
-        await menu.getByRole('button', { name: 'Элементы шаблона', exact: true }).click();
+        await menu.getByRole('button', { name: 'Макет шаблона', exact: true }).click();
         await menu.getByRole('button', { name: 'Шапка', exact: true }).click();
         await menu.getByRole('button', { name: 'Расположение и фон', exact: true }).click();
         await page.locator('[name="chrome[header][mobile_layout]"]').selectOption('search');

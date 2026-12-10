@@ -114,7 +114,11 @@
         const save = async () => {
             if (!page || busy) return;
             setBusy(true); status('Сохранение страницы...');
-            try { const data = await write(page, 'publish', title.value, body.value, layout()); setPage(data); status(data.storePublished ? 'Изменения сохранены на сайте' : 'Страница появится после публикации магазина'); }
+            try {
+                const data = await write(page, page.published ? 'publish' : 'save', title.value, body.value, layout());
+                setPage(data);
+                status(data.published ? (data.storePublished ? 'Изменения сохранены на сайте' : 'Страница появится после публикации магазина') : 'Черновик сохранён');
+            }
             catch (error) { status(error.message, true); editor.querySelector('[data-page-reload]').hidden = !error.conflict; }
             finally { setBusy(false); }
         };
@@ -126,11 +130,27 @@
                 properties.querySelector('[data-page-public-path]').textContent = propertyPage.publicPath;
                 properties.querySelector('[data-page-publication-status]').textContent = propertyPage.status;
                 properties.querySelector('[data-page-content-hint]').textContent = propertyPage.hint;
-                properties.querySelector('[data-page-unpublish]').hidden = !propertyPage.published;
                 properties.querySelector('[data-page-delete]').hidden = propertyPage.published || !propertyPage.revision;
                 properties.querySelector('[data-page-properties-error]').hidden = true;
                 properties.showModal(); properties.querySelector('input').focus();
             } catch (error) { status(error.message, true); pageStatus.hidden = false; }
+        };
+        const changePublication = async item => {
+            if (busy || confirmation.open) return;
+            const action = item.published ? 'unpublish' : 'publish';
+            const publishing = action === 'publish', cookies = item.slug === 'cookies';
+            const command = publishing ? 'Опубликовать' : cookies ? 'Вернуть шаблон платформы' : 'Снять с публикации';
+            const message = publishing ? 'На опубликованной витрине страница будет доступна покупателям.' : (cookies ? 'Покупателям снова будет показана стандартная страница cookie. Ваша версия останется черновиком.' : 'Покупатели перестанут видеть страницу. Её содержимое сохранится в черновике.');
+            if (!await confirm(command + ' «' + item.title + '»?', message, command)) return;
+            setBusy(true);
+            try {
+                const latest = await request(endpoint(item.slug));
+                const data = latest.published === item.published ? await write(latest, action) : latest;
+                pageStatus.hidden = true;
+                announce(data);
+            } catch (error) {
+                status(error.message, true); pageStatus.hidden = false;
+            } finally { setBusy(false); }
         };
         const renderList = async (container, navigate) => {
             const sequence = ++listingSequence;
@@ -149,7 +169,12 @@
                         const text = element('span'); text.append(element('span', '', item.title), element('small', '', item.status));
                         entry.append(text, icon('chevron-right'));
                         const settings = button('', () => showProperties(item.slug), 'icon-button'); settings.title = 'Сведения: ' + item.title; settings.setAttribute('aria-label', settings.title); settings.append(icon('settings-2'));
-                        row.append(entry, settings); container.append(row);
+                        const visibility = button('', () => changePublication(item), 'icon-button');
+                        visibility.dataset.pagePublication = item.slug;
+                        visibility.title = (item.published ? (item.slug === 'cookies' ? 'Вернуть шаблон платформы: ' : 'Снять с публикации: ') : 'Опубликовать: ') + item.title;
+                        visibility.setAttribute('aria-label', visibility.title);
+                        visibility.append(icon(item.published ? 'eye' : 'eye-off'));
+                        row.append(entry, settings, visibility); container.append(row);
                     }
                 }
                 container.append(button('Новая страница', () => { create.querySelector('[data-page-create-error]').hidden = true; create.showModal(); create.querySelector('input').focus(); }));
@@ -158,8 +183,6 @@
             }
         };
         listen(editor.querySelector('[data-merchant-page-form]'), 'submit', event => { event.preventDefault(); save(); });
-        for (const field of [title, body]) listen(field, 'input', () => { skipUnload = false; status(dirty() ? 'Есть несохранённые изменения страницы' : page?.status || ''); scheduleCanvas(); });
-        listen(editor.querySelector('[data-page-properties-open]'), 'click', () => { if (activeSlug) showProperties(activeSlug); });
         listen(editor.querySelector('[data-page-reload]'), 'click', () => leave(() => { const slug = activeSlug; activeSlug = null; open(slug); }));
         listen(editor.querySelector('[data-merchant-page-create-form]'), 'submit', async event => {
             event.preventDefault(); if (busy) return;
@@ -174,25 +197,20 @@
             event.preventDefault(); if (!propertyPage || busy) return;
             const errorNode = properties.querySelector('[data-page-properties-error]'); errorNode.hidden = true; setBusy(true);
             try {
-                const data = await write(propertyPage, 'publish', properties.querySelector('[data-page-properties-title]').value);
+                const data = await write(propertyPage, propertyPage.published ? 'publish' : 'save', properties.querySelector('[data-page-properties-title]').value);
                 properties.close(); if (activeSlug === data.slug) setPage(data); else announce(data);
             } catch (error) { errorNode.hidden = false; errorNode.textContent = error.message; }
             finally { setBusy(false); }
         });
-        for (const action of ['unpublish', 'delete']) listen(properties.querySelector('[data-page-' + action + ']'), 'click', async () => {
+        listen(properties.querySelector('[data-page-delete]'), 'click', async () => {
             if (!propertyPage || busy) return;
             properties.close();
-            if (!await confirm(action === 'delete' ? 'Удалить страницу?' : 'Снять страницу с публикации?', action === 'delete' ? 'Удалённую страницу нельзя будет восстановить.' : 'Покупатели перестанут видеть эту страницу. Её содержимое останется в редакторе.', action === 'delete' ? 'Удалить страницу' : 'Снять с публикации')) { properties.showModal(); return; }
+            if (!await confirm('Удалить страницу?', 'Удалённую страницу нельзя будет восстановить.', 'Удалить страницу')) { properties.showModal(); return; }
             setBusy(true);
             try {
-                const localDraft = activeSlug === propertyPage.slug && dirty() ? [title.value, body.value, layout()] : null;
-                const data = await write(propertyPage, action);
-                if (activeSlug === propertyPage.slug && action !== 'delete') {
-                    setPage(data);
-                    if (localDraft) { [title.value, body.value] = localDraft; mountComposition({ ...data, layout: localDraft[2] }); status('Страница снята с публикации. Есть несохранённые изменения страницы.'); scheduleCanvas(); }
-                }
+                const data = await write(propertyPage, 'delete');
                 announce(data);
-                if (action === 'delete' && activeSlug === propertyPage.slug) editor.dispatchEvent(new Event('appearance:merchant-page-deleted'));
+                if (activeSlug === propertyPage.slug) editor.dispatchEvent(new Event('appearance:merchant-page-deleted'));
             } catch (error) { properties.showModal(); const node = properties.querySelector('[data-page-properties-error]'); node.hidden = false; node.textContent = error.message; }
             finally { setBusy(false); }
         });

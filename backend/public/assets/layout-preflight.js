@@ -4,7 +4,8 @@
     Object.assign(types,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
     Object.assign(types,{contacts:'Контакты магазина'});
     Object.assign(types,{catalog:'Каталог товаров',product:'Товар и покупка'});
-    const requiredSection = key => /^shopsbox-system-(catalog|product)$/.test(key);
+    const requiredSection = key => /^shopsbox-system-(catalog|product|page-content)$/.test(key);
+    const boundCopy = { 'shopsbox-system-page-content-heading': '[data-page-title]', 'shopsbox-system-page-content-text': '[data-page-body]' };
     const invalid = () => [{ code: 'invalid_document', severity: 'error', message: 'Не удалось прочитать макет. Обновите редактор.', node: '', section: '', surface: '', field: '' }];
     const safeLink = value => {
         if (!value) return true;
@@ -26,7 +27,7 @@
                     if (!column || !Array.isArray(column.elements)) return invalid();
                     for (const element of column.elements) {
                         if (!element || typeof element.id !== 'string' || !Object.hasOwn(types, element.type)) return invalid();
-                        if (!(required && element.id === section.id + '-element') && ++count > 100) return invalid();
+                        if (!(required && (element.id === section.id + '-element' || Object.hasOwn(boundCopy, element.id))) && ++count > 100) return invalid();
                         const text = key => typeof element[key] === 'string' ? element[key].trim() : '';
                         const add = (code, message, field, severity = 'warning') => issues.push({ code, message, field, severity, node: element.id, section: typeof section.label === 'string' && section.label ? section.label : 'Секция', surface: section.surface || 'home', type: types[element.type] });
                         if (['heading', 'text'].includes(element.type) && !text('text')) add('empty_text', element.type === 'heading' ? 'Пустой заголовок.' : 'Пустой текстовый элемент.', 'text');
@@ -88,6 +89,12 @@
             try {
                 const document = JSON.parse(root.querySelector('[data-layout-document]').value);
                 const enabled = root === editor ? [...editor.querySelectorAll('[data-section-control] input[type=checkbox]:checked')].map(input => input.value) : null;
+                if (root !== editor) {
+                    const section = document.sections?.find(item => item.id === 'shopsbox-system-page-content');
+                    for (const row of section?.rows || []) for (const column of row.columns) for (const element of column.elements) {
+                        if (Object.hasOwn(boundCopy, element.id)) element.text = editor.querySelector(boundCopy[element.id]).value;
+                    }
+                }
                 const issues=scan(document, enabled);
                 if(root===editor && editor.querySelector('[name="storefront_tools[feedback][enabled]"][type=checkbox]')?.checked) {
                     for(const [key,label] of [['privacy_slug','политики'],['consent_slug','согласия']]) {

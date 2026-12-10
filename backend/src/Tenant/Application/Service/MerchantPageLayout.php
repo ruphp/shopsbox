@@ -12,7 +12,29 @@ use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
 final readonly class MerchantPageLayout
 {
     public const EMPTY = ['version' => 1, 'sections' => []];
+    public const CONTENT = 'shopsbox-system-page-content';
+    public const HEADING = self::CONTENT.'-heading';
+    public const TEXT = self::CONTENT.'-text';
     public function __construct(private StoreMediaLibraryRepository $media, private StoreRepository $stores) {}
+
+    public static function withContentSection(array $document): array
+    {
+        if (in_array(self::CONTENT, array_column($document['sections'], 'id'), true)) return $document;
+        $document['sections'][] = [
+            'id' => self::CONTENT, 'label' => 'Содержимое страницы', 'surface' => 'page',
+            'placement' => 'content', 'visibility' => 'all', 'enabled' => true, 'background' => '', 'padding' => null,
+            'rows' => [[
+                'id' => self::CONTENT.'-row', 'gap' => 24, 'columns' => [[
+                    'id' => self::CONTENT.'-column', 'span' => 12, 'align' => 'top',
+                    'elements' => [
+                        ['id' => self::HEADING, 'type' => 'heading', 'level' => 1, 'align' => 'left', 'text' => '', 'size' => 'large', 'color' => ''],
+                        ['id' => self::TEXT, 'type' => 'text', 'align' => 'left', 'text' => '', 'size' => 'normal', 'color' => ''],
+                    ],
+                ]],
+            ]],
+        ];
+        return $document;
+    }
 
     public static function decode(string $json): array
     {

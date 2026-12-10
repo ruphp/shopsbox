@@ -58,16 +58,18 @@ final class LayoutDocumentNormalizer
         $sections = [];
         $surfaceCounts = [];
         $homeCatalog = false;
-        $inputSections = $this->items($document['sections'] ?? [], $page ? 16 : 50);
+        $inputSections = $this->items($document['sections'] ?? [], $page ? 17 : 50);
         $requiredIds = array_map(static fn (string $surface): string => 'shopsbox-system-'.$surface, self::COMMERCE_SURFACES);
         $systemCount = count(array_filter($requiredIds, static fn (string $id): bool => in_array($id, array_column($inputSections, 'id'), true)));
         if (count($inputSections) - $systemCount > 48) $this->invalid('Недопустимое число секций, строк, колонок или элементов.');
         foreach ($inputSections as $section) {
             $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', 'catalog', 'product']);
             $sectionId = $this->id($section, $seen);
-            $systemId = 'shopsbox-system-'.$surface;
-            $required = in_array($surface, self::COMMERCE_SURFACES, true) && $sectionId === $systemId;
-            $foundComponent = false;
+            $systemId = $page ? MerchantPageLayout::CONTENT : 'shopsbox-system-'.$surface;
+            $pageContent = $page && $sectionId === $systemId;
+            $required = $pageContent || (in_array($surface, self::COMMERCE_SURFACES, true) && $sectionId === $systemId);
+            $requiredElements = $pageContent ? [MerchantPageLayout::HEADING => 'heading', MerchantPageLayout::TEXT => 'text'] : ($required ? [$systemId.'-element' => $surface] : []);
+            $foundComponents = 0;
             if (!$required) {
                 $surfaceCounts[$surface] = ($surfaceCounts[$surface] ?? 0) + 1;
                 if ($surfaceCounts[$surface] > 16) $this->invalid('На каждой странице может быть не больше 16 дополнительных секций.');
@@ -92,27 +94,29 @@ final class LayoutDocumentNormalizer
                     foreach ($this->items($column['elements'] ?? [], 12) as $element) {
                         $elementId = $this->id($element, $seen);
                         $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES));
-                        $systemElement = $systemColumn && $elementId === $systemId.'-element' && $type === $surface;
+                        $systemElement = $systemColumn && ($requiredElements[$elementId] ?? null) === $type;
+                        $boundPageContent = $pageContent && $systemElement;
                         $this->checkSystemId($elementId, $systemElement);
+                        if ($systemElement) ++$foundComponents;
                         if (!$systemElement && ++$elementCount > 100) $this->invalid('В макете может быть не больше 100 элементов.');
                         $value = ['id' => $elementId, 'type' => $type, 'align' => $this->choice($element['align'] ?? 'left', ['left', 'center', 'right'])];
                         if (in_array($type, self::COMMERCE_SURFACES, true)) {
                             if ($systemElement) {
-                                $foundComponent = true;
                                 $elements[] = $value;
                                 continue;
                             }
                             if ($type !== 'catalog' || $surface !== 'home' || $homeCatalog) $this->invalid('Дополнительный каталог можно добавить только один раз на главной.');
                             $homeCatalog = true;
                         } elseif ($type === 'heading' || $type === 'text') {
-                            $value['text'] = $this->text($element['text'] ?? '', $type === 'heading' ? 160 : 5000);
+                            // Document copy is stored in the title and body fields, not duplicated in the layout.
+                            $value['text'] = $boundPageContent ? '' : $this->text($element['text'] ?? '', $type === 'heading' ? 160 : 5000);
                             $value['color'] = $this->color($element['color'] ?? '');
                             $value['size'] = $this->choice($element['size'] ?? 'normal', ['small', 'normal', 'large']);
                             if(array_key_exists('font_weight',$element))$value['font_weight']=$this->integer($element['font_weight'],[300,400,500,600,700,800]);
-                            if($type==='text' && array_key_exists('format',$element))$value['format']=$this->choice($element['format'],['plain','html']);
+                            if($type==='text' && !$boundPageContent && array_key_exists('format',$element))$value['format']=$this->choice($element['format'],['plain','html']);
                             if ($type === 'heading') {
-                                $level = $element['level'] ?? 2;
-                                $levels = $allowH1 && !$page && $surface === 'home' ? [1, 2, 3, 4] : [2, 3, 4];
+                                $level = $boundPageContent ? 1 : ($element['level'] ?? 2);
+                                $levels = $boundPageContent ? [1] : ($allowH1 && !$page && $surface === 'home' ? [1, 2, 3, 4] : [2, 3, 4]);
                                 if (!is_int($level) || !in_array($level, $levels, true)) $this->invalid('Выберите доступный уровень заголовка секции.');
                                 $value['level'] = $level;
                             }
@@ -196,6 +200,11 @@ final class LayoutDocumentNormalizer
                         }
                         if (array_key_exists('responsive', $element)) {
                             $responsive = $this->responsive($element['responsive'], $type);
+                            if ($boundPageContent) foreach ($responsive as $device => $settings) {
+                                unset($settings['hidden']);
+                                if ($settings === []) unset($responsive[$device]);
+                                else $responsive[$device] = $settings;
+                            }
                             if ($responsive !== []) $value['responsive'] = $responsive;
                         }
                         $elements[] = $value;
@@ -218,7 +227,7 @@ final class LayoutDocumentNormalizer
                     if ($responsive !== []) $rows[array_key_last($rows)]['responsive'] = $responsive;
                 }
             }
-            if ($required && !$foundComponent) $this->invalid('Обязательный элемент страницы нельзя удалить или перенести.');
+            if ($foundComponents !== count($requiredElements)) $this->invalid('Обязательные элементы страницы нельзя удалить или перенести.');
             $sections[] = [
                 'id' => $sectionId, 'label' => $this->text($section['label'] ?? 'Секция', 80),
                 'background' => $this->color($section['background'] ?? ''),
@@ -242,19 +251,19 @@ final class LayoutDocumentNormalizer
             foreach (['background_overlay', 'mobile_background_overlay'] as $key) {
                 if (array_key_exists($key, $section)) $sections[$sectionIndex][$key] = $this->integer($section[$key], range(0, 90));
             }
-            if (array_key_exists('source_preset', $section)) {
+            if (!$required && array_key_exists('source_preset', $section)) {
                 $source=$section['source_preset'];
                 if(!is_array($source)||($source['version']??null)!==1||!is_string($source['id']??null)||!in_array($source['id'],array_column(LandingSectionPresets::catalog()['items'],'id'),true))$this->invalid('Исходная заготовка секции не поддерживается.');
                 $sections[array_key_last($sections)]['source_preset']=['id'=>$source['id'],'version'=>1];
             }
             if ($surface !== 'home') {
                 $sections[array_key_last($sections)]['surface'] = $surface;
-                $sections[array_key_last($sections)]['placement'] = $this->choice($section['placement'] ?? 'after', ['before', 'after']);
+                $sections[array_key_last($sections)]['placement'] = $pageContent ? 'content' : $this->choice($section['placement'] ?? 'after', ['before', 'after']);
                 $sections[array_key_last($sections)]['visibility'] = $required ? 'all' : $this->choice($section['visibility'] ?? 'first', ['first', 'all']);
             }
             if ($page) {
                 if (array_key_exists('enabled', $section) && !is_bool($section['enabled'])) $this->invalid('Некорректная видимость секции.');
-                $sections[array_key_last($sections)]['enabled'] = $section['enabled'] ?? true;
+                $sections[array_key_last($sections)]['enabled'] = $pageContent || ($section['enabled'] ?? true);
             }
         }
 
@@ -263,7 +272,7 @@ final class LayoutDocumentNormalizer
 
     private function checkSystemId(string $id, bool $isRequired): void
     {
-        if (!$isRequired && preg_match('/^shopsbox-system-(catalog|product)(-(row|column|element))?$/D', $id)) {
+        if (!$isRequired && preg_match('/^shopsbox-system-(?:(?:catalog|product)(?:-(?:row|column|element))?|page-content(?:-(?:row|column|heading|text))?)$/D', $id)) {
             $this->invalid('Обязательный элемент страницы нельзя перенести.');
         }
     }

@@ -28,6 +28,12 @@ assert.equal(commerce.autoload, undefined);
 assert.deepEqual(commerce.newFiles, ['backend/templates/storefront/_embedded_catalog.html.twig']);
 assert.equal(commerce.count, commerce.baseCount + commerce.newFiles.length);
 assert.equal(commerce.healthPaths.length, 3);
+const pages = profiles.builderPages;
+assert.equal(pages.base, 'ea56d808e3e292941ccfa1dc31b94e8d77e5fafa');
+assert.equal(pages.maintenance, true);
+assert.equal(pages.autoload, undefined);
+assert.equal(pages.count, pages.baseCount);
+assert.equal(pages.healthAssets.length, 6);
 for (const value of ['https://evil.test/', '//evil.test/', '/path;bad', '/assets/../private', '/line\nbreak']) {
     profiles.button.healthPaths = [value];
     try { assert.throws(() => main(['node', 'release', 'prepare', 'button']), /Invalid internal health path/); }
@@ -39,7 +45,7 @@ for (const [name, profile] of Object.entries(profiles)) {
     if (name === 'nativeBuilder') continue;
     assert.doesNotThrow(() => assertReleaseManifest(profile), name);
     assert.equal(resolveAutoloadVerifier(profile), 'verify-guided-launch-autoload.php', name);
-    if (!['builderControls','builderCommerce'].includes(name)) {
+    if (!['builderControls','builderCommerce','builderPages'].includes(name)) {
         assert.equal(profile.maintenance, undefined, name);
         assert.equal(profile.healthPaths, undefined, name);
         assert.equal(profile.healthAssets, undefined, name);
@@ -104,9 +110,9 @@ for (const name of Object.keys(profiles)) {
     module.exports.main(['node', 'release', 'apply', name]);
     assert.equal(scripts.length, 3);
     const apply = scripts[2];
-    if (name === 'builderCommerce') assert.ok(apply.includes('console cache:clear;console lint:twig templates'));
+    if (['builderCommerce','builderPages'].includes(name)) assert.ok(apply.includes('console cache:clear;console lint:twig templates'));
     else assert.ok(apply.includes('console lint:twig templates;console cache:clear'));
-    if (['nativeBuilder','builderControls','builderCommerce'].includes(name)) {
+    if (['nativeBuilder','builderControls','builderCommerce','builderPages'].includes(name)) {
         if (name === 'nativeBuilder') nativeBuilderApply = apply;
         assert.ok(apply.includes('set -o noclobber'));
         assert.ok(apply.includes('Host: shopsbox.ru'));

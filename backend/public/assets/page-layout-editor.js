@@ -5,7 +5,11 @@
         const host = editor.querySelector('[data-page-layout-host]');
         const tree = editor.querySelector('[data-page-composition-tree]');
         const path = editor.querySelector('[data-page-composition-path]');
-        const copy = editor.querySelector('[data-page-copy-fields]');
+        const contentId = 'shopsbox-system-page-content';
+        const fields = {
+            [contentId + '-heading']: editor.querySelector('[data-page-title]'),
+            [contentId + '-text']: editor.querySelector('[data-page-body]'),
+        };
         const frame = editor.querySelector('[data-appearance-frame]');
         const events = new AbortController();
         let root, builder, selection = initialSelection==='library'?'tree':initialSelection, tab = 'content', loading = false, dragging = false;
@@ -20,6 +24,7 @@
         const button = (label, callback, image = 'chevron-right') => { const node = el('button', 'navigation-item'); node.type = 'button'; node.append(el('span', '', label), icon(image)); node.addEventListener('click', callback); return node; };
         const command = (name, label, callback) => { const node = button('', callback, name); node.className = 'icon-button'; node.title = label; node.setAttribute('aria-label', label); return node; };
         const documentState = () => JSON.parse(root.querySelector('[data-layout-document]').value);
+        const snapshot = () => JSON.stringify([documentState(), ...Object.values(fields).map(field => field.value)]);
         const locate = id => {
             for (const section of documentState().sections) {
                 if (section.id === id) return { section, node: section, kind: 'section' };
@@ -38,14 +43,14 @@
             tree.querySelectorAll('.navigation-tree-highlight').forEach(node=>node.classList.remove('navigation-tree-highlight'));
             const doc = frame.contentDocument; doc?.querySelectorAll('.navigation-highlight').forEach(node => node.classList.remove('navigation-highlight'));
             doc?.documentElement.classList.remove('has-builder-hover');
-            const target = kind === 'content' ? doc?.querySelector('[data-page-content]') : doc?.querySelector(`[data-layout-${kind}="${id}"]`);
+            const target = doc?.querySelector(`[data-layout-${kind}="${id}"]`);
             if(target){editor.classList.remove('is-canvas-hovered');target.classList.add('navigation-highlight');doc.documentElement.classList.add('has-builder-hover');}
             if(scroll)target?.scrollIntoView({block:'center',behavior:'smooth'});
         };
         const show = value => { selection = value; tab = 'content'; render(); };
         const record = () => {
             if (loading) return;
-            const value = JSON.stringify(documentState()), now = Date.now();
+            const value = snapshot(), now = Date.now();
             if (history[position] !== value) {
                 if (position > 0 && now - lastRecord < 600 && document.activeElement?.matches('input[type=text],textarea')) history[position] = value;
                 else { history.splice(position + 1); history.push(value); position = history.length - 1; }
@@ -58,7 +63,7 @@
             loading = true; builder?.dispose();
             host.replaceChildren(editor.querySelector('[data-page-layout-template]').content.cloneNode(true)); root = host.querySelector('[data-page-layout-editor]');
             root.querySelector('[data-layout-document]').value = JSON.stringify(document);
-            builder = api.layout(root, { page: true, form: 'merchant-page-form', blocks: data.productBlocks, images: [...editor.querySelector('[data-slide-field=image_id]').options].filter(option => option.value).map(option => ({ id: option.value, label: option.textContent, url: option.dataset.imageUrl })), onChange: record, onError: failed, onSelect: value => { selection = value; tab = ['row', 'column'].includes(locate(value)?.kind) ? 'settings' : 'content'; render(); } });
+            builder = api.layout(root, { page: true, pageContent: fields, form: 'merchant-page-form', blocks: data.productBlocks, images: [...editor.querySelector('[data-slide-field=image_id]').options].filter(option => option.value).map(option => ({ id: option.value, label: option.textContent, url: option.dataset.imageUrl })), onChange: record, onError: failed, onSelect: value => { selection = value; tab = ['row', 'column'].includes(locate(value)?.kind) ? 'settings' : 'content'; render(); } });
             root.addEventListener('appearance:locate-layout',event=>{
                 if (selection!=='tree') show('tree');
                 editor.classList.remove('is-sidebar-hidden');
@@ -83,7 +88,9 @@
         };
         const restore = next => {
             if (next < 0 || next >= history.length || dragging) return;
-            position = next; mount(JSON.parse(history[next])); render(); changed();
+            const [document, ...values] = JSON.parse(history[next]);
+            Object.values(fields).forEach((field, index) => { field.value = values[index]; });
+            position = next; mount(document); render(); changed();
         };
         const renderFields = () => {
             root.querySelectorAll('.navigation-panel-active,.navigation-node-path,.navigation-node-target,.navigation-field-hidden').forEach(node => node.classList.remove('navigation-panel-active', 'navigation-node-path', 'navigation-node-target', 'navigation-field-hidden'));
@@ -103,12 +110,10 @@
         const render = () => {
             if (!root) return;
             sortables.forEach(item => item.destroy()); sortables = []; path.replaceChildren(); tree.replaceChildren();
-            if (!['tree', 'content'].includes(selection) && !locate(selection)) selection = 'tree';
-            copy.hidden = selection !== 'content'; tree.hidden = selection !== 'tree';
-            root.querySelector('[data-layout-add]').hidden = selection !== 'tree';
+            if (selection !== 'tree' && !locate(selection)) selection = 'tree';
+            tree.hidden = selection !== 'tree';
             path.className = 'page-composition-path';
             if (selection !== 'tree') path.append(button('Структура страницы', () => show('tree'), 'layers'));
-            if (selection === 'content') path.append(el('strong', '', 'Основной текст'));
             const location = locate(selection);
             if (location) {
                 const crumbs = el('nav', 'navigation-breadcrumbs'); crumbs.setAttribute('aria-label', 'Путь к элементу страницы');
@@ -121,32 +126,37 @@
             const redo = command('redo-2', 'Повторить изменение макета страницы', () => restore(position + 1)); redo.disabled = position >= history.length - 1;
             tools.append(undo, redo); path.append(tools);
             if (selection === 'tree') { const ready = button('Библиотека', () => api.readySectionLibrary.open(root), 'layers'); ready.dataset.pageReadySections = ''; path.append(ready); }
-            for (const placement of ['before', 'content', 'after']) {
-                if (placement === 'content') { const content = button('Основной текст', () => show('content'), 'type'); content.dataset.pageContentEdit = ''; tree.append(content); continue; }
-                const sections = documentState().sections.filter(section => (section.placement || 'after') === placement);
-                if (!sections.length) continue;
-                tree.append(el('h3', 'merchant-builder-group-title', placement === 'before' ? 'Над основным текстом' : 'Под основным текстом'));
-                const group = el('div', 'navigation-tree');
-                sections.forEach(section => {
-                    const wrapper = el('section', 'navigation-tree-section'); wrapper.dataset.pageSection = section.id; wrapper.classList.toggle('is-disabled', section.enabled === false);
-                    const heading = el('div', 'navigation-tree-heading'); const link = button(section.label || 'Секция', () => builder.focus(section.id), 'layers'); heading.append(link);
-                    heading.append(command('eye-off', section.enabled === false ? 'Показать секцию' : 'Скрыть секцию', () => { const check = root.querySelector(`[data-section-control="layout:${section.id}"] input[type=checkbox]`); check.checked = !check.checked; check.dispatchEvent(new Event('change', { bubbles: true })); }));
-                    wrapper.append(heading); link.addEventListener('mouseenter', () => highlight('section', section.id)); link.addEventListener('mouseleave', () => highlight('none', ''));
-                    api.structure(section,wrapper,{target:root,scope:tree,sortables,focus:builder.focus,highlight,page:true});
-                    const insert=command('plus','Добавить секцию после: '+section.label,()=>root.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:section.id}})));
-                    insert.classList.add('structure-section-insert');wrapper.append(insert);group.append(wrapper);
-                }); tree.append(group);
-                sortables.push(new Sortable(group, { draggable: '[data-page-section]', handle: '.navigation-tree-heading', animation: 150, onStart: () => { dragging = true; }, onEnd: () => queueMicrotask(() => { dragging = false; const sections = [...tree.querySelectorAll('[data-page-section]')].map(node => node.dataset.pageSection); root.dispatchEvent(new CustomEvent('appearance:layout-order', { detail: { sections } })); }) }));
+            const group = el('div', 'navigation-tree'), sections = documentState().sections;
+            const ordered = ['before', 'content', 'after'].flatMap(placement => sections.filter(section => (section.placement || 'after') === placement));
+            for (const section of ordered) {
+                const required = section.id === contentId;
+                const wrapper = el('section', 'navigation-tree-section'); wrapper.dataset.pageSection = section.id;
+                wrapper.classList.toggle('is-disabled', section.enabled === false);
+                if (required) wrapper.dataset.navigationRequired = '';
+                const heading = el('div', 'navigation-tree-heading'), link = button(section.label || 'Секция', () => builder.focus(section.id), 'layers');
+                heading.append(link);
+                if (!required) heading.append(command(section.enabled === false ? 'eye-off' : 'eye', section.enabled === false ? 'Показать секцию' : 'Скрыть секцию', () => { const check = root.querySelector(`[data-section-control="layout:${section.id}"] input[type=checkbox]`); check.checked = !check.checked; check.dispatchEvent(new Event('change', { bubbles: true })); }));
+                wrapper.append(heading); link.addEventListener('mouseenter', () => highlight('section', section.id)); link.addEventListener('mouseleave', () => highlight('none', ''));
+                api.structure(section,wrapper,{target:root,scope:tree,sortables,focus:builder.focus,highlight,page:true,required});
+                const add = before => {
+                    const insert = command('plus','Добавить секцию '+(before?'перед: ':'после: ')+section.label,()=>root.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:section.id,before}})));
+                    insert.classList.add('structure-section-insert');
+                    if (before) insert.classList.add('structure-section-insert-before');
+                    return insert;
+                };
+                if (required) wrapper.prepend(add(true));
+                wrapper.append(add(false)); group.append(wrapper);
             }
+            tree.append(group);
+            sortables.push(new Sortable(group, { draggable: '[data-page-section]:not([data-navigation-required])', handle: '.navigation-tree-heading', animation: 150, onStart: () => { dragging = true; }, onEnd: () => queueMicrotask(() => { dragging = false; const sections = [...group.children].map(node => node.dataset.pageSection); root.dispatchEvent(new CustomEvent('appearance:layout-order', { detail: { sections } })); }) }));
             renderFields();
         };
-        mount(data.layout || { version: 1, sections: [] }); history = [JSON.stringify(documentState())]; position = 0; render();
+        mount(data.layout || { version: 1, sections: [] }); history = [snapshot()]; position = 0; render();
         return {
             document: documentState, selection: () => selection,
             frameReady: frame => {
                 root.dispatchEvent(new CustomEvent('appearance:canvas-ready', { detail: { frame } }));
                 const doc=frame.contentDocument;
-                doc.addEventListener('click',event=>{if(event.target.closest('[data-page-content]')&&!event.target.closest('a,button'))show('content');},{signal:events.signal});
                 doc.addEventListener('mouseover',event=>{
                     const node=event.target.closest('[data-layout-element],[data-layout-column],[data-layout-row],[data-layout-section]');
                     highlight('none','');

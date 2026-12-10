@@ -20,7 +20,7 @@ const output = path.resolve(__dirname, '../../var/section-save-navigation'); fs.
         const save = page.locator('.appearance-actions-top button'), dialog = page.locator('[data-editor-exit-dialog]');
         assert.equal(await save.isVisible(), false); assert.ok(await page.locator('[data-preflight-open]').isVisible());
         const open = async () => {
-            await menu.getByRole('button', { name: 'Элементы шаблона', exact: true }).click();
+            await menu.getByRole('button', { name: 'Макет шаблона', exact: true }).click();
             await menu.getByRole('button', { name: 'Шапка', exact: true }).click();
             await menu.getByRole('button', { name: 'Логотип и название', exact: true }).click();
         };
@@ -30,7 +30,7 @@ const output = path.resolve(__dirname, '../../var/section-save-navigation'); fs.
         await field.fill(initial); assert.ok(await save.isDisabled());
         await field.fill('Discard me');
         await back.click(); await back.click(); await back.click();
-        await dialog.waitFor(); assert.match(await dialog.textContent(), /раздела «Элементы шаблона»/);
+        await dialog.waitFor(); assert.match(await dialog.textContent(), /раздела «Макет шаблона»/);
         await dialog.locator('[data-editor-exit-cancel]').click(); assert.equal(await field.inputValue(), 'Discard me');
         await back.click(); await dialog.locator('[data-editor-exit-confirm]').click();
         await page.waitForURL(origin + '/owner/store/appearance'); await ready();

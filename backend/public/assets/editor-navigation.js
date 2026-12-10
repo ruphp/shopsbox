@@ -43,7 +43,7 @@
         const registerPanels = () => panels().forEach((panel, index) => { panel.dataset.navigationPanel ||= panel.dataset.configSection || 'settings-' + index; });
         const panelById = id => panels().find(panel => panel.dataset.navigationPanel === id || panel.dataset.configSection === id);
         const current = () => stack[stack.length - 1];
-        const menuState = kind => ({ kind, title: { home: 'Конструктор', layout: 'Элементы шаблона', header: 'Шапка', style: 'Стиль', pages: 'Информационные страницы', templates: 'Основные страницы', menus: 'Меню', settings: 'Настройки' }[kind] });
+        const menuState = kind => ({ kind, title: { home: 'Конструктор', layout: 'Макет шаблона', header: 'Шапка', style: 'Стиль', pages: 'Информационные страницы', templates: 'Основные страницы', menus: 'Меню', settings: 'Настройки' }[kind] });
         const treePath = value => [menuState('home'), menuState('templates'), { kind: 'tree', surface: value, title: { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара' }[value] }];
         const goTo = next => {
             if (api.merchantPages?.active()) { api.merchantPages.leave(() => { stack = next; currentTab = 'content'; render(); heading.focus({ preventScroll: true }); }); return; }
@@ -237,8 +237,8 @@
                     addHover(entry, selectors[id]); screen.append(entry);
                 }
             } else if (state.kind === 'style') {
-                panels().filter(panel => panel.dataset.editorPanel === 'style').forEach(panel => { const entry = item(panel.querySelector('legend').textContent.trim(), () => openPanel(panel)); addHover(entry, styleSelector(panel)); screen.append(entry); });
                 screen.append(item('Сменить тематику и стиль',()=>api.readySectionLibrary.open(editor,'','pages'),'layers'));
+                panels().filter(panel => panel.dataset.editorPanel === 'style').forEach(panel => { const entry = item(panel.querySelector('legend').textContent.trim(), () => openPanel(panel)); addHover(entry, styleSelector(panel)); screen.append(entry); });
             } else if (state.kind === 'pages') {
                 api.merchantPages.renderList(screen, openMerchantPage);
             } else if (state.kind === 'merchant-page') {

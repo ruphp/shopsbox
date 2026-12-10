@@ -8,6 +8,7 @@ use App\Storefront\Application\Dto\StorefrontStoreView;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\Exception\MerchantPageConflict;
 use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
+use App\Tenant\Application\Service\MerchantPageLayout;
 use App\Tenant\Application\UseCase\ManageMerchantPagesUseCase;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use App\Tenant\Domain\MerchantPageDraft;
@@ -69,7 +70,7 @@ final readonly class MerchantPageEditorController
             $theme = $settings->themeSettings['appearance_draft'] ?? $settings->themeSettings;
             $store = new StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->previewDomain(), $theme, $settings->defaultCurrency, $settings->contactEmail, $settings->contactPhone, $settings->contactCity, $settings->contactAddress);
             $response = new Response($this->twig->render('tenant/merchant_page_canvas.html.twig', [
-                'store' => $store, 'page' => ['title' => $draft->title, 'body' => $draft->body, 'layout' => $draft->layout],
+                'store' => $store, 'page' => ['title' => $draft->title, 'body' => $draft->body, 'layout' => MerchantPageLayout::withContentSection($draft->layout ?? MerchantPageLayout::EMPTY)],
                 'layoutProductBlocks' => $this->products->forStore(new StorefrontStoreView($settings->storeId, $settings->tenantId, $settings->name, $settings->slug, $settings->previewDomain(), $settings->themeSettings, $settings->defaultCurrency), $draft->layout),
                 'canonicalPath' => MerchantPageDraft::publicPath($documentSlug, $settings->slug, false),
                 'appearancePreview' => true, 'appearanceCanvas' => true,
@@ -82,20 +83,21 @@ final readonly class MerchantPageEditorController
     private function pageView(array $page, StoreSettingsView $store, bool $body = true): array
     {
         $published = $page['published_title'] !== null;
+        $systemDefault = !$published && isset(MerchantPageDraft::OPTIONAL[$page['slug']]);
         $changed = $published && ($page['draft_title'] !== $page['published_title'] || $page['draft_body'] !== $page['published_body'] || ($page['draft_layout'] ?? \App\Tenant\Application\Service\MerchantPageLayout::EMPTY) !== ($page['published_layout'] ?? \App\Tenant\Application\Service\MerchantPageLayout::EMPTY));
         $view = [
             'slug' => $page['slug'], 'title' => $page['draft_title'], 'revision' => $page['revision'],
-            'published' => $published, 'changed' => $changed,
+            'published' => $published, 'changed' => $changed, 'systemDefault' => $systemDefault,
             'publicTitle' => $page['published_title'],
             'storePublished' => $store->publicationStatus === 'published',
-            'status' => $published ? ($changed ? 'Есть черновик' : 'Опубликовано') : ($page['revision'] === '' ? 'Не заполнено' : 'Черновик'),
+            'status' => $published ? ($changed ? 'Есть черновик' : 'Опубликовано') : ($page['revision'] === '' ? ($systemDefault ? 'Шаблон платформы' : 'Не заполнено') : 'Черновик'),
             'publicPath' => 'https://'.($store->publicSubdomain ?: $store->slug).'.shopsbox.ru'.MerchantPageDraft::publicPath($page['slug'], $store->slug, true),
             'hostPath' => MerchantPageDraft::publicPath($page['slug'], $store->slug, true),
         ];
         if ($body) {
             $blocks = $store->themeSettings['product_blocks'] ?? [];
             if ($blocks === []) $blocks = [['id' => 'featured', 'title' => $store->themeSettings['featured_title'] ?? 'Популярное']];
-            $view += ['body' => $page['draft_body'], 'layout' => $page['draft_layout'] ?? \App\Tenant\Application\Service\MerchantPageLayout::EMPTY, 'hint' => MerchantPageDraft::hint($page['slug']), 'productBlocks' => array_map(static fn (array $block): array => ['id' => $block['id'], 'title' => $block['title']], $blocks)];
+            $view += ['body' => $page['draft_body'], 'layout' => MerchantPageLayout::withContentSection($page['draft_layout'] ?? MerchantPageLayout::EMPTY), 'hint' => MerchantPageDraft::hint($page['slug']), 'productBlocks' => array_map(static fn (array $block): array => ['id' => $block['id'], 'title' => $block['title']], $blocks)];
         }
         return $view;
     }

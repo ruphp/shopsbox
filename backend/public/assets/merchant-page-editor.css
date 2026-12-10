@@ -10,8 +10,6 @@
 .merchant-builder-panel .appearance-field > span { font-size: 13px; }
 .merchant-builder-panel input, .merchant-builder-panel textarea { width: 100%; min-width: 0; font-size: 14px; }
 .merchant-builder-panel textarea { min-height: 320px; line-height: 1.5; resize: vertical; }
-[data-page-copy-fields] { display: grid; gap: 16px; }
-[data-page-copy-fields][hidden] { display: none; }
 [data-page-layout-editor] > textarea { min-height: 0; }
 [data-page-layout-editor] .navigation-item { font-size: 13px; }
 .page-composition-path { display: grid; gap: 8px; }
@@ -20,6 +18,8 @@
 .page-layout-history { display: flex; gap: 6px; }
 .page-layout-history .icon-button { width: 30px; height: 30px; padding: 6px; }
 .page-layout-history .icon-button img { width: 18px; height: 18px; }
+[data-page-publication] img { opacity: .7; }
+[data-page-publication]:hover img, [data-page-publication]:focus-visible img { opacity: 1; }
 [data-page-layout-editor] .navigation-node-tabs[hidden] { display: none; }
 [data-page-layout-editor] .layout-element-dialog img { width: 20px; height: 20px; }
 .merchant-builder-actions { display: flex; gap: 8px; }

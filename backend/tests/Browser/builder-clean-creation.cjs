@@ -56,6 +56,18 @@ const tree = async page => {
         assert.equal(await page.locator('[data-layout-field=text]:visible').getAttribute('maxlength'),'5000');
         await page.locator('[data-layout-field=format]:visible').selectOption('html');
         await page.locator('[data-layout-field=text]:visible').fill('<p><strong>Форматированный текст</strong></p>'); await ready(page);
+        const image = await add('image');
+        const decorative = page.getByRole('checkbox', {name:'Декоративное изображение (как часть дизайнерской задумки)', exact:true});
+        const alt = page.locator('[data-layout-field=alt]:visible');
+        assert.notEqual(image.decorative, true);
+        assert.equal(await decorative.isChecked(), false);
+        assert.ok(await alt.isEnabled());
+        await decorative.check();
+        assert.ok(await alt.isDisabled());
+        await decorative.uncheck();
+        assert.ok(await alt.isEnabled());
+        await page.locator('[data-navigation-node-tabs] [data-navigation-tab=advanced]').click();
+        assert.equal(await page.getByText('Переместить в колонку', {exact:true}).count(), 0);
         const contacts=await add('contacts'); assert.equal(contacts.title,'');
         for(const key of ['show_phone','show_email','show_address'])assert.equal(contacts[key],true);
         await page.locator('[data-layout-field=title]:visible').fill('Связаться с магазином');

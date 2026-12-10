@@ -9,7 +9,12 @@
 {% block storefront_content %}
     {% for placement in ['before', 'content', 'after'] %}
         {% if placement == 'content' %}
-            <section class="section" data-page-content><article class="wrap merchant-document"><p class="eyebrow">{{ store.name }}</p><h1>{{ page.title }}</h1><div class="merchant-document-body">{{ page.body }}</div></article></section>
+            {% set core = page.layout.sections|default([])|filter(section => section.id == constant('App\\Tenant\\Application\\Service\\MerchantPageLayout::CONTENT'))|first %}
+            {% if core %}
+                {% include 'storefront/_layout_section.html.twig' with {layoutSection: core, documentPage: page} %}
+            {% else %}
+                <section class="section" data-page-content><article class="wrap merchant-document"><p class="eyebrow">{{ store.name }}</p><h1>{{ page.title }}</h1><div class="merchant-document-body">{{ page.body }}</div></article></section>
+            {% endif %}
         {% else %}
             {% for layoutSection in page.layout.sections|default([]) %}
                 {% if (layoutSection.enabled is not defined or layoutSection.enabled) and layoutSection.placement|default('after') == placement %}{% include 'storefront/_layout_section.html.twig' %}{% endif %}

@@ -77,6 +77,26 @@ profiles.builderCommerce={
  healthPaths:['/templates/demo/flowers--flower-market','/templates/demo/flowers--flower-market/products','/templates/demo/flowers--flower-market/products/rozy-tihoye-priznanie'],
 };
 profiles.builderCommerce.healthAssets=profiles.builderCommerce.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
+profiles.builderPages={
+ base:'ea56d808e3e292941ccfa1dc31b94e8d77e5fafa',prefix:'shopsbox-builder-pages',baseCount:937,count:937,maintenance:true,
+ cacheBeforeTwigLint:true,
+ files:[
+  'backend/public/assets/editor-navigation.js',
+  'backend/public/assets/layout-editor.js',
+  'backend/public/assets/layout-preflight.js',
+  'backend/public/assets/merchant-page-editor.css',
+  'backend/public/assets/merchant-page-editor.js',
+  'backend/public/assets/page-layout-editor.js',
+  'backend/src/Tenant/Application/Service/LayoutDocumentNormalizer.php',
+  'backend/src/Tenant/Application/Service/MerchantPageLayout.php',
+  'backend/src/Tenant/Presentation/Http/Controller/MerchantPageEditorController.php',
+  'backend/templates/storefront/_layout_section.html.twig',
+  'backend/templates/storefront/merchant_page.html.twig',
+  'backend/templates/tenant/store_appearance.html.twig',
+ ],
+ healthPaths:profiles.builderCommerce.healthPaths,
+};
+profiles.builderPages.healthAssets=profiles.builderPages.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 const resolveAutoloadVerifier=profile=>{const file=profile.autoloadVerifier??'verify-guided-launch-autoload.php';if(typeof file!=='string'||!/^verify-[a-z0-9-]+-autoload\.php$/.test(file))throw Error('Invalid autoload verifier');return file;};
 const assertReleaseManifest=profile=>{
  if(profile.manifestFinalized===false)throw Error('Release manifest is not finalized; regenerate native-builder-files.json after the candidate commit');
@@ -95,6 +115,7 @@ const profileHealth=healthPaths.length>0||healthAssets.length>0;
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'backend/var/'+profile.prefix+'-release');fs.mkdirSync(out,{recursive:true});
 const base=profile.base,ssh='C:/Windows/System32/OpenSSH/ssh.exe',scp='C:/Windows/System32/OpenSSH/scp.exe',host='root@95.81.114.115';
 const g=args=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}),action=argv[2];
+const transfer=(source,target)=>execFileSync(scp,['-q','-o','BatchMode=yes','-o','ConnectTimeout=10','-o','ServerAliveInterval=10','-o','ServerAliveCountMax=2',source,target],{stdio:['ignore','inherit','inherit'],timeout:90000});
 const common=String.raw`set -Eeuo pipefail
 umask 077
 stage=$1 commit=$2 base=$3 prefix=$4
@@ -120,7 +141,7 @@ if(action==='prepare'){
  const commit=g(['rev-parse','HEAD']).trim(),c={commit,stage:'/root/'+profile.prefix+'-'+commit.slice(0,12)};
  if(profile.manifestCommit&&profile.manifestCommit!==commit)throw Error('Release manifest commit does not match HEAD');
  fs.writeFileSync(path.join(out,'candidate.json'),JSON.stringify(c));g(['bundle','create',path.join(out,'release.bundle'),base+'..HEAD']);
- run(c,'set -eu\ntest ! -e "$1"\ninstall -d -m700 "$1"\n');execFileSync(scp,['-q','-o','BatchMode=yes',path.join(out,'release.bundle'),host+':'+c.stage+'/release.bundle']);
+ run(c,'set -eu\ntest ! -e "$1"\ninstall -d -m700 "$1"\n');transfer(path.join(out,'release.bundle'),host+':'+c.stage+'/release.bundle');
  console.log(run(c,common+String.raw`g fetch "$stage/release.bundle" "HEAD:refs/heads/staged-$prefix-\${commit:0:12}"
 g diff --name-only "$base" "$commit" -- "\${runtime[@]}" > "$stage/runtime.txt"
 printf '%s\n' "\${files[@]}" | cmp -s - "$stage/runtime.txt"
@@ -143,7 +164,7 @@ tar -czf "$stage/backup.tar.gz" -C "$stage" backup
 sha256sum "$stage/backup.tar.gz" > "$stage/backup.tar.gz.sha256"
 echo 'PASS scoped UI backup and preflight'
 `));
- for(const name of ['backup.tar.gz','backup.tar.gz.sha256'])execFileSync(scp,['-q','-o','BatchMode=yes',host+':'+c.stage+'/'+name,path.join(out,name)]);
+ for(const name of ['backup.tar.gz','backup.tar.gz.sha256'])transfer(host+':'+c.stage+'/'+name,path.join(out,name));
  const hash=crypto.createHash('sha256').update(fs.readFileSync(path.join(out,'backup.tar.gz'))).digest('hex');if(hash!==fs.readFileSync(path.join(out,'backup.tar.gz.sha256'),'utf8').split(/\s/)[0])throw Error('Backup hash mismatch');fs.writeFileSync(path.join(out,'verified-hash.txt'),hash);console.log('PASS downloaded backup '+hash);
 }else if(action==='apply'){
  const c=JSON.parse(fs.readFileSync(path.join(out,'candidate.json'),'utf8')),hash=fs.readFileSync(path.join(out,'verified-hash.txt'),'utf8');if(!/^[a-f0-9]{64}$/.test(hash))throw Error('Invalid hash');
