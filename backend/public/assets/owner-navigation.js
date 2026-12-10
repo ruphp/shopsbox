@@ -1,6 +1,19 @@
 (() => {
     const shell = document.querySelector('[data-owner-shell]');
-    if (!shell || shell.classList.contains('owner-shell-editor')) return;
+    if (!shell) return;
+    if (shell.classList.contains('owner-shell-editor')) {
+        if (document.querySelector('[data-store-start]')) window.ShopsBoxOwnerNavigation = Object.freeze({
+            async prepareTourTarget(selector, signal) {
+                if (signal?.aborted) return false;
+                const target = document.querySelector(selector);
+                if (!target || !target.getClientRects().length) return false;
+                target.scrollIntoView({block:'center'});
+                await new Promise(resolve=>requestAnimationFrame(resolve));
+                return !signal?.aborted && target.isConnected;
+            }
+        });
+        return;
+    }
     const sidebar = shell.querySelector('[data-owner-sidebar]'), toggle = shell.querySelector('[data-owner-menu-toggle]'), close = shell.querySelector('[data-owner-menu-close]'), backdrop = shell.querySelector('[data-owner-menu-backdrop]');
     const background = [shell.querySelector('[data-owner-main]'), shell.querySelector('[data-owner-topbar]')], mobile = matchMedia('(max-width: 999px)');
     let open = false, overflow = null;
@@ -25,7 +38,7 @@
             setOpen(sidebar.contains(target), false);
             await new Promise(resolve => setTimeout(resolve, mobile.matches ? 250 : 0));
             if (signal?.aborted) return false;
-            if (sidebar.contains(target)) target.scrollIntoView({block: 'nearest'});
+            target.scrollIntoView({block: sidebar.contains(target) ? 'nearest' : 'center'});
             await new Promise(resolve => requestAnimationFrame(resolve));
             return !signal?.aborted && target.getClientRects().length > 0;
         }

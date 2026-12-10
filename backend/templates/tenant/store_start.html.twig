@@ -7,7 +7,7 @@
     {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
     <form method="get" action="{{ path('owner_store_start') }}" class="start-theme-filter">
         <label for="start-theme">Тематика</label>
-        <div><select id="start-theme" name="kit" data-start-theme><option value="">Все тематики</option>{% for theme in themes %}<option value="{{ theme.id }}" {{ selectedTheme and selectedTheme.id == theme.id ? 'selected' : '' }}>{{ theme.name }}</option>{% endfor %}</select><noscript><button type="submit">Выбрать</button></noscript></div>
+        <div><select id="start-theme" name="kit" data-start-theme{% if not selectedTheme %} data-help="launch.appearance.target"{% endif %}><option value="">Все тематики</option>{% for theme in themes %}<option value="{{ theme.id }}" {{ selectedTheme and selectedTheme.id == theme.id ? 'selected' : '' }}>{{ theme.name }}</option>{% endfor %}</select><noscript><button type="submit">Выбрать</button></noscript></div>
     </form>
     {% if not selectedTheme %}
     <div class="start-theme-grid" aria-label="Тематики по алфавиту">
@@ -18,7 +18,7 @@
         <input type="hidden" name="_token" value="{{ csrf_token('store_start_' ~ settings.storeId) }}"><input type="hidden" name="kit" value="{{ selectedTheme.id }}">
         <fieldset class="start-style-fieldset"><legend>{{ selectedTheme.name }} - стиль</legend>
             <div class="start-style-grid">
-            {% for style in selectedTheme.styles %}<label class="start-style-tile"><input type="radio" name="kit_style" value="{{ style.id }}" required {{ selectedStyle == style.id or (not selectedStyle and loop.first) ? 'checked' : '' }}><span class="start-style-check" aria-hidden="true"><img src="/assets/editor-icons/check.svg?v=20261209-bold" alt=""></span><img src="{{ style.preview }}" alt="" width="460" height="320"><strong>{{ style.name }}</strong><a href="{{ path('template_demo_storefront_home', {storeSlug:style.slug}) }}" target="_blank" rel="noopener">Посмотреть в новой вкладке</a></label>{% endfor %}
+            {% for style in selectedTheme.styles %}<label class="start-style-tile"{% if loop.first %} data-help="launch.appearance.target"{% endif %}><input type="radio" name="kit_style" value="{{ style.id }}" required {{ selectedStyle == style.id or (not selectedStyle and loop.first) ? 'checked' : '' }}><span class="start-style-check" aria-hidden="true"><img src="/assets/editor-icons/check.svg?v=20261209-bold" alt=""></span><img src="{{ style.preview }}" alt="" width="460" height="320"><strong>{{ style.name }}</strong><a href="{{ path('template_demo_storefront_home', {storeSlug:style.slug}) }}" target="_blank" rel="noopener">Посмотреть в новой вкладке</a></label>{% endfor %}
             </div>
         </fieldset>
         <fieldset class="start-content"><legend>С чего начать</legend>

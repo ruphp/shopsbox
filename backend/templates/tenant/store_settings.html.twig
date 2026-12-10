@@ -32,7 +32,7 @@
                     </p>
                     <p>
                         <label for="store-description">Описание{{ setup ? ' *' : '' }}</label><br>
-                        <textarea id="store-description" name="public_description" rows="5" {{ setup ? 'required' : '' }}>{{ settings.publicDescription }}</textarea>
+                        <textarea id="store-description" name="public_description" rows="5"{% if setup %} required data-help="launch.details.target"{% endif %}>{{ settings.publicDescription }}</textarea>
                     </p>
                     <p>
                         <label for="store-email" data-help="settings.contacts">Контактный email{{ setup ? ' *' : '' }}</label><br>

@@ -95,4 +95,27 @@ final class StoreLaunchFlowTest extends TestCase
     {
         return new StoreSettingsView('tenant-'.$store, $store, 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', 'Description', 'owner@example.test', '+70000000000', themeSettings: ['configured' => true], publicationStatus: $this->publicationStatus);
     }
+
+    public function testLaunchGuideClaimUsesAtomicStoreScopedUpdateWithoutCompletionWrite(): void
+    {
+        $settings = new StoreSettingsView('tenant-a','a','Shop','shop','shop.test','draft','RUB','UTC',null,null,null,themeSettings:['launch_setup'=>['version'=>3]]);
+        $stores = $this->createStub(StoreRepository::class);
+        $stores->method('findSettingsByOwnerEmail')->willReturn($settings);
+        $products = $this->createStub(ProductRepository::class);
+        $db = $this->createMock(Connection::class);
+        $db->method('fetchOne')->willReturn(false);
+        $affected = [1,0];
+        $db->expects(self::exactly(2))->method('executeStatement')->willReturnCallback(static function (string $sql, array $params) use (&$affected): int {
+            self::assertStringStartsWith('UPDATE stores SET theme_settings=jsonb_set', $sql);
+            self::assertStringContainsString("guide_offered_at' IS NULL", $sql);
+            self::assertStringContainsString('WHERE id=? AND tenant_id=?', $sql);
+            self::assertStringNotContainsString('store_launch_state', $sql);
+            self::assertSame(['a','tenant-a'], array_slice($params,1));
+            return array_shift($affected);
+        });
+        $flow = new StoreLaunchFlow(new ShowStoreSettingsUseCase($stores),$products,$db);
+        self::assertTrue($flow->claimLaunchGuide('a@example.test'));
+        self::assertFalse($flow->claimLaunchGuide('a@example.test'));
+        self::assertFalse($flow->launchGuidePending($this->settings('a'),$flow->forSettings($this->settings('a'))));
+    }
 }

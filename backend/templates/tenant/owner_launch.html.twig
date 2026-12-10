@@ -2,7 +2,9 @@
 {% block title %}Первые шаги | ShopsBox{% endblock %}
 {% block owner_content %}
 <section class="section owner-dashboard"><div class="wrap">
-    <header class="dashboard-heading"><div><p class="eyebrow">Первые шаги</p><h1>{{ settings.name }}</h1></div></header>
+    <header class="dashboard-heading"><div><p class="eyebrow">Первые шаги</p><h1>{{ settings.name }}</h1></div>
+        {% if not submissionSucceeded|default(false) and owner_help.enabled %}<button class="button button-secondary" type="button" data-owner-help-open data-owner-help-tour="{{ owner_help.launchTourId }}" data-owner-launch-tour="{{ owner_help.launchTourId }}" data-owner-launch-context="{{ launch.contextKey }}"{% if launchGuidePending|default(false) %} data-launch-claim-url="{{ path('owner_launch_tour_claim') }}" data-launch-claim-token="{{ csrf_token('owner_launch_tour_' ~ settings.storeId) }}"{% endif %}><img src="/assets/editor-icons/mouse-pointer-2.svg" width="18" height="18" alt="">Тур по запуску</button>{% endif %}
+    </header>
     {% if submissionSucceeded|default(false) %}
         {% include 'tenant/_owner_overview_intro.html.twig' %}
         <div class="launch-submission-success" role="status"><strong>Магазин опубликован</strong><p><a href="{{ settings.publicStorefrontUrl }}" target="_blank" rel="noopener">Открыть сайт</a></p><a href="{{ path('owner_dashboard') }}">Перейти в кабинет</a></div>

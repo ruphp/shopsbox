@@ -26,7 +26,7 @@ final readonly class LaunchNavigationGuard
         if (!$progress->guidedStart || $progress->initialComplete() || $progress->publicationReady) return;
         $route = $request->attributes->get('_route', '');
         if (str_starts_with($request->getPathInfo(), '/owner/help/')) return;
-        $allowed = ['owner_dashboard','owner_store_settings','owner_store_settings_update'];
+        $allowed = ['owner_dashboard','owner_store_settings','owner_store_settings_update','owner_launch_tour_claim'];
         if ($progress->detailsReady) $allowed[] = 'owner_store_start';
         if ($progress->detailsReady && $progress->appearanceReady) $allowed = array_merge($allowed, ['owner_store_publication','owner_store_publication_update']);
         if (in_array($route, $allowed, true)) return;

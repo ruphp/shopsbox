@@ -61,15 +61,17 @@ final readonly class OwnerDashboardController
         $operational = $launch->initialComplete() && !$submissionSucceeded;
         $activation = ($launch->initialComplete() || $submissionSucceeded) ? $request->getSession()->remove('shopsbox_publication_support_activation') : null;
         if (!is_array($activation) || ($activation['store'] ?? null) !== $settings->storeId || $settings->publicationStatus !== 'pending_review') $activation = null;
+        $overviewEligible = (!$launch->guidedStart ? $submissionSucceeded : !$submissionSucceeded)
+            && $request->getSession()->get('shopsbox_publication_intro_store') === $settings->storeId
+            && $this->launch->introPending($settings, $launch);
         return new Response($this->twig->render($operational ? 'tenant/owner_overview.html.twig' : ($launch->guidedStart ? 'tenant/owner_launch.html.twig' : 'tenant/owner_dashboard.html.twig'), [
             'settings' => $settings,
             'phoneVerified' => $this->users->hasVerifiedPhone($ownerEmail),
             'canModerate' => $this->platformAccess->findActorId($ownerEmail, true) !== null,
             'launch' => $launch,
             'dashboard' => $operational ? $this->dashboard->snapshot($settings, $request->query->getInt('days', 7)) : null,
-            'autoOverviewIntro' => $submissionSucceeded
-                && $request->getSession()->get('shopsbox_publication_intro_store') === $settings->storeId
-                && $this->launch->introPending($settings, $launch),
+            'autoOverviewIntro' => $overviewEligible,
+            'launchGuidePending' => $this->launch->launchGuidePending($settings, $launch),
             'submissionSucceeded' => $submissionSucceeded,
             'supportActivation' => $activation['id'] ?? null,
         ]), Response::HTTP_OK, ['Cache-Control' => 'private, no-store, max-age=0']);
@@ -91,6 +93,19 @@ final readonly class OwnerDashboardController
         } catch (StoreSettingsAccessDenied) {
             return new JsonResponse(['error' => 'access_denied'], 403, $headers);
         }
+    }
+
+    #[Route('/launch-tour/claim', name: 'owner_launch_tour_claim', methods: ['POST'])]
+    public function claimLaunchGuide(Request $request): Response
+    {
+        $email = $this->ownerEmail($request);
+        $headers = ['Cache-Control'=>'private, no-store'];
+        if ($email === null) return new JsonResponse(['error'=>'authentication_required'], 401, $headers);
+        try {
+            $settings = $this->showStoreSettings->execute($email);
+            if (!$this->csrfTokens->isTokenValid(new CsrfToken('owner_launch_tour_'.$settings->storeId, $request->request->getString('_token')))) return new JsonResponse(['error'=>'invalid_token'], 403, $headers);
+            return new JsonResponse(['claimed'=>$this->launch->claimLaunchGuide($email)], 200, $headers);
+        } catch (StoreSettingsAccessDenied) {return new JsonResponse(['error'=>'access_denied'], 403, $headers);}
     }
 
     private function ownerEmail(Request $request): ?string

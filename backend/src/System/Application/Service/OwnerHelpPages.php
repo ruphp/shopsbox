@@ -62,6 +62,11 @@ final readonly class OwnerHelpPages
         return max(0, $this->introTourId);
     }
 
+    public function launchTourId(): int
+    {
+        return 26;
+    }
+
     public function historyEnabled(): bool
     {
         return $this->enabled() && $this->accountHistory;

@@ -20,6 +20,11 @@ profiles.sharedMedia={base:'39150b8e5a1cd15559e211b9f768f1c02e48ab98',prefix:'sh
 profiles.guidedLaunch={base:'7c5419b7c28dfdf39541687ace7ff888858bed15',prefix:'shopsbox-guided-launch',baseCount:913,count:920,files:require('./guided-launch-files.json').sort(),newFiles:['backend/public/assets/demo-products.js','backend/public/assets/store-launch.js','backend/src/Storefront/Presentation/Http/StoreIndexingListener.php','backend/src/Tenant/Infrastructure/Persistence/Doctrine/StoreIndexing.php','backend/src/Tenant/Presentation/Http/LaunchNavigationGuard.php','backend/templates/tenant/_guided_publication.html.twig','backend/templates/tenant/owner_launch.html.twig']};
 profiles.guidedLaunch.autoload=true;
 profiles.indexingMeta={base:'3b87ea5e48e360c4179dd8aa8323f55ae12a3086',prefix:'shopsbox-indexing-meta',baseCount:920,count:920,files:['backend/templates/storefront/home.html.twig','backend/templates/storefront/product.html.twig','backend/templates/storefront/products.html.twig']};
+profiles.launchTour={base:'6b23b1e4f8d58a4151992aa5857c481802cc4152',prefix:'shopsbox-launch-tour',baseCount:920,count:920,files:[
+ 'backend/public/assets/owner-navigation.js','backend/public/assets/sitewidget-embed.js',
+ 'backend/src/System/Application/Service/OwnerHelpPages.php','backend/src/Tenant/Application/Service/StoreLaunchFlow.php','backend/src/Tenant/Presentation/Http/Controller/OwnerDashboardController.php','backend/src/Tenant/Presentation/Http/LaunchNavigationGuard.php',
+ ...['_guided_publication','_owner_help_scripts','_owner_launch_state','_owner_layout','owner_launch','store_settings','store_start'].map(name=>'backend/templates/tenant/'+name+'.html.twig')
+].sort()};
 const profile=profiles[process.argv[3]??'button'];if(!profile)throw Error('Unknown release profile');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'backend/var/'+profile.prefix+'-release');fs.mkdirSync(out,{recursive:true});
 const base=profile.base,ssh='C:/Windows/System32/OpenSSH/ssh.exe',scp='C:/Windows/System32/OpenSSH/scp.exe',host='root@95.81.114.115';
