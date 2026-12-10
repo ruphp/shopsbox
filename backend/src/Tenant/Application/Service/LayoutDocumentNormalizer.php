@@ -13,7 +13,10 @@ final class LayoutDocumentNormalizer
     private const PRESENTATIONAL_TYPES = ['list', 'quotation', 'alert', 'code', 'icon', 'description_list', 'table'];
     private const MEDIA_TYPES = ['panel', 'overlay', 'grid', 'gallery'];
     private const COMMERCE_SURFACES = ['catalog', 'product', 'cart'];
-    public const FOOTER_TYPES = ['heading', 'text', 'image', 'button', 'accordion', 'contacts', 'html', 'divider', ...self::PRESENTATIONAL_TYPES, ...self::MEDIA_TYPES];
+    public const FOOTER_TYPES = ['heading', 'text', 'image', 'button', 'accordion', 'contacts', 'html', 'divider', 'footer_menu', ...self::PRESENTATIONAL_TYPES, ...self::MEDIA_TYPES];
+    public const SHARED_SURFACES = ['top', 'bottom', 'sidebar'];
+    public const SHARED_PAGES = ['home' => 'Главная', 'catalog' => 'Каталог', 'product' => 'Карточка товара', 'cart' => 'Корзина', 'page' => 'Информационные страницы'];
+    public const SIDEBAR_DEFAULTS = ['width' => 25, 'breakpoint' => 'medium', 'side' => 'left', 'gap' => 24, 'divider' => false];
 
     public static function withCommerceSections(array $document): array
     {
@@ -64,7 +67,8 @@ final class LayoutDocumentNormalizer
         $systemCount = count(array_filter($requiredIds, static fn (string $id): bool => in_array($id, array_column($inputSections, 'id'), true)));
         if (count($inputSections) - $systemCount > 48) $this->invalid('Недопустимое число секций, строк, колонок или элементов.');
         foreach ($inputSections as $section) {
-            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', ...self::COMMERCE_SURFACES, 'footer']);
+            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', ...self::COMMERCE_SURFACES, 'footer', ...self::SHARED_SURFACES]);
+            $shared = in_array($surface, self::SHARED_SURFACES, true);
             $sectionId = $this->id($section, $seen);
             $systemId = $page ? MerchantPageLayout::CONTENT : 'shopsbox-system-'.$surface;
             $pageContent = $page && $sectionId === $systemId;
@@ -94,8 +98,9 @@ final class LayoutDocumentNormalizer
                     $elements = [];
                     foreach ($this->items($column['elements'] ?? [], 12) as $element) {
                         $elementId = $this->id($element, $seen);
-                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES));
-                        if ($surface === 'footer' && !in_array($type, self::FOOTER_TYPES, true)) $this->invalid('Этот элемент нельзя добавить в подвал.');
+                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion', 'footer_menu'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES));
+                        if (($surface === 'footer' || $shared) && !in_array($type, self::FOOTER_TYPES, true)) $this->invalid('Этот элемент нельзя добавить в сквозную позицию.');
+                        if ($type === 'footer_menu' && $surface !== 'footer') $this->invalid('Выберите другую секцию для меню подвала.');
                         $systemElement = $systemColumn && ($requiredElements[$elementId] ?? null) === $type;
                         $boundPageContent = $pageContent && $systemElement;
                         $this->checkSystemId($elementId, $systemElement);
@@ -190,7 +195,7 @@ final class LayoutDocumentNormalizer
                             $value['height'] = $height;
                         } elseif ($type === 'divider') {
                             $value['color'] = $this->color($element['color'] ?? '');
-                        } else {
+                        } elseif ($type === 'products') {
                             $blockId = $this->text($element['block_id'] ?? '', 40);
                             if (!in_array($blockId, $productBlockIds, true)) $this->invalid('Выберите существующую товарную подборку для элемента.');
                             $value['block_id'] = $blockId;
@@ -263,13 +268,33 @@ final class LayoutDocumentNormalizer
                 $sections[array_key_last($sections)]['placement'] = $pageContent ? 'content' : $this->choice($section['placement'] ?? 'after', ['before', 'after']);
                 $sections[array_key_last($sections)]['visibility'] = $required ? 'all' : $this->choice($section['visibility'] ?? 'first', ['first', 'all']);
             }
+            if ($shared) {
+                $pages = $section['pages'] ?? [];
+                if (!is_array($pages) || !array_is_list($pages) || count($pages) > count(self::SHARED_PAGES)) $this->invalid('Выберите страницы показа секции.');
+                $pages = array_map(fn (mixed $key): string => $this->choice($key, array_keys(self::SHARED_PAGES)), $pages);
+                $sections[$sectionIndex]['pages'] = array_values(array_intersect(array_keys(self::SHARED_PAGES), $pages));
+            }
             if ($page) {
                 if (array_key_exists('enabled', $section) && !is_bool($section['enabled'])) $this->invalid('Некорректная видимость секции.');
                 $sections[array_key_last($sections)]['enabled'] = $pageContent || ($section['enabled'] ?? true);
             }
         }
 
-        return ['version' => 1, 'sections' => $sections];
+        $result = ['version' => 1, 'sections' => $sections];
+        if (!$page && array_key_exists('sidebar', $document)) {
+            $sidebar = $document['sidebar'];
+            if (!is_array($sidebar)) $this->invalid('Проверьте настройки боковой колонки.');
+            $sidebar += self::SIDEBAR_DEFAULTS;
+            if (!is_bool($sidebar['divider'])) $this->invalid('Проверьте настройку разделителя.');
+            $result['sidebar'] = [
+                'width' => $this->integer($sidebar['width'], [20, 25, 30, 33, 40]),
+                'breakpoint' => $this->choice($sidebar['breakpoint'], ['small', 'medium', 'large']),
+                'side' => $this->choice($sidebar['side'], ['left', 'right']),
+                'gap' => $this->integer($sidebar['gap'], [12, 24, 40]),
+                'divider' => $sidebar['divider'],
+            ];
+        }
+        return $result;
     }
 
     private function checkSystemId(string $id, bool $isRequired): void

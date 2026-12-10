@@ -9,6 +9,9 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec',
 const owner = origin + '/owner/store/appearance';
 const base = origin + '/s/' + fixture.slug;
 const footerText = 'Раздел подвала из конструктора';
+const sidebarText = 'Общий блок боковой колонки';
+const topText = 'Общий блок над содержимым';
+const bottomText = 'Общий блок под содержимым';
 
 (async () => {
     const browser = await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
@@ -23,7 +26,6 @@ const footerText = 'Раздел подвала из конструктора';
         const menu = page.locator('[data-navigation-screen]');
         const frame = page.frameLocator('[data-appearance-frame]');
         const header = frame.locator('.storefront-header');
-        const section = frame.locator('.storefront-footer [data-layout-section]');
         const click = name => menu.getByRole('button',{name,exact:true}).click();
         const back = () => page.locator('[data-navigation-back]').click();
         const open = async () => { await page.goto(owner + '?legacy=1'); await page.locator('[data-appearance-frame].is-ready').waitFor(); };
@@ -31,6 +33,32 @@ const footerText = 'Раздел подвала из конструктора';
             await page.locator('.appearance-actions-top button[name=appearance_action]').click();
             await page.waitForURL(/saved=1/);
         };
+        const appendText = async value => {
+            await click('Добавить секцию');
+            const treeSection = menu.locator('[data-navigation-section]').last();
+            const id = (await treeSection.getAttribute('data-navigation-section')).slice(7);
+            const plus = treeSection.locator('[data-structure-column] > .structure-insert');
+            await plus.focus(); await plus.click();
+            const picker = page.locator('[data-layout-element-dialog]');
+            assert.equal(await picker.locator('[data-layout-add-type=catalog], [data-layout-add-type=products]').count(),0);
+            await picker.locator('[data-layout-add-type=text]').click();
+            await treeSection.locator('[data-structure-element] .structure-element-handle').click();
+            await page.locator('[data-layout-field=text]:visible').fill(value);
+            await back();
+            return {id, treeSection};
+        };
+        await open();
+        await click('Макет шаблона'); await click('Подвал');
+        assert.ok(await menu.locator('[data-structure-element]').count(), 'existing footer is shown in the tree');
+        assert.equal(await menu.getByRole('button',{name:'Настройки подвала',exact:true}).count(),0);
+        assert.equal(await page.locator('select[name="chrome[footer][layout]"]').count(),0);
+        assert.ok(await page.locator('.appearance-actions-top button[name=appearance_action]').isDisabled());
+        await back(); await click('Сайт');
+        await page.locator('[name="chrome[header][tagline]"]').fill('Изменение только в шапке');
+        await save();
+        const untouched = await (await context.request.get(base)).text();
+        assert.match(untouched,/chrome-footer-grid/);
+        assert.doesNotMatch(untouched,/data-layout-section="legacy-footer"/);
         await page.goto(owner + '?kit=cosmetics&kit_style=dew');
         await page.locator('[data-appearance-frame].is-ready').waitFor();
         const color = page.locator('[data-design-field=text_color]');
@@ -68,17 +96,24 @@ const footerText = 'Раздел подвала из конструктора';
         assert.equal(await header.locator('.storefront-logo').evaluate(el=>getComputedStyle(el).height),'32px');
         await back(); await click('Подвал');
         assert.equal(await page.locator('[data-preview-surface]').inputValue(),'footer');
-        await click('Добавить секцию');
-        const plus = menu.locator('[data-structure-column] > .structure-insert');
-        await plus.focus(); await plus.click();
-        const picker = page.locator('[data-layout-element-dialog]');
-        assert.equal(await picker.locator('[data-layout-add-type=catalog], [data-layout-add-type=products]').count(),0);
-        await picker.locator('[data-layout-add-type=text]').click();
-        await menu.locator('[data-structure-element] .structure-element-handle').click();
-        await page.locator('[data-layout-field=text]:visible').fill(footerText);
-        await back(); await click('Настройки подвала');
-        await page.locator('select[name="chrome[footer][layout]"]').selectOption('sections');
-        await section.getByText(footerText,{exact:true}).waitFor();
+        await appendText(footerText);
+        await frame.locator('.storefront-footer [data-layout-section]').getByText(footerText,{exact:true}).waitFor();
+        const position = async (label, text, target) => {
+            await back(); await click(label);
+            const {treeSection} = await appendText(text);
+            await treeSection.locator('.navigation-tree-heading .navigation-item').click();
+            await page.locator('[data-navigation-node-tabs]').getByRole('tab',{name:'Настройки',exact:true}).click();
+            await page.locator('[data-position-page="'+target+'"]:visible').check();
+            await back();
+        };
+        await position('Над содержимым',topText,'home');
+        await position('Под содержимым',bottomText,'cart');
+        await position('Боковая колонка',sidebarText,'catalog');
+        await click('Настройки колонки');
+        await page.locator('[data-sidebar-field=width]').selectOption('30');
+        await page.locator('[data-sidebar-field=side]').selectOption('right');
+        await page.locator('[data-sidebar-field=divider]').check();
+        await frame.locator('[data-sidebar-side=right][data-sidebar-divider="1"]').waitFor();
         await save();
 
         await open(); await colorPanel();
@@ -93,10 +128,20 @@ const footerText = 'Раздел подвала из конструктора';
                 assert.equal(await shop.locator('.storefront-footer').getByText(footerText,{exact:true}).count(),1);
                 assert.equal(await shop.locator('main').getByText(footerText,{exact:true}).count(),0);
                 assert.equal(await shop.locator('.storefront-footer [data-store-cookie-open]').count(),1);
+                assert.equal(await shop.locator('[data-storefront-position=top]').getByText(topText).count(),Number(path === ''));
+                assert.equal(await shop.locator('[data-storefront-position=bottom]').getByText(bottomText).count(),Number(path === '/cart'));
+                assert.equal(await shop.locator('[data-storefront-position=sidebar]').getByText(sidebarText).count(),Number(path === '/products'));
+                assert.equal(await shop.locator('.storefront-content-grid').count(),Number(path === '/products'));
+                if (path === '/products') {
+                    const grid = shop.locator('.storefront-content-grid');
+                    assert.equal(await grid.getAttribute('data-sidebar-side'),'right');
+                    const [aside,main] = await Promise.all([grid.locator(':scope > aside').boundingBox(),grid.locator(':scope > main').boundingBox()]);
+                    assert.ok(width === 390 ? aside.y > main.y : aside.x > main.x);
+                }
                 assert.ok(await shop.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
             }
         }
         assert.deepEqual(errors,[]);
-        console.log('PASS desktop/mobile header isolation, shared native footer, preserved cookie links, style override and reset, desktop/mobile storefronts');
+        console.log('PASS direct native footer, assigned Top/Sidebar/Bottom, responsive columns, preserved cookie links and style inheritance');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

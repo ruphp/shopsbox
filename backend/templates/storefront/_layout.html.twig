@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/assets/storefront.css?v=20261209-carousel-mobile">
     <link rel="stylesheet" href="/assets/storefront-collections.css?v=20261203">
     <link rel="stylesheet" href="/assets/merchant-pages.css?v=20261209-platform-credit">
-    <link rel="stylesheet" href="/assets/store-chrome.css?v=20261210-template-layout">
+    <link rel="stylesheet" href="/assets/store-chrome.css?v=20261210-shared-positions">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261209-carousel-mobile">
     <link rel="stylesheet" href="/assets/storefront-tools.css?v=20261209-cart-progress">
     <link rel="stylesheet" href="/assets/storefront-leads.css?v=20261209-quiz">
@@ -67,9 +67,35 @@
     {% endif %}
     {% include 'storefront/_chrome_header.html.twig' %}
 
+    {% set surfaceByRoute = {storefront_home:'home', storefront_products:'catalog', storefront_category:'catalog', storefront_product:'product', storefront_cart:'cart', storefront_page:'page', storefront_merchant_page:'page'} %}
+    {% set publicSurface = '' %}
+    {% for route, surface in surfaceByRoute %}{% if current_route ends with route %}{% set publicSurface = surface %}{% endif %}{% endfor %}
+    {% set editorPosition = editorSurface|default('') %}
+    {% if editorPosition in ['home', 'catalog', 'product', 'cart', 'page'] %}{% set publicSurface = editorPosition %}{% endif %}
+    {% set positionSections = {} %}
+    {% for position in ['top','sidebar','bottom'] %}
+        {% set showing = template_sections(store, position)|filter(section => editorPosition == position or (publicSurface in section.pages|default([]) and section.rows|filter(row => row.columns|filter(column => column.elements is not empty) is not empty) is not empty)) %}
+        {% set positionSections = positionSections|merge({(position): showing}) %}
+    {% endfor %}
+    {% if positionSections.top or editorPosition == 'top' %}
+        <div data-storefront-position="top">{% for layoutSection in positionSections.top %}{% include 'storefront/_layout_section.html.twig' %}{% endfor %}</div>
+    {% endif %}
+    {% set sidebarSections = positionSections.sidebar %}
+    {% set hasSidebar = sidebarSections is not empty %}
+    {% if hasSidebar %}
+        {% set sidebar = constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::SIDEBAR_DEFAULTS')|merge(storefront_theme.layout_document.sidebar|default({})) %}
+        <div class="wrap storefront-content-grid" data-sidebar-side="{{ sidebar.side }}" data-sidebar-breakpoint="{{ sidebar.breakpoint }}" data-sidebar-divider="{{ sidebar.divider ? '1' : '0' }}" style="--sidebar-width:{{ sidebar.width }}%;--sidebar-gap:{{ sidebar.gap }}px;">
+    {% endif %}
     <main class="main">
         {% block storefront_content %}{% endblock %}
     </main>
+    {% if hasSidebar %}
+        <aside data-storefront-position="sidebar" aria-label="Боковая колонка">{% for layoutSection in sidebarSections %}{% include 'storefront/_layout_section.html.twig' %}{% endfor %}</aside>
+        </div>
+    {% endif %}
+    {% if positionSections.bottom or editorPosition == 'bottom' %}
+        <div data-storefront-position="bottom">{% for layoutSection in positionSections.bottom %}{% include 'storefront/_layout_section.html.twig' %}{% endfor %}</div>
+    {% endif %}
 
     {% include 'storefront/_chrome_footer.html.twig' %}
     {% include 'storefront/_quick_order_dialog.html.twig' %}

@@ -1,10 +1,11 @@
 {% set footer = storefront_theme.chrome.footer|default(null) %}
 {% set footerText = footer ? footer.text_color : '' %}
 {% set footerBackgroundMode = footer.background_mode is defined ? footer.background_mode : (footer and footer.background ? 'custom' : 'style') %}
-{% set footerSections = footer.layout|default('') == 'sections' or footerEditorPreview|default(false) ? template_sections(store, 'footer') : [] %}
+{% set nativeFooter = footer.layout|default('') == 'sections' or footerEditorPreview|default(false) %}
 <footer class="footer storefront-footer {{ footer ? 'chrome-configured chrome-footer-' ~ footer.layout : '' }}" data-storefront-section="footer"{% if footer %} style="--chrome-footer-logo-height:{{ footer.logo_height }}px;{% if footerBackgroundMode == 'none' %}background:transparent;{% elseif footerBackgroundMode == 'custom' and footer.background %}--chrome-bg:{{ footer.background }};{% endif %}{% if footerText %}--chrome-text:{{ footerText }};{% endif %}"{% endif %}>
-    {% if footerSections is not empty %}
-        {% for layoutSection in footerSections %}{% include 'storefront/_layout_section.html.twig' %}{% endfor %}
+    {% if nativeFooter %}
+        {% set nativeFooterMenu = store_navigation_links(store.id, storefront_route_slug, route_prefix, footer.links|default([]), moderationPageLinks|default([])) %}
+        {% for layoutSection in template_sections(store, 'footer') %}{% include 'storefront/_layout_section.html.twig' %}{% endfor %}
     {% elseif footer %}
         <div class="wrap chrome-footer-grid">
             {% if footer.show_logo or footer.show_brand or footer.show_domain or footer.text %}

@@ -11,6 +11,7 @@ use App\Tenant\Application\Contracts\StoreRepository;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\Dto\AppearancePreviewView;
 use App\Tenant\Application\Service\LayoutDocumentNormalizer;
+use App\Tenant\Application\Service\LegacyThemeLayoutConverter;
 use App\Tenant\Application\Service\StoreDesignTokens;
 use App\Tenant\Application\Dto\UpdateStoreAppearanceInput;
 use App\Tenant\Application\Exception\InvalidTenantInput;
@@ -41,7 +42,7 @@ final readonly class UpdateStoreAppearanceUseCase
     ) {
     }
 
-    private function prepare(UpdateStoreAppearanceInput $input): AppearancePreviewView
+    private function prepare(UpdateStoreAppearanceInput $input, bool $preview = false): AppearancePreviewView
     {
         $email = strtolower(trim($input->ownerEmail));
         $current = $this->storeRepository->findSettingsByOwnerEmail($email);
@@ -171,7 +172,22 @@ final readonly class UpdateStoreAppearanceUseCase
         if ($input->layoutDocument === null && !empty($existingLayout['sections'])) {
             throw InvalidTenantInput::forField('layout_document', 'Обновите редактор перед изменением витрины со свободными секциями.');
         }
-        $layout = (new LayoutDocumentNormalizer())->normalize($input->layoutDocument ?? $existingLayout, $images, array_column($productBlocks, 'id'), allowH1: $homeLayout === 'free');
+        $layoutNormalizer = new LayoutDocumentNormalizer();
+        $layout = $layoutNormalizer->normalize($input->layoutDocument ?? $existingLayout, $images, array_column($productBlocks, 'id'), allowH1: $homeLayout === 'free');
+        $footerSections = static fn (array $doc): array => array_values(array_filter($doc['sections'], static fn (array $item): bool => ($item['surface'] ?? '') === 'footer'));
+        $footerChanged = false;
+        if ($input->layoutDocument !== null && ($input->chrome['footer']['native_editor'] ?? '') === '1' && ($currentAppearance['chrome']['footer']['layout'] ?? '') !== 'sections') {
+            $projected = (new LegacyThemeLayoutConverter())->withFooter($currentAppearance, $images, $current->name, $current->previewDomain());
+            $original = $layoutNormalizer->normalize(['version' => 1, 'sections' => $footerSections($projected['layout_document'])], $images, array_column($productBlocks, 'id'));
+            $activeFooter = static function (array $keys, array $doc) use ($footerSections): array {
+                return array_values(array_intersect($keys, array_map(static fn (array $section): string => 'layout:'.$section['id'], $footerSections($doc))));
+            };
+            $footerChanged = $footerSections($original) !== $footerSections($layout) || $activeFooter($projected['sections'], $original) !== $activeFooter($input->sections, $layout);
+            if (!$preview && !$footerChanged) {
+                $storedIds = array_column($existingLayout['sections'], 'id');
+                $layout['sections'] = array_values(array_filter($layout['sections'], static fn (array $section): bool => ($section['surface'] ?? '') !== 'footer' || in_array($section['id'], $storedIds, true)));
+            }
+        }
         $layoutIds = array_column($layout['sections'], 'id');
         $firstProductBlock = $productBlocks[0];
         $featuredTitle = $firstProductBlock['title'];
@@ -437,6 +453,10 @@ final readonly class UpdateStoreAppearanceUseCase
                 is_array($currentAppearance['chrome'] ?? null) ? $currentAppearance['chrome'] : [],
             );
         }
+        if ($footerChanged) {
+            $themeSettings['chrome']['footer'] ??= \App\Tenant\Application\Service\StoreChromeNormalizer::FOOTER;
+            $themeSettings['chrome']['footer']['layout'] = 'sections';
+        }
         if ($input->commerceTemplates !== null || array_key_exists('commerce_templates', $currentAppearance)) {
             $themeSettings['commerce_templates'] = (new \App\Tenant\Application\Service\CommerceTemplateSettings())->normalize($input->commerceTemplates ?? $currentAppearance['commerce_templates'],$currentAppearance['commerce_templates'] ?? []);
         }
@@ -474,7 +494,7 @@ final readonly class UpdateStoreAppearanceUseCase
 
     public function preview(UpdateStoreAppearanceInput $input): AppearancePreviewView
     {
-        return $this->prepare($input);
+        return $this->prepare($input, preview: true);
     }
 
     public function execute(UpdateStoreAppearanceInput $input): StoreSettingsView

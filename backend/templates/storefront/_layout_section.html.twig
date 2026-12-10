@@ -63,6 +63,9 @@
                                     {% if element.mobile_image_url|default('') %}<picture class="layout-picture"><source media="(max-width: 640px)" srcset="{{ element.mobile_image_url }}">{% endif %}<img class="layout-image ratio-{{ element.ratio }} fit-{{ element.fit }}" src="{{ element.image_url ?: element.mobile_image_url }}" alt="{{ element.decorative|default(false) ? '' : element.alt }}"{% if element.max_width|default(0) > 0 %} style="max-width:min(100%,{{ element.max_width }}px)"{% endif %} loading="lazy" decoding="async">{% if element.mobile_image_url|default('') %}</picture>{% endif %}
                                 {% elseif element.type == 'button' and element.label %}
                                     <a class="{{ element.style == 'link' ? 'layout-link' : ('button' ~ (element.style == 'secondary' ? ' button-secondary' : '')) }}" href="{{ element.url ?: path(storefront_products_route, {storeSlug: storefront_route_slug}) }}"{% if element.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ element.label }}</a>
+                                {% elseif element.type == 'footer_menu' %}
+                                    {% set links = nativeFooterMenu|default([]) %}
+                                    {% if links is not empty %}<nav class="chrome-footer-menu" aria-label="Меню подвала">{% for link in links %}<a href="{{ link.href }}"{% if link.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ link.label }}</a>{% endfor %}</nav>{% endif %}
                                 {% elseif element.type in ['panel','overlay','grid','gallery'] and not emptyElement %}
                                     {% include 'storefront/_layout_media_element.html.twig' %}
                                 {% elseif element.type == 'contacts' and contactsVisible %}

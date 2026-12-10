@@ -11,6 +11,37 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 /** Builds an explicit editor candidate only. It never saves or changes business data. */
 final class LegacyThemeLayoutConverter
 {
+    public function withFooter(array $theme, array $images, string $name, string $domain): array
+    {
+        $stored = $theme['chrome']['footer'] ?? null;
+        if (($stored['layout'] ?? '') === 'sections') return $theme;
+        $footer = array_replace(StoreChromeNormalizer::FOOTER, $stored ?? []);
+        $document = $theme['layout_document'] ?? ['version' => 1, 'sections' => []];
+        $seen = [];
+        $this->reserveIds($document['sections'], $seen);
+        $id = $this->id('legacy-footer', $seen);
+        $brand = [];
+        $logoId = $theme['logo_image_id'] ?? '';
+        if ($footer['show_logo'] && isset($images[$logoId])) {
+            $brand[] = array_replace($this->image($id, $logoId, $seen), [
+                'image_url' => $images[$logoId]->publicUrl, 'alt' => $name, 'max_width' => 4 * $footer['logo_height'],
+            ]);
+        }
+        if ($footer['show_brand']) $brand[] = $this->element($id, 'text', ['text' => $name, 'font_weight' => 700], $seen);
+        if ($footer['text'] !== '') $brand[] = $this->text($id, $footer['text'], $seen);
+        if ($footer['show_domain'] && $domain !== '') $brand[] = $this->text($id, $domain, $seen);
+        $menu = $footer['links'] === [] ? [] : [$this->element($id, 'footer_menu', [], $seen)];
+        $contacts = $footer['show_contacts'] ? [$this->element($id, 'contacts', ['show_phone' => true, 'show_email' => true, 'show_address' => true, 'title' => ''], $seen)] : [];
+        $columns = array_values(array_filter([$brand, $menu, $contacts]));
+        $rows = [$this->row($id, $columns ?: [[]], $seen)];
+        if ($footer['copyright'] !== '') $rows[] = $this->row($id, [[$this->text($id, $footer['copyright'], $seen)]], $seen);
+        $document['sections'][] = ['id' => $id, 'label' => 'Подвал', 'surface' => 'footer', 'placement' => 'after', 'visibility' => 'all', 'background' => '', 'padding' => null, 'rows' => $rows];
+        $theme['sections'] ??= ['hero', 'featured'];
+        $theme['sections'][] = 'layout:'.$id;
+        $theme['layout_document'] = $document;
+        return $theme;
+    }
+
     /** @param array<string, StoreMediaFileView> $authorizedImages */
     public function convert(array $theme, array $authorizedImages, string $storeName = ''): array
     {

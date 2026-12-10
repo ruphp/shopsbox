@@ -28,7 +28,7 @@ const lineEndings = text => text.replace(/\r\n/g, '\n');
         const menu = page.locator('[data-navigation-screen]');
         const back = () => page.locator('[data-navigation-back]').click();
         await menu.getByRole('button',{name:'Макет шаблона',exact:true}).click();
-        assert.deepEqual(await menu.getByRole('button').allInnerTexts(), ['Сайт','Шапка компьютера','Мобильная шапка','Подвал','Мини-корзина','Виджет связи']);
+        assert.deepEqual(await menu.getByRole('button').allInnerTexts(), ['Сайт','Шапка компьютера','Мобильная шапка','Над содержимым','Боковая колонка','Под содержимым','Подвал','Мини-корзина','Виджет связи']);
         await back();
         await menu.getByRole('button',{name:'Стиль',exact:true}).click();
         assert.equal(await menu.getByRole('button').first().innerText(),'Сменить тематику и стиль');

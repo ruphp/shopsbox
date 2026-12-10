@@ -157,7 +157,8 @@
             document.addEventListener('submit', event => event.preventDefault(), true);
             document.addEventListener('dragstart', event => event.preventDefault());
         }
-        if (focusSurface === 'footer') document.querySelector('.storefront-footer')?.scrollIntoView({block:'start'});
+        const position = focusSurface === 'footer' ? document.querySelector('.storefront-footer') : document.querySelector('[data-storefront-position="' + focusSurface + '"]');
+        if (position) position.scrollIntoView({block:'start'});
         else frame.contentWindow.scrollTo(0, scrollY);
         focusSurface = '';
         syncSlide();

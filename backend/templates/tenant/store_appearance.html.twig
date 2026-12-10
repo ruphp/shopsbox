@@ -517,8 +517,21 @@
                         <a href="{{ path('owner_store_settings', {return_to: '/owner/store/appearance'}) }}" target="_blank" rel="noopener">Изменить контакты</a>
                     </fieldset>
                     <fieldset class="appearance-group" data-config-section="footer" data-editor-panel="layout">
-                        <legend>Подвал</legend>
-                        {% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'footer'} %}
+                        <legend>Меню подвала</legend>
+                        {% set footer = constant('App\\Tenant\\Application\\Service\\StoreChromeNormalizer::FOOTER')|merge(theme.chrome.footer|default({})) %}
+                        {% if theme.chrome.footer.background_mode is not defined and footer.background %}{% set footer = footer|merge({background_mode: 'custom'}) %}{% endif %}
+                        <input type="hidden" name="chrome[footer][native_editor]" value="1">
+                        {% for key, value in footer|filter((value, key) => key != 'links') %}<input type="hidden" name="chrome[footer][{{ key }}]" value="{{ value is same as(true) ? '1' : (value is same as(false) ? '0' : value) }}">{% endfor %}
+                        {% include 'tenant/_appearance_chrome_links.html.twig' with {part: 'footer', links: footer.links} %}
+                    </fieldset>
+                    <fieldset class="appearance-group" data-config-section="sidebar" data-editor-panel="layout">
+                        <legend>Настройки боковой колонки</legend>
+                        {% set sidebar = constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::SIDEBAR_DEFAULTS')|merge(layoutDocument.sidebar|default({})) %}
+                        <label class="appearance-field"><span>Ширина</span><select data-sidebar-field="width">{% for value in [20, 25, 30, 33, 40] %}<option value="{{ value }}"{{ sidebar.width == value ? ' selected' : '' }}>{{ value }}%</option>{% endfor %}</select></label>
+                        <label class="appearance-field"><span>Складывать колонки при ширине меньше</span><select data-sidebar-field="breakpoint">{% for value, label in {small:'640 px', medium:'960 px', large:'1200 px'} %}<option value="{{ value }}"{{ sidebar.breakpoint == value ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+                        <label class="appearance-field"><span>Сторона</span><select data-sidebar-field="side">{% for value, label in {left:'Слева', right:'Справа'} %}<option value="{{ value }}"{{ sidebar.side == value ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+                        <label class="appearance-field"><span>Отступ между колонкой и содержимым</span><select data-sidebar-field="gap">{% for value in [12, 24, 40] %}<option value="{{ value }}"{{ sidebar.gap == value ? ' selected' : '' }}>{{ value }} px</option>{% endfor %}</select></label>
+                        <label class="active-check"><input type="checkbox" data-sidebar-field="divider"{{ sidebar.divider ? ' checked' : '' }}> Показывать разделитель</label>
                     </fieldset>
 
                     <fieldset class="appearance-group" data-config-section="faq" data-editor-panel="layout">
@@ -613,7 +626,7 @@
                 <button type="button" class="navigation-reopen icon-button" data-navigation-reopen title="Открыть панель" aria-label="Открыть панель"><img src="/assets/editor-icons/panel-left.svg" alt=""></button>
                 <aside class="appearance-preview-wrap appearance-live-preview" aria-label="Предварительный просмотр">
                     <div class="appearance-preview-surface">
-                        <label>Страница <select data-preview-surface data-footer-types="{{ constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::FOOTER_TYPES')|json_encode|e('html_attr') }}" aria-label="Страница предпросмотра"><option value="home">Главная</option><option value="catalog">Каталог</option><option value="product">Товар</option><option value="cart">Корзина</option><option value="footer" hidden>Подвал</option></select></label>
+                        <label>Страница <select data-preview-surface data-footer-types="{{ constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::FOOTER_TYPES')|json_encode|e('html_attr') }}" data-shared-pages="{{ constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::SHARED_PAGES')|json_encode|e('html_attr') }}" aria-label="Страница предпросмотра"><option value="home">Главная</option><option value="catalog">Каталог</option><option value="product">Товар</option><option value="cart">Корзина</option><option value="footer" hidden>Подвал</option><option value="top" hidden>Над содержимым</option><option value="sidebar" hidden>Боковая колонка</option><option value="bottom" hidden>Под содержимым</option></select></label>
                         <select data-preview-product aria-label="Товар предпросмотра" hidden>{% for product in previewProducts %}<option value="{{ product.slug }}">{{ product.name }}</option>{% endfor %}</select>
                         <select data-preview-cart aria-label="Состояние корзины в предпросмотре" hidden><option value="filled">С товарами</option><option value="empty">Пустая корзина</option></select>
                     </div>
@@ -746,18 +759,18 @@
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
     <script src="/assets/store-appearance.js?v=20261210-flower-layouts" defer></script>
     <script src="/assets/layout-media-picker.js?v=20261210-folder-fix" defer></script>
-    <script src="/assets/layout-editor.js?v=20261210-template-layout" defer></script>
+    <script src="/assets/layout-editor.js?v=20261210-shared-positions" defer></script>
     <script src="/assets/layout-structure.js?v=20261210-cart-page" defer></script>
     <script src="/assets/editor-object-fields.js?v=20261210-native-structure" defer></script>
     <script src="/assets/appearance-design.js?v=20261210-template-layout" defer></script>
     <script src="/assets/header-footer-editor.js?v=20261210-independent-background" defer></script>
-    <script src="/assets/appearance-live-preview.js?v=20261210-template-layout" defer></script>
+    <script src="/assets/appearance-live-preview.js?v=20261210-shared-positions" defer></script>
     <script src="/assets/page-layout-editor.js?v=20261210-page-content" defer></script>
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261210-page-content" defer></script>
     <script src="/assets/landing-section-presets.js?v=20261210-native-library" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261210-template-layout" defer></script>
-    <script src="/assets/layout-preflight.js?v=20261210-template-layout" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261210-shared-positions" defer></script>
+    <script src="/assets/layout-preflight.js?v=20261210-shared-positions" defer></script>
     <script src="/assets/appearance-history.js?v=20261210-contextual-builder" defer></script>
     {% include 'tenant/_owner_help_scripts.html.twig' %}
 {% endblock %}

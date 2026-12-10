@@ -130,6 +130,7 @@ final readonly class StoreAppearanceController
                 $conversionError = $error->getMessage();
             }
         }
+        $theme = $this->withEditorFooter($settings, $theme, $mediaImages);
         $response = new Response($this->twig->render('tenant/store_appearance.html.twig', [
             'settings' => $settings,
             'appearanceTheme' => $theme,
@@ -157,6 +158,13 @@ final readonly class StoreAppearanceController
         return $this->privateEditorResponse($response);
     }
 
+    private function withEditorFooter(StoreSettingsView $settings, array $theme, array $mediaImages): array
+    {
+        $images = [];
+        foreach (array_merge($mediaImages, $this->systemMediaCatalog->logoImages()) as $image) $images[$image->id] = $image;
+        return (new \App\Tenant\Application\Service\LegacyThemeLayoutConverter())->withFooter($theme, $images, $settings->name, $settings->previewDomain());
+    }
+
     #[Route('/canvas', name: 'owner_store_appearance_canvas', methods: ['GET', 'POST'])]
     public function canvas(Request $request): Response
     {
@@ -178,9 +186,9 @@ final readonly class StoreAppearanceController
             }
             $store = $this->previewStore($settings, $theme);
             $surface = $request->query->getString('surface', 'home');
-            $templates = ['home' => 'home', 'catalog' => 'products', 'product' => 'product', 'cart' => 'cart', 'footer' => 'home'];
+            $templates = ['home' => 'home', 'catalog' => 'products', 'product' => 'product', 'cart' => 'cart', 'footer' => 'home', 'top' => 'home', 'sidebar' => 'home', 'bottom' => 'home'];
             if (!isset($templates[$surface])) throw InvalidTenantInput::forField('preview_surface', 'Выберите страницу предпросмотра.');
-            $extra = [];
+            $extra = ['editorSurface' => $surface];
             if ($surface === 'catalog') {
                 $view = $this->storefrontCatalog->forStore($store, page: \App\Storefront\Presentation\Http\CatalogPageNumber::fromRequest($request), ownerPreview: true);
             } elseif ($surface === 'product') {
@@ -189,7 +197,7 @@ final readonly class StoreAppearanceController
                 $view = new \App\Storefront\Application\Dto\StorefrontProductPageView($store, $product);
             } elseif ($surface === 'cart') {
                 $view = null;
-                $extra = $this->cartPreview($store, $request->query->getString('cart_preview') === 'empty');
+                $extra += $this->cartPreview($store, $request->query->getString('cart_preview') === 'empty');
             } else {
                 $view = $this->showStorefrontHome->forStore($store, true);
                 $extra['footerEditorPreview'] = $surface === 'footer';
@@ -365,20 +373,22 @@ final readonly class StoreAppearanceController
         } catch (InvalidTenantInput $exception) {
             if (str_contains($request->headers->get('Accept', ''), 'application/json')) return $this->canvasError($exception->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, $exception->field);
             $settings = $this->showStoreSettings->execute($ownerEmail);
+            $mediaImages = array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages(), $this->systemMediaCatalog->decorativeImages());
+            $theme = $this->withEditorFooter($settings, $this->appearanceTheme($settings->themeSettings), $mediaImages);
             return $this->privateEditorResponse(new Response($this->twig->render('tenant/store_appearance.html.twig', [
                 'settings' => $settings,
-                'appearanceTheme' => $this->appearanceTheme($settings->themeSettings),
+                'appearanceTheme' => $theme,
                 'appearanceVersion' => AppearanceVersion::token($settings->themeSettings),
                 'editingToken' => $this->editSessions->begin($request->getSession(), $settings->storeId, $settings->tenantId, $settings->themeSettings),
                 'hasAppearanceDraft' => false,
                 'error' => $exception->getMessage(),
-                'mediaImages' => array_merge($this->listMediaLibrary->execute($ownerEmail, 'image')->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->kitImages(), $this->systemMediaCatalog->decorativeImages()),
+                'mediaImages' => $mediaImages,
                 'categories' => $this->categoryRepository->listByStore($settings->storeId),
                 'products' => $this->listProducts->execute($settings->storeId),
                 'navigationPages' => $this->navigationPages($ownerEmail, $settings->storeId),
                 'previewProducts' => $this->storefrontProducts->listActiveByStore($settings->storeId, true),
                 'designGroups' => \App\Tenant\Application\Service\StoreDesignTokens::GROUPS,
-                'designValues' => (new \App\Tenant\Application\Service\StoreDesignTokens())->editorValues($this->appearanceTheme($settings->themeSettings)),
+                'designValues' => (new \App\Tenant\Application\Service\StoreDesignTokens())->editorValues($theme),
                 'stylePresets' => \App\Tenant\Application\Service\StoreStylePresets::all(),
                 'systemBenefitIcons' => $this->systemMediaCatalog->benefitIcons(),
                 'systemReviewAvatars' => $this->systemMediaCatalog->reviewAvatars(),
