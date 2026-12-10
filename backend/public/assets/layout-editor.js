@@ -1,7 +1,10 @@
 (() => {
     const headerModules = {header_logo:['Логотип','image'],header_menu:['Меню','list'],header_search:['Поиск','search'],header_cart:['Мини-корзина','shopping-cart'],header_account:['Личный кабинет','user-round'],header_favorites:['Избранное','heart'],header_toggle:['Кнопка меню','panel-left']};
+    const editors = new WeakMap();
     window.ShopsBoxEditor ||= {};
     window.ShopsBoxEditor.layoutHeaderModules = headerModules;
+    window.ShopsBoxEditor.layoutDocument = editor => editors.get(editor)?.state();
+    window.ShopsBoxEditor.ensureHeaderGrid = (editor, surface) => editors.get(editor)?.ensureHeaderGrid(surface);
     const initialize = (editor = document.querySelector('[data-appearance-editor]'), configuration = {}) => {
     const field = editor?.querySelector('[data-layout-document]');
     if (!field) return;
@@ -54,6 +57,9 @@
         error('Версия макета не поддерживается. Обновите редактор.');
         return;
     }
+    const untouchedHeaders = new Set();
+    const submittedSections = () => state.sections.filter(section => !untouchedHeaders.has(section.id));
+    const serialize = () => { field.value = JSON.stringify({...state, sections: submittedSections()}); };
     let selected = '';
     let responsiveDevice = editor.closest('[data-appearance-editor]')?.querySelector('[data-preview-stage]')?.dataset.previewDevice || 'desktop';
     let targetColumn = '';
@@ -125,11 +131,12 @@
         return node;
     };
     const syncControls = () => {
-        const valid = new Set(state.sections.map(section => `layout:${section.id}`));
+        const sections = submittedSections();
+        const valid = new Set(sections.map(section => `layout:${section.id}`));
         options.querySelectorAll('[data-section-control]').forEach(control => {
             if (control.dataset.sectionControl.startsWith('layout:') && !valid.has(control.dataset.sectionControl)) control.remove();
         });
-        state.sections.forEach(section => {
+        sections.forEach(section => {
             const key = `layout:${section.id}`;
             let control = controlFor(key);
             if (!control) {
@@ -160,6 +167,7 @@
     };
     const commit = (mutation, render = true, focus = '') => {
         const before = structuredClone(state);
+        const changedHeaders = [];
         try {
             mutation();
             if (!pageMode) for (const surface of Object.keys(commerceTypes)) {
@@ -172,7 +180,12 @@
             }
             const catalogs = [...elementMap().values()].filter(element => element.type === 'catalog' && !requiredNode(element.id));
             if (catalogs.length > 1 || catalogs.some(element => (locate(element.id).section.surface || 'home') !== 'home')) throw new Error('Дополнительный каталог можно добавить только один раз на главной.');
-            const authoredSections = state.sections.filter(section => !requiredNode(section.id));
+            const previousHeaders = new Map(before.sections.filter(section => isHeaderGrid(section.surface)).map(section=>[section.id,JSON.stringify(section)]));
+            for (const section of state.sections) {
+                if (isHeaderGrid(section.surface) && previousHeaders.get(section.id) !== JSON.stringify(section)) changedHeaders.push(section);
+            }
+            const changedHeaderIds = new Set(changedHeaders.map(section=>section.id));
+            const authoredSections = state.sections.filter(section => !requiredNode(section.id) && (!untouchedHeaders.has(section.id) || changedHeaderIds.has(section.id)));
             if (authoredSections.some(section => section.rows.some(row => row.columns.some(column => column.elements.some(element => !allowedInPosition(section.surface, element.type)))))) throw new Error('Этот элемент нельзя добавить в выбранную позицию.');
             const placed = new Set();
             const headerGrids = new Set();
@@ -191,9 +204,11 @@
                 }
             }
             if (authoredSections.length > 48 || ['home', 'catalog', 'product', 'cart', 'page', 'footer', ...sharedSurfaces, ...headerSurfaces].some(surface => authoredSections.filter(section => (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
-            if (new TextEncoder().encode(JSON.stringify(state)).length > 131072) throw new Error('Макет слишком большой. Уменьшите объем текста.');
+            const serialized = {...state, sections:state.sections.filter(section=>!untouchedHeaders.has(section.id) || changedHeaderIds.has(section.id))};
+            if (new TextEncoder().encode(JSON.stringify(serialized)).length > 131072) throw new Error('Макет слишком большой. Уменьшите объем текста.');
         } catch (exception) { state = before; renderSidebar(); notify(); error(exception.message); return false; }
-        field.value = JSON.stringify(state);
+        changedHeaders.forEach(section=>untouchedHeaders.delete(section.id));
+        serialize();
         syncControls();
         root.querySelectorAll('[data-layout-device-visibility]').forEach(input => {
             const location = locate(input.closest('[data-layout-node]').dataset.layoutNode);
@@ -201,6 +216,13 @@
             if (node) input.checked = node.responsive?.[input.dataset.layoutDeviceVisibility]?.hidden ?? node.responsive?.tablet?.hidden ?? false;
         });
         if (render) renderSidebar();
+        for (const section of changedHeaders) {
+            if (!section.rows.some(row=>row.columns.some(column=>column.elements.length))) continue;
+            const radio = editor.querySelector('[name="chrome[header][positions]['+headerDevice(section.surface)+'][scheme]"][value=grid]');
+            if (!radio || radio.checked) continue;
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', {bubbles:true}));
+        }
         notify();
         if (focus) selectNode(focus);
         return true;
@@ -422,7 +444,8 @@
         if (!location) return;
         selected = nodeId;
         configuration.onSelect?.(nodeId);
-        editor.dispatchEvent(new CustomEvent('appearance:select-section', { detail: { name: `layout:${location.section.id}`, node: nodeId } }));
+        const eventName = untouchedHeaders.has(location.section.id) && editor.dataset.navigationReady === '1' ? 'appearance:navigate' : 'appearance:select-section';
+        editor.dispatchEvent(new CustomEvent(eventName, { detail: { name: `layout:${location.section.id}`, node: nodeId } }));
         const target = [...root.querySelectorAll('[data-layout-node]')].find(item => item.dataset.layoutNode === nodeId);
         if (target) {
             if (target.tagName === 'DETAILS') target.open = true;
@@ -971,12 +994,13 @@
         const map = elementMap();
         commit(() => (event.detail.columns || []).forEach(value => { const column = columnById(value.id); if (column) column.elements = value.elements.map(id => map.get(id)).filter(Boolean); }));
     });
-    editor.addEventListener('appearance:header-grid-create', event => {
-        const {surface, rows} = event.detail;
-        if (!isHeaderGrid(surface) || state.sections.some(section=>section.surface === surface) || !Array.isArray(rows) || !rows.length || rows.length > 6) return;
-        if (!rows.every(spans=>Array.isArray(spans) && spans.length <= 4 && spans.every(span=>Number.isInteger(span) && span > 0) && spans.reduce((total, span)=>total+span,0) === 12)) return;
-        event.detail.created = commit(() => state.sections.push({id:id('section'), label:'Каркас шапки', surface, placement:'after', visibility:'all', background:'', padding:null, rows:rows.map(spans=>newRow(spans, 8))}));
-    });
+    const ensureHeaderGrid = surface => {
+        if (!isHeaderGrid(surface) || state.sections.some(section=>section.surface === surface)) return;
+        const section = {id:id('section'), label:'Секция', surface, placement:'after', visibility:'all', background:'', padding:null, rows:[newRow([12],8)]};
+        untouchedHeaders.add(section.id);
+        state.sections.push(section);
+        renderSidebar();
+    };
     editor.addEventListener('appearance:layout-command',event=>{
         const {action,key}=event.detail,where=locate(key);
         if(action==='add-section'){
@@ -1060,14 +1084,16 @@
         editor.dispatchEvent(new CustomEvent('appearance:section-inserted', { detail: { success, message } }));
     });
     editor.closest('[data-appearance-editor]')?.querySelector('[name=home_layout]')?.addEventListener('change', () => renderSidebar(), { signal: events.signal });
+    const instance = { focus:selectNode, state:()=>structuredClone(state), ensureHeaderGrid, dispose:()=>editor.dispatchEvent(new Event('appearance:dispose')) };
+    editors.set(editor, instance);
     syncControls(); renderSidebar();
-    field.value = JSON.stringify(state);
+    serialize();
     notify();
     if (pageMode) editor.addEventListener('change', event => {
         const control = event.target.closest('[data-section-control]');
         if (control && event.target.type === 'checkbox') commit(() => { const section = state.sections.find(section => 'layout:' + section.id === control.dataset.sectionControl); if (section) section.enabled = event.target.checked; }, false);
     });
-    return { focus: selectNode, state: () => structuredClone(state), dispose: () => editor.dispatchEvent(new Event('appearance:dispose')) };
+    return instance;
     };
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};
     window.ShopsBoxEditor.layout = initialize;

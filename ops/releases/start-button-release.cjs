@@ -236,6 +236,20 @@ profiles.headerGrid={
  healthPaths:profiles.builderCommerce.healthPaths,
 };
 profiles.headerGrid.healthAssets=profiles.headerGrid.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
+profiles.directHeader={
+ base:'5cd0c01a495a0801e1167ae0110defe3d7e4acbd',prefix:'shopsbox-direct-header',baseCount:938,count:938,maintenance:true,
+ cacheBeforeTwigLint:true,
+ files:[
+  'backend/public/assets/editor-navigation.js',
+  'backend/public/assets/header-footer-editor.css',
+  'backend/public/assets/header-footer-editor.js',
+  'backend/public/assets/layout-editor.js',
+  'backend/templates/tenant/_appearance_header_positions.html.twig',
+  'backend/templates/tenant/store_appearance.html.twig',
+ ],
+ healthPaths:profiles.builderCommerce.healthPaths,
+};
+profiles.directHeader.healthAssets=profiles.directHeader.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 const resolveAutoloadVerifier=profile=>{const file=profile.autoloadVerifier??'verify-guided-launch-autoload.php';if(typeof file!=='string'||!/^verify-[a-z0-9-]+-autoload\.php$/.test(file))throw Error('Invalid autoload verifier');return file;};
 const assertReleaseManifest=profile=>{
  if(profile.manifestFinalized===false)throw Error('Release manifest is not finalized; regenerate native-builder-files.json after the candidate commit');

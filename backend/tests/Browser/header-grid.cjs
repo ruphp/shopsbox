@@ -24,6 +24,8 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec',
         const tree = editor.locator('[data-navigation-screen]');
         const click = name => tree.getByRole('button',{name,exact:true}).click();
         const back = () => editor.locator('[data-navigation-back]').click();
+        const save = editor.locator('.appearance-actions-top button[name=appearance_action]');
+        const headerAction = name => editor.locator('.navigation-header-library').getByRole('button',{name,exact:true}).click();
         const documentState = async () => JSON.parse(await editor.locator('[data-layout-document]').inputValue());
         const grid = device => editor.frameLocator('[data-appearance-frame]').locator('[data-position-surface="header-'+device+'-grid"]');
         const row = rank => tree.locator('[data-structure-row]').nth(rank);
@@ -45,14 +47,25 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec',
             assert.equal(sections.length,1);
             assert.deepEqual(sections[0].rows.map(row=>row.columns.map(col=>col.span)),widths);
             assert.equal(await tree.locator('.structure-section-insert,.structure-empty-section').count(),0);
-            assert.equal(await editor.locator('.navigation-header-library button').count(),0);
+            assert.equal(await editor.locator('.navigation-header-library').getByRole('button',{name:'Библиотека'}).count(),0);
             return sections[0];
         };
         await click('Макет шаблона'); await click('Шапка компьютера');
-        await editor.getByRole('button',{name:'Собрать шапку',exact:true}).click();
-        assert.equal(await tree.locator('.header-grid-choice').count(),12);
-        await tree.locator('.header-grid-choices').screenshot({path:resolve(__dirname,'../../var/header-grid-picker.png')});
-        await click('Широкий центр');
+        assert.equal(await tree.locator('[data-navigation-section]').count(),1);
+        assert.equal(await tree.locator('[data-structure-column]').count(),1);
+        assert.equal(await tree.locator('[data-structure-element]').count(),0);
+        assert.equal(await tree.getByRole('button',{name:'Добавить элемент',exact:true}).count(),1);
+        assert.ok(await save.isDisabled(), 'opening the empty header does not change the form');
+        await row(0).locator('.navigation-tree-columns').hover();
+        await row(0).locator('.structure-row-handle').click();
+        await editor.locator('[data-layout-field=preset]:visible').waitFor();
+        assert.ok(await save.isDisabled(), 'viewing empty row settings does not create a draft change');
+        await back();
+        await tree.locator('[data-structure-column] > .structure-insert').click();
+        await editor.keyboard.press('Escape');
+        assert.ok(await save.isDisabled(), 'cancelling the first element picker is not an edit');
+        await tree.screenshot({path:resolve(__dirname,'../../var/header-empty-section.png')});
+        await setPreset(0,'wideCenter');
         const empty = await verifyGrid('desktop',[[3,6,3]]);
         assert.ok(empty.rows.every(row=>row.columns.every(col=>col.elements.length===0)));
         await add(0,0,'header_logo'); await add(0,1,'header_search'); await add(0,2,'header_cart');
@@ -61,19 +74,19 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec',
         await row(0).locator('.navigation-tree-columns').hover();
         await insert.click(); await setPreset(1,'two');
         await add(1,0,'header_menu');
+        await add(1,1,'contacts');
         await grid('desktop').locator('.chrome-position-links').waitFor();
         await verifyGrid('desktop',[[3,6,3],[6,6]]);
         assert.equal(await tree.locator('.structure-element-handle').filter({hasText:'Мини-корзина'}).count(),1);
-        await back();
+        await headerAction('Настройки шапки');
         await editor.locator('[name="chrome[header][positions][desktop][search_view]"]').selectOption('input');
-        await back(); await click('Мобильная шапка');
-        await editor.getByRole('button',{name:'Собрать шапку',exact:true}).click();
-        await click('С нуля'); await setPreset(0,'wideCenter');
+        await back(); await back(); await click('Мобильная шапка');
+        assert.equal(await tree.locator('[data-structure-column]').count(),1);
+        await setPreset(0,'wideCenter');
         await add(0,0,'header_logo'); await add(0,1,'header_menu'); await add(0,2,'header_cart');
         await grid('mobile').locator('summary[aria-label^="Корзина"]').waitFor();
         await verifyGrid('mobile',[[3,6,3]]);
-        await back();
-        await editor.locator('[data-edit-header-position=header-mobile-dialog]').click();
+        await headerAction('Панель по кнопке');
         await click('Добавить секцию');
         await add(0,0,'button');
         await row(0).locator('.structure-element-handle').click();
@@ -89,7 +102,7 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec',
         await editor.locator('[data-navigation-node-tabs]').getByRole('tab',{name:'Настройки',exact:true}).click();
         const contactGap = editor.locator('[data-layout-field=contact_gap]:visible');
         await contactGap.fill('3'); await contactGap.press('Tab');
-        await editor.locator('.appearance-actions-top button[name=appearance_action]').click();
+        await save.click();
         await editor.waitForURL(/saved=1/);
 
         const shop = await context.newPage();
@@ -126,7 +139,7 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec',
             }
         }
         assert.deepEqual(errors,[]);
-        console.log('PASS empty header presets, from scratch, one section per device, editable widths and rows, native modules, save and mobile rendering');
+        console.log('PASS direct single-section header, no edit on open, built from scratch, saved native elements and mobile rendering');
         console.log('Local demo: '+demo);
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -11,7 +11,6 @@
                 if (!current) return;
                 open.querySelector('[data-scheme]').dataset.scheme = current.value;
                 open.querySelector('[data-header-scheme-caption]').textContent = current.nextElementSibling.lastElementChild.textContent;
-                panel.querySelector('[data-header-grid-editor] span').textContent = current.value === 'grid' ? 'Редактировать каркас' : 'Собрать шапку';
             };
             open.addEventListener('click', () => dialog.showModal());
             dialog.querySelector('[data-header-scheme-close]').addEventListener('click', () => dialog.close());

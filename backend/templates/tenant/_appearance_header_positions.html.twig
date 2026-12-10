@@ -4,9 +4,6 @@
 {% set settings = base|merge(presets)|merge(theme.chrome.header.positions[device]|default({})) %}
 {% set prefix = 'chrome[header][positions][' ~ device ~ ']' %}
 <div class="header-position-editor">
-    <button type="button" class="navigation-item header-build-button" data-edit-header-position="header-{{ device }}-grid" data-header-grid-editor>
-        <span>{{ settings.scheme == 'grid' ? 'Редактировать каркас' : 'Собрать шапку' }}</span><img src="/assets/editor-icons/grid-2x2.svg" alt="">
-    </button>
     <div class="header-scheme-field">
         <span>Макет</span>
         <button type="button" class="header-scheme-current" data-header-scheme-open aria-haspopup="dialog">

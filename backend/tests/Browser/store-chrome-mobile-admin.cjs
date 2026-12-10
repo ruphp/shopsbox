@@ -23,9 +23,11 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec', 'COMPOSE=docker
         const menu = page.locator('[data-navigation-screen]');
         await menu.getByRole('button', { name: 'Макет шаблона', exact: true }).click();
         await menu.getByRole('button', { name: 'Мобильная шапка', exact: true }).click();
+        await page.getByRole('button', { name: 'Настройки шапки', exact: true }).click();
         await page.locator('[name="chrome[header][mobile_layout]"]').selectOption('search');
         await page.locator('[name="chrome[header][mobile_show_contacts]"][type=checkbox]').uncheck();
         await ready();
+        await page.locator('[data-navigation-back]').click();
         await page.locator('[data-navigation-back]').click();
         await menu.getByRole('button', { name: 'Сайт', exact: true }).click();
         await page.locator('[name="chrome[header][brand_layout]"]').selectOption('text');
@@ -33,6 +35,7 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec', 'COMPOSE=docker
         await ready();
         await page.locator('[data-navigation-back]').click();
         await menu.getByRole('button', { name: 'Шапка компьютера', exact: true }).click();
+        await page.getByRole('button', { name: 'Настройки шапки', exact: true }).click();
         await page.locator('[data-open-header-panel=header-tools]').click();
         await page.locator('[name="chrome[header][tool_style]"]').selectOption('soft');
         await ready();

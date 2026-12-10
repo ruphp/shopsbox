@@ -24,6 +24,7 @@
         Object.assign(labels,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
         Object.assign(labels,{contacts:'Контакты магазина',footer_menu:'Меню'});
         Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка',cart:'Корзина и оформление заказа'});
+        for (const [type,[label]] of Object.entries(api.layoutHeaderModules || {})) labels[type] = label;
         let stack = restored?.length ? restored.filter(state=>state.kind!=='library') : [{ kind: 'home', title: 'Конструктор' }];
         let currentTab = 'content';
         let rendering = false;
@@ -39,7 +40,7 @@
             button.append(element('span', '', title), icon(image)); button.addEventListener('click', action); return button;
         };
         const action = (name, label, callback) => { const button = element('button', 'icon-button'); button.type = 'button'; button.title = label; button.setAttribute('aria-label', label); button.append(icon(name)); button.addEventListener('click', callback); return button; };
-        const documentState = () => { try { return JSON.parse(editor.querySelector('[data-layout-document]').value); } catch { return { sections: [] }; } };
+        const documentState = () => api.layoutDocument?.(editor) || { sections: [] };
         const panels = () => [...editor.querySelectorAll('.appearance-group')];
         const registerPanels = () => panels().forEach((panel, index) => { panel.dataset.navigationPanel ||= panel.dataset.configSection || 'settings-' + index; });
         const panelById = id => panels().find(panel => panel.dataset.navigationPanel === id || panel.dataset.configSection === id);
@@ -48,51 +49,14 @@
         const sharedTitles = { top: 'Над содержимым', sidebar: 'Боковая колонка', bottom: 'Под содержимым', footer: 'Подвал' };
         const headerPositions = new Map([...surface.options].filter(option => /^header-(desktop|mobile)-/.test(option.value)).map(option=>[option.value,option.textContent]));
         const isHeaderGrid = value => headerPositions.has(value) && value.endsWith('-grid');
-        const activateHeaderGrid = value => {
-            const device = value.split('-')[1];
-            const radio = editor.querySelector('[name="chrome[header][positions]['+device+'][scheme]"][value=grid]');
-            if (radio.checked) return;
-            radio.checked = true;
-            radio.dispatchEvent(new Event('change', {bubbles:true}));
-        };
-        const emptyHeaderGrid = position => {
-            const chooser = element('div','header-grid-choices');
-            const add = (label, rows) => {
-                const choice = element('button','header-grid-choice');
-                choice.type = 'button';
-                const diagram = element('span','header-grid-diagram');
-                diagram.setAttribute('aria-hidden','true');
-                rows.forEach(spans => {
-                    const row = element('span','header-grid-diagram-row');
-                    row.style.gridTemplateColumns = spans.map(span=>span+'fr').join(' ');
-                    spans.forEach(()=>row.append(element('i')));
-                    diagram.append(row);
-                });
-                choice.append(diagram,element('span','',label));
-                choice.addEventListener('click', () => {
-                    const detail = {surface:position, rows, created:false};
-                    editor.dispatchEvent(new CustomEvent('appearance:header-grid-create',{detail}));
-                    if (detail.created) {
-                        activateHeaderGrid(position);
-                        screen.querySelector('.structure-insert')?.focus();
-                    }
-                });
-                chooser.append(choice);
-            };
-            const columns = [[12],[6,6],[4,4,4]];
-            for (let count=1;count<=3;count++) columns.forEach((spans,index) => {
-                const label = count === 1 && index === 0 ? 'С нуля' : count + (count === 1 ? ' ряд' : ' ряда') + ', ' + (index + 1) + (index === 0 ? ' колонка' : ' колонки');
-                add(label,Array.from({length:count},()=>spans));
-            });
-            add('Широкий центр',[[3,6,3]]);
-            add('Две неравные колонки',[[8,4]]);
-            add('Три колонки над одной',[[4,4,4],[12]]);
-            return chooser;
-        };
+        const headerTitle = value => value.startsWith('header-mobile-') ? 'Мобильная шапка' : 'Шапка компьютера';
         const treePath = value => {
             const entry = { kind: 'tree', surface: value, title: headerPositions.get(value) || sharedTitles[value] || { home: 'Главная', catalog: 'Каталог', product: 'Карточка товара', cart: 'Корзина' }[value] };
             if (headerPositions.has(value)) {
                 const mobile = value.startsWith('header-mobile-');
+                const root = [menuState('home'), menuState('layout')];
+                if (isHeaderGrid(value)) return [...root, {...entry,title:headerTitle(value)}];
+                if (value.endsWith('-dialog')) return [...treePath(value.replace(/-dialog$/, '-grid')), entry];
                 return [menuState('home'), menuState('layout'), {kind:'panel', id: mobile ? 'header-mobile' : 'header', title: mobile ? 'Мобильная шапка' : 'Шапка компьютера', mode: mobile ? '' : 'layout'}, entry];
             }
             return [menuState('home'), menuState(sharedTitles[value] ? 'layout' : 'templates'), entry];
@@ -155,6 +119,10 @@
         };
         const switchSurface = value => { if (surface.value !== value) { surface.value = value; surface.dispatchEvent(new Event('change')); } };
         const tree = value => { switchSurface(value); stack = treePath(value); currentTab = 'content'; render(); };
+        const openHeaderGrid = device => {
+            headerPreview(device);
+            tree('header-'+device+'-grid');
+        };
         const openNode = (id, kind, sectionId) => {
             const location = locateNode(id);
             if (sharedTitles[location?.section.surface] || headerPositions.has(location?.section.surface)) switchSurface(location.section.surface);
@@ -205,6 +173,8 @@
             return '.section';
         };
         const renderTree = state => {
+            const singleSection = isHeaderGrid(state.surface);
+            if (singleSection) api.ensureHeaderGrid?.(editor, state.surface);
             const sections = documentState().sections;
             const controls = [...editor.querySelectorAll('[data-section-control]')];
             const freeHome = state.surface === 'home' && editor.querySelector('[name=home_layout]')?.value === 'free';
@@ -223,7 +193,6 @@
                 }
             }
             const surfaceControls = controls.filter(control => (control.dataset.templateSurface || 'home') === state.surface && (!freeHome || control.dataset.sectionControl.startsWith('layout:') || control.querySelector('input[type=checkbox]').checked));
-            const singleSection = isHeaderGrid(state.surface);
             const systemKey = 'layout:shopsbox-system-' + state.surface;
             const system = surfaceControls.find(control => control.dataset.sectionControl === systemKey);
             if (system) {
@@ -233,27 +202,32 @@
                     system,
                     ...surfaceControls.filter(control => control !== system && placement(control) !== 'before'));
             }
-            surfaceControls.forEach(control => {
-                const key = control.dataset.sectionControl;
-                const section = key.startsWith('layout:') ? sections.find(section => 'layout:' + section.id === key) : null;
+            const entries = surfaceControls.map(control=>({control, section:sections.find(section=>'layout:'+section.id === control.dataset.sectionControl)}));
+            if (singleSection && !entries.length) {
+                const section = sections.find(section=>section.surface === state.surface);
+                if (section) entries.push({control:null, section});
+            }
+            entries.forEach(({control,section}) => {
+                const key = control?.dataset.sectionControl || 'layout:'+section.id;
+                const required = !!control && control === system;
                 const wrapper = element('section', 'navigation-tree-section');
                 wrapper.dataset.navigationSection = key;
-                if (control === system) wrapper.dataset.navigationRequired = '';
+                if (required) wrapper.dataset.navigationRequired = '';
                 const line = element('div', 'navigation-tree-heading');
                 const name = section?.label || control.querySelector('[data-section-label]').textContent;
                 const open = () => section ? api.layoutFocus(section.id) : openPanel(panelById(key));
                 const title = item(name, open, section ? 'layers' : 'chevron-right');
                 line.append(title);
-                const enabled = control.querySelector('input[type=checkbox]');
-                if (!singleSection && control !== system && (key !== 'hero' || editor.querySelector('[name="home_layout"]')?.value === 'free')) line.append(action('eye-off', enabled.checked ? 'Скрыть секцию' : 'Показать секцию', () => { if (enabled.disabled) return; enabled.checked = !enabled.checked; enabled.dispatchEvent(new Event('change', { bubbles: true })); render(); }));
-                wrapper.classList.toggle('is-disabled', !enabled.checked); wrapper.append(line);
+                const enabled = control?.querySelector('input[type=checkbox]');
+                if (!singleSection && !required && (key !== 'hero' || editor.querySelector('[name="home_layout"]')?.value === 'free')) line.append(action('eye-off', enabled.checked ? 'Скрыть секцию' : 'Показать секцию', () => { if (enabled.disabled) return; enabled.checked = !enabled.checked; enabled.dispatchEvent(new Event('change', { bubbles: true })); render(); }));
+                wrapper.classList.toggle('is-disabled', enabled?.checked === false); wrapper.append(line);
                 const selector = section ? nodeSelector('section', section.id) : `[data-storefront-section="${key}"]`;
                 addHover(title, selector);
-                if (section) api.structure(section,wrapper,{target:editor,scope:screen,sortables,focus:api.layoutFocus,required:control === system,singleSection,highlight:(kind,id,scroll)=>highlight(id?nodeSelector(kind,id):'',scroll)});
+                if (section) api.structure(section,wrapper,{target:editor,scope:screen,sortables,focus:api.layoutFocus,required,singleSection,highlight:(kind,id,scroll)=>highlight(id?nodeSelector(kind,id):'',scroll)});
                 if (!singleSection) {
                     const insert=action('plus','Добавить секцию после: '+name,()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:section?.id,after:key}})));insert.classList.add('structure-section-insert');wrapper.append(insert);
                 }
-                if (control === system) {
+                if (required) {
                     const before = action('plus', 'Добавить секцию перед: ' + name, () => editor.dispatchEvent(new CustomEvent('appearance:layout-command', {detail:{action:'add-section',key:section.id,after:key,before:true}})));
                     before.classList.add('structure-section-insert', 'structure-section-insert-before');
                     wrapper.prepend(before);
@@ -262,10 +236,7 @@
             });
             if (!singleSection) library.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'));
             screen.append(list);
-            if (singleSection) {
-                if (!surfaceControls.length) list.append(emptyHeaderGrid(state.surface));
-                return;
-            }
+            if (singleSection) return;
             if (!surfaceControls.length) {
                 const insert = action('plus', 'Добавить секцию', () => editor.dispatchEvent(new CustomEvent('appearance:layout-command', { detail: { action: 'add-section' } })));
                 insert.classList.add('structure-empty-section');
@@ -296,7 +267,7 @@
             let state = current();
             if (state.kind !== 'merchant-page') api.merchantPages?.deactivate();
             while (stack.length > 1 && ((state.kind === 'node' && !locateNode(state.id)) || (state.kind === 'panel' && !panelById(state.id)) || (state.kind === 'chrome-link' && !chromeLink(state)))) { stack.pop(); state = current(); }
-            const sharedTree = stack.find(entry => entry.kind === 'tree' && (sharedTitles[entry.surface] || headerPositions.has(entry.surface)));
+            const sharedTree = stack.findLast(entry => entry.kind === 'tree' && (sharedTitles[entry.surface] || headerPositions.has(entry.surface)));
             if (sharedTree) switchSurface(sharedTree.surface);
             else if (headerPositions.has(surface.value) && state.kind !== 'node') switchSurface('home');
             editor.dataset.navigationKind = state.kind;
@@ -314,8 +285,8 @@
             } else if (state.kind === 'layout') {
                 screen.append(
                     item('Сайт', () => openPanel(panelById('branding')), 'image'),
-                    item('Шапка компьютера', () => openPanel(panelById('header')), 'monitor'),
-                    item('Мобильная шапка', () => openPanel(panelById('header-mobile')), 'smartphone'),
+                    item('Шапка компьютера', () => openHeaderGrid('desktop'), 'monitor'),
+                    item('Мобильная шапка', () => openHeaderGrid('mobile'), 'smartphone'),
                     ...Object.entries(sharedTitles).map(([key,title]) => item(title, () => tree(key), key === 'sidebar' ? 'panel-left' : 'layers')),
                     element('h3', 'navigation-group-heading', 'Модули'),
                     item('Мини-корзина', () => openPanel(panelById('cart-tools')), 'shopping-cart'),
@@ -342,6 +313,11 @@
                 screen.append(item('Контакты', () => openPanel(panelById('contacts'))));
                 screen.append(item('Ссылка на ShopsBox', () => openPanel(panelById('platform-branding')), 'settings-2'));
             } else if (state.kind === 'tree') {
+                if (isHeaderGrid(state.surface)) {
+                    const mobile = state.surface.startsWith('header-mobile-');
+                    library.append(action('panel-left','Панель по кнопке',()=>tree(state.surface.replace(/-grid$/, '-dialog'))),
+                        action('settings-2','Настройки шапки',()=>navigate({kind:'panel',id:mobile?'header-mobile':'header',title:'Настройки шапки',mode:mobile?'':'layout'})));
+                }
                 if (state.surface === 'sidebar') screen.append(item('Настройки колонки', () => openPanel(panelById('sidebar')), 'settings-2'));
                 if (state.surface === 'product') {
                     const select = product.cloneNode(true); select.hidden = false; select.removeAttribute('data-preview-product'); select.setAttribute('aria-label', 'Товар для шаблона'); select.className = 'navigation-product';
@@ -405,7 +381,6 @@
         editor.querySelectorAll('[data-open-header-panel]').forEach(control => listen(control, 'click', () => openPanel(panelById(control.dataset.openHeaderPanel))));
         editor.querySelectorAll('[data-edit-header-position]').forEach(control => listen(control, 'click', () => {
             const position = control.dataset.editHeaderPosition;
-            if (isHeaderGrid(position) && documentState().sections.some(section=>section.surface === position)) activateHeaderGrid(position);
             headerPreview(position.startsWith('header-mobile-') ? 'mobile' : 'desktop');
             tree(position);
         }));
