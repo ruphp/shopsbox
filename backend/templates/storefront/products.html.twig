@@ -6,7 +6,7 @@
 {% block og_title %}{{ block('title') }}{% endblock %}
 {% block meta_description %}Каталог товаров магазина {{ store.name }}.{{ view.page > 1 ? ' Страница ' ~ view.page ~ '.' : '' }}{% endblock %}
 {% block og_description %}{{ block('meta_description') }}{% endblock %}
-{% block meta_robots %}{{ store.slug == 'demo-store' or not view.criteria.isDefault ? 'noindex, follow' : 'index, follow' }}{% endblock %}
+{% block meta_robots %}{{ store.slug == 'demo-store' or not view.criteria.isDefault ? 'noindex, follow' : parent() }}{% endblock %}
 {% block canonical_url %}{{ (app.request.attributes.has('storefront_host_slug') ? app.request.schemeAndHttpHost : site_public_base_url) ~ app.request.pathInfo ~ view.criteria.queryString(view.page) }}{% endblock %}
 {% block storefront_content %}
     {% set templateSections = template_sections(store, 'catalog', view.page) %}
