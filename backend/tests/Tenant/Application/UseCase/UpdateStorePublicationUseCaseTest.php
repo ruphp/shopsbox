@@ -71,6 +71,28 @@ final class UpdateStorePublicationUseCaseTest extends TestCase
         return $connection;
     }
 
+    public function testGuidedPublicationUsesPersistedAccountAndExplicitPublicContactChoice(): void
+    {
+        foreach ([false,true] as $copyContacts) {
+            $current = new StoreSettingsView('tenant','store','Shop','shop','shop.test','draft','RUB','UTC',null,null,null,themeSettings:['launch_setup'=>['version'=>3,'account_saved'=>true,'theme'=>'flowers','style'=>'botanical']]);
+            $published = new StoreSettingsView(...array_replace(get_object_vars($current),['publicationStatus'=>'published']));
+            $repository = $this->createMock(StoreRepository::class);
+            $repository->method('findSettingsByOwnerEmail')->willReturn($current);
+            $repository->expects(self::once())->method('updatePublicationForOwnerEmail')->with('owner@example.test','Real owner','owner@example.test','+79999999999','test-shop',true)->willReturn($published);
+            $repository->expects(self::once())->method('updateSettingsForOwnerEmail')->willReturnCallback(static function (...$args) use ($copyContacts,$published): StoreSettingsView {
+                self::assertSame('New shop',$args[1]);
+                self::assertSame($copyContacts ? 'owner@example.test' : null,$args[3]);
+                self::assertSame($copyContacts ? '+79999999999' : null,$args[4]);
+                return $published;
+            });
+            $connection = $this->connection();
+            $connection->method('fetchAssociative')->willReturn(['display_name'=>'Real owner','email'=>'owner@example.test','verified_phone'=>'+79999999999']);
+            $products = $this->createMock(ProductRepository::class);$products->expects(self::never())->method('countPublishedByStore');
+            $input = new UpdateStorePublicationInput('owner@example.test','Forged owner','forged@example.test','forged','test-shop',true,storeName:'New shop',useOwnerContacts:$copyContacts);
+            (new UpdateStorePublicationUseCase($repository,$this->createStub(ModerationNotificationRepository::class),$this->createStub(EntityFlusher::class),$connection,$products))->execute($input);
+        }
+    }
+
     private function settings(string $status): StoreSettingsView
     {
         return new StoreSettingsView('tenant', 'store', 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', null, null, null, publicationStatus: $status);

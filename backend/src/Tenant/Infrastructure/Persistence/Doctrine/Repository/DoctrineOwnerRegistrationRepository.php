@@ -91,6 +91,11 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
         $this->entityManager->persist($user);
         $this->entityManager->persist(new UserRoleAssignment(Uuid::v7()->toRfc4122(), $user, $role, $tenant, $store));
         $this->starterContent->initialize($store);
+        if ($initialSettings['account_saved'] ?? false) {
+            $theme = $store->themeSettings();
+            $theme['launch_setup']['account_saved'] = true;
+            $store->updateThemeSettings($theme);
+        }
         if (!empty($initialSettings['description'])) {
             $theme = $store->themeSettings();
             $theme['launch_setup']['details_saved'] = true;

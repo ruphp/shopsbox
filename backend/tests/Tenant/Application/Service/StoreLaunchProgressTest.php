@@ -160,4 +160,14 @@ final class StoreLaunchProgressTest extends TestCase
         self::assertTrue($state($theme,'published')->initialComplete());
         self::assertFalse($state($theme,'published')->catalogReady());
     }
+
+    public function testAccountStageDoesNotRequireOrExposePublicContacts(): void
+    {
+        $theme = ['launch_setup'=>['version'=>3,'account_saved'=>true],'starter_preset'=>true];
+        $progress = StoreLaunchProgress::fromSettings($this->settings(theme:$theme),0);
+        self::assertTrue($progress->detailsReady);
+        self::assertSame('appearance',$progress->nextStep());
+        $theme['launch_setup']['account_saved']=false;
+        self::assertFalse(StoreLaunchProgress::fromSettings($this->settings(description:'Old',email:'old@example.test',phone:'+79999999999',theme:$theme),0)->detailsReady);
+    }
 }

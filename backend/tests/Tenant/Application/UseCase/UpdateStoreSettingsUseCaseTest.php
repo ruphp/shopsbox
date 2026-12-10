@@ -49,4 +49,13 @@ final class UpdateStoreSettingsUseCaseTest extends TestCase
         yield 'hero-title' => [['themeSettings' => ['hero_title' => str_repeat('a', 121)]], 'hero_title'];
         yield 'hero-text' => [['themeSettings' => ['hero_text' => str_repeat('a', 501)]], 'hero_text'];
     }
+
+    public function testRemovedLegacyTextFieldsDoNotEraseStoredData(): void
+    {
+        $current = new StoreSettingsView('tenant','store','Shop','shop','shop.test','active','RUB','UTC',null,null,null,deliveryText:'Saved delivery',paymentText:'Saved payment');
+        $repository = $this->createMock(StoreRepository::class);$repository->method('findSettingsByOwnerEmail')->willReturn($current);
+        $repository->expects(self::once())->method('updateSettingsForOwnerEmail')->willReturnCallback(static function (...$args) use ($current): StoreSettingsView {self::assertSame('Saved delivery',$args[10]);self::assertSame('Saved payment',$args[11]);return $current;});
+        $input = new UpdateStoreSettingsInput('owner@example.test','Shop',null,null,null,null,null,null,null,null,null,null,'RUB','UTC');
+        (new UpdateStoreSettingsUseCase($repository,$this->createStub(EntityFlusher::class)))->execute($input);
+    }
 }

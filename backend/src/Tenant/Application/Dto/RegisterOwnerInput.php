@@ -22,6 +22,7 @@ final readonly class RegisterOwnerInput
         public string $sellerInn = '',
         public string $deliveryText = '',
         public string $paymentText = '',
+        public bool $accountOnly = false,
     ) {
     }
 }

@@ -2,6 +2,7 @@
     'use strict';
     const form = document.querySelector('[data-launch-publication]');
     if (!form) return;
+    form.dataset.ready = 'true';
     let saving = false;
     form.addEventListener('submit', async event => {
         event.preventDefault();

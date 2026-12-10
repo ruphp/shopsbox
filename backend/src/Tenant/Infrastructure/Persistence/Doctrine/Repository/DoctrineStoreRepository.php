@@ -104,6 +104,7 @@ final class DoctrineStoreRepository implements StoreRepository
 
         // Refresh under a row lock so simultaneous submissions cannot replace a pending request.
         $this->entityManager->refresh($store, LockMode::PESSIMISTIC_WRITE);
+        if ($store->publicationStatus()==='published' && ($store->themeSettings()['launch_setup']['version'] ?? 0)===3) throw \App\Tenant\Application\Exception\InvalidTenantInput::forField('publication_status','Магазин уже опубликован.');
         $store->updatePublicationRequest($ownerName, $publicationEmail, $phone, $publicSubdomain, $termsAccepted);
 
         return $this->toSettingsView($store);

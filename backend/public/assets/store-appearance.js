@@ -4,11 +4,13 @@
     const frame = editor?.querySelector('[data-appearance-frame]');
     if (!editor || !frame) return;
     const noticeKey = notice => editor.dataset.storeId + ':' + notice.dataset.editorNotice;
-    editor.querySelectorAll('[data-editor-notice]').forEach(notice => { if (dismissedNotices.has(noticeKey(notice))) notice.remove(); });
+    const storedNotice = notice => {try {return notice.hasAttribute('data-editor-notice-persist') && localStorage.getItem('shopsbox-editor-notice:'+noticeKey(notice))==='dismissed';} catch (_) {return false;}};
+    editor.querySelectorAll('[data-editor-notice]').forEach(notice => { if (dismissedNotices.has(noticeKey(notice)) || storedNotice(notice)) notice.remove(); });
     editor.addEventListener('click', event => {
         const close = event.target.closest('[data-editor-notice-close]');
         if (!close) return;
         const notice = close.closest('[data-editor-notice]');
+        if (notice.hasAttribute('data-editor-notice-persist')) try {localStorage.setItem('shopsbox-editor-notice:'+noticeKey(notice),'dismissed');} catch (_) { /* Dismissal still works without browser storage. */ }
         dismissedNotices.add(noticeKey(notice)); notice.remove();
         const heading = editor.querySelector('[data-navigation-title]'); heading?.setAttribute('tabindex', '-1'); heading?.focus({ preventScroll: true });
     });

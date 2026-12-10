@@ -132,6 +132,7 @@
                 {id: 'published', show: published|default(false), text: appearancePublishedNotice, kind: 'is-success'}
             ] %}
             <div class="appearance-notices">
+                {% if storefrontIsPublic and theme.launch_setup.version|default(0) == 3 %}<div class="appearance-message" data-editor-notice="legal-pages" data-editor-notice-persist role="status"><span>Проверьте и заполните юридическую информацию магазина. <a href="{{ path('owner_merchant_pages') }}">Открыть системные страницы</a></span><button type="button" class="icon-button" data-editor-notice-close title="Скрыть уведомление" aria-label="Скрыть уведомление"><img src="/assets/editor-icons/x.svg" alt=""></button></div>{% endif %}
                 {% for notice in editorNotices %}{% if notice.show %}
                     <div class="appearance-message {{ notice.kind }}" data-editor-notice="{{ notice.id }}" role="{{ notice.kind == 'is-error' ? 'alert' : 'status' }}"><span>{{ notice.text }}</span><button type="button" class="icon-button" data-editor-notice-close title="Скрыть уведомление" aria-label="Скрыть уведомление"><img src="/assets/editor-icons/x.svg" alt=""></button></div>
                 {% endif %}{% endfor %}
@@ -714,7 +715,7 @@
     </section>
 
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
-    <script src="/assets/store-appearance.js?v=20261209-visual" defer></script>
+    <script src="/assets/store-appearance.js?v=20261210-legal-notice" defer></script>
     <script src="/assets/layout-media-picker.js?v=20261210-folder-fix" defer></script>
     <script src="/assets/layout-editor.js?v=20261209-structure" defer></script>
     <script src="/assets/layout-structure.js?v=20261209-structure" defer></script>

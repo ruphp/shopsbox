@@ -60,7 +60,15 @@ final readonly class UpdateStorePublicationUseCase
         $phone = trim($input->phone);
         $subdomain = strtolower(trim($input->publicSubdomain));
 
-        if ($ownerName === '' || strlen($ownerName) > 120) {
+        if ($guided) {
+            $account = $this->connection->fetchAssociative("SELECT display_name,email,verified_phone FROM users WHERE email=? AND tenant_id=? AND status='active' AND phone_verified_at IS NOT NULL",[$input->ownerEmail,$current->tenantId]);
+            if (!$account) throw new StoreSettingsAccessDenied('Аккаунт владельца недоступен.');
+            $ownerName = $account['display_name'];$email = $account['email'];$phone = $account['verified_phone'];
+            if (trim($input->storeName)==='' || mb_strlen(trim($input->storeName))>160) throw InvalidTenantInput::forField('store_name','Укажите название магазина, до 160 символов.');
+            if (mb_strlen($input->publicDescription ?? '')>1000) throw InvalidTenantInput::forField('public_description','Описание должно быть не длиннее 1000 символов.');
+        }
+
+        if ($ownerName === '' || mb_strlen($ownerName) > 120) {
             throw InvalidTenantInput::forField('owner_name', 'Укажите имя владельца, от 1 до 120 символов.');
         }
 
@@ -104,6 +112,14 @@ final readonly class UpdateStorePublicationUseCase
 
         if (!$updated instanceof StoreSettingsView) {
             throw new StoreSettingsAccessDenied('Настройки магазина недоступны для этой учётной записи.');
+        }
+
+        if ($guided) {
+            $updated = $this->storeRepository->updateSettingsForOwnerEmail($input->ownerEmail,trim($input->storeName),trim($input->publicDescription ?? '') ?: null,
+                $input->useOwnerContacts ? $email : null,$input->useOwnerContacts ? $phone : null,
+                $updated->contactCity,$updated->contactAddress,$updated->sellerLegalName,$updated->sellerInn,$updated->sellerLegalText,$updated->deliveryText,$updated->paymentText,
+                $updated->defaultCurrency,$updated->timezone,$updated->themeSettings);
+            if (!$updated) throw new StoreSettingsAccessDenied('Магазин недоступен.');
         }
 
         $this->moderationNotifications->createIfMissing(

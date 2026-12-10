@@ -36,26 +36,26 @@ final readonly class UpdateStoreSettingsUseCase
         $sellerLegalName = $this->emptyToNull($input->sellerLegalName);
         $sellerInn = $this->emptyToNull($input->sellerInn);
         $sellerLegalText = $this->emptyToNull($input->sellerLegalText);
-        $deliveryText = $this->emptyToNull($input->deliveryText);
-        $paymentText = $this->emptyToNull($input->paymentText);
+        $deliveryText = $input->deliveryText === null ? $current->deliveryText : $this->emptyToNull($input->deliveryText);
+        $paymentText = $input->paymentText === null ? $current->paymentText : $this->emptyToNull($input->paymentText);
         $currency = strtoupper(trim($input->defaultCurrency));
         $timezone = trim($input->timezone);
         $themeSettings = $input->themeSettings === []
             ? $current->themeSettings
             : $this->normalizeThemeSettings($input->themeSettings);
         foreach (['launch_setup','starter_product_ids','starter_product_keys','starter_hidden_ids','indexing'] as $key) if (isset($current->themeSettings[$key])) $themeSettings[$key]=$current->themeSettings[$key];
-        if (($current->themeSettings['launch_setup']['version'] ?? 0) === 3) {
+        if (($current->themeSettings['launch_setup']['version'] ?? 0) === 3 && !isset($current->themeSettings['launch_setup']['account_saved'])) {
             foreach (['public_description'=>$description, 'contact_email'=>$contactEmail, 'contact_phone'=>$contactPhone] as $field=>$value) {
                 if ($value === null) throw InvalidTenantInput::forField($field, 'Заполните описание магазина, контактный email и телефон.');
             }
             $themeSettings['launch_setup']['details_saved'] = true;
         }
 
-        if ($name === '' || strlen($name) > 160) {
+        if ($name === '' || mb_strlen($name) > 160) {
             throw InvalidTenantInput::forField('name', 'Название магазина должно содержать от 1 до 160 символов.');
         }
 
-        if ($description !== null && strlen($description) > 1000) {
+        if ($description !== null && mb_strlen($description) > 1000) {
             throw InvalidTenantInput::forField('public_description', 'Описание магазина должно быть не длиннее 1000 символов.');
         }
 

@@ -75,14 +75,9 @@
                     </p>
 
                     <h2 data-help="settings.fulfillment">Доставка и оплата</h2>
-                    <p>
-                        <label for="delivery-text">Условия доставки</label><br>
-                        <textarea id="delivery-text" name="delivery_text" rows="4">{{ settings.deliveryText }}</textarea>
-                    </p>
-                    <p>
-                        <label for="payment-text">Условия оплаты</label><br>
-                        <textarea id="payment-text" name="payment_text" rows="4">{{ settings.paymentText }}</textarea>
-                    </p>
+                    <p><a href="{{ path('owner_merchant_page_edit', {documentSlug:'delivery'}) }}">Доставка и получение</a></p>
+                    <p><a href="{{ path('owner_merchant_page_edit', {documentSlug:'offer'}) }}">Условия покупки и оплаты</a></p>
+                    <p><a href="{{ path('owner_merchant_pages') }}">Юридическая информация и системные страницы</a></p>
 
                     <button class="button" type="submit">{{ setup ? 'Сохранить и продолжить' : 'Сохранить' }}</button>
                 </form>

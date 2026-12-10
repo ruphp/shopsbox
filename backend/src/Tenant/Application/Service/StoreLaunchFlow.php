@@ -7,6 +7,9 @@ use App\Tenant\Application\Dto\StoreLaunchProgress;
 use App\Tenant\Application\Dto\StoreSettingsView;
 use App\Tenant\Application\UseCase\ShowStoreSettingsUseCase;
 use Doctrine\DBAL\Connection;
+use App\Tenant\Application\Exception\InvalidTenantInput;
+use App\Tenant\Application\Exception\StoreSettingsAccessDenied;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 
 final readonly class StoreLaunchFlow
 {
@@ -15,6 +18,35 @@ final readonly class StoreLaunchFlow
     public function progress(string $email): StoreLaunchProgress
     {
         return $this->forSettings($this->settings->execute($email));
+    }
+
+    public function ownerDetails(string $email): array
+    {
+        $settings = $this->settings->execute($email);
+        $row = $this->db->fetchAssociative("SELECT display_name AS name,email,verified_phone AS phone FROM users WHERE email=? AND tenant_id=? AND status='active' AND phone_verified_at IS NOT NULL", [$email,$settings->tenantId]);
+        if (!$row) throw new StoreSettingsAccessDenied('Подтвердите телефон владельца аккаунта.');
+        return $row;
+    }
+
+    public function saveOwnerDetails(string $email, string $name, string $newEmail): string
+    {
+        $name = trim($name);$newEmail = strtolower(trim($newEmail));
+        if ($name === '' || mb_strlen($name)>120) throw InvalidTenantInput::forField('owner_name','Укажите ФИО владельца, до 120 символов.');
+        if (mb_strlen($newEmail)>180 || !filter_var($newEmail,FILTER_VALIDATE_EMAIL)) throw InvalidTenantInput::forField('email','Укажите корректный email.');
+        $settings = $this->settings->execute($email);
+        try {
+            return $this->db->transactional(function () use ($settings,$email,$name,$newEmail): string {
+                $store = $this->db->fetchAssociative('SELECT publication_status,theme_settings FROM stores WHERE id=? AND tenant_id=? FOR UPDATE',[$settings->storeId,$settings->tenantId]);
+                $theme = json_decode($store['theme_settings'] ?? '{}',true,512,JSON_THROW_ON_ERROR);
+                if (!$store || ($theme['launch_setup']['version'] ?? 0)!==3 || $store['publication_status']!=='draft') throw InvalidTenantInput::forField('setup','Первоначальные данные уже сохранены.');
+                if ($this->db->executeStatement("UPDATE users SET display_name=?,email=?,updated_at=CURRENT_TIMESTAMP WHERE email=? AND tenant_id=? AND status='active' AND phone_verified_at IS NOT NULL",[$name,$newEmail,$email,$settings->tenantId])!==1) throw new StoreSettingsAccessDenied('Аккаунт владельца недоступен.');
+                $this->db->executeStatement('UPDATE tenants SET billing_email=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND billing_email=?',[$newEmail,$settings->tenantId,$email]);
+                $theme['launch_setup']['account_saved']=true;
+                $theme['launch_setup']['account_review_required']=false;
+                $this->db->executeStatement('UPDATE stores SET theme_settings=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND tenant_id=?',[json_encode($theme,JSON_THROW_ON_ERROR),$settings->storeId,$settings->tenantId]);
+                return $newEmail;
+            });
+        } catch (UniqueConstraintViolationException) {throw InvalidTenantInput::forField('email','Этот email уже используется другим аккаунтом.');}
     }
 
     public function forSettings(StoreSettingsView $settings): StoreLaunchProgress

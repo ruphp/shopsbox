@@ -46,10 +46,15 @@ final readonly class RegisterOwnerUseCase
         $phone = trim($input->phone);
         $storeName = trim($input->storeName);
         $storeSlug = strtolower(trim($input->storeSlug));
+        if ($input->accountOnly) {
+            $storeName = 'Новый магазин';
+            $storeSlug = 'store-'.str_replace('-','',$this->uuidGenerator->generate());
+        }
         $storeDomain = $storeSlug . '.shopsbox.ru';
         $timezone = $this->normalizeTimezone(trim($input->timezone));
         $passwordError = PasswordPolicy::validationError($input->password, $input->passwordConfirmation);
         $initial = [];
+        if ($input->accountOnly) $initial['account_saved'] = true;
         foreach (['description'=>$input->publicDescription, 'city'=>$input->contactCity, 'address'=>$input->contactAddress,
             'seller'=>$input->sellerLegalName, 'inn'=>$input->sellerInn, 'delivery'=>$input->deliveryText, 'payment'=>$input->paymentText] as $key=>$value) {
             $value = trim((string) $value);

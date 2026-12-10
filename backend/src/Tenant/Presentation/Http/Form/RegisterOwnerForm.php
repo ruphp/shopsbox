@@ -27,6 +27,7 @@ final readonly class RegisterOwnerForm
             $request->request->getString('seller_inn'),
             $request->request->getString('delivery_text'),
             $request->request->getString('payment_text'),
+            !$request->request->has('store_name') && !$request->request->has('store_slug'),
         );
     }
 }

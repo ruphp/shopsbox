@@ -1,134 +1,22 @@
 {% extends 'site/_layout.html.twig' %}
-
-{% block title %}Завершение регистрации | ShopsBox{% endblock %}
-{% block meta_description %}Регистрация владельца и создание первого магазина ShopsBox.{% endblock %}
-
+{% block title %}Данные владельца | ShopsBox{% endblock %}
+{% block meta_description %}Регистрация владельца аккаунта ShopsBox.{% endblock %}
 {% block body %}
-    {% include 'site/_header.html.twig' with {public_navigation: true} %}
-
-    <main class="main site-auth">
-        <section class="section">
-            <div class="wrap auth-page auth-page--registration">
-                <p class="eyebrow">Первые шаги - 1 из 3</p>
-                <h1>Данные вашего магазина</h1>
-                <p class="muted">Телефон подтверждён: {{ phone }}. Обязательные поля отмечены *.</p>
-
-                {% if error is defined %}
-                    <p class="legal-note">{{ error }}</p>
-                {% endif %}
-
-                <form class="legal-note auth-card" method="post" action="{{ path('owner_register_submit') }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('owner_registration') }}">
-                    <p class="form-field">
-                        <label for="owner-name">ФИО владельца *</label>
-                        <input id="owner-name" name="owner_name" type="text" value="{{ ownerName|default('') }}" required>
-                    </p>
-                    <p class="form-field">
-                        <label for="owner-email">Email для входа и связи *</label>
-                        <input id="owner-email" name="email" type="email" value="{{ email|default('') }}" autocomplete="email" required>
-                    </p>
-                    <p class="form-field">
-                        <label for="owner-password">Пароль *</label>
-                        <input id="owner-password" name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
-                        <small class="field-hint">От 10 символов, минимум одна буква и одна цифра.</small>
-                    </p>
-                    <p class="form-field">
-                        <label for="owner-password-confirmation">Повторите пароль *</label>
-                        <input id="owner-password-confirmation" name="password_confirmation" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
-                    </p>
-                    <p class="form-field">
-                        <label for="store-name">Название магазина *</label>
-                        <input id="store-name" name="store_name" type="text" value="{{ storeName|default('') }}" required>
-                    </p>
-                    <p class="form-field" data-store-slug-check data-check-url="{{ path('owner_register_slug_check') }}">
-                        <label for="store-slug">Имя для поддомена *</label>
-                        <input id="store-slug" name="store_slug" type="text" value="{{ storeSlug|default('') }}" placeholder="my-market" autocomplete="off" data-store-slug-input required>
-                        <small class="field-hint">Это имя будет частью адреса магазина: my-market.shopsbox.ru.</small>
-                        <small class="field-hint" data-store-slug-status aria-live="polite"></small>
-                    </p>
-                    <p class="form-field">
-                        <label for="timezone">Часовой пояс *</label>
-                        {% set selectedTimezone = timezone|default('+05:00') %}
-                        <select id="timezone" name="timezone" required>
-                            <option value="+02:00" {{ selectedTimezone == '+02:00' ? 'selected' : '' }}>UTC+2</option>
-                            <option value="+03:00" {{ selectedTimezone == '+03:00' ? 'selected' : '' }}>UTC+3</option>
-                            <option value="+04:00" {{ selectedTimezone == '+04:00' ? 'selected' : '' }}>UTC+4</option>
-                            <option value="+05:00" {{ selectedTimezone == '+05:00' ? 'selected' : '' }}>UTC+5</option>
-                            <option value="+06:00" {{ selectedTimezone == '+06:00' ? 'selected' : '' }}>UTC+6</option>
-                            <option value="+07:00" {{ selectedTimezone == '+07:00' ? 'selected' : '' }}>UTC+7</option>
-                            <option value="+08:00" {{ selectedTimezone == '+08:00' ? 'selected' : '' }}>UTC+8</option>
-                            <option value="+09:00" {{ selectedTimezone == '+09:00' ? 'selected' : '' }}>UTC+9</option>
-                            <option value="+10:00" {{ selectedTimezone == '+10:00' ? 'selected' : '' }}>UTC+10</option>
-                            <option value="+11:00" {{ selectedTimezone == '+11:00' ? 'selected' : '' }}>UTC+11</option>
-                            <option value="+12:00" {{ selectedTimezone == '+12:00' ? 'selected' : '' }}>UTC+12</option>
-                        </select>
-                    </p>
-                    {% set setupValues = setupValues|default({}) %}
-                    <p class="form-field"><label for="setup-description">Описание магазина *</label><textarea id="setup-description" name="public_description" rows="4" maxlength="1000" required>{{ setupValues.public_description|default('') }}</textarea></p>
-                    <p class="form-field"><label for="setup-phone">Контактный телефон *</label><input id="setup-phone" type="tel" value="{{ phone }}" readonly></p>
-                    <p class="form-field"><label for="setup-city">Город</label><input id="setup-city" name="contact_city" value="{{ setupValues.contact_city|default('') }}"></p>
-                    <p class="form-field"><label for="setup-address">Адрес или пункт выдачи</label><textarea id="setup-address" name="contact_address" rows="2">{{ setupValues.contact_address|default('') }}</textarea></p>
-                    <p class="form-field"><label for="setup-seller">Юридическое имя продавца</label><input id="setup-seller" name="seller_legal_name" value="{{ setupValues.seller_legal_name|default('') }}"></p>
-                    <p class="form-field"><label for="setup-inn">ИНН</label><input id="setup-inn" name="seller_inn" inputmode="numeric" pattern="[0-9]{10}([0-9]{2})?" value="{{ setupValues.seller_inn|default('') }}"></p>
-                    <p class="form-field"><label for="setup-delivery">Доставка</label><textarea id="setup-delivery" name="delivery_text" rows="3">{{ setupValues.delivery_text|default('') }}</textarea></p>
-                    <p class="form-field"><label for="setup-payment">Оплата</label><textarea id="setup-payment" name="payment_text" rows="3">{{ setupValues.payment_text|default('') }}</textarea></p>
-                    <p>
-                        <label>
-                            <input type="checkbox" name="terms" value="1" required>
-                            Я согласен с условиями <a href="{{ path('site_static', {page: 'terms'}) }}" target="_blank" rel="noopener">Пользовательского соглашения</a>.
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="checkbox" name="privacy" value="1" required>
-                            Я согласен с <a href="{{ path('site_static', {page: 'privacy'}) }}" target="_blank" rel="noopener">Политикой конфиденциальности</a>.
-                        </label>
-                    </p>
-                    <button class="button" type="submit">Сохранить и продолжить</button>
-                </form>
-            </div>
-        </section>
-    </main>
-
-    {% include 'site/_footer.html.twig' %}
-
-    <script>
-        document.querySelectorAll('[data-store-slug-check]').forEach((field) => {
-            const input = field.querySelector('[data-store-slug-input]');
-            const status = field.querySelector('[data-store-slug-status]');
-            const checkUrl = field.dataset.checkUrl;
-            let timer = null;
-
-            const updateStatus = (message, state) => {
-                status.textContent = message;
-                status.dataset.state = state;
-            };
-
-            const checkSlug = () => {
-                const slug = input.value.trim().toLowerCase();
-                input.value = slug;
-
-                if (slug.length < 3) {
-                    updateStatus('Минимум 3 символа.', 'neutral');
-                    return;
-                }
-
-                fetch(`${checkUrl}?slug=${encodeURIComponent(slug)}`, {
-                    headers: {'Accept': 'application/json'},
-                })
-                    .then((response) => response.json())
-                    .then((data) => updateStatus(data.message || '', data.available ? 'success' : 'error'))
-                    .catch(() => updateStatus('Не удалось проверить имя для поддомена.', 'error'));
-            };
-
-            input.addEventListener('input', () => {
-                clearTimeout(timer);
-                timer = setTimeout(checkSlug, 350);
-            });
-
-            if (input.value.trim() !== '') {
-                checkSlug();
-            }
-        });
-    </script>
+{% include 'site/_header.html.twig' with {public_navigation:true} %}
+<main class="main site-auth"><section class="section"><div class="wrap auth-page auth-page--registration">
+    <p class="eyebrow">Первые шаги - 1 из 3</p><h1>Данные владельца аккаунта</h1>
+    <p class="muted">Телефон подтверждён: {{ phone }}. Обязательные поля отмечены *.</p>
+    {% if error is defined %}<p class="legal-note" role="alert">{{ error }}</p>{% endif %}
+    <form class="legal-note auth-card" method="post" action="{{ path('owner_register_submit') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('owner_registration') }}">
+        <p class="form-field"><label for="owner-name">ФИО владельца *</label><input id="owner-name" name="owner_name" value="{{ ownerName|default('') }}" autocomplete="name" maxlength="120" required></p>
+        <p class="form-field"><label for="owner-email">Email для входа и связи *</label><input id="owner-email" name="email" type="email" value="{{ email|default('') }}" autocomplete="email" maxlength="180" required></p>
+        <p class="form-field"><label for="owner-password">Пароль *</label><input id="owner-password" name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required><small class="field-hint">От 10 символов, минимум одна буква и одна цифра.</small></p>
+        <p class="form-field"><label for="owner-password-confirmation">Повторите пароль *</label><input id="owner-password-confirmation" name="password_confirmation" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></p>
+        <p><label><input type="checkbox" name="terms" value="1" required> Я согласен с условиями <a href="{{ path('site_static',{page:'terms'}) }}" target="_blank" rel="noopener">Пользовательского соглашения</a>.</label></p>
+        <p><label><input type="checkbox" name="privacy" value="1" required> Я согласен с <a href="{{ path('site_static',{page:'privacy'}) }}" target="_blank" rel="noopener">Политикой конфиденциальности</a>.</label></p>
+        <button class="button" type="submit">Сохранить и продолжить</button>
+    </form>
+</div></section></main>
+{% include 'site/_footer.html.twig' %}
 {% endblock %}

@@ -26,7 +26,7 @@ final readonly class StoreLaunchProgress
         $guided = ($theme['launch_setup']['version'] ?? 0) === 3;
 
         return new self(
-            (bool) ($settings->publicDescription && $settings->contactEmail && $settings->contactPhone && (!$guided || ($theme['launch_setup']['details_saved'] ?? false))),
+            $guided ? (bool) ($theme['launch_setup']['account_saved'] ?? (($theme['launch_setup']['details_saved'] ?? false) && $settings->publicDescription && $settings->contactEmail && $settings->contactPhone)) : (bool) ($settings->publicDescription && $settings->contactEmail && $settings->contactPhone),
             max(0, $productCount),
             max(0, min($productCount, $publishedProductCount)),
             (bool) (($guided && isset($theme['launch_setup']['theme'], $theme['launch_setup']['style'])) || (!($theme['starter_preset'] ?? false) && (($theme['configured'] ?? false)

@@ -41,4 +41,14 @@ final class StorePublicationStateTest extends TestCase
     {
         return new Store('store', new Tenant('tenant', 'Shop', 'active', 'owner@example.test'), 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC');
     }
+
+    public function testAccountFirstPublicationAcceptsNoPublicContactFields(): void
+    {
+        $store = $this->store();
+        $store->updateThemeSettings(['launch_setup'=>['version'=>3,'account_saved'=>true,'theme'=>'flowers','style'=>'botanical']]);
+        $store->updatePublicationRequest('Owner','private@example.test','+79999999999','my-shop',true);
+        self::assertSame('published',$store->publicationStatus());
+        self::assertNull($store->contactEmail());
+        self::assertNull($store->contactPhone());
+    }
 }

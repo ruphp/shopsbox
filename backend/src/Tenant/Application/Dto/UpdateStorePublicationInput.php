@@ -14,6 +14,9 @@ final readonly class UpdateStorePublicationInput
         public string $publicSubdomain,
         public bool $termsAccepted,
         public bool $publishDemoProducts = false,
+        public string $storeName = '',
+        public ?string $publicDescription = null,
+        public bool $useOwnerContacts = false,
     ) {
     }
 }

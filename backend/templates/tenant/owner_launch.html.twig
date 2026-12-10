@@ -13,9 +13,9 @@
         <header class="launch-guide-heading"><h2 id="launch-guide-title">Подготовьте магазин к запуску</h2><span>{{ launch.completedCount }} из 3</span></header>
         <ol class="launch-steps">
         {% set steps = [
-            {id:'details',title:'Данные вашего магазина',copy:'Название, описание, контакты, сведения о продавце, доставке и оплате.',url:path('owner_store_settings'),action:'Заполнить данные',ready:launch.detailsReady,available:true},
+            {id:'details',title:'Владелец аккаунта',copy:'ФИО, email для входа и подтверждённый телефон.',url:path('owner_store_settings'),action:'Заполнить данные',ready:launch.detailsReady,available:true},
             {id:'appearance',title:'Тематика и стиль',copy:'Выберите подходящую основу и демо-содержимое. Всё можно изменить позже.',url:path('owner_store_start'),action:'Выбрать тематику и стиль',ready:launch.appearanceReady,available:launch.detailsReady},
-            {id:'publication',title:'Опубликовать магазин',copy:'Подтвердите адрес и откройте сайт для покупателей.',url:path('owner_store_publication'),action:'Перейти к публикации',ready:launch.publicationSubmitted,available:launch.detailsReady and launch.appearanceReady}
+            {id:'publication',title:'Опубликовать магазин',copy:'Укажите название магазина, выберите поддомен и откройте сайт для покупателей.',url:path('owner_store_publication'),action:'Перейти к публикации',ready:launch.publicationSubmitted,available:launch.detailsReady and launch.appearanceReady}
         ] %}
         {% for step in steps %}
             <li id="launch-{{ step.id }}" class="launch-step{{ step.ready ? ' is-done' : (launch.nextStep == step.id ? ' is-current' : '') }}" data-help="overview.{{ step.id }}">

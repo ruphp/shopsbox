@@ -388,7 +388,7 @@ class Store
         $this->publicationReviewReason = null;
         $this->publicationTermsAcceptedAt = $termsAccepted ? new DateTimeImmutable() : $this->publicationTermsAcceptedAt;
         // Initial launch is owner-confirmed; later moderation decisions cannot be bypassed here.
-        if ($initialLaunch && $termsAccepted && !empty($this->themeSettings['launch_setup']['details_saved'])
+        if ($initialLaunch && $termsAccepted && (!empty($this->themeSettings['launch_setup']['account_saved']) || !empty($this->themeSettings['launch_setup']['details_saved']))
             && isset($this->themeSettings['launch_setup']['theme'], $this->themeSettings['launch_setup']['style'])) {
             $this->status = 'active';
             $this->publicationStatus = 'published';
