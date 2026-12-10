@@ -116,7 +116,7 @@ const useFirefox = process.env.SHOPSBOX_QA_BROWSER === 'firefox';
                 await chrome.locator('[data-responsive-menu]').getByText('Содержимое Offcanvas',{exact:true}).waitFor();
                 assert.equal(await chrome.locator('[data-responsive-menu] [data-chrome-module-target=header_cart] [data-header-cart]').count(),1);
                 const cart = chrome.locator('[data-responsive-menu] [data-header-cart]');
-                await cart.getByLabel('Корзина',{exact:true}).click();
+                await cart.locator('summary[aria-label^="Корзина"]').click();
                 await cart.locator('.header-cart-panel').waitFor();
                 assert.equal(await cart.locator('.header-cart-panel').evaluate(el=>getComputedStyle(el).position),'static');
                 await cart.getByRole('button',{name:'Закрыть корзину',exact:true}).click();
