@@ -29,6 +29,8 @@ function storeChromeLayoutFixture(string $prefix = '', array $headerOverrides = 
     };
     $twig->addFunction(new TwigFunction('path', $route));
     $twig->addFunction(new TwigFunction('csrf_token', static fn () => 'fixture-token'));
+    $twig->addFunction(new TwigFunction('template_sections', static fn () => []));
+    $twig->addFunction(new TwigFunction('template_product_blocks', static fn () => []));
     $twig->addFunction(new TwigFunction('store_contrast_text', static fn () => '#ffffff'));
     $twig->addFunction(new TwigFunction('buyer_header', static fn () => ['enabled' => $buyerEnabled, 'signedIn' => true, 'name' => 'Buyer with a long name']));
     $twig->addFunction(new TwigFunction('store_navigation_links', static fn ($id, $slug, $routePrefix, $links) => array_map(static fn ($link) => ['href' => $routePrefix === 'host_' ? '/categories/'.$link['target'] : '/s/'.$slug.'/categories/'.$link['target'], 'label' => $link['label'], 'new_tab' => false], $links)));

@@ -109,11 +109,17 @@ const useFirefox = process.env.SHOPSBOX_QA_BROWSER === 'firefox';
             assert.equal(await chrome.locator('a[data-position-menu-link]').count(),2);
             assert.ok(await shop.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
             if (isMobile) {
+                assert.ok((await chrome.locator('[data-chrome-position=logo] > .brand').boundingBox()).width >= 85);
                 const toggle = chrome.getByRole('button',{name:'Открыть меню',exact:true});
                 await toggle.click();
                 await chrome.locator('[data-responsive-menu]').getByRole('searchbox').waitFor();
                 await chrome.locator('[data-responsive-menu]').getByText('Содержимое Offcanvas',{exact:true}).waitFor();
                 assert.equal(await chrome.locator('[data-responsive-menu] [data-chrome-module-target=header_cart] [data-header-cart]').count(),1);
+                const cart = chrome.locator('[data-responsive-menu] [data-header-cart]');
+                await cart.getByLabel('Корзина',{exact:true}).click();
+                await cart.locator('.header-cart-panel').waitFor();
+                assert.equal(await cart.locator('.header-cart-panel').evaluate(el=>getComputedStyle(el).position),'static');
+                await cart.getByRole('button',{name:'Закрыть корзину',exact:true}).click();
                 assert.equal(await chrome.locator('[data-responsive-menu]').evaluate(el=>getComputedStyle(el).left),'0px');
                 await shop.keyboard.press('Escape');
                 assert.equal(await toggle.getAttribute('aria-expanded'),'false');

@@ -215,7 +215,8 @@ html.has-store-menu-open { overflow: hidden; }
 .chrome-positioned[data-positioned-scheme^=stacked-split] [data-chrome-position=header] { justify-content:center; }
 .chrome-positioned[data-positioned-scheme=stacked-split-a] [data-chrome-position=navbar] { justify-content:flex-end; }
 .chrome-positioned[data-positioned-scheme=stacked-split-a] [data-chrome-position=split] { justify-content:flex-start; }
-.storefront-header.chrome-positioned .chrome-position .brand { display:flex; flex:0 1 auto; max-width:100%; min-width:0; width:auto; overflow-wrap:anywhere; margin:0; }
+.storefront-header.chrome-positioned .chrome-position .brand,
+.storefront-header.chrome-positioned.is-collapsed-menu .chrome-position .brand { display:flex; flex:0 1 auto; max-width:100%; min-width:0; width:auto; overflow-wrap:anywhere; margin:0; }
 .chrome-positioned .chrome-position .storefront-brand-name { white-space:normal; overflow-wrap:anywhere; min-width:0; margin-inline-start:0; }
 .chrome-positioned .chrome-position .storefront-logo { max-width:min(110px, 42vw); }
 .chrome-positioned .chrome-position [data-header-module=header-tools] { display:flex; flex-wrap:wrap; flex:0 1 auto; min-width:0; max-width:100%; gap:6px; }
@@ -242,6 +243,7 @@ html.has-store-menu-open { overflow: hidden; }
 .chrome-positioned.is-collapsed-menu .responsive-menu .chrome-header-search { width:100%; }
 .chrome-positioned.is-collapsed-menu .responsive-menu .chrome-position-links { flex-direction:column; align-items:stretch; }
 .chrome-positioned.is-collapsed-menu .responsive-menu .chrome-position-content { width:100%; }
+.chrome-positioned.is-collapsed-menu .responsive-menu :is(.header-cart-panel,.buyer-header-menu) { position:static; width:100%; max-height:none; margin-top:8px; transform:none !important; }
 .chrome-positioned.is-collapsed-menu[data-positioned-dialog-align=center] .responsive-menu { justify-content:safe center; }
 .chrome-positioned.is-collapsed-menu[data-positioned-dialog-center=true] .responsive-menu { align-items:center; text-align:center; }
 .chrome-positioned.is-collapsed-menu .chrome-dialog-spacer { flex:1 0 0; }
