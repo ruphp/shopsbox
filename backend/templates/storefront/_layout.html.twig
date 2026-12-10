@@ -1,5 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block support_widget %}{% endblock %}
+{% block meta_robots %}{{ (store.themeSettings.launch_setup.version|default(0) == 3 and store.themeSettings.indexing.status|default('') != 'approved') or templateDemo|default(false) or appearancePreview|default(false) or ownerPreview|default(false) ? 'noindex, follow' : 'index, follow' }}{% endblock %}
 {% block favicon %}{% set icon=store_brand_icon(store.themeSettings.logo_image_id|default(null),'favicon',store.themeSettings.primary_color|default('#0077b6')) %}{% if icon %}<link rel="icon" type="image/svg+xml" href="{{ icon }}">{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block stylesheets %}

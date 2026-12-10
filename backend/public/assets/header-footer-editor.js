@@ -34,6 +34,10 @@
         editor.addEventListener('appearance:canvas-ready', buyerPreview);
         editor.querySelector('[data-buyer-preview]')?.addEventListener('change', buyerPreview);
         syncInheritedColors();
+        editor.querySelectorAll('[data-chrome-background-mode]').forEach(mode => mode.addEventListener('change', () => {
+            const input = mode.closest('.chrome-color').querySelector('input[type=color]');
+            input.disabled = mode.value !== 'custom'; input.hidden = mode.value === 'none'; changed();
+        }));
         editor.querySelectorAll('[data-chrome-inherit]').forEach(toggle => toggle.addEventListener('change', () => { toggle.closest('.chrome-color').querySelector('input[type=color]').disabled = toggle.checked; changed(); }));
         editor.querySelectorAll('[data-chrome-links]').forEach(root => {
             const part = root.dataset.chromeLinks;

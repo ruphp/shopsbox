@@ -27,7 +27,7 @@ final readonly class StoreLaunchFlow
     {
         $settings = $this->settings->execute($email);
         $progress = $this->forSettings($settings);
-        if (!$progress->launchCompleted && $progress->completedCount() === 4) {
+        if (!$progress->launchCompleted && $progress->completedCount() === $progress->totalSteps()) {
             $this->db->executeStatement('INSERT INTO store_launch_state(store_id) VALUES (?) ON CONFLICT (store_id) DO NOTHING', [$settings->storeId]);
             return $this->forSettings($settings);
         }
@@ -41,7 +41,7 @@ final readonly class StoreLaunchFlow
 
     public function introPending(StoreSettingsView $settings, StoreLaunchProgress $progress): bool
     {
-        if (!$progress->initialComplete() || $settings->publicationStatus !== 'pending_review') return false;
+        if (!$progress->initialComplete() || !($settings->publicationStatus === 'pending_review' || ($progress->guidedStart && $settings->publicationStatus === 'published'))) return false;
         $state = $this->db->fetchAssociative('SELECT overview_claimed_at FROM store_launch_state WHERE store_id=?', [$settings->storeId]);
         return $state && $state['overview_claimed_at'] === null;
     }
@@ -50,7 +50,8 @@ final readonly class StoreLaunchFlow
     {
         return $this->db->transactional(function () use ($email): bool {
             $settings = $this->settings->execute($email);
-            if ($settings->publicationStatus !== 'pending_review' || !$this->forSettings($settings)->launchCompleted) return false;
+            $progress = $this->forSettings($settings);
+            if (!($settings->publicationStatus === 'pending_review' || ($progress->guidedStart && $settings->publicationStatus === 'published')) || !$progress->launchCompleted) return false;
             return $this->db->executeStatement('UPDATE store_launch_state SET overview_claimed_at=CURRENT_TIMESTAMP WHERE store_id=? AND overview_claimed_at IS NULL', [$settings->storeId]) === 1;
         });
     }

@@ -67,11 +67,15 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
         string $storeDomain,
         string $timezone,
         string $password,
+        array $initialSettings = [],
     ): RegisterOwnerResult {
         $tenant = new Tenant($tenantId, $storeName, 'active', $email);
         $store = new Store($storeId, $tenant, $storeName, $storeSlug, $storeDomain, 'draft', 'RUB', $timezone);
         $store->updateThemeSettings(\App\Tenant\Application\Service\StoreStylePresets::initialTheme($storeName));
-        $store->updateSettings($storeName, null, $email, $phone, 'RUB', $timezone);
+        $store->updateSettings($storeName, $initialSettings['description'] ?? null, $email, $phone, 'RUB', $timezone);
+        $store->updatePublicBusinessData($initialSettings['city'] ?? null, $initialSettings['address'] ?? null,
+            $initialSettings['seller'] ?? null, $initialSettings['inn'] ?? null, null,
+            $initialSettings['delivery'] ?? null, $initialSettings['payment'] ?? null);
 
         $user = new User($userId, $tenant, $email, $ownerName, 'active', false);
         $user->setPasswordHash($this->passwordHasher->hashPassword($user, $password));
@@ -87,6 +91,11 @@ final readonly class DoctrineOwnerRegistrationRepository implements OwnerRegistr
         $this->entityManager->persist($user);
         $this->entityManager->persist(new UserRoleAssignment(Uuid::v7()->toRfc4122(), $user, $role, $tenant, $store));
         $this->starterContent->initialize($store);
+        if (!empty($initialSettings['description'])) {
+            $theme = $store->themeSettings();
+            $theme['launch_setup']['details_saved'] = true;
+            $store->updateThemeSettings($theme);
+        }
 
         return new RegisterOwnerResult($tenantId, $storeId, $userId, $email);
     }

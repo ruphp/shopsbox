@@ -1,4 +1,8 @@
 .media-library-filters { flex-wrap: wrap; width: 100%; gap: 0; overflow: visible; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.full-media-system-grid { padding: 0; overflow: visible; }
+.full-media-system-grid > a, .media-folder-card { position: relative; display: grid; grid-template-rows: auto minmax(32px,1fr) 18px; gap: 6px; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); font-size: 13px; text-decoration: none; }
+.media-folder-card > img:not(.layout-media-lock) { width: 100%; aspect-ratio: 4 / 3; padding: 40px; background: #edf4f8; }
+.media-folder-card .layout-media-lock { position: absolute; top: 12px; right: 12px; width: 18px; height: 18px; padding: 2px; background: #fff; }
 .media-library-filters a { padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; }
 .media-library-filters a + a { border-left: 0; }
 .media-library-filters a.is-active { color: #006b9f; background: transparent; border-bottom-color: #0077b6; font-weight: 700; }

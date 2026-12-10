@@ -1,5 +1,5 @@
 {% set launch = owner_launch_progress() %}
-{% if launch %}
+{% if launch and not launch.guidedStart %}
     <div hidden data-onboarding="store-launch"
          data-onboarding-context="{{ launch.contextKey }}"
          data-launch-details="{{ launch.launchCompleted or launch.detailsReady ? 'done' : 'pending' }}"

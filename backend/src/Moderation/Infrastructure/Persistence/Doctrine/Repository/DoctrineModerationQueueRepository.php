@@ -47,10 +47,12 @@ final readonly class DoctrineModerationQueueRepository implements ModerationQueu
 
     public function pendingStores(): array
     {
+        $launched = $this->entityManager->getConnection()->fetchFirstColumn("SELECT id FROM stores WHERE (theme_settings->'launch_setup'->>'review_pending'='true' OR theme_settings->'indexing'->>'status'='pending') AND publication_status='published'");
         $stores = $this->entityManager->createQueryBuilder()
             ->select('store')
             ->from(Store::class, 'store')
-            ->where('store.publicationStatus = :status')
+            ->where('store.publicationStatus = :status OR store.id IN (:launched)')
+            ->setParameter('launched', $launched ?: ['00000000-0000-0000-0000-000000000000'])
             ->setParameter('status', 'pending_review')
             ->orderBy('store.updatedAt', 'ASC')
             ->getQuery()
@@ -61,7 +63,7 @@ final readonly class DoctrineModerationQueueRepository implements ModerationQueu
             $store->name(),
             $store->publicSubdomain(),
             $store->publicationStatus(),
-            'Публикация магазина на поддомене ShopsBox.',
+            ($store->themeSettings()['indexing']['status'] ?? '') === 'pending' ? 'Заявка на разрешение индексации. Сайт уже работает по ссылке.' : 'Публикация магазина на поддомене ShopsBox.',
             $store->publicationReviewReason(),
             $store->publicationTermsAcceptedAt()?->format('Y-m-d H:i'),
         ), $stores);
@@ -127,6 +129,17 @@ final readonly class DoctrineModerationQueueRepository implements ModerationQueu
         $store = $this->entityManager->find(Store::class, $storeId);
         if (!$store instanceof Store) {
             return false;
+        }
+        $theme = $store->themeSettings();
+        if (($theme['indexing']['status'] ?? '') === 'pending' && in_array($decision, ['approve','reject'], true)) {
+            $theme['indexing'] = ['status'=>$decision === 'approve' ? 'approved' : 'rejected', 'reviewed_at'=>gmdate(DATE_ATOM), 'reviewed_by'=>$reviewedBy, 'reason'=>$reason];
+            unset($theme['launch_setup']['review_pending']);
+            $store->updateThemeSettings($theme);
+            return true;
+        }
+        if (isset($theme['launch_setup']['review_pending'])) {
+            unset($theme['launch_setup']['review_pending']);
+            $store->updateThemeSettings($theme);
         }
         if ($decision === 'approve') {
             $published = (int) $this->entityManager->createQueryBuilder()->select('COUNT(product.id)')->from(Product::class, 'product')

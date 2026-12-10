@@ -18,6 +18,7 @@ final readonly class UpdateStorePublicationForm
             (string) $request->request->get('publication_phone', ''),
             (string) $request->request->get('public_subdomain', ''),
             $request->request->getBoolean('terms'),
+            $request->request->getBoolean('publish_demo_products'),
         );
     }
 }

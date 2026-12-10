@@ -49,6 +49,15 @@ final readonly class RegisterOwnerUseCase
         $storeDomain = $storeSlug . '.shopsbox.ru';
         $timezone = $this->normalizeTimezone(trim($input->timezone));
         $passwordError = PasswordPolicy::validationError($input->password, $input->passwordConfirmation);
+        $initial = [];
+        foreach (['description'=>$input->publicDescription, 'city'=>$input->contactCity, 'address'=>$input->contactAddress,
+            'seller'=>$input->sellerLegalName, 'inn'=>$input->sellerInn, 'delivery'=>$input->deliveryText, 'payment'=>$input->paymentText] as $key=>$value) {
+            $value = trim((string) $value);
+            if (mb_strlen($value) > ($key === 'description' ? 1000 : 4000)) throw InvalidTenantInput::forField($key, 'Сократите текст поля.');
+            $initial[$key] = $value === '' ? null : $value;
+        }
+        if ($input->publicDescription !== null && $initial['description'] === null) throw InvalidTenantInput::forField('public_description', 'Добавьте описание магазина.');
+        if ($initial['inn'] !== null && !preg_match('/^(?:\d{10}|\d{12})$/D', $initial['inn'])) throw InvalidTenantInput::forField('seller_inn', 'ИНН должен содержать 10 или 12 цифр.');
 
         if ($ownerName === '' || mb_strlen($ownerName) > 120) {
             throw InvalidTenantInput::forField('owner_name', 'Укажите имя владельца, от 1 до 120 символов.');
@@ -99,6 +108,7 @@ final readonly class RegisterOwnerUseCase
             $storeDomain,
             $timezone,
             $input->password,
+            $initial,
         );
         $this->entityFlusher->flush();
 

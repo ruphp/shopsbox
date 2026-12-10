@@ -52,15 +52,16 @@ final readonly class OwnerDashboardController
             $query=[];if ($templateTarget!==null) parse_str(parse_url($templateTarget,PHP_URL_QUERY) ?? '',$query);
             return new RedirectResponse('/owner/store/appearance/start'.($query?'?'.http_build_query($query):''));
         }
-        if ($templateTarget) return new RedirectResponse($templateTarget);
         $launch = $this->launch->forSettings($settings);
+        if ($launch->guidedStart && !$launch->initialComplete()) $templateTarget = null;
+        if ($templateTarget) return new RedirectResponse($templateTarget);
         $request->attributes->set('_shopsbox_launch_progress', $launch);
         $success = $request->getSession()->remove('shopsbox_publication_success');
         $submissionSucceeded = is_array($success) && ($success['store'] ?? null) === $settings->storeId && in_array($settings->publicationStatus, ['pending_review', 'published'], true);
         $operational = $launch->initialComplete() && !$submissionSucceeded;
         $activation = ($launch->initialComplete() || $submissionSucceeded) ? $request->getSession()->remove('shopsbox_publication_support_activation') : null;
         if (!is_array($activation) || ($activation['store'] ?? null) !== $settings->storeId || $settings->publicationStatus !== 'pending_review') $activation = null;
-        return new Response($this->twig->render($operational ? 'tenant/owner_overview.html.twig' : 'tenant/owner_dashboard.html.twig', [
+        return new Response($this->twig->render($operational ? 'tenant/owner_overview.html.twig' : ($launch->guidedStart ? 'tenant/owner_launch.html.twig' : 'tenant/owner_dashboard.html.twig'), [
             'settings' => $settings,
             'phoneVerified' => $this->users->hasVerifiedPhone($ownerEmail),
             'canModerate' => $this->platformAccess->findActorId($ownerEmail, true) !== null,

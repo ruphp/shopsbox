@@ -376,6 +376,8 @@ class Store
         if ($this->publicationStatus === 'pending_review') {
             throw \App\Tenant\Application\Exception\InvalidTenantInput::forField('publication_status', 'Заявка уже отправлена на проверку. Изменить её можно после решения модератора.');
         }
+        $initialLaunch = ($this->themeSettings['launch_setup']['version'] ?? 0) === 3
+            && $this->publicationStatus === 'draft' && $this->status === 'draft';
         $this->publicationOwnerName = $ownerName;
         $this->publicationEmail = $email;
         $this->publicationPhone = $phone;
@@ -385,6 +387,13 @@ class Store
         $this->publicationReviewedAt = null;
         $this->publicationReviewReason = null;
         $this->publicationTermsAcceptedAt = $termsAccepted ? new DateTimeImmutable() : $this->publicationTermsAcceptedAt;
+        // Initial launch is owner-confirmed; later moderation decisions cannot be bypassed here.
+        if ($initialLaunch && $termsAccepted && !empty($this->themeSettings['launch_setup']['details_saved'])
+            && isset($this->themeSettings['launch_setup']['theme'], $this->themeSettings['launch_setup']['style'])) {
+            $this->status = 'active';
+            $this->publicationStatus = 'published';
+            $this->themeSettings['launch_setup']['review_pending'] = true;
+        }
         $this->updatedAt = new DateTimeImmutable();
     }
 

@@ -144,4 +144,20 @@ final class StoreLaunchProgressTest extends TestCase
     {
         return new StoreSettingsView('tenant', 'store', 'Shop', 'shop', 'shop.test', 'draft', 'RUB', 'UTC', $description, $email, $phone, themeSettings: $theme, publicationStatus: $publication);
     }
+
+    public function testGuidedLaunchRequiresExplicitDataAndChoiceButNotAProduct(): void
+    {
+        $theme = ['launch_setup'=>['version'=>3], 'starter_preset'=>true];
+        $state = fn(array $theme, string $publication='draft')=>StoreLaunchProgress::fromSettings($this->settings(description:'Мой магазин',email:'owner@example.test',phone:'+79990000000',theme:$theme,publication:$publication),0);
+        self::assertSame(3,$state($theme)->totalSteps());
+        self::assertFalse($state($theme)->detailsReady);
+        self::assertSame('details',$state($theme)->nextStep());
+        $theme['launch_setup']['details_saved']=true;
+        self::assertSame('appearance',$state($theme)->nextStep());
+        $theme['launch_setup']+=['theme'=>'flowers','style'=>'botanical'];
+        self::assertSame(2,$state($theme)->completedCount());
+        self::assertSame('publication',$state($theme)->nextStep());
+        self::assertTrue($state($theme,'published')->initialComplete());
+        self::assertFalse($state($theme,'published')->catalogReady());
+    }
 }

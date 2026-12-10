@@ -1,0 +1,16 @@
+{% set profile = owner_support_profile() %}
+<header class="publication-heading"><p class="eyebrow">Первые шаги - 3 из 3</p><h1>Опубликовать магазин</h1></header>
+<form class="publication-form" method="post" action="{{ path('owner_store_publication_update') }}" data-launch-publication>
+    <input type="hidden" name="_token" value="{{ csrf_token('store_publication') }}">
+    <p class="publication-error" role="alert" data-launch-error {{ error is not defined ? 'hidden' : '' }}>{{ error|default('') }}</p>
+    <div class="publication-fields">
+        <div><label for="owner-name">ФИО владельца *</label><input id="owner-name" name="owner_name" value="{{ settings.publicationOwnerName ?: profile.name|default('') }}" required></div>
+        <div><label for="publication-email">Email для связи *</label><input id="publication-email" name="publication_email" type="email" value="{{ settings.contactEmail }}" required></div>
+        <div><label for="publication-phone">Телефон *</label><input id="publication-phone" name="publication_phone" type="tel" value="{{ settings.contactPhone }}" required></div>
+        <div><label for="public-subdomain">Имя для поддомена *</label><div class="publication-domain-field"><input id="public-subdomain" name="public_subdomain" value="{{ settings.publicSubdomain ?: settings.slug }}" pattern="[a-z0-9][a-z0-9-]{1,38}[a-z0-9]" required><span>.shopsbox.ru</span></div></div>
+    </div>
+    {% if settings.themeSettings.starter_product_ids|default([]) %}<label class="publication-terms"><input type="checkbox" name="publish_demo_products" value="1" checked><span>Показать демо-товары на сайте. Позже их можно скрыть полностью или по одному и добавить свои.</span></label>{% endif %}
+    <label class="publication-terms"><input type="checkbox" name="terms" value="1" required><span>Я подтверждаю ответственность за товары, изображения и тексты магазина.</span></label>
+    <div class="publication-actions"><button class="button" type="submit">Опубликовать магазин</button><a href="{{ path('owner_dashboard') }}">Назад к первым шагам</a></div>
+</form>
+<script src="/assets/store-launch.js?v=20261210-v3" defer></script>

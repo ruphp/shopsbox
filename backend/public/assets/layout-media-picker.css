@@ -30,11 +30,11 @@
 .layout-media-grid img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: #f4f6f8; }
 .layout-media-grid span { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .layout-media-grid small { color: #51677a; font-size: 11px; }
-.layout-media-grid .layout-media-folder > img { padding: 40px; background: #edf4f8; }
+.layout-media-grid .layout-media-folder > img:not(.layout-media-lock) { padding: 40px; background: #edf4f8; }
 .layout-media-grid[data-view=list] { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .layout-media-grid[data-view=list] > button { grid-template-columns: 76px minmax(0, 1fr) 100px; grid-template-rows: auto; align-items: center; gap: 18px; border: 0; border-bottom: 1px solid #d4deea; border-radius: 0; }
 .layout-media-grid[data-view=list] img { width: 76px; height: 60px; aspect-ratio: auto; }
-.layout-media-grid[data-view=list] .layout-media-folder > img { padding: 14px; }
+.layout-media-grid[data-view=list] .layout-media-folder > img:not(.layout-media-lock) { padding: 14px; }
 .layout-media-grid[data-view=list] small { text-align: right; }
 .layout-media-grid .layout-media-lock { position: absolute; top: 12px; right: 12px; width: 18px; height: 18px; aspect-ratio: auto; padding: 2px; background: #fff; border-radius: 2px; }
 .layout-media-grid[data-view=list] .layout-media-lock { top: 12px; left: 62px; right: auto; width: 18px; height: 18px; }
@@ -75,7 +75,7 @@ select[data-visual-media][hidden] { display: none !important; }
     .layout-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .layout-media-grid[data-view=list] > button { grid-template-columns: 48px minmax(0, 1fr) 64px; gap: 8px; padding-inline: 0; }
     .layout-media-grid[data-view=list] img { width: 48px; height: 48px; }
-    .layout-media-grid .layout-media-folder > img { padding: 24px; }
+    .layout-media-grid .layout-media-folder > img:not(.layout-media-lock) { padding: 24px; }
     .layout-media-dialog > footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .layout-media-dialog [data-layout-media-selection] { grid-column: 1 / -1; }
     .layout-media-dialog [data-layout-media-selection]:empty { display: none; }

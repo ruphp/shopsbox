@@ -15,6 +15,13 @@ final readonly class RegisterOwnerInput
         public string $timezone = 'Asia/Yekaterinburg',
         public string $password = '',
         public string $passwordConfirmation = '',
+        public ?string $publicDescription = null,
+        public string $contactCity = '',
+        public string $contactAddress = '',
+        public string $sellerLegalName = '',
+        public string $sellerInn = '',
+        public string $deliveryText = '',
+        public string $paymentText = '',
     ) {
     }
 }

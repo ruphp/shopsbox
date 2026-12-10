@@ -5,16 +5,17 @@
 {% block external_scripts %}{% endblock %}
 
 {% block stylesheets %}
-    <link rel="stylesheet" href="/assets/owner.css?v=20261209-icon-center">
+    <link rel="stylesheet" href="/assets/owner.css?v=20261210-launch-demo">
     <link rel="stylesheet" href="/assets/owner-navigation.css?v=20261209-start-lock">
     <link rel="stylesheet" href="/assets/owner-help.css?v=20261204">
 {% endblock %}
 
 {% block body %}
-    {% set ownerNavigationLocked = app.request.attributes.get('_route') == 'owner_store_start' %}
+    {% set navigationLaunch = owner_launch_progress() %}
+    {% set ownerNavigationLocked = navigationLaunch and not navigationLaunch.initialComplete and not navigationLaunch.publicationReady %}
     <div class="owner-shell{{ app.request.attributes.get('_route') starts with 'owner_store_appearance' ? ' owner-shell-editor' : '' }}" data-owner-shell data-help="owner.workspace">
     <header class="owner-topbar" data-owner-topbar>
-        <a class="brand"{% if ownerNavigationLocked %} role="link" aria-disabled="true" tabindex="-1"{% else %} href="{{ path('owner_dashboard') }}"{% endif %}><img src="/assets/brand/shopsbox-logo-header.png" alt="ShopsBox - кабинет магазина" width="1160" height="360"></a>
+        <a class="brand" href="{{ path('owner_dashboard') }}"><img src="/assets/brand/shopsbox-logo-header.png" alt="ShopsBox - кабинет магазина" width="1160" height="360"></a>
         {% include 'tenant/_owner_help_button.html.twig' %}
         <button class="icon-button" type="button" aria-expanded="false" aria-controls="owner-menu" aria-label="Открыть меню кабинета" title="Открыть меню кабинета" data-owner-menu-toggle><img src="/assets/editor-icons/panel-left.svg" alt=""></button>
     </header>

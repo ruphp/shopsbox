@@ -6,6 +6,31 @@ namespace App\FileStorage\Application;
 
 final class SystemMediaCatalog
 {
+    public function browserCatalog(): array
+    {
+        $banners = [];
+        foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES as $theme=>$label) {
+            $kit=json_decode(file_get_contents(dirname(__DIR__,3).'/resources/storefront-kits/'.$theme.'/kit.json'),true,64,JSON_THROW_ON_ERROR);
+            $images=array_column($kit['slides'] ?? [],'image');
+            foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::styles($theme) as $style) $images=array_merge($images,$style['images'] ?? []);
+            foreach ($images as $image) $banners['system-kit:'.$theme.':'.$image]=true;
+        }
+        $folders=[['id'=>'shared:root','name'=>'Системная','parent'=>'','system'=>true]];
+        foreach (['banners'=>'Баннеры','images'=>'Изображения','logos'=>'Логотипы','icons'=>'Иконки','people'=>'Аватары'] as $id=>$name) $folders[]=['id'=>'shared:'.$id,'name'=>$name,'parent'=>'shared:root','system'=>true];
+        $items=[];$seen=[];
+        foreach (array_merge($this->kitImages(),$this->logoImages(),$this->decorativeImages()) as $file) {
+            $parts=explode(':',$file->id);
+            $category=match($parts[0]) {'system-kit'=>isset($banners[$file->id])?'banners':'images','system-logo'=>'logos','system-benefit'=>'icons',default=>'people'};
+            $folder='shared:'.$category;
+            if (in_array($category,['banners','images','logos'],true)) {
+                $parent=$folder;$folder.=':'.$parts[1];
+                if (!isset($seen[$folder])) {$folders[]=['id'=>$folder,'name'=>\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES[$parts[1]],'parent'=>$parent,'system'=>true];$seen[$folder]=true;}
+            }
+            $items[]=['id'=>$file->id,'url'=>$file->publicUrl,'label'=>$file->originalName ?: $file->key,'size'=>0,'source'=>'shared','system_category'=>$category,'system_folder'=>$folder,'folder_id'=>null,'system_reference'=>null];
+        }
+        return ['items'=>$items,'folders'=>$folders];
+    }
+
     public function kitImages(): array
     {
         $root = dirname(__DIR__, 3); $items = [];
@@ -113,7 +138,6 @@ final class SystemMediaCatalog
     public function groups(): array
     {
         return [
-            ['key'=>'banners','title'=>'Готовые баннеры','description'=>'Нейтральные фоны для оформления магазина.','kind'=>'banner','items'=>$this->banners()],
             [
                 'key' => 'people',
                 'title' => 'Фото для отзывов',

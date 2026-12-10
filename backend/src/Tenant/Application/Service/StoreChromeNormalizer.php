@@ -8,8 +8,8 @@ use App\Tenant\Application\Exception\InvalidTenantInput;
 
 final class StoreChromeNormalizer
 {
-    public const HEADER = ['layout' => 'inline', 'sticky' => true, 'brand_text' => '', 'tagline' => '', 'logo_height' => 42, 'show_phone' => false, 'phone_number' => '', 'show_email' => false, 'show_cart' => true, 'buyer_show_name'=>true, 'buyer_label'=>'Войти', 'background' => '', 'text_color' => '', 'links' => [['label' => 'Главная', 'type' => 'home', 'target' => '', 'new_tab' => false], ['label' => 'Каталог', 'type' => 'catalog', 'target' => '', 'new_tab' => false]]];
-    public const FOOTER = ['layout' => 'simple', 'text' => '', 'copyright' => '', 'show_brand' => true, 'show_logo' => false, 'show_domain' => true, 'show_contacts' => false, 'logo_height' => 32, 'background' => '', 'text_color' => '', 'links' => []];
+    public const HEADER = ['layout' => 'inline', 'sticky' => true, 'brand_text' => '', 'tagline' => '', 'logo_height' => 42, 'show_phone' => false, 'phone_number' => '', 'show_email' => false, 'show_cart' => true, 'buyer_show_name'=>true, 'buyer_label'=>'Войти', 'background_mode'=>'style', 'background' => '', 'text_color' => '', 'links' => [['label' => 'Главная', 'type' => 'home', 'target' => '', 'new_tab' => false], ['label' => 'Каталог', 'type' => 'catalog', 'target' => '', 'new_tab' => false]]];
+    public const FOOTER = ['layout' => 'simple', 'text' => '', 'copyright' => '', 'show_brand' => true, 'show_logo' => false, 'show_domain' => true, 'show_contacts' => false, 'logo_height' => 32, 'background_mode'=>'style', 'background' => '', 'text_color' => '', 'links' => []];
 
     public function normalize(array $input, array $categories, array $pages): array
     {
@@ -30,6 +30,10 @@ final class StoreChromeNormalizer
                 } elseif ($key === 'phone_number') {
                     $value[$key] = $this->text($item,40);
                     if ($value[$key] !== '' && !preg_match('/^[+0-9(). -]+$/D',$value[$key])) $this->invalid('В телефоне допустимы цифры, пробелы, плюс, скобки и дефис.');
+                } elseif ($key === 'background_mode') {
+                    $item = $raw[$key] ?? (empty($raw['background']) ? 'style' : 'custom');
+                    if (!in_array($item, ['style','custom','none'], true)) $this->invalid('Выберите режим фона.');
+                    $value[$key] = $item;
                 } elseif ($key === 'layout') {
                     if (!in_array($item, $part === 'header' ? ['inline', 'stacked'] : ['simple', 'columns'], true)) $this->invalid('Выберите вариант расположения.');
                     $value[$key] = $item;
@@ -41,6 +45,8 @@ final class StoreChromeNormalizer
                     $value[$key] = strtolower($item);
                 } else $value[$key] = $this->text($item, ['brand_text' => 80, 'tagline' => 140, 'text' => 1000, 'copyright' => 180,'buyer_label'=>40][$key]);
             }
+            if ($value['background_mode'] !== 'custom') $value['background'] = '';
+            elseif ($value['background'] === '') $this->invalid('Выберите цвет собственного фона.');
             $result[$part] = $value;
         }
         return $result;

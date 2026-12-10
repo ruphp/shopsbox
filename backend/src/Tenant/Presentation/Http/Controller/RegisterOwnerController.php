@@ -195,6 +195,7 @@ final readonly class RegisterOwnerController
             'storeName' => (string) $request->request->get('store_name', ''),
             'storeSlug' => (string) $request->request->get('store_slug', ''),
             'timezone' => (string) $request->request->get('timezone', '+05:00'),
+            'setupValues' => array_intersect_key($request->request->all(), array_flip(['public_description','contact_city','contact_address','seller_legal_name','seller_inn','delivery_text','payment_text'])),
         ]), Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 

@@ -1,10 +1,11 @@
 {% set header = storefront_theme.chrome.header|default(null) %}
-{% set headerText = header ? (header.text_color ?: (header.background ? store_contrast_text(header.background) : '')) : '' %}
+{% set headerText = header ? header.text_color : '' %}
+{% set headerBackgroundMode = header.background_mode is defined ? header.background_mode : (header and header.background ? 'custom' : 'style') %}
 {% set headerPhone = header ? (header.phone_number|default('') ?: store.contactPhone) : store.contactPhone %}
 {% set buyerPreview = readOnlyPreview|default(false) or appearancePreview|default(false) %}
 {% set buyerHeader = buyer_header(store.id, buyerPreview, templateDemo|default(false)) %}
 {% set buyerShowName = header.buyer_show_name is defined ? header.buyer_show_name : true %}
-<header class="header storefront-header responsive-header {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
+<header class="header storefront-header responsive-header {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header"{% if header %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if headerBackgroundMode == 'none' %}background:transparent;{% elseif headerBackgroundMode == 'custom' and header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
     <div class="wrap nav storefront-header-row responsive-header-row">
         <a class="brand" data-header-module="branding" href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">
             {% if storefront_logo %}<img class="storefront-logo" src="{{ storefront_logo }}" alt="{{ header.brand_text|default('') ?: store.name }}">{% endif %}

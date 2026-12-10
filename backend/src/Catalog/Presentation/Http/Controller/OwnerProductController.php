@@ -64,6 +64,7 @@ final readonly class OwnerProductController
         private ProductRepository $productRepository,
         private StoreLaunchFlow $launch,
         private \App\FileStorage\Application\Contracts\MediaFolderRepository $mediaFolders,
+        private ?\App\Tenant\Infrastructure\Persistence\Doctrine\StoreStarterContent $starterContent = null,
     ) {
     }
 
@@ -91,6 +92,29 @@ final readonly class OwnerProductController
         }
 
         return $this->renderForm($settings);
+    }
+
+    #[Route('/demo/{action}', name: 'owner_products_demo', methods: ['POST'], priority: 100)]
+    public function demo(Request $request, string $action): Response
+    {
+        $settings = $this->settings($request);
+        if (!$settings instanceof StoreSettingsView) return $settings;
+        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('store_demo_'.$settings->storeId, $request->request->getString('_token')))) return new Response('Обновите страницу перед продолжением.', 403);
+        if ($this->starterContent === null || !in_array($action, ['hide','show','restore','archive'], true)) return new Response('Действие недоступно.', 404);
+        $id = $request->request->getString('product_id') ?: null;
+        if ($id !== null && !in_array($id, $settings->themeSettings['starter_product_ids'] ?? [], true)) return new Response('Товар недоступен.', 404);
+        try {
+            if ($action === 'restore') {
+                $setup = $settings->themeSettings['launch_setup'] ?? [];
+                $this->starterContent->applyKit($settings->storeId, $settings->tenantId, $setup['theme'] ?? '', $setup['style'] ?? '', true, false, true);
+                $this->starterContent->setDemoVisible($settings->storeId, $settings->tenantId, true);
+            } elseif ($action === 'archive') {
+                if ($id === null) return new Response('Выберите товар.', 422);
+                $this->starterContent->setDemoVisible($settings->storeId, $settings->tenantId, false, $id);
+                $this->changeProductStatus->execute(new ChangeProductStatusInput($settings->storeId, $id, 'archived'));
+            } else $this->starterContent->setDemoVisible($settings->storeId, $settings->tenantId, $action === 'show', $id);
+        } catch (\InvalidArgumentException $error) {return new Response($error->getMessage(), 422);}
+        return new RedirectResponse('/owner/products?notice=demo', 303);
     }
 
     #[Route('/article', name: 'owner_product_article_generate', methods: ['POST'])]

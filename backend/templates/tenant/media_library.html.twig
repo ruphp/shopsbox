@@ -2,11 +2,12 @@
 
 {% block title %}Медиатека магазина | ShopsBox{% endblock %}
 {% block meta_description %}Медиатека магазина ShopsBox.{% endblock %}
-{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261208-media">{% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/layout-media-picker.css?v=20261210-folder-fix"><link rel="stylesheet" href="/assets/media-library-tabs.css?v=20261210-unified">{% endblock %}
 
 {% block owner_content %}
     {% set systemKind = currentType == 'icons' ? 'icon' : (currentType == 'avatars' ? 'avatar' : (currentType == 'banners' ? 'banner' : '')) %}
     {% set systemGroup = null %}
+    {% if currentType == 'system' %}{% set systemGroup = {items: systemBrowser.items, title: systemFolder.name} %}{% endif %}
     {% for group in systemMediaGroups %}{% if group.kind == systemKind %}{% set systemGroup = group %}{% endif %}{% endfor %}
     <section class="section media-library-page">
         <div class="wrap">
@@ -52,13 +53,19 @@
             {% endif %}
 
             <nav class="media-library-filters" aria-label="Фильтр медиатеки" data-help="media.filters">
-                {% for type, label in {'': 'Все', image: 'Изображения', banners: 'Готовые баннеры', document: 'Документы', video: 'Видео', icons: 'Готовые иконки', avatars: 'Готовые аватары'} %}
+                {% for type, label in {'': 'Мои загрузки', image: 'Изображения', document: 'Документы', video: 'Видео', system: 'Системная'} %}
                     <a class="{{ currentType == type ? 'is-active' : '' }}" href="{{ path('owner_media_library', type ? {type: type} : {}) }}"{% if currentType == type %} aria-current="page"{% endif %}>{{ label }}</a>
                 {% endfor %}
             </nav>
             {% if currentType in ['image','video','document'] %}{% include 'tenant/_media_folders.html.twig' %}{% endif %}
 
-            {% if systemGroup %}
+            {% if currentType == 'system' %}
+                <nav class="layout-media-path" aria-label="Путь системной медиатеки"><a href="{{ path('owner_media_library', {type:'system'}) }}">Системная</a>{% if systemFolder.parent %}<span>/</span><a href="{{ path('owner_media_library', {type:'system',path:systemFolder.parent}) }}">Назад</a><span>/ {{ systemFolder.name }}</span>{% endif %}<img class="layout-media-lock" src="/assets/editor-icons/lock-keyhole.svg" alt="Только чтение"></nav>
+                <div class="layout-media-grid full-media-system-grid">
+                {% for folder in systemBrowser.folders %}{% if folder.parent == systemPath %}<a class="layout-media-folder" href="{{ path('owner_media_library', {type:'system',path:folder.id}) }}"><img src="/assets/editor-icons/folder.svg" alt=""><span>{{ folder.name }}</span><small>Системная папка</small><img class="layout-media-lock" src="/assets/editor-icons/lock-keyhole.svg" alt="Только чтение"></a>{% endif %}{% endfor %}
+                {% for image in systemBrowser.items %}{% if image.system_folder == systemPath %}<a href="{{ image.url }}" target="_blank" rel="noopener"><img src="{{ image.url }}" alt="" loading="lazy"><span>{{ image.label }}</span><small>Системное изображение</small><img class="layout-media-lock" src="/assets/editor-icons/lock-keyhole.svg" alt="Только чтение"></a>{% endif %}{% endfor %}
+                </div>
+            {% elseif systemGroup %}
                 <section class="system-media-library system-media-selected" aria-labelledby="system-media-title">
                     <header><h2 id="system-media-title">{{ systemGroup.title }}</h2></header>
                     <div class="system-media-grid">
@@ -67,10 +74,12 @@
                         {% endfor %}
                     </div>
                 </section>
-            {% elseif visibleFiles is empty %}
+            {% elseif visibleFiles is empty and folders is empty %}
+                <p><a href="{{ path('owner_media_library', {type:'system'}) }}">Системная медиатека</a></p>
                 <p class="legal-note">Файлы пока не найдены.</p>
             {% else %}
                 <div class="media-library-grid">
+                    {% if folderFilter == '' %}<a class="media-folder-card" href="{{ path('owner_media_library', {type:'system'}) }}"><img src="/assets/editor-icons/folder.svg" alt=""><strong>Системная</strong><img class="layout-media-lock" src="/assets/editor-icons/lock-keyhole.svg" alt="Только чтение"></a>{% for folder in folders %}<a class="media-folder-card" href="{{ path('owner_media_library', {type: currentType ?: 'image',folder:folder.id}) }}"><img src="/assets/editor-icons/folder.svg" alt=""><strong>{{ folder.name }}</strong></a>{% endfor %}{% endif %}
                     {% for file in visibleFiles %}
                         <article class="media-file-card" data-media-file="{{ file.id }}">
                             <a class="media-file-preview" href="{{ file.publicUrl }}" target="_blank" rel="noopener" aria-label="Открыть {{ file.key }}">

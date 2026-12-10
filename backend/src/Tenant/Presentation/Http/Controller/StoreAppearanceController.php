@@ -61,7 +61,9 @@ final readonly class StoreAppearanceController
         if ($email===null) return new RedirectResponse('/auth/login');
         try {$settings=$this->showStoreSettings->execute($email);}
         catch (StoreSettingsAccessDenied $error) {return new Response($error->getMessage(),403);}
-        if (($settings->themeSettings['launch_setup']['version'] ?? 0)!==2) return new RedirectResponse('/owner/store/appearance');
+        $guided = ($settings->themeSettings['launch_setup']['version'] ?? 0) === 3;
+        if (!in_array($settings->themeSettings['launch_setup']['version'] ?? 0,[2,3],true)) return new RedirectResponse('/owner/store/appearance');
+        if ($guided && !$this->launch->forSettings($settings)->detailsReady) return new RedirectResponse('/owner#launch-details');
         $error=null;$selected=$request->query->getString('kit');$style=$request->query->getString('kit_style');
         $withProducts=true;$withContent=true;
         if ($request->isMethod('POST')) {
@@ -71,9 +73,9 @@ final readonly class StoreAppearanceController
             $withProducts=!$empty && $request->request->get('demo_products')==='1';$withContent=!$empty && $request->request->get('demo_content')==='1';
             try {
                 $this->starterContent->applyKit($settings->storeId,$settings->tenantId,$selected,$style,$withProducts,$withContent);
-                return new RedirectResponse('/owner/store/appearance?setup_saved=1',303);
+                return new RedirectResponse('/owner#launch-publication',303);
             } catch (\InvalidArgumentException $exception) {$error=$exception->getMessage();}
-        } elseif (isset($settings->themeSettings['launch_setup']['theme'])) return new RedirectResponse('/owner/store/appearance');
+        } elseif (isset($settings->themeSettings['launch_setup']['theme'])) return new RedirectResponse('/owner');
         $themes=(new \App\Storefront\Application\TemplateDemoFactory())->catalog();
         usort($themes,static fn(array $a,array $b):int=>strcmp($a['name'],$b['name']));
         $theme=null;foreach ($themes as $item) if ($item['id']===$selected) $theme=$item;
@@ -96,7 +98,7 @@ final readonly class StoreAppearanceController
             return new Response($exception->getMessage(), Response::HTTP_FORBIDDEN);
         }
 
-        if (($settings->themeSettings['launch_setup']['version'] ?? 0)===2 && !isset($settings->themeSettings['launch_setup']['theme'])) {
+        if (in_array($settings->themeSettings['launch_setup']['version'] ?? 0,[2,3],true) && !isset($settings->themeSettings['launch_setup']['theme'])) {
             $query=array_filter(['kit'=>$request->query->getString('kit'),'kit_style'=>$request->query->getString('kit_style')]);
             return new RedirectResponse('/owner/store/appearance/start'.($query?'?'.http_build_query($query):''));
         }

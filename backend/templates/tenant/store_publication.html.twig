@@ -8,6 +8,9 @@
 {% set launch = owner_launch_progress() %}
 {% set statuses = {'draft': 'Не отправлена', 'pending_review': 'На проверке', 'published': 'Опубликован', 'rejected': 'Нужны исправления', 'blocked': 'Публикация остановлена'} %}
 <section class="section"><div class="wrap publication-page">
+    {% if launch.guidedStart and settings.publicationStatus == 'draft' %}
+        {% include 'tenant/_guided_publication.html.twig' %}
+    {% else %}
     <header class="publication-heading"><p class="eyebrow">Кабинет владельца</p><h1>Публикация магазина</h1></header>
     {% if error is defined %}<div class="publication-error" role="alert">{{ error }}</div>{% endif %}
     {% if pending and supportActivation|default(null) %}<span hidden data-publication-support-activation="{{ supportActivation }}" data-support-entry-id="7"></span>{% endif %}
@@ -26,12 +29,25 @@
         {% endif %}
     </section>
     {% include 'tenant/_publication_review_result.html.twig' %}
+    {% if launch.guidedStart and published %}
+        {% set indexing = settings.themeSettings.indexing|default({}) %}
+        <section class="publication-info" aria-labelledby="indexing-title"><h2 id="indexing-title">Индексация в поисковых системах</h2>
+            {% if indexing.status|default('') == 'approved' %}<p>Индексация разрешена. Появление страниц в поиске зависит от поисковых систем.</p>
+            {% elseif indexing.status|default('') == 'pending' %}<p role="status">Заявка на индексацию у модератора. Сайт работает по ссылке, но пока закрыт от индексации.</p>
+            {% else %}<p>Сайт доступен по ссылке и закрыт от индексации. Для появления в поиске отправьте заявку на проверку.</p>
+                {% if indexing.reason|default('') %}<p>{{ indexing.reason }}</p>{% endif %}
+                <form method="post" action="{{ path('owner_store_indexing_request') }}"><input type="hidden" name="_token" value="{{ csrf_token('store_indexing_' ~ settings.storeId) }}"><button class="button" type="submit">Подать заявку на индексацию</button></form>
+            {% endif %}
+        </section>
+    {% endif %}
     <section class="publication-info" aria-labelledby="publication-address-title"><h2 id="publication-address-title">Адрес магазина</h2>
         {% if settings.publicSubdomain %}<p class="publication-address">{% if published and settings.status == 'active' %}<a href="https://{{ settings.publicSubdomain }}.shopsbox.ru/" target="_blank" rel="noopener">{{ settings.publicSubdomain }}.shopsbox.ru<img src="/assets/editor-icons/external-link.svg" alt=""></a>{% else %}{{ settings.publicSubdomain }}.shopsbox.ru{% endif %}</p><p class="muted">{{ published ? 'Публичная витрина магазина.' : 'Витрина станет доступна по этому адресу после одобрения заявки.' }}</p>{% else %}<p class="muted">Выберите адрес в заявке ниже.</p>{% endif %}
     </section>
     <section class="publication-info" aria-labelledby="technical-preview-title"><h2 id="technical-preview-title">Технический предпросмотр</h2><p><a href="{{ path('owner_preview_storefront_home', {storeSlug: settings.slug}) }}" target="_blank" rel="noopener">{{ app.request.schemeAndHttpHost }}{{ path('owner_preview_storefront_home', {storeSlug: settings.slug}) }}</a></p><p class="muted">Доступен владельцу для проверки витрины. Покупателям отправляйте публичный адрес магазина на поддомене, а не техническую ссылку вида /s/.</p></section>
     {% if pending %}
         <section class="publication-info" aria-labelledby="submitted-details-title"><h2 id="submitted-details-title">Данные отправленной заявки</h2><dl class="publication-details"><div><dt>ФИО владельца</dt><dd>{{ settings.publicationOwnerName }}</dd></div><div><dt>Email для связи</dt><dd>{{ settings.publicationEmail }}</dd></div><div><dt>Телефон</dt><dd>{{ settings.publicationPhone }}</dd></div></dl></section>
+        <footer class="publication-actions"><a class="button button-secondary" href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></footer>
+    {% elseif published and launch.guidedStart %}
         <footer class="publication-actions"><a class="button button-secondary" href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></footer>
     {% else %}
         {% if not launch.catalogReady %}<aside class="publication-prerequisite" role="status"><strong>Сначала опубликуйте хотя бы один товар</strong><p>Создано карточек: {{ launch.productCount }}. Опубликовано: {{ launch.publishedProductCount }}. Черновики и товары в архиве не учитываются.</p><a href="{{ path('owner_products') }}">Перейти к товарам</a></aside>{% endif %}
@@ -48,6 +64,7 @@
                 <div class="publication-actions"><button class="button" type="submit" {{ not launch.catalogReady ? 'disabled' : '' }}>Отправить на публикацию</button><a href="{{ path('owner_dashboard') }}">Вернуться в кабинет</a></div>
             </form>
         </section>
+    {% endif %}
     {% endif %}
 </div></section>
 {% endblock %}

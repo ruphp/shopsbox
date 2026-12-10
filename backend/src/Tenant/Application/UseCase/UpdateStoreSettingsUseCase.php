@@ -43,7 +43,13 @@ final readonly class UpdateStoreSettingsUseCase
         $themeSettings = $input->themeSettings === []
             ? $current->themeSettings
             : $this->normalizeThemeSettings($input->themeSettings);
-        foreach (['launch_setup','starter_product_ids'] as $key) if (isset($current->themeSettings[$key])) $themeSettings[$key]=$current->themeSettings[$key];
+        foreach (['launch_setup','starter_product_ids','starter_product_keys','starter_hidden_ids','indexing'] as $key) if (isset($current->themeSettings[$key])) $themeSettings[$key]=$current->themeSettings[$key];
+        if (($current->themeSettings['launch_setup']['version'] ?? 0) === 3) {
+            foreach (['public_description'=>$description, 'contact_email'=>$contactEmail, 'contact_phone'=>$contactPhone] as $field=>$value) {
+                if ($value === null) throw InvalidTenantInput::forField($field, 'Заполните описание магазина, контактный email и телефон.');
+            }
+            $themeSettings['launch_setup']['details_saved'] = true;
+        }
 
         if ($name === '' || strlen($name) > 160) {
             throw InvalidTenantInput::forField('name', 'Название магазина должно содержать от 1 до 160 символов.');

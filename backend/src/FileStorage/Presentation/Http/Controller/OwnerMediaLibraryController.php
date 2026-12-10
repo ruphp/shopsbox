@@ -63,14 +63,14 @@ final readonly class OwnerMediaLibraryController
                 return $this->pickerResponse(['item' => $this->pickerItem($item) + ['folder_id' => $folderId ?: null]], 201);
             }
             $library = $this->listMediaLibrary->execute($email, 'image');
-            $banners = [];
-            foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::THEMES as $theme => $label) {
-                $kit = json_decode(file_get_contents(dirname(__DIR__, 5).'/resources/storefront-kits/'.$theme.'/kit.json'), true, 64, JSON_THROW_ON_ERROR);
-                $images = array_column($kit['slides'] ?? [], 'image');
-                foreach (\App\Tenant\Application\Service\StorefrontKitCatalog::styles($theme) as $style) $images = array_merge($images, $style['images'] ?? []);
-                foreach ($images as $image) $banners['system-kit:'.$theme.':'.$image] = true;
-            }
-            return $this->pickerResponse(['items' => array_map(fn (StoreMediaFileView $file): array => $this->pickerItem($file) + ['folder_id' => $file->folderId, 'system_category' => isset($banners[$file->id]) ? 'banners' : 'images'], array_merge($library->files, $this->systemMediaCatalog->bannerImages(), $this->systemMediaCatalog->logoImages(), $this->systemMediaCatalog->kitImages(), $this->systemMediaCatalog->decorativeImages())), 'folders' => $this->folders->listing($settings->storeId, $settings->tenantId, 'image')]);
+            $system = $this->systemMediaCatalog->browserCatalog();
+            $systemIndex = array_column($system['items'], null, 'id');
+            $folders = $this->folders->listing($settings->storeId, $settings->tenantId, 'image');
+            $demoProducts = $settings->themeSettings['starter_product_ids'] ?? [];
+            foreach ($folders as &$folder) $folder['demo'] = in_array($folder['product_id'] ?? null, $demoProducts, true);
+            unset($folder);
+            $items = array_map(function(StoreMediaFileView $file) use ($systemIndex): array { $item=$this->pickerItem($file);$original=$systemIndex[$item['system_reference'] ?? $file->id] ?? [];return $item+['folder_id'=>$file->folderId,'system_category'=>$original['system_category'] ?? 'images','system_folder'=>$original['system_folder'] ?? null]; }, array_merge($library->files,$this->systemMediaCatalog->bannerImages()));
+            return $this->pickerResponse(['items'=>array_merge($items,$system['items']),'folders'=>$folders,'system_folders'=>$system['folders']]);
         } catch (StoreSettingsAccessDenied) { return $this->pickerResponse(['error' => 'Медиатека магазина недоступна.'], 403); }
         catch (InvalidArgumentException $error) { return $this->pickerResponse(['error' => $error->getMessage()], 422); }
         catch (\RuntimeException) { return $this->pickerResponse(['error' => 'Хранилище недоступно. Проверьте медиатеку перед повторной загрузкой.'], 503); }
@@ -78,7 +78,10 @@ final readonly class OwnerMediaLibraryController
 
     private function pickerItem(StoreMediaFileView $file): array
     {
-        return ['id' => $file->id, 'url' => $file->publicUrl, 'label' => $file->originalName ?: $file->key, 'size' => $file->size, 'source' => str_starts_with($file->id, 'system-') ? 'shared' : 'uploads'];
+        $shared = str_starts_with($file->id, 'system-') || str_starts_with($file->key, 'system-kit/') || str_starts_with($file->key, 'system-starter/');
+        $reference = null;
+        if (preg_match('~^system-kit/[^/]+/([a-z0-9-]+)/([a-z0-9-]+\.webp)$~D', $file->key, $matches)) $reference='system-kit:'.$matches[1].':'.$matches[2];
+        return ['id' => $file->id, 'url' => $file->publicUrl, 'label' => $file->originalName ?: $file->key, 'size' => $file->size, 'source' => $shared ? 'shared' : 'uploads', 'system_reference'=>$reference, 'legacy'=>str_starts_with($file->id, 'system-banner:')];
     }
 
     private function pickerResponse(array $data, int $status = 200): JsonResponse
@@ -125,6 +128,8 @@ final readonly class OwnerMediaLibraryController
     #[Route('', name: 'owner_media_library', methods: ['GET'])]
     public function index(Request $request): Response
     {
+        $legacy = ['banners'=>'shared:banners','icons'=>'shared:icons','avatars'=>'shared:people'];
+        if (isset($legacy[$request->query->getString('type')])) return new RedirectResponse('/owner/media?'.http_build_query(['type'=>'system','path'=>$legacy[$request->query->getString('type')]]));
         $ownerEmail = $this->ownerEmail($request);
         if ($ownerEmail === null) {
             return new RedirectResponse('/auth/login');
@@ -133,15 +138,24 @@ final readonly class OwnerMediaLibraryController
         try {
             $settings = $this->showStoreSettings->execute($ownerEmail);
             $library = $this->listMediaLibrary->execute($ownerEmail, $request->query->getString('type'));
+            $system = $this->systemMediaCatalog->browserCatalog();
+            $systemPath = $request->query->getString('path','shared:root');
+            $systemFolder = array_column($system['folders'],null,'id')[$systemPath] ?? null;
+            if ($request->query->getString('type') === 'system' && !$systemFolder) return new Response('Папка не найдена.',404);
             $type = $request->query->getString('type'); $folders = []; $currentFolder = null; $folder = '';
-            if (in_array($type, ['image', 'document', 'video'], true)) {
-                $folders = $this->folders->listing($settings->storeId, $settings->tenantId, $type); $folder = $request->query->getString('folder');
+            $privateFiles = array_values(array_filter($library->files, fn(StoreMediaFileView $file):bool=>$this->pickerItem($file)['source']==='uploads'));
+            if (in_array($type, ['', 'image', 'document', 'video'], true)) {
+                $folderType=$type ?: 'image';
+                $folders = $this->folders->listing($settings->storeId, $settings->tenantId, $folderType); $folder = $request->query->getString('folder');
+                $demoProducts=$settings->themeSettings['starter_product_ids'] ?? [];
+                $privateFolders=array_unique(array_filter(array_map(static fn(StoreMediaFileView $file)=>$file->folderId,$privateFiles)));
+                $folders=array_values(array_filter($folders,static fn(array $row):bool=>!in_array($row['product_id'] ?? null,$demoProducts,true)||in_array($row['id'],$privateFolders,true)));
                 if ($folder !== '' && $folder !== 'none') {
                     $currentFolder = $this->folders->find($settings->storeId, $settings->tenantId, $folder);
-                    if (!$currentFolder || $currentFolder['media_type'] !== $type) return new Response('Папка не найдена.', 404);
+                    if (!$currentFolder || $currentFolder['media_type'] !== $folderType) return new Response('Папка не найдена.', 404);
                 }
             }
-            $visibleFiles = $folder === '' ? $library->files : array_values(array_filter($library->files, static fn (StoreMediaFileView $file): bool => $folder === 'none' ? $file->folderId === null : $file->folderId === $folder));
+            $visibleFiles = array_values(array_filter($privateFiles, static fn(StoreMediaFileView $file):bool=>($folder===''||$folder==='none')?$file->folderId===null:$file->folderId===$folder));
             $foldersByType = [];
             foreach (['image', 'video', 'document'] as $kind) $foldersByType[$kind] = $kind === $type ? $folders : $this->folders->listing($settings->storeId, $settings->tenantId, $kind);
         } catch (StoreSettingsAccessDenied $exception) {
@@ -153,6 +167,7 @@ final readonly class OwnerMediaLibraryController
             'library' => $library,
             'currentType' => $request->query->getString('type'),
             'systemMediaGroups' => $this->systemMediaCatalog->groups(),
+            'systemBrowser'=>$system,'systemPath'=>$systemPath,'systemFolder'=>$systemFolder,
             'folders' => $folders, 'currentFolder' => $currentFolder, 'folderFilter' => $folder, 'visibleFiles' => $visibleFiles,
             'foldersByType' => $foldersByType, 'visibleTotalSize' => array_sum(array_map(static fn (StoreMediaFileView $file): int => $file->size, $visibleFiles)),
         ]));

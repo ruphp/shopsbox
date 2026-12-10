@@ -21,6 +21,8 @@ $repo=new DoctrineStoreRepository($em);$public=new DoctrineStorefrontProductRepo
 $fresh=static function(string $key)use($registration,$id,$em):array{
     $slug='start-'.$key.'-'.bin2hex(random_bytes(4));$storeId=$id();$tenant=$id();$email=$slug.'@example.test';
     $em->wrapInTransaction(static function()use($registration,$storeId,$tenant,$email,$slug,$id):void{$registration->register($tenant,$storeId,$id(),'QA Owner',$email,'+7999'.random_int(1000000,9999999),'Новый магазин',$slug,$slug.'.shopsbox.local','Asia/Yekaterinburg','Workflow-local-2026!');});
+    // Historical v2 coverage remains separate from the new three-stage fixture.
+    $store = $em->find(Store::class, $storeId);$theme = $store->themeSettings();$theme['launch_setup']=['version'=>2];$store->updateThemeSettings($theme);$em->flush();
     return ['store'=>$storeId,'tenant'=>$tenant,'slug'=>$slug,'email'=>$email];
 };
 $results=[];

@@ -8,32 +8,31 @@
         const upload = find('upload'), close = find('close'), confirm = find('confirm'), cancel = find('cancel');
         const folderForm = find('folder-form'), folderName = find('folder-name'), folderOpen = find('folder-open'), folderSave = find('folder-save');
         const lifecycle = new AbortController();
-        let pending = null, selected = '', initial = '', source = 'all', extra = [], folders = [], excludeSystem = false;
+        let pending = null, selected = '', initial = '', source = 'all', extra = [], folders = [], sharedFolders = [], excludeSystem = false;
         let busy = false, loading = false, loaded = false, requestId = 0, listRequest = null, opener = null;
         const listen = (node, event, callback) => node.addEventListener(event, callback, { signal: lifecycle.signal });
         const image = name => { const node = document.createElement('img'); node.src = '/assets/editor-icons/' + name + '.svg'; node.alt = ''; return node; };
-        const allItems = () => [...new Map([...catalog.values(), ...extra].map(item => [item.id, item])).values()];
+        const allItems = () => {
+            const result = new Map();
+            for (const item of [...catalog.values(), ...extra]) {
+                const key = item.system_reference || item.id, previous = result.get(key);
+                if (!previous || item.id === initial || previous.id !== initial && item.id === key) result.set(key, item);
+            }
+            return [...result.values()];
+        };
         const current = () => allItems().find(item => item.id === selected);
         const shared = item => item.source === 'shared' || item.id.startsWith('system-');
         const sharedFolder = item => {
             if (!shared(item)) return '';
+            if (item.system_folder) return item.system_folder;
+            if (item.system_reference) return sharedFolder({ ...item, id: item.system_reference, system_reference: null });
+            if (!item.id.startsWith('system-')) return 'shared:images:common';
             if (item.id.startsWith('system-kit:')) return 'shared:' + (item.system_category === 'banners' ? 'banners' : 'images') + ':' + item.id.split(':')[1];
             if (item.id.startsWith('system-logo:')) return 'shared:logos:' + item.id.split(':')[1];
             return 'shared:' + (item.id.startsWith('system-benefit:') ? 'icons' : item.id.startsWith('system-review:') ? 'people' : 'banners:common');
         };
-        const systemFolders = () => {
-            const result = new Map(), themes = { flowers: 'Цветы', gifts: 'Подарки и товары для дома', cosmetics: 'Косметика и парфюмерия', common: 'Общие' };
-            const labels = { banners: 'Баннеры', images: 'Изображения', logos: 'Логотипы', icons: 'Иконки', people: 'Аватары' };
-            const add = (id, name, parent) => result.set(id, { id, name, parent, system: true });
-            add('shared:root', 'Системная', '');
-            for (const [key, name] of Object.entries(labels)) add('shared:' + key, name, 'shared:root');
-            allItems().filter(item => shared(item) && (!excludeSystem || !item.id.startsWith('system-banner:'))).forEach(item => {
-                const id = sharedFolder(item), parts = id.split(':');
-                if (parts.length > 2) add(id, themes[parts[2]] || parts[2], parts.slice(0, 2).join(':'));
-            });
-            return [...result.values()];
-        };
-        const visibleFolderData = () => [...folders, ...systemFolders()];
+        const systemFolders = () => sharedFolders;
+        const visibleFolderData = () => [...folders.filter(folder => !folder.demo || [...catalog.values()].some(item => item.folder_id === folder.id && !shared(item))), ...systemFolders()];
         const readOnlyFolder = () => source === 'shared' || folder.value.startsWith('shared:');
         const lock = node => { const symbol = image('lock-keyhole'); symbol.className = 'layout-media-lock'; symbol.setAttribute('aria-hidden', 'true'); node.append(symbol); node.title = 'Системная заготовка: содержимое не изменяется'; };
         const fail = (message = '') => { error.hidden = !message; error.textContent = message; };
@@ -67,7 +66,7 @@
         const render = () => {
             grid.replaceChildren();
             const query = search.value.trim().toLocaleLowerCase('ru');
-            const items = allItems().filter(item => (!excludeSystem || !item.id.startsWith('system-banner:')) && (source === 'all' || (source === 'shared') === shared(item)) && item.label.toLocaleLowerCase('ru').includes(query) && (folder.value === '' ? (query || (!item.folder_id && !shared(item))) : folder.value === 'none' ? !item.folder_id && !shared(item) : (item.folder_id || sharedFolder(item)) === folder.value));
+            const items = allItems().filter(item => !item.legacy && (!excludeSystem || !item.id.startsWith('system-banner:')) && (source === 'all' || (source === 'shared') === shared(item)) && item.label.toLocaleLowerCase('ru').includes(query) && (folder.value === '' ? (query || (!item.folder_id && !shared(item))) : folder.value === 'none' ? !item.folder_id && !shared(item) : (shared(item) ? sharedFolder(item) : item.folder_id) === folder.value));
             const parent = folder.value || (source === 'shared' ? 'shared:root' : '');
             const visibleFolders = visibleFolderData().filter(item => (item.parent || '') === parent && (source === 'all' || (source === 'shared') === (item.system === true)) && item.name.toLocaleLowerCase('ru').includes(query));
             for (const item of visibleFolders) {
@@ -99,6 +98,8 @@
                 const result = await request(editor.dataset.mediaPickerUrl, null, listRequest.signal);
                 if (id !== requestId || !pending) return;
                 if (!Array.isArray(result.items) || !result.items.every(valid)) throw new Error('Сервер вернул некорректный список изображений.');
+                if (!Array.isArray(result.system_folders) || !result.system_folders.every(item => typeof item.id === 'string' && typeof item.name === 'string' && typeof item.parent === 'string')) throw new Error('Некорректный список системных папок.');
+                sharedFolders = result.system_folders;
                 catalog.clear(); result.items.forEach(item => catalog.set(item.id, item)); setFolders(result.folders || []);
                 const selectedItem = allItems().find(item => item.id === initial); if (selectedItem) folder.value = selectedItem.folder_id || sharedFolder(selectedItem);
                 loaded = true; render();

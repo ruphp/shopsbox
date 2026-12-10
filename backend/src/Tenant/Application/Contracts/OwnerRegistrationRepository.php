@@ -28,5 +28,6 @@ interface OwnerRegistrationRepository
         string $storeDomain,
         string $timezone,
         string $password,
+        array $initialSettings = [],
     ): RegisterOwnerResult;
 }

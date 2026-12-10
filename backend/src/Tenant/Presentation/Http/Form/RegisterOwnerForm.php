@@ -20,6 +20,13 @@ final readonly class RegisterOwnerForm
             (string) $request->request->get('timezone', 'Asia/Yekaterinburg'),
             (string) $request->request->get('password', ''),
             (string) $request->request->get('password_confirmation', ''),
+            $request->request->has('public_description') ? $request->request->getString('public_description') : null,
+            $request->request->getString('contact_city'),
+            $request->request->getString('contact_address'),
+            $request->request->getString('seller_legal_name'),
+            $request->request->getString('seller_inn'),
+            $request->request->getString('delivery_text'),
+            $request->request->getString('payment_text'),
         );
     }
 }

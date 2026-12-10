@@ -16,30 +16,33 @@ final readonly class StoreLaunchProgress
         public string $contextKey,
         public bool $launchCompleted,
         public bool $thematicStart,
+        public bool $guidedStart = false,
     ) {
     }
 
     public static function fromSettings(StoreSettingsView $settings, int $productCount, int $publishedProductCount = 0, bool $launchCompleted = false): self
     {
         $theme = $settings->themeSettings;
+        $guided = ($theme['launch_setup']['version'] ?? 0) === 3;
 
         return new self(
-            (bool) ($settings->publicDescription && $settings->contactEmail && $settings->contactPhone),
+            (bool) ($settings->publicDescription && $settings->contactEmail && $settings->contactPhone && (!$guided || ($theme['launch_setup']['details_saved'] ?? false))),
             max(0, $productCount),
             max(0, min($productCount, $publishedProductCount)),
-            (bool) (!($theme['starter_preset'] ?? false) && (($theme['configured'] ?? false)
+            (bool) (($guided && isset($theme['launch_setup']['theme'], $theme['launch_setup']['style'])) || (!($theme['starter_preset'] ?? false) && (($theme['configured'] ?? false)
                 || self::themeValue($theme, 'template', 'classic') !== 'classic'
                 || self::themeValue($theme, 'primary_color', '#0077b6') !== '#0077b6'
                 || ($theme['hero_title'] ?? '')
                 || ($theme['hero_text'] ?? '')
                 || ($theme['logo_image_id'] ?? '')
                 || ($theme['hero_image_id'] ?? '')
-                || self::themeValue($theme, 'sections', ['hero', 'featured']) !== ['hero', 'featured'])),
+                || self::themeValue($theme, 'sections', ['hero', 'featured']) !== ['hero', 'featured']))),
             $settings->publicationStatus === 'published',
             in_array($settings->publicationStatus, ['pending_review', 'published'], true),
             hash('sha256', 'shopsbox-launch:v1:'.$settings->tenantId.':'.$settings->storeId),
             $launchCompleted,
-            ($theme['launch_setup']['version'] ?? 0) === 2,
+            in_array($theme['launch_setup']['version'] ?? 0, [2, 3], true),
+            $guided,
         );
     }
 
@@ -50,13 +53,18 @@ final readonly class StoreLaunchProgress
 
     public function completedCount(): int
     {
-        return (int) $this->detailsReady + (int) $this->catalogReady()
+        return (int) $this->detailsReady + ($this->guidedStart ? 0 : (int) $this->catalogReady())
             + (int) $this->appearanceReady + (int) $this->publicationSubmitted;
     }
 
     public function initialComplete(): bool
     {
-        return $this->launchCompleted || $this->completedCount() === 4;
+        return $this->launchCompleted || $this->completedCount() === $this->totalSteps();
+    }
+
+    public function totalSteps(): int
+    {
+        return $this->guidedStart ? 3 : 4;
     }
 
     public function stepComplete(string $step): bool
@@ -70,7 +78,7 @@ final readonly class StoreLaunchProgress
 
     public function nextStep(): ?string
     {
-        foreach ($this->thematicStart ? ['appearance', 'details', 'products', 'publication'] : ['details', 'appearance', 'products', 'publication'] as $step) {
+        foreach ($this->guidedStart ? ['details', 'appearance', 'publication'] : ($this->thematicStart ? ['appearance', 'details', 'products', 'publication'] : ['details', 'appearance', 'products', 'publication']) as $step) {
             if (!$this->stepComplete($step)) return $step;
         }
         return null;

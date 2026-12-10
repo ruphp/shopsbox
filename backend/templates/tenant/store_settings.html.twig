@@ -6,10 +6,14 @@
 {% block owner_content %}
     <section class="section">
         <div class="wrap">
+            {% set launch = owner_launch_progress() %}
+            {% set setup = launch.guidedStart and not launch.initialComplete %}
+            {% if setup %}<p class="eyebrow">Первые шаги - 1 из 3</p>{% endif %}
             <p class="eyebrow">Кабинет владельца</p>
             <h1 data-help="settings.heading">Настройки магазина</h1>
             <p class="muted">Основные данные, контакты, информация о продавце, доставке и оплате.</p>
-            <p><a href="{{ path('owner_store_appearance') }}">Перейти к оформлению витрины</a></p>
+            {% if not setup %}<p><a href="{{ path('owner_store_appearance') }}">Перейти к оформлению витрины</a></p>{% endif %}
+            {% if setup %}<p class="muted">Обязательные поля отмечены *.</p>{% endif %}
 
                 {% if error is defined %}
                     <p class="legal-note">{{ error }}</p>
@@ -23,20 +27,20 @@
                     <input type="hidden" name="_return_to" value="{{ returnTo|default('/owner') }}">
                     <h2 data-help="settings.main">Основное</h2>
                     <p>
-                        <label for="store-name">Название магазина</label><br>
+                        <label for="store-name">Название магазина *</label><br>
                         <input id="store-name" name="name" type="text" value="{{ settings.name }}" required>
                     </p>
                     <p>
-                        <label for="store-description">Описание</label><br>
-                        <textarea id="store-description" name="public_description" rows="5">{{ settings.publicDescription }}</textarea>
+                        <label for="store-description">Описание{{ setup ? ' *' : '' }}</label><br>
+                        <textarea id="store-description" name="public_description" rows="5" {{ setup ? 'required' : '' }}>{{ settings.publicDescription }}</textarea>
                     </p>
                     <p>
-                        <label for="store-email" data-help="settings.contacts">Контактный email</label><br>
-                        <input id="store-email" name="contact_email" type="email" value="{{ settings.contactEmail }}">
+                        <label for="store-email" data-help="settings.contacts">Контактный email{{ setup ? ' *' : '' }}</label><br>
+                        <input id="store-email" name="contact_email" type="email" value="{{ settings.contactEmail }}" {{ setup ? 'required' : '' }}>
                     </p>
                     <p>
-                        <label for="store-phone">Контактный телефон</label><br>
-                        <input id="store-phone" name="contact_phone" type="text" value="{{ settings.contactPhone }}">
+                        <label for="store-phone">Контактный телефон{{ setup ? ' *' : '' }}</label><br>
+                        <input id="store-phone" name="contact_phone" type="text" value="{{ settings.contactPhone }}" {{ setup ? 'required' : '' }}>
                     </p>
                     <p>
                         <label for="store-city">Город</label><br>
@@ -80,7 +84,7 @@
                         <textarea id="payment-text" name="payment_text" rows="4">{{ settings.paymentText }}</textarea>
                     </p>
 
-                    <button class="button" type="submit">Сохранить</button>
+                    <button class="button" type="submit">{{ setup ? 'Сохранить и продолжить' : 'Сохранить' }}</button>
                 </form>
         </div>
     </section>

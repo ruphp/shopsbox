@@ -13,6 +13,7 @@ final readonly class UpdateStorePublicationInput
         public string $phone,
         public string $publicSubdomain,
         public bool $termsAccepted,
+        public bool $publishDemoProducts = false,
     ) {
     }
 }

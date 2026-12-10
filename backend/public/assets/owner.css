@@ -2,6 +2,16 @@
     background: #f5f8fb;
 }
 
+.owner-demo-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 24px; }
+.owner-demo-actions form { margin: 0; }
+.launch-step .button:disabled { opacity: .45; cursor: not-allowed; }
+.owner-row__actions .icon-button { flex: 0 0 36px; width: 36px; height: 36px; }
+.owner-row__actions .icon-button img { width: 18px; height: 18px; }
+@media (max-width: 640px) {
+    .owner-row__actions { flex-wrap: wrap; }
+    .owner-demo-actions, .owner-demo-actions form, .owner-demo-actions .button { width: 100%; }
+}
+
 .dashboard-heading {
     display: flex;
     align-items: flex-start;

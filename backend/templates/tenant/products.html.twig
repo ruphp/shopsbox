@@ -43,6 +43,13 @@
             </div>
 
             {% if notice %}<p class="owner-notice">Изменения сохранены.</p>{% endif %}
+            {% set demoIds = settings.themeSettings.starter_product_ids|default([]) %}
+            {% if settings.themeSettings.launch_setup.theme|default('') %}
+                <div class="owner-demo-actions" data-help="products.demo">
+                    {% if demoIds %}<form method="post" action="{{ path('owner_products_demo', {action:'hide'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('store_demo_' ~ settings.storeId) }}"><button class="button button-secondary" type="submit" data-help="products.demo.hide"><img src="/assets/editor-icons/eye-off.svg" alt="">Скрыть все демо-товары</button></form>{% endif %}
+                    <form method="post" action="{{ path('owner_products_demo', {action:'restore'}) }}" data-demo-confirm="Добавить и показать демо-товары вашей тематики? Ваши товары и изменения в существующих карточках сохранятся."><input type="hidden" name="_token" value="{{ csrf_token('store_demo_' ~ settings.storeId) }}"><button class="button button-secondary" type="submit" data-help="products.demo.restore"><img src="/assets/editor-icons/plus.svg" alt="">Добавить демо-товары своей тематики</button></form>
+                </div>
+            {% endif %}
             {% if products|filter(item => item.id in settings.themeSettings.starter_product_ids|default([]) and item.publicationStatus == 'draft')|length %}
                 <p class="legal-note">Примеры пока видны только вам. Замените названия, описания, фотографии и цены своими, затем опубликуйте нужные товары. Ненужные примеры можно убрать в архив.</p>
             {% endif %}
@@ -70,6 +77,11 @@
                                 </p>
                             </div>
                             <div class="owner-row__actions">
+                                {% if item.id in demoIds and item.status != 'archived' %}
+                                    {% set demoHidden = item.id in settings.themeSettings.starter_hidden_ids|default([]) or item.status == 'draft' and item.publicationStatus == 'published' %}
+                                    <form method="post" action="{{ path('owner_products_demo', {action:demoHidden ? 'show' : 'hide'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('store_demo_' ~ settings.storeId) }}"><input type="hidden" name="product_id" value="{{ item.id }}"><button class="icon-button" type="submit" title="{{ demoHidden ? 'Показать демо-товар' : 'Скрыть демо-товар' }}" aria-label="{{ demoHidden ? 'Показать демо-товар' : 'Скрыть демо-товар' }}"><img src="/assets/editor-icons/{{ demoHidden ? 'eye' : 'eye-off' }}.svg" alt=""></button></form>
+                                    {% if demoHidden %}<form method="post" action="{{ path('owner_products_demo', {action:'archive'}) }}" data-demo-confirm="Убрать этот демо-товар в архив?"><input type="hidden" name="_token" value="{{ csrf_token('store_demo_' ~ settings.storeId) }}"><input type="hidden" name="product_id" value="{{ item.id }}"><button class="icon-button" type="submit" title="В архив" aria-label="Убрать демо-товар в архив"><img src="/assets/editor-icons/trash-2.svg" alt=""></button></form>{% endif %}
+                                {% endif %}
                                 {% if (item.status == 'active' and item.publicationStatus == 'published') or (item.status == 'draft' and item.id in settings.themeSettings.starter_product_ids|default([])) %}
                                     {% set publicStore = settings.status == 'active' and settings.publicationStatus == 'published' and item.publicationStatus == 'published' %}
                                     <a class="button button-secondary" href="{{ publicStore ? url('host_storefront_product', {storeSlug: settings.publicSubdomain ?: settings.slug, productSlug: item.slug}) : path('owner_preview_storefront_product', {storeSlug: settings.slug, productSlug: item.slug}) }}" target="_blank" rel="noopener noreferrer">{{ publicStore ? 'На витрине' : 'Предпросмотр' }}</a>
@@ -85,4 +97,5 @@
             {% endif %}
         </div>
     </section>
+    <script src="/assets/demo-products.js?v=20261210" defer></script>
 {% endblock %}

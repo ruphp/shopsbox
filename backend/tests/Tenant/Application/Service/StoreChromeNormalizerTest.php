@@ -16,6 +16,21 @@ final class StoreChromeNormalizerTest extends TestCase
         self::assertSame(['header' => StoreChromeNormalizer::HEADER, 'footer' => StoreChromeNormalizer::FOOTER], $service->normalize([], [], []));
         self::assertSame([], $service->normalize(['header' => ['links_present' => '1']], [], [])['header']['links']);
     }
+    public function testBackgroundModesAreIndependentFromTextAndPreserveLegacyColors(): void
+    {
+        $service=new StoreChromeNormalizer();
+        foreach (['header','footer'] as $part) {
+            foreach (['style','none','custom'] as $mode) {
+                $result=$service->normalize([$part=>['background_mode'=>$mode,'background'=>'#123456','text_color'=>'']],[],[])[$part];
+                self::assertSame($mode,$result['background_mode']);
+                self::assertSame($mode==='custom'?'#123456':'',$result['background']);
+                self::assertSame('',$result['text_color']);
+            }
+            self::assertSame('custom',$service->normalize([$part=>['background'=>'#aabbcc']],[],[])[$part]['background_mode']);
+        }
+        $this->expectException(InvalidTenantInput::class);
+        $service->normalize(['header'=>['background_mode'=>'invalid']],[],[]);
+    }
     public function testValidOwnReferencesAndStyleValues(): void
     {
         $actual = (new StoreChromeNormalizer())->normalize(['header' => ['sticky' => '0', 'logo_height' => '64', 'background' => '#ABCDEF', 'links' => [['label' => ' Category ', 'type' => 'category', 'target' => 'own-category'], ['label' => 'Page', 'type' => 'page', 'target' => 'own-page'], ['label' => 'External', 'type' => 'url', 'target' => 'https://example.test/', 'new_tab' => '1']]], 'footer' => ['show_contacts' => '1', 'text' => '<script>text only</script>']], ['own-category'], ['own-page']);
