@@ -25,10 +25,16 @@ body:has([data-navigation-ready]) { overflow: hidden; }
 .appearance-controls .appearance-group.navigation-panel-active { display: grid !important; gap: 22px; margin: 0; padding: 26px 0; border: 0; border-radius: 0; background: transparent; min-width: 0; }
 .navigation-panel-active > legend { display: none !important; }
 .navigation-panel-active > :not(legend) { margin-inline: 0 !important; }
-.navigation-panel-active .appearance-field-row, .navigation-panel-active .appearance-slider-settings { grid-template-columns: minmax(0, 1fr); }
-.navigation-panel-active .appearance-field { min-width: 0; margin-top: 0; gap: 8px; }
-.navigation-panel-active .appearance-field > span { font-size: 13px; }
-.navigation-panel-active input, .navigation-panel-active select, .navigation-panel-active textarea { font-size: 14px; max-width: 100%; }
+.navigation-panel-active .appearance-field-row, .navigation-panel-active .appearance-slider-settings { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.appearance-controls .appearance-field { min-width: 0; margin-top: 0; gap: 6px; font-weight: 400; }
+.appearance-controls .appearance-field > span { font-size: 13px; line-height: 1.5; }
+.appearance-controls input, .appearance-controls select, .appearance-controls textarea { font-size: 14px; font-weight: 400; line-height: 1.5; max-width: 100%; }
+.navigation-panel-active .appearance-slide-body:not([hidden]),
+.navigation-panel-active .appearance-slide-settings-group:not([hidden]) { display: grid; gap: 24px; }
+.navigation-panel-active .appearance-slide-settings-group { padding-top: 24px; margin-top: 0; }
+.navigation-panel-active .appearance-settings-heading { margin: 0; font-size: 14px; font-weight: 500; }
+.navigation-panel-active .layout-item-body, .navigation-panel-active .layout-row-body,
+.navigation-panel-active .layout-column-editor, .navigation-panel-active .layout-responsive-fields { gap: 24px; }
 .navigation-panel-active .layout-row-editor, .navigation-panel-active .layout-column-editor { margin: 0; padding: 0; border: 0; }
 .navigation-panel-active .layout-item { border: 0; }
 .navigation-panel-active .layout-item-body { padding: 0; }
