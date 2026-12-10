@@ -27,5 +27,8 @@ for ($i = 1; $i <= 29; ++$i) {
     $em->persist(new ProductImage(Uuid::v7()->toRfc4122(), $product, $media));
 }
 $em->flush();
+if (($argv[1] ?? '') === 'footer-menu') {
+    $db->executeStatement("UPDATE stores SET plan='start', plan_expires_at=NULL WHERE id=:id", ['id' => $fixture['b']['store']]);
+}
 $db->executeStatement('UPDATE products SET slug=:slug WHERE id=:id', ['slug' => 'foreign-product', 'id' => $fixture['b']['product']]);
 echo json_encode($fixture, JSON_THROW_ON_ERROR).PHP_EOL;

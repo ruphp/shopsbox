@@ -43,7 +43,9 @@
                             {% set elementTabletHidden = element.responsive.tablet.hidden|default(false) %}
                             {% set elementMobileHidden = element.responsive.mobile.hidden is defined ? element.responsive.mobile.hidden : elementTabletHidden %}
                             <div class="layout-element layout-element-{{ element.type }} text-{{ element.align }}{{ adaptive ? ' has-responsive' : '' }}{{ adaptiveVisibility ? ' has-responsive-visibility' : '' }}" data-layout-element="{{ element.id }}" data-layout-type="{{ element.type }}" data-layout-empty="{{ emptyElement ? '1' : '0' }}"{% if adaptive %} style="{{ elementStyle.variables(element) }}{% if adaptiveVisibility %}--element-display-tablet:{{ elementTabletHidden ? 'none' : 'block' }};--element-display-mobile:{{ elementMobileHidden ? 'none' : 'block' }};{% endif %}"{% endif %}>
-                                {% if element.type == 'catalog' %}
+                                {% if element.type starts with 'header_' %}
+                                    <div class="chrome-position-module" data-chrome-module-target="{{ element.type }}"></div>
+                                {% elseif element.type == 'catalog' %}
                                     <div class="commerce-frame">
                                         {% if catalogComponentView is defined %}
                                             {% include 'storefront/_catalog_component.html.twig' with {view: catalogComponentView} %}

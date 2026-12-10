@@ -41,6 +41,23 @@ final class StoreChromeNormalizerTest extends TestCase
         self::assertSame(32, $service->normalize(['header' => []], [], [], $value)['header']['mobile_logo_height']);
         self::assertSame('', $service->normalize(['header' => ['mobile_logo_height' => '']], [], [], $value)['header']['mobile_logo_height']);
     }
+
+    public function testPositionedHeaderKeepsDeviceAssignmentsSeparateAndLegacyUnchanged(): void
+    {
+        $service = new StoreChromeNormalizer();
+        $profiles = [
+            'desktop' => ['scheme' => 'horizontal-right', 'search' => 'header', 'behavior' => 'scroll-up', 'width' => '960'],
+            'mobile' => ['scheme' => 'center-logo', 'menu' => 'dialog', 'dialog' => 'offcanvas-left', 'switch_at' => '640'],
+        ];
+        $value = $service->normalize(['header' => ['positions' => $profiles]], [], []);
+        self::assertSame('header', $value['header']['positions']['desktop']['search']);
+        self::assertSame('off', $value['header']['positions']['mobile']['search']);
+        self::assertSame('dialog', $value['header']['positions']['mobile']['menu']);
+        self::assertSame('640', $value['header']['positions']['mobile']['switch_at']);
+        self::assertArrayNotHasKey('positions', $service->normalize(['header' => ['positions' => ['desktop' => ['scheme' => 'legacy']]]], [], [], $value)['header']);
+        $this->expectException(InvalidTenantInput::class);
+        $service->normalize(['header' => ['positions' => ['desktop' => ['scheme' => 'center-logo', 'search' => 'arbitrary']]]], [], []);
+    }
     public function testBackgroundModesAreIndependentFromTextAndPreserveLegacyColors(): void
     {
         $service=new StoreChromeNormalizer();

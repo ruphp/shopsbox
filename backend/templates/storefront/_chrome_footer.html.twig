@@ -2,7 +2,7 @@
 {% set footerText = footer ? footer.text_color : '' %}
 {% set footerBackgroundMode = footer.background_mode is defined ? footer.background_mode : (footer and footer.background ? 'custom' : 'style') %}
 {% set nativeFooter = footer.layout|default('') == 'sections' or footerEditorPreview|default(false) %}
-<footer class="footer storefront-footer {{ footer ? 'chrome-configured chrome-footer-' ~ footer.layout : '' }}" data-storefront-section="footer"{% if footer %} style="--chrome-footer-logo-height:{{ footer.logo_height }}px;{% if footerBackgroundMode == 'none' %}background:transparent;{% elseif footerBackgroundMode == 'custom' and footer.background %}--chrome-bg:{{ footer.background }};{% endif %}{% if footerText %}--chrome-text:{{ footerText }};{% endif %}"{% endif %}>
+<footer class="footer storefront-footer {{ footer ? 'chrome-configured chrome-footer-' ~ footer.layout : '' }}{{ nativeFooter ? ' has-layout-footer' : '' }}" data-storefront-section="footer"{% if footer %} style="--chrome-footer-logo-height:{{ footer.logo_height }}px;{% if footerBackgroundMode == 'none' %}background:transparent;{% elseif footerBackgroundMode == 'custom' and footer.background %}--chrome-bg:{{ footer.background }};{% endif %}{% if footerText %}--chrome-text:{{ footerText }};{% endif %}"{% endif %}>
     {% if nativeFooter %}
         {% set nativeFooterMenu = store_navigation_links(store.id, storefront_route_slug, route_prefix, footer.links|default([]), moderationPageLinks|default([])) %}
         {% for layoutSection in template_sections(store, 'footer') %}{% include 'storefront/_layout_section.html.twig' %}{% endfor %}
@@ -31,8 +31,12 @@
         <div class="wrap nav"><span>{{ store.name }}</span><span>{{ store.domain }}</span></div>
     {% endif %}
     {% set merchant_links = readOnlyPreview|default(false) ? moderationPageLinks : merchant_page_links(store.id, store.slug, route_prefix != '') %}
+    {% if nativeFooter %}
+        {% set documents = constant('App\\Tenant\\Domain\\MerchantPageDraft::REQUIRED')|keys|merge(constant('App\\Tenant\\Domain\\MerchantPageDraft::OPTIONAL')|keys) %}
+        {% set merchant_links = merchant_links|filter(link => link.slug in documents) %}
+    {% endif %}
     {% set showCookieSettings = not readOnlyPreview|default(false) and not appearancePreview|default(false) %}
     {% set hasCookieLink = false %}{% for link in merchant_links %}{% if link.slug == 'cookies' %}{% set hasCookieLink = true %}{% endif %}{% endfor %}
     {% if merchant_links is not empty or showCookieSettings %}<nav class="wrap merchant-footer-links" aria-label="Информация о магазине">{% for link in merchant_links %}<a href="{{ readOnlyPreview|default(false) ? path(route_prefix ~ 'storefront_page', {storeSlug: storefront_route_slug, pageSlug: link.slug}) : link.path }}">{{ link.title }}</a>{% endfor %}{% if showCookieSettings %}{% if not hasCookieLink %}<a href="{{ path(route_prefix ~ 'storefront_merchant_page', {storeSlug: storefront_route_slug, documentSlug: 'cookies'}) }}">Использование cookie</a>{% endif %}<button class="merchant-cookie-settings" type="button" data-store-cookie-open>Настройки cookie</button>{% endif %}</nav>{% endif %}
-    {% if templateDemo|default(false) or store_platform_branding(store.id) %}<div class="wrap storefront-platform-credit"><a href="https://shopsbox.ru/" target="_blank" rel="noopener noreferrer"><img src="/assets/brand/shopsbox-favicon-v4-32.png" alt="" width="18" height="18"><span>Сделано в ShopsBox</span></a></div>{% endif %}
+    {% if templateDemo|default(false) or store_platform_branding(store.id) or not (storefront_theme.storefront_tools.hide_platform_branding ?? true) %}<div class="wrap storefront-platform-credit"><a href="https://shopsbox.ru/" target="_blank" rel="noopener noreferrer"><img src="/assets/brand/shopsbox-favicon-v4-32.png" alt="" width="18" height="18"><span>Сделано в ShopsBox</span></a></div>{% endif %}
 </footer>

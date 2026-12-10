@@ -15,6 +15,18 @@ final class LayoutDocumentNormalizer
     private const COMMERCE_SURFACES = ['catalog', 'product', 'cart'];
     public const FOOTER_TYPES = ['heading', 'text', 'image', 'button', 'accordion', 'contacts', 'html', 'divider', 'footer_menu', ...self::PRESENTATIONAL_TYPES, ...self::MEDIA_TYPES];
     public const SHARED_SURFACES = ['top', 'bottom', 'sidebar'];
+    public const HEADER_POSITIONS = ['logo' => 'Логотип', 'navbar' => 'Навигация', 'header' => 'Поиск и действия', 'dialog' => 'Offcanvas'];
+    private const HEADER_MODULES = ['header_logo', 'header_menu', 'header_search', 'header_cart', 'header_account', 'header_favorites'];
+
+    public static function headerSurfaces(): array
+    {
+        $surfaces = [];
+        foreach (['desktop', 'mobile'] as $device) {
+            foreach (self::HEADER_POSITIONS as $position => $label) $surfaces["header-$device-$position"] = $label;
+        }
+
+        return $surfaces;
+    }
     public const SHARED_PAGES = ['home' => 'Главная', 'catalog' => 'Каталог', 'product' => 'Карточка товара', 'cart' => 'Корзина', 'page' => 'Информационные страницы'];
     public const SIDEBAR_DEFAULTS = ['width' => 25, 'breakpoint' => 'medium', 'side' => 'left', 'gap' => 24, 'divider' => false];
 
@@ -61,14 +73,17 @@ final class LayoutDocumentNormalizer
         $elementCount = 0;
         $sections = [];
         $surfaceCounts = [];
+        $headerSurfaces = array_keys(self::headerSurfaces());
+        $placedHeaderModules = [];
         $homeCatalog = false;
         $inputSections = $this->items($document['sections'] ?? [], $page ? 17 : 48 + count(self::COMMERCE_SURFACES));
         $requiredIds = array_map(static fn (string $surface): string => 'shopsbox-system-'.$surface, self::COMMERCE_SURFACES);
         $systemCount = count(array_filter($requiredIds, static fn (string $id): bool => in_array($id, array_column($inputSections, 'id'), true)));
         if (count($inputSections) - $systemCount > 48) $this->invalid('Недопустимое число секций, строк, колонок или элементов.');
         foreach ($inputSections as $section) {
-            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', ...self::COMMERCE_SURFACES, 'footer', ...self::SHARED_SURFACES]);
+            $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', ...self::COMMERCE_SURFACES, 'footer', ...self::SHARED_SURFACES, ...$headerSurfaces]);
             $shared = in_array($surface, self::SHARED_SURFACES, true);
+            $headerPosition = in_array($surface, $headerSurfaces, true);
             $sectionId = $this->id($section, $seen);
             $systemId = $page ? MerchantPageLayout::CONTENT : 'shopsbox-system-'.$surface;
             $pageContent = $page && $sectionId === $systemId;
@@ -101,8 +116,14 @@ final class LayoutDocumentNormalizer
                             $element['id'] = str_replace('-footer_menu', '-menu', $element['id']);
                         }
                         $elementId = $this->id($element, $seen);
-                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion', 'footer_menu'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES));
+                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion', 'footer_menu'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES, $headerPosition ? self::HEADER_MODULES : []));
                         if (($surface === 'footer' || $shared) && !in_array($type, self::FOOTER_TYPES, true)) $this->invalid('Этот элемент нельзя добавить в сквозную позицию.');
+                        if ($headerPosition && in_array($type, self::COMMERCE_SURFACES, true)) $this->invalid('Здесь нужен модуль шапки, а не компонент целой страницы.');
+                        if ($headerPosition && in_array($type, self::HEADER_MODULES, true)) {
+                            $device = explode('-', $surface)[1];
+                            if (isset($placedHeaderModules[$device][$type])) $this->invalid('В одной версии шапки модуль можно разместить только один раз.');
+                            $placedHeaderModules[$device][$type] = true;
+                        }
                         if ($type === 'footer_menu' && $surface !== 'footer') $this->invalid('Выберите другую секцию для меню подвала.');
                         $systemElement = $systemColumn && ($requiredElements[$elementId] ?? null) === $type;
                         $boundPageContent = $pageContent && $systemElement;

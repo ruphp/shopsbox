@@ -4,9 +4,10 @@ const {resolve} = require('node:path');
 const {chromium, firefox} = require('C:/Users/perms/AppData/Local/ShopsBox/browser-qa/node_modules/playwright-core');
 const origin = process.env.SHOPSBOX_QA_ORIGIN || 'http://127.0.0.1:18103';
 assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
-const fixture = JSON.parse(execFileSync('make', ['backend-exec',
+const accounts = JSON.parse(execFileSync('make', ['backend-exec',
     'COMPOSE=docker compose -p shopsbox-lead-forms -f backend/var/lead-forms.compose.yaml',
-    'BACKEND_COMMAND=php tests/Support/catalog-template-fixture.php footer-menu'], {encoding:'utf8'})).a;
+    'BACKEND_COMMAND=php tests/Support/catalog-template-fixture.php footer-menu'], {encoding:'utf8'}));
+const fixture = accounts.a;
 const owner = origin + '/owner/store/appearance';
 const base = origin + '/s/' + fixture.slug;
 const footerText = 'Раздел подвала из конструктора';
@@ -24,7 +25,7 @@ const bottomText = 'Общий блок под содержимым';
         const login = await context.request.post(origin + '/auth/login', {form:{email:fixture.email,password:'Workflow-local-2026!',_token:token},maxRedirects:0});
         assert.ok([302,303].includes(login.status()));
         const page = await context.newPage(), errors = [];
-        page.on('pageerror', e => errors.push(e.message));
+        page.on('pageerror', e => errors.push(e.stack));
         const menu = page.locator('[data-navigation-screen]');
         const frame = page.frameLocator('[data-appearance-frame]');
         const header = frame.locator('.storefront-header');
@@ -62,6 +63,8 @@ const bottomText = 'Общий блок под содержимым';
         const footerNode = frame.locator('[data-layout-element="legacy-footer-menu"]');
         const footerLink = footerNode.getByRole('link',{name:'О магазине из меню',exact:true});
         await footerLink.waitFor();
+        assert.equal(await frame.locator('.merchant-footer-links a').filter({hasText:'О магазине'}).count(),0);
+        assert.equal(await frame.locator('.storefront-platform-credit').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
         await footerMenu.getByRole('button',{name:'Меню',exact:true}).hover();
         await frame.locator('[data-layout-element="legacy-footer-menu"].navigation-highlight').waitFor();
         assert.equal(await footerNode.evaluate(el=>getComputedStyle(el).outlineColor),'rgb(30, 135, 240)');
@@ -101,10 +104,10 @@ const bottomText = 'Общий блок под содержимым';
         await open();
 
         await click('Макет шаблона');
-        await click('Шапка компьютера'); await click('Расположение и фон');
+        await click('Шапка компьютера');
         await page.locator('select[name="chrome[header][layout]"]').selectOption('centered');
         await page.locator('input[type=checkbox][name="chrome[header][sticky]"]').uncheck();
-        await back(); await back(); await click('Мобильная шапка');
+        await back(); await click('Мобильная шапка');
         await page.locator('[data-preview-device="mobile"][aria-pressed=true]').waitFor();
         await page.locator('select[name="chrome[header][mobile_layout]"]').selectOption('compact');
         await page.locator('select[name="chrome[header][mobile_sticky]"]').selectOption('sticky');
@@ -120,7 +123,9 @@ const bottomText = 'Общий блок под содержимым';
             await back(); await click(label);
             const {treeSection} = await appendText(text);
             await treeSection.locator('.navigation-tree-heading .navigation-item').click();
+            assert.equal(await page.getByRole('button',{name:'Добавить строку',exact:true}).count(),0);
             await page.locator('[data-navigation-node-tabs]').getByRole('tab',{name:'Настройки',exact:true}).click();
+            assert.equal(await page.locator('[data-position-assignment]:visible .layout-position-pages').evaluate(el=>getComputedStyle(el).display),'grid');
             await page.locator('[data-position-page="'+target+'"]:visible').check();
             await back();
         };
@@ -159,6 +164,32 @@ const bottomText = 'Общий блок под содержимым';
                 assert.ok(await shop.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
             }
         }
+        await open(); await click('Настройки'); await click('Ссылка на ShopsBox');
+        const credit = page.getByRole('checkbox', {name:'Убрать ссылку на ShopsBox внизу сайта'});
+        assert.ok(await credit.isDisabled());
+        await frame.locator('.storefront-platform-credit').waitFor();
+        const paid = await browser.newContext({viewport:{width:1440,height:960}});
+        try {
+            await paid.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+            const paidUrl = origin + '/s/' + accounts.b.slug;
+            const paidToken = (await (await paid.request.get(origin + '/auth/login/csrf')).json()).token;
+            const paidLogin = await paid.request.post(origin + '/auth/login',{ form:{email:accounts.b.email,password:'Workflow-local-2026!',_token:paidToken},maxRedirects:0 });
+            assert.ok([302,303].includes(paidLogin.status()));
+            assert.doesNotMatch(await (await paid.request.get(paidUrl)).text(), /storefront-platform-credit"/);
+            const paidEditor = await paid.newPage();
+            await paidEditor.goto(owner+'?legacy=1');
+            await paidEditor.locator('[data-appearance-frame].is-ready').waitFor();
+            for (const label of ['Настройки','Ссылка на ShopsBox']) {
+                await paidEditor.locator('[data-navigation-screen]').getByRole('button',{name:label,exact:true}).click();
+            }
+            const hide = paidEditor.getByRole('checkbox',{name:'Убрать ссылку на ShopsBox внизу сайта'});
+            assert.ok(await hide.isChecked());
+            await hide.uncheck();
+            await paidEditor.frameLocator('[data-appearance-frame]').locator('.storefront-platform-credit').waitFor();
+            await paidEditor.locator('.appearance-actions-top button[name=appearance_action]').click();
+            await paidEditor.waitForURL(/saved=1/);
+            assert.match(await (await paid.request.get(paidUrl)).text(), /storefront-platform-credit"/);
+        } finally { await paid.close(); }
         assert.deepEqual(errors,[]);
         console.log('PASS direct native footer, assigned Top/Sidebar/Bottom, responsive columns, preserved cookie links and style inheritance');
     } finally { await browser.close(); }

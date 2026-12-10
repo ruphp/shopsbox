@@ -10,7 +10,13 @@
     const footerTypes = new Set(JSON.parse(surfaceOptions?.footerTypes || '[]'));
     const sharedPages = Object.entries(JSON.parse(surfaceOptions?.sharedPages || '{}'));
     const sharedSurfaces = ['top', 'sidebar', 'bottom'];
-    const allowedInPosition = (surface, type) => surface === 'footer' ? footerTypes.has(type)
+    const headerSurfaces = new Set(JSON.parse(surfaceOptions?.headerSurfaces || '[]'));
+    const headerModules = {header_logo:['Логотип','image'],header_menu:['Меню','list'],header_search:['Поиск','search'],header_cart:['Мини-корзина','shopping-cart'],header_account:['Личный кабинет','user-round'],header_favorites:['Избранное','heart']};
+    const headerDevice = surface => surface.split('-')[1];
+    const placedModules = surface => new Set(state.sections.filter(section=>headerSurfaces.has(section.surface) && headerDevice(section.surface) === headerDevice(surface)).flatMap(section=>section.rows.flatMap(row=>row.columns.flatMap(column=>column.elements.map(element=>element.type)))).filter(type=>Object.hasOwn(headerModules,type)));
+    const allowedInPosition = (surface, type) => Object.hasOwn(headerModules,type) ? headerSurfaces.has(surface)
+        : headerSurfaces.has(surface) ? !['catalog','product','cart','footer_menu'].includes(type)
+        : surface === 'footer' ? footerTypes.has(type)
         : sharedSurfaces.includes(surface) ? footerTypes.has(type) && type !== 'footer_menu' : type !== 'footer_menu';
     const labels = { heading: 'Заголовок', text: 'Текст', image: 'Изображение', button: 'Кнопка', products: 'Товары', categories: 'Категории', accordion: 'Аккордеон', form: 'Форма обращения', quiz:'Квиз-подбор', promotion:'Акция с промокодом', html: 'HTML', divider: 'Разделитель' };
     const icons = { heading: 'heading', text: 'type', image: 'image', button: 'mouse-pointer-2', products: 'shopping-bag', categories: 'grid-2x2', accordion: 'list', form: 'type', quiz:'layers', promotion:'ticket-percent', html: 'code', divider: 'minus' };
@@ -20,6 +26,7 @@
     Object.assign(icons,{panel:'panel-left',overlay:'image',grid:'grid-2x2',gallery:'image'});
     Object.assign(labels,{contacts:'Контакты магазина',footer_menu:'Меню'});
     Object.assign(icons,{contacts:'smartphone',footer_menu:'list'});
+    Object.entries(headerModules).forEach(([type,[label,icon]]) => { labels[type] = label; icons[type] = icon; });
     const commerceTypes = {catalog:'Каталог товаров', product:'Товар и покупка', cart:'Корзина и оформление заказа'};
     Object.assign(labels, commerceTypes);
     Object.assign(icons, {catalog:'shopping-bag', product:'shopping-bag', cart:'shopping-cart'});
@@ -162,7 +169,16 @@
             if (catalogs.length > 1 || catalogs.some(element => (locate(element.id).section.surface || 'home') !== 'home')) throw new Error('Дополнительный каталог можно добавить только один раз на главной.');
             const authoredSections = state.sections.filter(section => !requiredNode(section.id));
             if (authoredSections.some(section => section.rows.some(row => row.columns.some(column => column.elements.some(element => !allowedInPosition(section.surface, element.type)))))) throw new Error('Этот элемент нельзя добавить в выбранную позицию.');
-            if (authoredSections.length > 48 || ['home', 'catalog', 'product', 'cart', 'page', 'footer', ...sharedSurfaces].some(surface => authoredSections.filter(section => (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
+            const placed = new Set();
+            for (const section of authoredSections.filter(item=>headerSurfaces.has(item.surface))) {
+                for (const element of section.rows.flatMap(row=>row.columns.flatMap(column=>column.elements))) {
+                    if (!Object.hasOwn(headerModules,element.type)) continue;
+                    const key = headerDevice(section.surface) + ':' + element.type;
+                    if (placed.has(key)) throw new Error('В одной версии шапки модуль можно разместить только один раз.');
+                    placed.add(key);
+                }
+            }
+            if (authoredSections.length > 48 || ['home', 'catalog', 'product', 'cart', 'page', 'footer', ...sharedSurfaces, ...headerSurfaces].some(surface => authoredSections.filter(section => (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
             if (new TextEncoder().encode(JSON.stringify(state)).length > 131072) throw new Error('Макет слишком большой. Уменьшите объем текста.');
         } catch (exception) { state = before; renderSidebar(); notify(); error(exception.message); return false; }
         field.value = JSON.stringify(state);
@@ -235,7 +251,8 @@
         const location = locate(columnId);
         if (!location?.column) return;
         const canAddCatalog = !pageMode && (location.section.surface || 'home') === 'home' && ![...elementMap().values()].some(element => element.type === 'catalog' && !requiredNode(element.id));
-        library.replaceChildren(...[...pickerChoices].filter(([type]) => allowedInPosition(location.section.surface, type) && (type !== 'catalog' || canAddCatalog)).map(([, choice]) => choice));
+        const placed = headerSurfaces.has(location.section.surface) ? placedModules(location.section.surface) : new Set();
+        library.replaceChildren(...[...pickerChoices].filter(([type]) => allowedInPosition(location.section.surface, type) && !placed.has(type) && (type !== 'catalog' || canAddCatalog)).map(([, choice]) => choice));
         targetColumn = columnId; targetBefore = before || ''; dialog.showModal();
     };
     const deviceHeader = (group, subject) => {
@@ -667,7 +684,7 @@
             panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
             tools.children[0].disabled = requiredNode(section.id) || state.sections.filter(item => !requiredNode(item.id) && (item.surface || 'home') === (section.surface || 'home')).length >= 16;
             tools.children[1].disabled = requiredNode(section.id);
-            if (!pageMode && !['footer', ...sharedSurfaces].includes(section.surface) && !requiredNode(section.id)) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар'], ['cart', 'Корзина']], value => {
+            if (!pageMode && !['footer', ...sharedSurfaces].includes(section.surface) && !headerSurfaces.has(section.surface) && !requiredNode(section.id)) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар'], ['cart', 'Корзина']], value => {
                 if (commit(() => { section.surface = value; section.placement ||= 'after'; section.visibility ||= 'first'; })) {
                     const surface = editor.querySelector('[data-preview-surface]'); surface.value = value; surface.dispatchEvent(new Event('change'));
                 }
@@ -675,6 +692,7 @@
             if (sharedSurfaces.includes(section.surface)) {
                 const assignment = el('fieldset', {'data-layout-tab': 'settings', 'data-position-assignment': ''});
                 assignment.append(el('legend', {}, 'На каких страницах показывать'));
+                const options = el('div', {class: 'layout-position-pages'});
                 for (const [key,label] of sharedPages) {
                     const check = checkField(label, section.pages?.includes(key) === true, enabled => commit(() => {
                         const selected = new Set(section.pages || []);
@@ -682,11 +700,12 @@
                         section.pages = sharedPages.map(([id]) => id).filter(id => selected.has(id));
                     }, false));
                     check.querySelector('input').dataset.positionPage = key;
-                    assignment.append(check);
+                    options.append(check);
                 }
+                assignment.append(options);
                 panel.append(assignment);
             }
-            if (section.surface && !['home', 'footer', ...sharedSurfaces].includes(section.surface) && !requiredNode(section.id)) {
+            if (section.surface && !['home', 'footer', ...sharedSurfaces].includes(section.surface) && !headerSurfaces.has(section.surface) && !requiredNode(section.id)) {
                 panel.append(choiceField(pageMode ? 'Положение секции' : 'Положение относительно компонента', section.placement || 'after', [['before', pageMode ? 'Над основным текстом' : 'Над компонентом'], ['after', pageMode ? 'Под основным текстом' : 'Под компонентом']], value => commit(() => { section.placement = value; }, false), 'placement'));
                 if (section.surface === 'catalog') panel.append(choiceField('Показывать', section.visibility || 'first', [['first', 'Только на первой странице'], ['all', 'На всех страницах']], value => commit(() => { section.visibility = value; }, false), 'visibility'));
             }
@@ -764,9 +783,6 @@
                 });
                 rowDetails.append(rowBody); panel.append(rowDetails);
             });
-            const addRow = button('plus', 'Добавить строку', () => commit(() => section.rows.push(newRow())), 'Добавить строку');
-            addRow.disabled = section.rows.length >= 6;
-            panel.append(addRow);
             root.append(panel);
             editor.dispatchEvent(new CustomEvent('appearance:register-panel', { detail: { panel } }));
             if (expanded.has(section.id)) panel.querySelector('legend').click();

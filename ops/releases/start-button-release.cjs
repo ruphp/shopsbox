@@ -178,6 +178,39 @@ profiles.footerTree={
  healthPaths:profiles.builderCommerce.healthPaths,
 };
 profiles.footerTree.healthAssets=profiles.footerTree.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
+profiles.positionedHeader={
+ base:'026ebf013e45ef7d3e9d253ad3048805e4b91212',prefix:'shopsbox-positioned-header',baseCount:937,count:938,maintenance:true,
+ cacheBeforeTwigLint:true,
+ files:[
+  'backend/public/assets/appearance-canvas.css',
+  'backend/public/assets/editor-navigation.css',
+  'backend/public/assets/editor-navigation.js',
+  'backend/public/assets/header-footer-editor.css',
+  'backend/public/assets/header-footer-editor.js',
+  'backend/public/assets/layout-editor.css',
+  'backend/public/assets/layout-editor.js',
+  'backend/public/assets/responsive-menu.js',
+  'backend/public/assets/store-chrome.css',
+  'backend/public/assets/store-chrome.js',
+  'backend/src/Tenant/Application/Service/LayoutDocumentNormalizer.php',
+  'backend/src/Tenant/Application/Service/StoreChromeNormalizer.php',
+  'backend/src/Tenant/Application/UseCase/UpdateStoreAppearanceUseCase.php',
+  'backend/src/Tenant/Presentation/Http/Controller/StoreAppearanceController.php',
+  'backend/templates/base.html.twig',
+  'backend/templates/storefront/_chrome_footer.html.twig',
+  'backend/templates/storefront/_chrome_header.html.twig',
+  'backend/templates/storefront/_layout.html.twig',
+  'backend/templates/storefront/_layout_section.html.twig',
+  'backend/templates/tenant/_appearance_design.html.twig',
+  'backend/templates/tenant/_appearance_header_positions.html.twig',
+  'backend/templates/tenant/appearance_canvas.html.twig',
+  'backend/templates/tenant/merchant_page_canvas.html.twig',
+  'backend/templates/tenant/store_appearance.html.twig',
+ ],
+ newFiles:['backend/templates/tenant/_appearance_header_positions.html.twig'],
+ healthPaths:profiles.builderCommerce.healthPaths,
+};
+profiles.positionedHeader.healthAssets=profiles.positionedHeader.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 const resolveAutoloadVerifier=profile=>{const file=profile.autoloadVerifier??'verify-guided-launch-autoload.php';if(typeof file!=='string'||!/^verify-[a-z0-9-]+-autoload\.php$/.test(file))throw Error('Invalid autoload verifier');return file;};
 const assertReleaseManifest=profile=>{
  if(profile.manifestFinalized===false)throw Error('Release manifest is not finalized; regenerate native-builder-files.json after the candidate commit');

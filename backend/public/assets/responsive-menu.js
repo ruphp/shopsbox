@@ -15,7 +15,7 @@
             button.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
         });
         menu.addEventListener('click', (event) => {
-            if (event.target.closest('a, button')) close();
+            if (event.target.closest(header.classList.contains('chrome-positioned') ? 'a[data-position-menu-link], .chrome-menu-close' : 'a, button')) close();
         });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') close();

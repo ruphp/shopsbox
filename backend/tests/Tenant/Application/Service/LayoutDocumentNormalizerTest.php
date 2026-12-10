@@ -12,6 +12,28 @@ use PHPUnit\Framework\TestCase;
 
 final class LayoutDocumentNormalizerTest extends TestCase
 {
+    public function testHeaderModulesHaveIndependentDesktopAndMobilePositions(): void
+    {
+        $document = $this->document();
+        $document['sections'][0]['surface'] = 'header-desktop-header';
+        $document['sections'][0]['rows'][0]['columns'][0]['elements'] = [['id' => 'desktop-cart', 'type' => 'header_cart']];
+        $document['sections'][] = [
+            'id' => 'mobile-panel', 'surface' => 'header-mobile-dialog',
+            'rows' => [['id' => 'mobile-row', 'columns' => [['id' => 'mobile-column', 'elements' => [
+                ['id' => 'mobile-cart', 'type' => 'header_cart'],
+                ['id' => 'mobile-note', 'type' => 'text', 'text' => 'Mobile only'],
+            ]]]]],
+        ];
+        $normalizer = new LayoutDocumentNormalizer();
+        $normalized = $normalizer->normalize($document, [], []);
+        self::assertSame(['header-desktop-header', 'header-mobile-dialog'], array_column($normalized['sections'], 'surface'));
+        self::assertSame($normalized, $normalizer->normalize($normalized, [], []));
+
+        $document['sections'][1]['surface'] = 'header-desktop-dialog';
+        $this->expectException(InvalidTenantInput::class);
+        $normalizer->normalize($document, [], []);
+    }
+
     public function testCommerceSectionsKeepTheRequiredComponentAndOrdinaryElements(): void
     {
         $document = LayoutDocumentNormalizer::withCommerceSections($this->document());

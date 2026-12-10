@@ -9,7 +9,10 @@
 {% set brandLayout = header.brand_layout|default('inline') %}
 {% set toolStyle = header.tool_style|default('outline') %}
 {% set mobileShowContacts = header.mobile_show_contacts is defined ? header.mobile_show_contacts : true %}
-<header class="header storefront-header responsive-header chrome-home-{{ storefront_theme.home_layout|default('classic') }} {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header" data-mobile-layout="{{ mobileLayout }}" data-tool-style="{{ toolStyle }}" data-brand-layout="{{ brandLayout }}" data-mobile-show-contacts="{{ mobileShowContacts ? '1' : '0' }}"{% if header %}{% if header.mobile_sticky|default('inherit') != 'inherit' %} data-mobile-sticky="{{ header.mobile_sticky }}"{% endif %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if header.mobile_logo_height|default('') != '' %}--chrome-mobile-logo-height:{{ header.mobile_logo_height }}px;{% endif %}{% if headerBackgroundMode == 'none' %}background:transparent;{% elseif headerBackgroundMode == 'custom' and header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
+{% set configurations = header.positions|default({}) %}
+{% set legacySearch = header and (header.layout == 'search' or mobileLayout == 'search') %}
+{% set positionedSearch = configurations is not empty %}
+<header class="header storefront-header responsive-header chrome-home-{{ storefront_theme.home_layout|default('classic') }} {{ header ? 'chrome-configured chrome-' ~ header.layout : 'chrome-legacy' }}{{ header and not header.sticky ? ' chrome-not-sticky' : '' }}" data-responsive-header data-storefront-chrome data-storefront-section="header" data-mobile-layout="{{ mobileLayout }}" data-tool-style="{{ toolStyle }}" data-brand-layout="{{ brandLayout }}" data-mobile-show-contacts="{{ mobileShowContacts ? '1' : '0' }}"{% if configurations %} data-header-positions="{{ configurations|json_encode|e('html_attr') }}"{% if current_route ends with 'storefront_home' or editorSurface|default('') == 'home' %} data-header-home{% endif %}{% endif %}{% if header %}{% if header.mobile_sticky|default('inherit') != 'inherit' %} data-mobile-sticky="{{ header.mobile_sticky }}"{% endif %} style="--chrome-logo-height:{{ header.logo_height }}px;{% if header.mobile_logo_height|default('') != '' %}--chrome-mobile-logo-height:{{ header.mobile_logo_height }}px;{% endif %}{% if headerBackgroundMode == 'none' %}background:transparent;{% elseif headerBackgroundMode == 'custom' and header.background %}--chrome-bg:{{ header.background }};{% endif %}{% if headerText %}--chrome-text:{{ headerText }};{% endif %}"{% endif %}>
     <div class="wrap nav storefront-header-row responsive-header-row">
         <a class="brand" data-header-module="branding" href="{{ path(storefront_home_route, {storeSlug: storefront_route_slug}) }}">
             {% if storefront_logo and brandLayout != 'text' %}<img class="storefront-logo" src="{{ storefront_logo }}" alt="{{ header.brand_text|default('') ?: store.name }}">{% endif %}
@@ -18,8 +21,8 @@
             {% if header and header.tagline %}<small class="chrome-tagline">{{ header.tagline }}</small>{% endif %}
             {% if header %}</span>{% endif %}
         </a>
-        {% if header and (header.layout == 'search' or mobileLayout == 'search') %}
-            <form class="chrome-header-search{{ header.layout != 'search' ? ' chrome-mobile-search-only' : '' }}" data-header-module="header" role="search" method="get" action="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">
+        {% if legacySearch or positionedSearch %}
+            <form class="chrome-header-search{{ header.layout != 'search' ? ' chrome-mobile-search-only' : '' }}" data-header-module="header" data-legacy-search="{{ legacySearch ? '1' : '0' }}"{{ not legacySearch ? ' hidden' : '' }} role="search" method="get" action="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">
                 <input type="search" name="q" value="{{ view.criteria.search|default('') }}" maxlength="100" aria-label="Поиск по каталогу" placeholder="Поиск по каталогу">
                 <button type="submit" aria-label="Найти товары" title="Найти товары"><span class="chrome-search-icon" aria-hidden="true"></span></button>
             </form>
@@ -65,5 +68,21 @@
         {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}</div>{% endif %}
         {% if buyerHeader.enabled or not header or header.show_cart or store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}</div>{% endif %}
     </div>
+    {% if configurations %}
+        <div data-header-position-storage data-header-editor="{{ editorSurface|default('') }}" hidden>
+            {% for device, configuration in configurations %}
+                {% for slot in ['logo','navbar','header','dialog'] %}
+                    {% set surface = 'header-' ~ device ~ '-' ~ slot %}
+                    {% set sections = template_sections(store, surface) %}
+                    {% if sections is not empty %}
+                        <div class="chrome-position-content" data-position-surface="{{ surface }}" data-storefront-position="{{ surface }}">
+                            {% set layoutProductBlocks = template_product_blocks(store, sections) %}
+                            {% for layoutSection in sections %}{% include 'storefront/_layout_section.html.twig' %}{% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </div>
+    {% endif %}
     <button type="button" class="chrome-menu-backdrop" data-chrome-backdrop aria-label="Закрыть меню" tabindex="-1"></button>
 </header>

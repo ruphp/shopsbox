@@ -11,6 +11,19 @@ final class StoreChromeNormalizer
     public const HEADER = ['layout' => 'inline', 'sticky' => true, 'brand_text' => '', 'tagline' => '', 'logo_height' => 42, 'show_phone' => false, 'phone_number' => '', 'show_email' => false, 'show_cart' => true, 'buyer_show_name'=>true, 'buyer_label'=>'Войти', 'background_mode'=>'style', 'background' => '', 'text_color' => '', 'links' => [['label' => 'Главная', 'type' => 'home', 'target' => '', 'new_tab' => false], ['label' => 'Каталог', 'type' => 'catalog', 'target' => '', 'new_tab' => false]], 'mobile_layout' => 'legacy', 'tool_style' => 'outline', 'mobile_show_contacts' => true, 'brand_layout' => 'inline'];
     public const FOOTER = ['layout' => 'simple', 'text' => '', 'copyright' => '', 'show_brand' => true, 'show_logo' => false, 'show_domain' => true, 'show_contacts' => false, 'logo_height' => 32, 'background_mode'=>'style', 'background' => '', 'text_color' => '', 'links' => []];
     public const MOBILE_HEADER = ['mobile_sticky' => 'inherit', 'mobile_logo_height' => ''];
+    public const HEADER_LAYOUTS = [
+        'legacy' => 'Текущая шапка', 'horizontal-left' => 'Навигация слева', 'horizontal-center' => 'Навигация по центру',
+        'horizontal-right' => 'Навигация справа', 'horizontal-justify' => 'Навигация на всю ширину', 'center-logo' => 'Логотип по центру',
+        'stacked-center-a' => 'Стопка по центру A', 'stacked-center-b' => 'Стопка по центру B', 'stacked-center-c' => 'Стопка по центру C',
+        'stacked-split-a' => 'Меню вокруг логотипа A', 'stacked-split-b' => 'Меню вокруг логотипа B',
+        'stacked' => 'Стопка слева', 'stacked-justify' => 'Стопка на всю ширину',
+    ];
+    public const HEADER_POSITION_DEFAULTS = [
+        'scheme' => 'legacy', 'menu' => 'navbar', 'search' => 'off', 'contacts' => 'header', 'tools' => 'header',
+        'search_view' => 'icon', 'toggle' => 'navbar', 'toggle_label' => false, 'dialog' => 'offcanvas-right',
+        'width' => 'inherit', 'behavior' => 'sticky', 'navbar_style' => 'default', 'overlay' => false, 'switch_at' => '960',
+        'dialog_align' => 'top', 'dialog_center' => false, 'dialog_push' => '0',
+    ];
 
     public function normalize(array $input, array $categories, array $pages, array $current = []): array
     {
@@ -64,7 +77,38 @@ final class StoreChromeNormalizer
             }
             if ($value['background_mode'] !== 'custom') $value['background'] = '';
             elseif ($value['background'] === '') $this->invalid('Выберите цвет собственного фона.');
+            if ($part === 'header') {
+                $positions = $this->headerPositions($raw['positions'] ?? $current['header']['positions'] ?? []);
+                if ($positions !== []) $value['positions'] = $positions;
+            }
             $result[$part] = $value;
+        }
+        return $result;
+    }
+
+    private function headerPositions(mixed $profiles): array
+    {
+        if (!is_array($profiles)) $this->invalid('Проверьте настройки позиций шапки.');
+        $slots = ['navbar', 'header', 'dialog'];
+        $enums = [
+            'scheme' => array_keys(self::HEADER_LAYOUTS), 'menu' => $slots, 'search' => ['off', ...$slots, 'logo', 'navbar-start', 'header-start', 'dialog-start'],
+            'contacts' => ['off', ...$slots], 'tools' => $slots, 'search_view' => ['icon', 'input'],
+            'toggle' => ['navbar', 'header', 'navbar-start', 'header-start'], 'dialog' => ['offcanvas-left', 'offcanvas-right', 'dropbar', 'modal'],
+            'dialog_align' => ['top', 'center'], 'dialog_push' => array_map('strval', range(0, 12)),
+            'width' => ['inherit', '960', '1240', '1440', 'full'], 'behavior' => ['static', 'sticky', 'scroll-up'],
+            'navbar_style' => ['default', 'accent'], 'switch_at' => ['640', '900', '960', '1200'],
+        ];
+        $result = [];
+        foreach (['desktop', 'mobile'] as $device) {
+            $raw = $profiles[$device] ?? [];
+            if (!is_array($raw)) $this->invalid('Проверьте настройки позиций шапки.');
+            $values = $raw + self::HEADER_POSITION_DEFAULTS;
+            foreach ($enums as $key => $choices) if (!in_array($values[$key], $choices, true)) $this->invalid('Выберите доступную настройку шапки.');
+            foreach (['toggle_label', 'overlay', 'dialog_center'] as $key) {
+                if (!in_array($values[$key], [true, false, '0', '1'], true)) $this->invalid('Проверьте переключатели шапки.');
+                $values[$key] = in_array($values[$key], [true, '1'], true);
+            }
+            if ($values['scheme'] !== 'legacy') $result[$device] = array_intersect_key($values, self::HEADER_POSITION_DEFAULTS);
         }
         return $result;
     }

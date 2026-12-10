@@ -9,12 +9,12 @@
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="/assets/appearance-editor.css?v=20261202">
-    <link rel="stylesheet" href="/assets/layout-editor.css?v=20261210-native-creation">
+    <link rel="stylesheet" href="/assets/layout-editor.css?v=20261210-section-controls">
     <link rel="stylesheet" href="/assets/appearance-design.css?v=20261208-tools">
     <link rel="stylesheet" href="/assets/appearance-history.css?v=20261203">
-    <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261209-drilldown">
+    <link rel="stylesheet" href="/assets/header-footer-editor.css?v=20261210-positioned-header">
     <link rel="stylesheet" href="/assets/commerce-templates.css?v=20261207-card-variants">
-    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261210-footer-tree">
+    <link rel="stylesheet" href="/assets/editor-navigation.css?v=20261210-positioned-header">
     <link rel="stylesheet" href="/assets/merchant-page-editor.css?v=20261210-page-content">
     <link rel="stylesheet" href="/assets/layout-media-picker.css?v=20261210-folder-fix">
     <link rel="stylesheet" href="/assets/layout-preflight.css?v=20261204">
@@ -317,11 +317,16 @@
 
                     <fieldset class="appearance-group" data-config-section="header" data-editor-panel="layout">
                         <legend>Шапка компьютера</legend>
-                        {% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'header', group: 'layout'} %}
+                        {% include 'tenant/_appearance_header_positions.html.twig' with {device: 'desktop'} %}
+                        <div class="header-legacy-fields">{% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'header', group: 'layout'} %}</div>
+                        <div class="header-extra-settings">
+                            {% for panel, title in {'header-menu':'Меню шапки', 'header-contacts':'Контакты', 'header-tools':'Кнопки магазина'} %}<button type="button" class="navigation-item" data-open-header-panel="{{ panel }}"><span>{{ title }}</span><img src="/assets/editor-icons/chevron-right.svg" alt=""></button>{% endfor %}
+                        </div>
                     </fieldset>
                     <fieldset class="appearance-group" data-config-section="header-mobile" data-editor-panel="layout">
                         <legend>Мобильная шапка</legend>
-                        {% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'header', group: 'mobile'} %}
+                        {% include 'tenant/_appearance_header_positions.html.twig' with {device: 'mobile'} %}
+                        <div class="header-legacy-fields">{% include 'tenant/_appearance_chrome_fields.html.twig' with {part: 'header', group: 'mobile'} %}</div>
                     </fieldset>
                     <fieldset class="appearance-group" data-config-section="branding" data-editor-panel="layout">
                         <legend>Логотип и название</legend>
@@ -626,7 +631,8 @@
                 <button type="button" class="navigation-reopen icon-button" data-navigation-reopen title="Открыть панель" aria-label="Открыть панель"><img src="/assets/editor-icons/panel-left.svg" alt=""></button>
                 <aside class="appearance-preview-wrap appearance-live-preview" aria-label="Предварительный просмотр">
                     <div class="appearance-preview-surface">
-                        <label>Страница <select data-preview-surface data-footer-types="{{ constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::FOOTER_TYPES')|json_encode|e('html_attr') }}" data-shared-pages="{{ constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::SHARED_PAGES')|json_encode|e('html_attr') }}" aria-label="Страница предпросмотра"><option value="home">Главная</option><option value="catalog">Каталог</option><option value="product">Товар</option><option value="cart">Корзина</option><option value="footer" hidden>Подвал</option><option value="top" hidden>Над содержимым</option><option value="sidebar" hidden>Боковая колонка</option><option value="bottom" hidden>Под содержимым</option></select></label>
+                        {% set headerSlots = constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::HEADER_POSITIONS') %}
+                        <label>Страница <select data-preview-surface data-footer-types="{{ constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::FOOTER_TYPES')|json_encode|e('html_attr') }}" data-shared-pages="{{ constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::SHARED_PAGES')|json_encode|e('html_attr') }}" data-header-surfaces="{{ headerSlots|keys|map(slot => 'header-desktop-' ~ slot)|merge(headerSlots|keys|map(slot => 'header-mobile-' ~ slot))|json_encode|e('html_attr') }}" aria-label="Страница предпросмотра"><option value="home">Главная</option><option value="catalog">Каталог</option><option value="product">Товар</option><option value="cart">Корзина</option><option value="footer" hidden>Подвал</option><option value="top" hidden>Над содержимым</option><option value="sidebar" hidden>Боковая колонка</option><option value="bottom" hidden>Под содержимым</option>{% for device in ['desktop', 'mobile'] %}{% for slot, title in headerSlots %}<option value="header-{{ device }}-{{ slot }}" hidden>{{ title }}</option>{% endfor %}{% endfor %}</select></label>
                         <select data-preview-product aria-label="Товар предпросмотра" hidden>{% for product in previewProducts %}<option value="{{ product.slug }}">{{ product.name }}</option>{% endfor %}</select>
                         <select data-preview-cart aria-label="Состояние корзины в предпросмотре" hidden><option value="filled">С товарами</option><option value="empty">Пустая корзина</option></select>
                     </div>
@@ -759,17 +765,17 @@
     <script src="/assets/vendor/sortable-1.15.7.min.js" defer></script>
     <script src="/assets/store-appearance.js?v=20261210-flower-layouts" defer></script>
     <script src="/assets/layout-media-picker.js?v=20261210-folder-fix" defer></script>
-    <script src="/assets/layout-editor.js?v=20261210-shared-positions" defer></script>
+    <script src="/assets/layout-editor.js?v=20261210-section-controls" defer></script>
     <script src="/assets/layout-structure.js?v=20261210-footer-tree" defer></script>
     <script src="/assets/editor-object-fields.js?v=20261210-native-structure" defer></script>
     <script src="/assets/appearance-design.js?v=20261210-template-layout" defer></script>
-    <script src="/assets/header-footer-editor.js?v=20261210-independent-background" defer></script>
+    <script src="/assets/header-footer-editor.js?v=20261210-positioned-header" defer></script>
     <script src="/assets/appearance-live-preview.js?v=20261210-shared-positions" defer></script>
     <script src="/assets/page-layout-editor.js?v=20261210-page-content" defer></script>
     <script src="/assets/section-library.js?v=20261203" defer></script>
     <script src="/assets/merchant-page-editor.js?v=20261210-page-content" defer></script>
     <script src="/assets/landing-section-presets.js?v=20261210-native-library" defer></script>
-    <script src="/assets/editor-navigation.js?v=20261210-footer-tree" defer></script>
+    <script src="/assets/editor-navigation.js?v=20261210-section-controls" defer></script>
     <script src="/assets/layout-preflight.js?v=20261210-shared-positions" defer></script>
     <script src="/assets/appearance-history.js?v=20261210-contextual-builder" defer></script>
     {% include 'tenant/_owner_help_scripts.html.twig' %}

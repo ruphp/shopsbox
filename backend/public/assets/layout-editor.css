@@ -22,6 +22,10 @@
 .layout-quiz-answer .layout-field { min-width:0; margin:0; }
 .layout-check { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; }
 .layout-check input { width: 16px; height: 16px; margin: 0; }
+.layout-check input { flex: 0 0 16px; }
+[data-position-assignment] { min-width: 0; border: 0; padding: 0; margin: 0; }
+[data-position-assignment] > legend { padding: 0; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.layout-position-pages { display: grid; justify-items: start; gap: 10px; }
 .layout-color { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .layout-color input[type=color] { width: 40px; min-width: 40px; height: 32px; padding: 2px; }
 .layout-element-library { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }

@@ -187,6 +187,7 @@ final readonly class StoreAppearanceController
             $store = $this->previewStore($settings, $theme);
             $surface = $request->query->getString('surface', 'home');
             $templates = ['home' => 'home', 'catalog' => 'products', 'product' => 'product', 'cart' => 'cart', 'footer' => 'home', 'top' => 'home', 'sidebar' => 'home', 'bottom' => 'home'];
+            foreach (\App\Tenant\Application\Service\LayoutDocumentNormalizer::headerSurfaces() as $position => $label) $templates[$position] = 'home';
             if (!isset($templates[$surface])) throw InvalidTenantInput::forField('preview_surface', 'Выберите страницу предпросмотра.');
             $extra = ['editorSurface' => $surface];
             if ($surface === 'catalog') {

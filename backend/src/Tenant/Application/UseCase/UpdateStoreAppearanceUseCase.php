@@ -472,6 +472,13 @@ final readonly class UpdateStoreAppearanceUseCase
             if (!is_string($placeholderId) || strlen($placeholderId) > 160) throw InvalidTenantInput::forField('placeholder_image_id', 'Выберите изображение своего магазина.');
             $placeholder = $this->selectedImage(trim($placeholderId) ?: null, $images, 'placeholder_image_id');
             $themeSettings['storefront_tools'] = ['icon_set' => $icon, 'placeholder_image_id' => $placeholder?->id, 'placeholder_url' => $placeholder?->publicUrl];
+            $hideBranding = $tools['hide_platform_branding'] ?? $currentAppearance['storefront_tools']['hide_platform_branding'] ?? null;
+            if ($hideBranding !== null) {
+                if (!in_array($hideBranding, [true, false, '0', '1'], true)) {
+                    throw InvalidTenantInput::forField('storefront_tools', 'Проверьте настройку ссылки на ShopsBox.');
+                }
+                $themeSettings['storefront_tools']['hide_platform_branding'] = in_array($hideBranding, [true, '1'], true);
+            }
             $analytics = $tools['analytics'] ?? $currentAppearance['storefront_tools']['analytics'] ?? null;
             if ($analytics !== null) {
                 try { $themeSettings['storefront_tools']['analytics'] = \App\Tenant\Application\Service\StoreAnalyticsSettings::normalize($analytics); }

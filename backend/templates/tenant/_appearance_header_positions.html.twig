@@ -1,0 +1,69 @@
+{% set schemes = constant('App\\Tenant\\Application\\Service\\StoreChromeNormalizer::HEADER_LAYOUTS') %}
+{% set base = constant('App\\Tenant\\Application\\Service\\StoreChromeNormalizer::HEADER_POSITION_DEFAULTS') %}
+{% set presets = device == 'mobile' ? {scheme:'legacy',menu:'dialog',tools:'header',behavior:'static'} : {} %}
+{% set settings = base|merge(presets)|merge(theme.chrome.header.positions[device]|default({})) %}
+{% set prefix = 'chrome[header][positions][' ~ device ~ ']' %}
+<div class="header-position-editor">
+    <div class="header-scheme-field">
+        <span>Макет</span>
+        <button type="button" class="header-scheme-current" data-header-scheme-open aria-haspopup="dialog">
+            <span class="header-scheme-drawing" data-scheme="{{ settings.scheme }}" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span data-header-scheme-caption>{{ schemes[settings.scheme] }}</span>
+        </button>
+    </div>
+    <dialog class="header-scheme-dialog" aria-label="Выбрать макет шапки" data-header-scheme-dialog>
+        <div class="header-scheme-dialog-head"><strong>Выбрать макет шапки</strong><button type="button" class="navigation-icon-button" data-header-scheme-close aria-label="Закрыть"><img src="/assets/editor-icons/x.svg" alt="" width="16" height="16"></button></div>
+        <div class="header-scheme-picker">
+        {% for scheme, label in schemes|filter((label, scheme) => scheme != 'legacy') %}
+            {% if device == 'desktop' or not (scheme starts with 'stacked') or settings.scheme == scheme %}
+            <label class="header-scheme-choice">
+                <input type="radio" name="{{ prefix }}[scheme]" value="{{ scheme }}"{{ settings.scheme == scheme ? ' checked' : '' }}>
+                <span class="header-scheme-card"><span class="header-scheme-drawing" data-scheme="{{ scheme }}" aria-hidden="true"><i></i><i></i><i></i></span><span>{{ label }}</span></span>
+            </label>
+            {% endif %}
+        {% endfor %}
+        </div>
+        <label class="header-scheme-choice header-scheme-legacy">
+            <input type="radio" name="{{ prefix }}[scheme]" value="legacy"{{ settings.scheme == 'legacy' ? ' checked' : '' }}>
+            <span class="header-scheme-card"><span>Текущая шапка</span></span>
+        </label>
+    </dialog>
+    <div class="header-position-fields">
+        <div class="header-position-actions">
+            {% for slot, title in constant('App\\Tenant\\Application\\Service\\LayoutDocumentNormalizer::HEADER_POSITIONS') %}
+                <button type="button" class="navigation-item" data-edit-header-position="header-{{ device }}-{{ slot }}"><span>{{ slot == 'dialog' ? 'Редактировать Offcanvas' : title }}</span><img src="/assets/editor-icons/chevron-right.svg" alt=""></button>
+            {% endfor %}
+        </div>
+        {% if device == 'mobile' %}
+            <label class="appearance-field"><span>Включать мобильную шапку при ширине меньше</span><select name="{{ prefix }}[switch_at]">
+                {% for value in [640, 900, 960, 1200] %}<option value="{{ value }}"{{ settings.switch_at == value ? ' selected' : '' }}>{{ value }} px</option>{% endfor %}
+            </select></label>
+        {% endif %}
+        {% set slots = {navbar:'Навигация', header:'Поиск и действия', dialog:'Offcanvas'} %}
+        {% set controlFields = {
+            menu: ['Меню', slots],
+            contacts: ['Контакты', {off:'Не показывать'}|merge(slots)], tools: ['Кнопки магазина', slots],
+            toggle: ['Кнопка открытия панели', {'navbar-start':'Начало навигации', navbar:'Конец навигации', 'header-start':'Начало позиции «Поиск и действия»', header:'Конец позиции «Поиск и действия»'}],
+            dialog: ['Панель', {'offcanvas-left':'Выезжает слева', 'offcanvas-right':'Выезжает справа', dropbar:'Выпадает под шапкой', modal:'Открывается по центру'}],
+            dialog_align: ['Содержимое панели', {top:'Сверху', center:'По центру по высоте'}],
+            search_view: ['Вид поиска', {icon:'Иконка', input:'Поле ввода'}],
+            width: ['Максимальная ширина', {inherit:'Как у страницы', '960':'960 px', '1240':'1240 px', '1440':'1440 px', full:'На всю ширину'}],
+            navbar_style: ['Стиль навигации', {default:'По стилю сайта', accent:'С акцентным фоном'}],
+            behavior: ['При прокрутке', {static:'Не закреплять', sticky:'Закреплять', 'scroll-up':'Показывать при прокрутке вверх'}]
+        } %}
+        {% for key, field in controlFields %}
+            <label class="appearance-field"><span>{{ field[0] }}</span><select name="{{ prefix }}[{{ key }}]">
+                {% for value, label in field[1] %}<option value="{{ value }}"{{ settings[key] == value ? ' selected' : '' }}>{{ label }}</option>{% endfor %}
+            </select></label>
+        {% endfor %}
+        <label class="appearance-field"><span>Позиция поиска</span><select name="{{ prefix }}[search]">
+            {% for value, label in {off:'Скрыть', 'navbar-start':'Начало навигации', navbar:'Конец навигации', 'header-start':'Начало позиции «Поиск и действия»', header:'Конец позиции «Поиск и действия»', 'dialog-start':'Начало панели', dialog:'Конец панели', logo:'После логотипа'} %}
+                <option value="{{ value }}"{{ settings.search == value ? ' selected' : '' }}>{{ label }}</option>
+            {% endfor %}
+        </select></label>
+        <label class="appearance-field"><span>Сколько блоков панели оставить сверху</span><select name="{{ prefix }}[dialog_push]">{% for value in 0..12 %}<option value="{{ value }}"{{ settings.dialog_push == value ? ' selected' : '' }}>{{ value ?: 'Не разделять' }}</option>{% endfor %}</select></label>
+        {% for key, label in {toggle_label:'Показывать подпись «Меню»', dialog_center:'Центрировать содержимое панели по горизонтали', overlay:'Прозрачная шапка поверх первого блока главной'} %}
+            <label class="active-check"><input type="hidden" name="{{ prefix }}[{{ key }}]" value="0"><input type="checkbox" name="{{ prefix }}[{{ key }}]" value="1"{{ settings[key] ? ' checked' : '' }}> {{ label }}</label>
+        {% endfor %}
+    </div>
+</div>

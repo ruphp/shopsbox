@@ -33,7 +33,7 @@ const fixture = JSON.parse(execFileSync('make', ['backend-exec', 'COMPOSE=docker
         await ready();
         await page.locator('[data-navigation-back]').click();
         await menu.getByRole('button', { name: 'Шапка компьютера', exact: true }).click();
-        await menu.getByRole('button', { name: 'Кнопки магазина', exact: true }).click();
+        await page.locator('[data-open-header-panel=header-tools]').click();
         await page.locator('[name="chrome[header][tool_style]"]').selectOption('soft');
         await ready();
         await page.waitForFunction(() => {

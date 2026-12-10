@@ -45,6 +45,13 @@
     <input type="hidden" name="storefront_tools[delivery_progress]" value="0">
     <label class="active-check"><input type="checkbox" name="storefront_tools[delivery_progress]" value="1"{{ theme.storefront_tools.delivery_progress|default(false) ? ' checked' : '' }}>Индикатор до бесплатной доставки</label>
 </fieldset>
+<fieldset class="appearance-group" data-config-section="platform-branding" data-editor-panel="settings">
+    <legend>Ссылка на ShopsBox</legend>
+    {% set brandingRequired = store_platform_branding(settings.storeId) %}
+    {% if not brandingRequired %}<input type="hidden" name="storefront_tools[hide_platform_branding]" value="0">{% endif %}
+    <label class="active-check"><input type="checkbox" name="storefront_tools[hide_platform_branding]" value="1"{{ brandingRequired ? ' disabled' : ((tools.hide_platform_branding ?? true) ? ' checked' : '') }}>Убрать ссылку на ShopsBox внизу сайта</label>
+    {% if brandingRequired %}<p class="muted">Доступно на платном тарифе.</p>{% endif %}
+</fieldset>
 <fieldset class="appearance-group design-group" data-editor-panel="style">
     <legend>Аналитика магазина</legend>
     <label class="appearance-field"><span>ID счётчика Яндекс Метрики</span><input name="storefront_tools[analytics][counter]" inputmode="numeric" pattern="[1-9][0-9]{0,11}" value="{{ tools.analytics.counter|default('') }}"></label>

@@ -2,6 +2,22 @@
     const initialize = (editor = document.querySelector('[data-appearance-editor]')) => {
         if (!editor) return;
         const changed = () => editor.dispatchEvent(new Event('appearance:change'));
+        editor.querySelectorAll('.header-position-editor').forEach(panel => {
+            const open = panel.querySelector('[data-header-scheme-open]');
+            const dialog = panel.querySelector('[data-header-scheme-dialog]');
+            if (!open || !dialog) return;
+            const sync = () => {
+                const current = dialog.querySelector('input:checked');
+                if (!current) return;
+                open.querySelector('[data-scheme]').dataset.scheme = current.value;
+                open.querySelector('[data-header-scheme-caption]').textContent = current.nextElementSibling.lastElementChild.textContent;
+            };
+            open.addEventListener('click', () => dialog.showModal());
+            dialog.querySelector('[data-header-scheme-close]').addEventListener('click', () => dialog.close());
+            dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+            dialog.addEventListener('change', () => { sync(); dialog.close(); open.focus(); });
+            editor.addEventListener('appearance:canvas-ready', sync);
+        });
         const syncInheritedColors = () => {
             const doc = editor.querySelector('[data-appearance-frame]')?.contentDocument;
             if (!doc?.defaultView) return;

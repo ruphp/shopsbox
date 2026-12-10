@@ -36,4 +36,7 @@
 .layout-row, .layout-column, .layout-element { position: relative; }
 .is-layout-selected, .navigation-highlight { outline: 1px solid #1e87f0; outline-offset: -1px; }
 :is(.has-builder-hover,.has-canvas-pointer) :is(.is-builder-selected,.is-layout-selected):not(.navigation-highlight) { outline: none !important; }
+.layout-element-button:has(> a):is(.is-layout-selected,.navigation-highlight) { outline: none; }
+.layout-element-button.navigation-highlight > a,
+html:not(.has-builder-hover,.has-canvas-pointer) .layout-element-button.is-layout-selected > a { outline: 1px solid #1e87f0; outline-offset: -1px; }
 .has-builder-hover :is(.builder-section-tools,.layout-element-tools,.layout-element-add,.layout-column-add,.layout-empty-edit) { opacity:0 !important; pointer-events:none !important; }
