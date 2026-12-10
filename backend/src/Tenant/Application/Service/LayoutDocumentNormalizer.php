@@ -15,7 +15,7 @@ final class LayoutDocumentNormalizer
     private const COMMERCE_SURFACES = ['catalog', 'product', 'cart'];
     public const FOOTER_TYPES = ['heading', 'text', 'image', 'button', 'accordion', 'contacts', 'html', 'divider', 'footer_menu', ...self::PRESENTATIONAL_TYPES, ...self::MEDIA_TYPES];
     public const SHARED_SURFACES = ['top', 'bottom', 'sidebar'];
-    public const HEADER_POSITIONS = ['logo' => 'Логотип', 'navbar' => 'Навигация', 'header' => 'Поиск и действия', 'dialog' => 'Offcanvas'];
+    public const HEADER_POSITIONS = ['logo' => 'Логотип', 'navbar' => 'Меню', 'header' => 'Свободная зона', 'dialog' => 'Панель по кнопке'];
     private const HEADER_MODULES = ['header_logo', 'header_menu', 'header_search', 'header_cart', 'header_account', 'header_favorites'];
 
     public static function headerSurfaces(): array

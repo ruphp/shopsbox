@@ -29,8 +29,8 @@
 .header-scheme-drawing { position:relative; display:grid; grid-template-columns:27% 1fr 22%; align-items:center; gap:3px; padding:4px 6px 38px; border:1px solid #aebac4; }
 .header-scheme-drawing::before { content:""; position:absolute; inset:auto 0 34px; border-bottom:1px solid #aebac4; }
 .header-scheme-drawing i { height:4px; background:#52616e; }
-.header-scheme-drawing i:nth-child(2) { background:#208578; width:72%; }
-.header-scheme-drawing i:nth-child(3) { background:#3d79ae; }
+.header-scheme-drawing i:nth-child(2) { background:repeating-linear-gradient(to right,#208578 0 25%,transparent 25% 35%); width:72%; }
+.header-scheme-drawing i:nth-child(3) { background:repeating-linear-gradient(to right,#3d79ae 0 17%,transparent 17% 36%); }
 .header-scheme-drawing[data-scheme=horizontal-center] i:nth-child(2) { justify-self:center; }
 .header-scheme-drawing[data-scheme=horizontal-right] i:nth-child(2) { justify-self:end; }
 .header-scheme-drawing[data-scheme=center-logo] i:first-child { grid-column:2; grid-row:1; justify-self:center; width:55%; }

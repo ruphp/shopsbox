@@ -12,11 +12,11 @@ final class StoreChromeNormalizer
     public const FOOTER = ['layout' => 'simple', 'text' => '', 'copyright' => '', 'show_brand' => true, 'show_logo' => false, 'show_domain' => true, 'show_contacts' => false, 'logo_height' => 32, 'background_mode'=>'style', 'background' => '', 'text_color' => '', 'links' => []];
     public const MOBILE_HEADER = ['mobile_sticky' => 'inherit', 'mobile_logo_height' => ''];
     public const HEADER_LAYOUTS = [
-        'legacy' => 'Текущая шапка', 'horizontal-left' => 'Навигация слева', 'horizontal-center' => 'Навигация по центру',
-        'horizontal-right' => 'Навигация справа', 'horizontal-justify' => 'Навигация на всю ширину', 'center-logo' => 'Логотип по центру',
-        'stacked-center-a' => 'Стопка по центру A', 'stacked-center-b' => 'Стопка по центру B', 'stacked-center-c' => 'Стопка по центру C',
-        'stacked-split-a' => 'Меню вокруг логотипа A', 'stacked-split-b' => 'Меню вокруг логотипа B',
-        'stacked' => 'Стопка слева', 'stacked-justify' => 'Стопка на всю ширину',
+        'legacy' => 'Текущая шапка', 'horizontal-left' => 'Меню слева', 'horizontal-center' => 'Меню по центру',
+        'horizontal-right' => 'Меню справа', 'horizontal-justify' => 'Меню растянуто в ряд', 'center-logo' => 'Логотип по центру',
+        'stacked-center-a' => 'Меню под свободной зоной', 'stacked-center-b' => 'Меню под логотипом', 'stacked-center-c' => 'Свободная зона по бокам',
+        'stacked-split-a' => 'Меню вокруг логотипа', 'stacked-split-b' => 'Меню по краям шапки',
+        'stacked' => 'Два ряда: меню в центре', 'stacked-justify' => 'Два ряда: меню на всю ширину',
     ];
     public const HEADER_POSITION_DEFAULTS = [
         'scheme' => 'legacy', 'menu' => 'navbar', 'search' => 'off', 'contacts' => 'header', 'tools' => 'header',
