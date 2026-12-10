@@ -1,6 +1,7 @@
 {% extends 'storefront/_layout.html.twig' %}
 
 {% set store = view.store %}
+{% set commerceLayout = true %}
 {% set product = view.product %}
 
 {% block title %}{{ product.name }} - {{ store.name }}{% endblock %}
@@ -16,10 +17,11 @@
     {% set productTemplate = constant('App\\Tenant\\Application\\Service\\CommerceTemplateSettings::DEFAULTS').product|merge(store.themeSettings.commerce_templates.product|default({})) %}
     {% if productTemplate.variant_picker not in ['buttons', 'cards'] %}{% set productTemplate = productTemplate|merge({variant_picker: 'cards'}) %}{% endif %}
     {% set templateSections = template_sections(store, 'product') %}
-    {% set layoutProductBlocks = template_product_blocks(store, templateSections) %}
+    {% set commerceSection = template_commerce_section(store, 'product') %}
+    {% set layoutProductBlocks = template_product_blocks(store, templateSections|merge([commerceSection])) %}
     <div class="storefront-page" data-commerce-page="product">
     {% include 'storefront/_template_sections.html.twig' with {placement: 'before'} %}
-    <div class="wrap commerce-frame">
+    {% set productComponent %}
     <section class="section product-page template-product-{{ productTemplate.layout }} gallery-ratio-{{ productTemplate.image_ratio }} thumbnails-{{ productTemplate.thumbnails }}" data-storefront-section="product" data-product-component>
         <div class="wrap">
             <p><a href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}">Назад к товарам</a></p>
@@ -137,7 +139,8 @@
         {% if productTemplate.description == 'below' %}<div class="wrap product-panel"><h2>Описание</h2><p>{{ product.description|nl2br }}</p></div>{% endif %}
         {% if product.attributes is not empty and productTemplate.attributes == 'below' %}<div class="wrap product-panel"><h2>Характеристики</h2><dl class="attribute-list">{% for attribute in product.attributes %}<div><dt>{{ attribute.name }}</dt><dd>{{ attribute.value }}</dd></div>{% endfor %}</dl></div>{% endif %}
     </section>
-    </div>
+    {% endset %}
+    {% include 'storefront/_layout_section.html.twig' with {layoutSection: commerceSection, productComponent: productComponent} %}
     {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
     {% if view.relatedProducts|default([]) %}<section class="section"><div class="wrap"><h2>Дополните заказ</h2>{% include 'storefront/_product_cards.html.twig' with {product_block:{products:view.relatedProducts,layout:'grid',columns:3,showDescription:false}} %}</div></section>{% endif %}
     </div>

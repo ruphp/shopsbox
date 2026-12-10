@@ -41,9 +41,12 @@ const tree = async page => {
             await plus.focus();await plus.click();
             const dialog=page.locator('[data-layout-element-dialog]');
             assert.equal(await dialog.locator('[data-layout-picker-tab], [data-layout-preset-element], .layout-preset-library').count(),0);
-            assert.equal(await dialog.locator('[data-layout-add-type]').count(),24);
+            assert.equal(await dialog.locator('[data-layout-add-type]').count(),25);
             await dialog.locator('[data-layout-add-type='+type+']').click(); await ready(page);
-            return (await documentState(page)).sections.at(-1).rows[0].columns[0].elements.at(-1);
+            const node = (await documentState(page)).sections.at(-1).rows[0].columns[0].elements.at(-1);
+            assert.equal(await page.locator('[data-appearance-editor]').getAttribute('data-help-screen'),'tree');
+            await page.locator('[data-structure-element="'+node.id+'"] .structure-element-handle').click();
+            return node;
         };
         const heading=await add('heading'); assert.equal(heading.text,'');
         await page.locator('[data-layout-field=text]:visible').fill('Собрано с нуля'); await ready(page);
@@ -92,7 +95,7 @@ const tree = async page => {
         await focus(page,heading.id);
         assert.equal(await page.locator('[data-layout-field=text]:visible').inputValue(),'Собрано с нуля');
         assert.deepEqual(errors,[]);
-        console.log('PASS 24-type library; clean contacts switches and plain/html text; font weight; native save/reload/public rendering');
+        console.log('PASS type-only library, insert without opening, clean contacts switches and plain/html text, font weight, native save/reload/public rendering');
         await context.close();
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

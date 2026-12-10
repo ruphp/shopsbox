@@ -22,6 +22,7 @@
         Object.assign(labels,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
         Object.assign(labels,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
         Object.assign(labels,{contacts:'Контакты магазина'});
+        Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка'});
         let stack = restored?.length ? restored.filter(state=>state.kind!=='library') : [{ kind: 'home', title: 'Конструктор' }];
         let currentTab = 'content';
         let rendering = false;
@@ -154,34 +155,54 @@
                     screen.append(control);
                 }
             }
-            if (state.surface !== 'home') list.append(item(state.surface === 'catalog' ? 'Каталог товаров' : 'Товар и покупка', () => openPanel(panelById(state.surface)), 'shopping-bag'));
-            controls.filter(control => (control.dataset.templateSurface || 'home') === state.surface && (!freeHome || control.dataset.sectionControl.startsWith('layout:') || control.querySelector('input[type=checkbox]').checked)).forEach(control => {
+            const surfaceControls = controls.filter(control => (control.dataset.templateSurface || 'home') === state.surface && (!freeHome || control.dataset.sectionControl.startsWith('layout:') || control.querySelector('input[type=checkbox]').checked));
+            const systemKey = 'layout:shopsbox-system-' + state.surface;
+            const system = surfaceControls.find(control => control.dataset.sectionControl === systemKey);
+            if (system) {
+                const placement = control => sections.find(section => 'layout:' + section.id === control.dataset.sectionControl)?.placement;
+                surfaceControls.splice(0, surfaceControls.length,
+                    ...surfaceControls.filter(control => control !== system && placement(control) === 'before'),
+                    system,
+                    ...surfaceControls.filter(control => control !== system && placement(control) !== 'before'));
+            }
+            surfaceControls.forEach(control => {
                 const key = control.dataset.sectionControl;
                 const section = key.startsWith('layout:') ? sections.find(section => 'layout:' + section.id === key) : null;
                 const wrapper = element('section', 'navigation-tree-section');
                 wrapper.dataset.navigationSection = key;
+                if (control === system) wrapper.dataset.navigationRequired = '';
                 const line = element('div', 'navigation-tree-heading');
                 const name = section?.label || control.querySelector('[data-section-label]').textContent;
                 const open = () => section ? api.layoutFocus(section.id) : openPanel(panelById(key));
                 const title = item(name, open, section ? 'layers' : 'chevron-right');
                 line.append(title);
                 const enabled = control.querySelector('input[type=checkbox]');
-                if (key !== 'hero' || editor.querySelector('[name="home_layout"]')?.value === 'free') line.append(action('eye-off', enabled.checked ? 'Скрыть секцию' : 'Показать секцию', () => { if (enabled.disabled) return; enabled.checked = !enabled.checked; enabled.dispatchEvent(new Event('change', { bubbles: true })); render(); }));
+                if (control !== system && (key !== 'hero' || editor.querySelector('[name="home_layout"]')?.value === 'free')) line.append(action('eye-off', enabled.checked ? 'Скрыть секцию' : 'Показать секцию', () => { if (enabled.disabled) return; enabled.checked = !enabled.checked; enabled.dispatchEvent(new Event('change', { bubbles: true })); render(); }));
                 wrapper.classList.toggle('is-disabled', !enabled.checked); wrapper.append(line);
                 const selector = section ? nodeSelector('section', section.id) : `[data-storefront-section="${key}"]`;
                 addHover(title, selector);
-                if (section) api.structure(section,wrapper,{target:editor,scope:screen,sortables,focus:api.layoutFocus,highlight:(kind,id,scroll)=>highlight(id?nodeSelector(kind,id):'',scroll)});
+                if (section) api.structure(section,wrapper,{target:editor,scope:screen,sortables,focus:api.layoutFocus,required:control === system,highlight:(kind,id,scroll)=>highlight(id?nodeSelector(kind,id):'',scroll)});
                 const insert=action('plus','Добавить секцию после: '+name,()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section',key:section?.id,after:key}})));insert.classList.add('structure-section-insert');wrapper.append(insert);
+                if (control === system) {
+                    const before = action('plus', 'Добавить секцию перед: ' + name, () => editor.dispatchEvent(new CustomEvent('appearance:layout-command', {detail:{action:'add-section',key:section.id,after:key,before:true}})));
+                    before.classList.add('structure-section-insert', 'structure-section-insert-before');
+                    wrapper.prepend(before);
+                }
                 list.append(wrapper);
             });
             library.append(item('Библиотека', () => api.readySectionLibrary.open(editor), 'layers'));
-            screen.append(list, item('Добавить секцию',()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section'}})),'plus','editor.add-block'));
+            screen.append(list);
+            if (!system) screen.append(item('Добавить секцию',()=>editor.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action:'add-section'}})),'plus','editor.add-block'));
             const heroFixed = () => (editor.querySelector('[name="home_layout"]')?.value || 'classic') === 'classic';
-            sortables.push(new Sortable(list, { draggable: heroFixed() ? '.navigation-tree-section:not([data-navigation-section=hero])' : '.navigation-tree-section', handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {
+            const draggable = '.navigation-tree-section:not([data-navigation-required])' + (heroFixed() ? ':not([data-navigation-section=hero])' : '');
+            sortables.push(new Sortable(list, { draggable, handle: '.navigation-tree-heading', animation: 150, onStart: () => editor.dispatchEvent(new Event('appearance:drag-start')), onEnd: () => queueMicrotask(() => {
                 const options = editor.querySelector('.section-options');
-                [...list.querySelectorAll('[data-navigation-section]')].forEach(section => { const control = [...options.children].find(control => control.dataset.sectionControl === section.dataset.navigationSection); if (control) options.append(control); });
+                const keys = [...list.querySelectorAll('[data-navigation-section]')].map(section => section.dataset.navigationSection);
+                keys.forEach(key => { const control = [...options.children].find(control => control.dataset.sectionControl === key); if (control) options.append(control); });
                 const hero = options.querySelector('[data-section-control=hero]'); if (hero && heroFixed()) options.prepend(hero);
-                editor.dispatchEvent(new Event('appearance:sections-changed')); editor.dispatchEvent(new Event('appearance:drag-end'));
+                if (system) editor.dispatchEvent(new CustomEvent('appearance:layout-order', {detail:{commerce:{surface:state.surface,sections:keys.map(key=>key.slice(7))}}}));
+                else editor.dispatchEvent(new Event('appearance:sections-changed'));
+                editor.dispatchEvent(new Event('appearance:drag-end'));
             }) }));
         };
         const render = () => {
@@ -245,8 +266,12 @@
                 heading.textContent = row.querySelector('[data-link-field=label]').value || 'Новый пункт';
             } else if (state.kind === 'node') {
                 const location = locateNode(state.id); const panel = panelById('layout:' + location.section.id);
+                const commerce = state.nodeKind === 'element' && ['catalog', 'product'].includes(location.node.type) ? panelById(location.node.type) : null;
                 const target = state.nodeKind === 'section' ? panel : [...panel.querySelectorAll('[data-layout-node]')].find(node => node.dataset.layoutNode === state.id);
-                if (target) {
+                if (commerce) {
+                    reveal(commerce); screen.hidden = true;
+                    heading.textContent = labels[location.node.type];
+                } else if (target) {
                     reveal(panel, target); screen.hidden = true; tabs.hidden = false;
                     activeBody = state.nodeKind === 'element' ? target.querySelector('.layout-item-body') : state.nodeKind === 'row' ? target.querySelector('.layout-row-body') : target;
                     heading.textContent = state.nodeKind === 'element' ? labels[location.node.type] : state.title;
@@ -306,6 +331,12 @@
             if (location) openNode(key, location.kind, location.section.id); else openPanel(panelById(name));
         });
         listen(editor, 'appearance:sections-changed', () => { render(); });
+        listen(editor, 'appearance:layout-element-added', event => {
+            const location = locateNode(event.detail.key);
+            if (!location) return;
+            if (current().kind !== 'tree') tree(location.section.surface || 'home');
+            screen.querySelector(`[data-structure-element="${location.node.id}"] .structure-element-handle`)?.focus();
+        });
         listen(editor, 'appearance:register-panel', () => { queueMicrotask(render); });
         listen(editor.querySelector('.appearance-controls'), 'pointerenter', () => {
             editor.classList.remove('is-canvas-hovered');

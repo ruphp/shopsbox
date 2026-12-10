@@ -43,6 +43,7 @@
         <script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq_entities}|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
     {% endif %}
 {% endblock %}
+{% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/catalog-filters.css?v=20261209">{% endblock %}
 
 {% block storefront_content %}
     <div class="storefront-page storefront-template-{{ template }} home-layout-{{ home_layout }}">

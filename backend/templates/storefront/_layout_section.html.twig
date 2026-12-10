@@ -40,7 +40,17 @@
                             {% set elementTabletHidden = element.responsive.tablet.hidden|default(false) %}
                             {% set elementMobileHidden = element.responsive.mobile.hidden is defined ? element.responsive.mobile.hidden : elementTabletHidden %}
                             <div class="layout-element layout-element-{{ element.type }} text-{{ element.align }}{{ adaptive ? ' has-responsive' : '' }}{{ adaptiveVisibility ? ' has-responsive-visibility' : '' }}" data-layout-element="{{ element.id }}" data-layout-type="{{ element.type }}" data-layout-empty="{{ emptyElement ? '1' : '0' }}"{% if adaptive %} style="{{ elementStyle.variables(element) }}{% if adaptiveVisibility %}--element-display-tablet:{{ elementTabletHidden ? 'none' : 'block' }};--element-display-mobile:{{ elementMobileHidden ? 'none' : 'block' }};{% endif %}"{% endif %}>
-                                {% if element.type == 'heading' and element.text %}
+                                {% if element.type == 'catalog' %}
+                                    <div class="commerce-frame">
+                                        {% if catalogComponentView is defined %}
+                                            {% include 'storefront/_catalog_component.html.twig' with {view: catalogComponentView} %}
+                                        {% else %}
+                                            {% include 'storefront/_embedded_catalog.html.twig' %}
+                                        {% endif %}
+                                    </div>
+                                {% elseif element.type == 'product' and productComponent is defined %}
+                                    <div class="commerce-frame">{{ productComponent }}</div>
+                                {% elseif element.type == 'heading' and element.text %}
                                     <h{{ element.level }} class="layout-heading size-{{ element.size }}"{% if element.color or element.font_weight is defined %} style="{% if element.color %}color:{{ element.color }};{% endif %}{% if element.font_weight is defined %}font-weight:{{ element.font_weight }};{% endif %}"{% endif %}>{{ element.text }}</h{{ element.level }}>
                                 {% elseif element.type == 'text' and element.text %}
                                     <div class="layout-text size-{{ element.size }}"{% if element.color or element.font_weight is defined %} style="{% if element.color %}color:{{ element.color }};{% endif %}{% if element.font_weight is defined %}font-weight:{{ element.font_weight }};{% endif %}"{% endif %}>{% if element.format|default('plain') == 'html' %}{{ element.text|sanitize_html('app.hero') }}{% else %}{{ element.text|nl2br }}{% endif %}</div>

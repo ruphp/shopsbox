@@ -145,12 +145,13 @@ const changed = async (page, action) => {
             await plus.focus();await plus.click();
             const dialog = page.locator('[data-layout-element-dialog]');
             const choices = await dialog.locator('[data-layout-add-type]').evaluateAll(nodes => nodes.map(node => node.dataset.layoutAddType));
-            assert.deepEqual(choices.sort(), [...types].sort());
+            assert.deepEqual(choices.sort(), [...types, 'catalog'].sort());
             assert.equal(await dialog.locator('[role=tab],[data-layout-picker-tab],[data-layout-preset-element]').count(), 0);
             const previous = new Set(elements(await state(page)).map(element => element.id));
             await changed(page, () => dialog.locator('[data-layout-add-type="' + type + '"]').click());
             const node = elements(await state(page)).find(element => !previous.has(element.id));
             assert.equal(node.type, type); report.added[type] = node.id;
+            assert.equal(await page.locator('[data-appearance-editor]').getAttribute('data-help-screen'), 'tree');
             if (type === 'heading') await fill(node.id, 'text', 'Native roundtrip heading');
             if (type === 'image') {
                 await pickImage(node.id);

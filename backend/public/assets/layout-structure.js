@@ -1,7 +1,8 @@
 (() => {
     window.ShopsBoxEditor = window.ShopsBoxEditor || {};
     window.ShopsBoxEditor.structure = (section, wrapper, settings) => {
-        const {target, focus, highlight, sortables, scope, page = false} = settings;
+        const {target, focus, highlight, sortables, scope, page = false, required = false} = settings;
+        const locked = key => required && (key === section.id || key.startsWith(section.id + '-'));
         target.dataset.structureId ||= crypto.randomUUID();
         const make = (tag, cls = '', text = '') => { const node=document.createElement(tag);node.className=cls;node.textContent=text;return node; };
         const icon = name => { const image=make('img');image.src='/assets/editor-icons/'+name+'.svg';image.alt='';return image; };
@@ -10,9 +11,13 @@
             button.addEventListener('click',event=>{event.stopPropagation();run();});return button;
         };
         const send = (action,key,extra={}) => target.dispatchEvent(new CustomEvent('appearance:layout-command',{detail:{action,key,...extra}}));
-        const tools = (kind,key) => {
+        const tools = (kind,key,canCopy = true) => {
             const bar=make('div','structure-tools');
-            bar.append(command('locate-fixed','Показать в предпросмотре',()=>highlight(kind,key,true)),command('pencil','Редактировать',()=>focus(key)),command('copy','Копировать',()=>send('copy',key)),command('trash-2','Удалить',()=>send('delete',key)));
+            bar.append(command('locate-fixed','Показать в предпросмотре',()=>highlight(kind,key,true)),command('pencil','Редактировать',()=>focus(key)));
+            if (!locked(key)) {
+                if (canCopy) bar.append(command('copy','Копировать',()=>send('copy',key)));
+                bar.append(command('trash-2','Удалить',()=>send('delete',key)));
+            }
             return bar;
         };
         const hover = (node,kind,key) => {
@@ -28,12 +33,15 @@
         Object.assign(icons,{panel:'panel-left',overlay:'image',grid:'grid-2x2',gallery:'image'});
         Object.assign(labels,{contacts:'Контакты магазина'});
         Object.assign(icons,{contacts:'smartphone'});
+        Object.assign(labels,{catalog:'Каталог товаров',product:'Товар и покупка'});
+        Object.assign(icons,{catalog:'shopping-bag',product:'shopping-bag'});
         wrapper.classList.add('has-structure');
         const heading=wrapper.querySelector('.navigation-tree-heading');
         if (heading) heading.firstElementChild.after(tools('section',section.id));
         const rows=make('div','structure-rows');rows.dataset.structureRows=section.id;
         section.rows.forEach(row=>{
             const rowBox=make('div','structure-row');rowBox.dataset.structureRow=row.id;
+            if (locked(row.id)) rowBox.dataset.structureLocked = '';
             const rowHead=make('div','structure-row-head');
             rowHead.append(tools('row',row.id));hover(rowHead,'row',row.id);rowBox.append(rowHead);
             const grid=make('div','navigation-tree-columns');grid.style.setProperty('--tree-columns',row.columns.map(column=>'minmax(0, '+column.span+'fr)').join(' '));
@@ -44,14 +52,15 @@
                 const list=make('div','structure-elements');list.dataset.structureElements=column.id;
                 column.elements.forEach(node=>{
                     const item=make('div','structure-element');item.dataset.structureElement=node.id;
+                    if (locked(node.id)) item.dataset.structureLocked = '';
                     if(page)item.dataset.pageElement=node.id;else item.dataset.navigationElement=node.id;
                     const title=make('button','navigation-item structure-element-handle');title.type='button';title.append(icon(icons[node.type]),make('span','',labels[node.type] || 'Элемент'));title.title=node.text || node.label || node.title || labels[node.type];title.addEventListener('click',()=>focus(node.id));
-                    item.append(title,tools('element',node.id));
+                    item.append(title,tools('element',node.id,node.type!=='catalog'));
                     if (node!==column.elements.at(-1)) item.append(addElement(column.id,node.id));
                     hover(item,'element',node.id);list.append(item);
                 });
                 box.append(list,addElement(column.id));grid.append(box);
-                sortables.push(new Sortable(list,{group:'structure-elements-'+target.dataset.structureId,draggable:'[data-structure-element]',handle:'.structure-element-handle',animation:150,fallbackOnBody:true,onStart:()=>target.dispatchEvent(new Event('appearance:drag-start')),onMove:event=>event.to===event.from || event.to.children.length<12,onEnd:()=>queueMicrotask(()=>{
+                sortables.push(new Sortable(list,{group:'structure-elements-'+target.dataset.structureId,draggable:'[data-structure-element]:not([data-structure-locked])',handle:'.structure-element-handle',animation:150,fallbackOnBody:true,onStart:()=>target.dispatchEvent(new Event('appearance:drag-start')),onMove:event=>event.to===event.from || event.to.children.length<12,onEnd:()=>queueMicrotask(()=>{
                     const columns=[...scope.querySelectorAll('[data-structure-elements]')].map(list=>({id:list.dataset.structureElements,elements:[...list.children].map(node=>node.dataset.structureElement)}));
                     target.dispatchEvent(new CustomEvent('appearance:layout-order',{detail:{columns}}));target.dispatchEvent(new Event('appearance:drag-end'));
                 })}));
@@ -70,7 +79,7 @@
             event.target.closest('.navigation-tree-column')?.classList.add('structure-touch-active');
             event.target.closest('.structure-element')?.classList.add('structure-touch-active');
         });
-        sortables.push(new Sortable(rows,{group:'structure-rows-'+target.dataset.structureId,draggable:'[data-structure-row]',handle:'.structure-row-handle',animation:150,fallbackOnBody:true,onStart:()=>target.dispatchEvent(new Event('appearance:drag-start')),onMove:event=>event.to===event.from || event.to.children.length<6,onEnd:()=>queueMicrotask(()=>{
+        sortables.push(new Sortable(rows,{group:'structure-rows-'+target.dataset.structureId,draggable:'[data-structure-row]:not([data-structure-locked])',handle:'.structure-row-handle',animation:150,fallbackOnBody:true,onStart:()=>target.dispatchEvent(new Event('appearance:drag-start')),onMove:event=>event.to===event.from || event.to.children.length<6,onEnd:()=>queueMicrotask(()=>{
             const rows=[...scope.querySelectorAll('[data-structure-rows]')].map(list=>({id:list.dataset.structureRows,rows:[...list.children].map(node=>node.dataset.structureRow)}));
             target.dispatchEvent(new CustomEvent('appearance:layout-order',{detail:{rows}}));target.dispatchEvent(new Event('appearance:drag-end'));
         })}));

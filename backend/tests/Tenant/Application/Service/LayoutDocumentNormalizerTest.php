@@ -12,6 +12,39 @@ use PHPUnit\Framework\TestCase;
 
 final class LayoutDocumentNormalizerTest extends TestCase
 {
+    public function testCommerceSectionsKeepTheRequiredComponentAndOrdinaryElements(): void
+    {
+        $document = LayoutDocumentNormalizer::withCommerceSections($this->document());
+        $document['sections'][0]['rows'][0]['columns'][0]['elements'][] = ['id' => 'home-catalog', 'type' => 'catalog', 'align' => 'left'];
+        $document['sections'][1]['rows'][0]['columns'][0]['elements'][] = ['id' => 'catalog-note', 'type' => 'text', 'text' => 'Catalog note'];
+        $document['sections'][1]['visibility'] = 'first';
+        $normalized = (new LayoutDocumentNormalizer())->normalize($document, [], []);
+        self::assertSame($normalized, LayoutDocumentNormalizer::withCommerceSections($normalized));
+        self::assertSame('all', $normalized['sections'][1]['visibility']);
+        self::assertSame(['catalog', 'text'], array_column($normalized['sections'][1]['rows'][0]['columns'][0]['elements'], 'type'));
+        self::assertSame('product', $normalized['sections'][2]['rows'][0]['columns'][0]['elements'][0]['type']);
+        self::assertSame('catalog', $normalized['sections'][0]['rows'][0]['columns'][0]['elements'][0]['type']);
+    }
+
+    #[DataProvider('invalidCommerceChanges')]
+    public function testRequiredComponentsAndUniqueHomeCatalogCannotBeBypassed(string $change): void
+    {
+        $document = LayoutDocumentNormalizer::withCommerceSections($this->document());
+        if ($change === 'remove') $document['sections'][2]['rows'][0]['columns'][0]['elements'] = [];
+        if ($change === 'move') $document['sections'][0]['rows'][0]['columns'][0]['elements'][] = array_shift($document['sections'][1]['rows'][0]['columns'][0]['elements']);
+        if ($change === 'hide') $document['sections'][2]['rows'][0]['columns'][0]['responsive'] = ['mobile' => ['hidden' => true]];
+        if ($change === 'duplicate') $document['sections'][0]['rows'][0]['columns'][0]['elements'] = [
+            ['id' => 'home-catalog-a', 'type' => 'catalog'], ['id' => 'home-catalog-b', 'type' => 'catalog'],
+        ];
+        $this->expectException(InvalidTenantInput::class);
+        (new LayoutDocumentNormalizer())->normalize($document, [], []);
+    }
+
+    public static function invalidCommerceChanges(): iterable
+    {
+        foreach (['remove', 'move', 'hide', 'duplicate'] as $change) yield $change => [$change];
+    }
+
     public function testAbsentSectionMediaAndSizeFieldsPreserveExactLegacyDocument(): void
     {
         $document = ['version' => 1, 'sections' => [[

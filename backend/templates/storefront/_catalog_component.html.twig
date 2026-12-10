@@ -2,7 +2,7 @@
 {% set catalog_path = path(view.selectedCategory ? storefront_category_route : storefront_products_route, {storeSlug: storefront_route_slug}|merge(view.selectedCategory ? {categorySlug: view.selectedCategory.slug} : {})) %}
 <section class="section storefront-catalog" data-storefront-section="catalog" data-catalog-component data-catalog-page="{{ view.page }}" data-catalog-base="{{ catalog_path }}" tabindex="-1">
     <div class="catalog-head">
-        <div><p class="eyebrow">{{ store.name }}</p><h1>{{ page_title }}</h1><p class="muted" data-catalog-summary>Товаров: {{ view.total }}{% if view.pages > 1 %} · Страница {{ view.page }} из {{ view.pages }}{% endif %}</p></div>
+        <div>{% if embeddedCatalog|default(false) %}<h2>{{ page_title }}</h2>{% else %}<p class="eyebrow">{{ store.name }}</p><h1>{{ page_title }}</h1>{% endif %}<p class="muted" data-catalog-summary>Товаров: {{ view.total }}{% if view.pages > 1 %} · Страница {{ view.page }} из {{ view.pages }}{% endif %}</p></div>
         {% if view.selectedCategory %}<a class="button button-secondary" href="{{ path(storefront_products_route, {storeSlug: storefront_route_slug}) }}{{ view.criteria.queryString }}">Все товары</a>{% endif %}
     </div>
     {% if view.categories is not empty %}<nav class="category-nav" aria-label="Категории">{% for category in view.categories %}<a class="{{ view.selectedCategory and view.selectedCategory.slug == category.slug ? 'is-active' : '' }}" href="{{ path(storefront_category_route, {storeSlug: storefront_route_slug, categorySlug: category.slug}) }}{{ view.criteria.queryString }}">{{ category.name }}</a>{% endfor %}</nav>{% endif %}

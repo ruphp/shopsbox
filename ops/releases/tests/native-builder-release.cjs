@@ -21,6 +21,13 @@ assert.equal(controls.autoload,undefined);
 assert.equal(controls.files.length,11);
 assert.ok(controls.files.every(file=>/^backend\/(?:public\/assets\/|templates\/tenant\/)/.test(file)));
 assert.equal(controls.healthAssets.length,8);
+const commerce = profiles.builderCommerce;
+assert.equal(commerce.base, '74d66b8eac529d02ba6b746202716a13feda6c40');
+assert.equal(commerce.maintenance, true);
+assert.equal(commerce.autoload, undefined);
+assert.deepEqual(commerce.newFiles, ['backend/templates/storefront/_embedded_catalog.html.twig']);
+assert.equal(commerce.count, commerce.baseCount + commerce.newFiles.length);
+assert.equal(commerce.healthPaths.length, 3);
 for (const value of ['https://evil.test/', '//evil.test/', '/path;bad', '/assets/../private', '/line\nbreak']) {
     profiles.button.healthPaths = [value];
     try { assert.throws(() => main(['node', 'release', 'prepare', 'button']), /Invalid internal health path/); }
@@ -32,7 +39,7 @@ for (const [name, profile] of Object.entries(profiles)) {
     if (name === 'nativeBuilder') continue;
     assert.doesNotThrow(() => assertReleaseManifest(profile), name);
     assert.equal(resolveAutoloadVerifier(profile), 'verify-guided-launch-autoload.php', name);
-    if (name!=='builderControls') {
+    if (!['builderControls','builderCommerce'].includes(name)) {
         assert.equal(profile.maintenance, undefined, name);
         assert.equal(profile.healthPaths, undefined, name);
         assert.equal(profile.healthAssets, undefined, name);
@@ -97,7 +104,7 @@ for (const name of Object.keys(profiles)) {
     module.exports.main(['node', 'release', 'apply', name]);
     assert.equal(scripts.length, 3);
     const apply = scripts[2];
-    if (['nativeBuilder','builderControls'].includes(name)) {
+    if (['nativeBuilder','builderControls','builderCommerce'].includes(name)) {
         if (name === 'nativeBuilder') nativeBuilderApply = apply;
         assert.ok(apply.includes('set -o noclobber'));
         assert.ok(apply.includes('Host: shopsbox.ru'));

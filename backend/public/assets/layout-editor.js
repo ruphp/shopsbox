@@ -14,6 +14,10 @@
     Object.assign(icons,{panel:'panel-left',overlay:'image',grid:'grid-2x2',gallery:'image'});
     Object.assign(labels,{contacts:'Контакты магазина'});
     Object.assign(icons,{contacts:'smartphone'});
+    const commerceTypes = {catalog:'Каталог товаров', product:'Товар и покупка'};
+    Object.assign(labels, commerceTypes);
+    Object.assign(icons, {catalog:'shopping-bag', product:'shopping-bag'});
+    const requiredNode = key => /^shopsbox-system-(catalog|product)(-(row|column|element))?$/.test(key);
     let iconNames=['check','heart'];
     try {const values=JSON.parse(editor.querySelector('[data-layout-icon-options]')?.value || '[]');if(Array.isArray(values)&&values.length)iconNames=values.filter(value=>typeof value==='string'&&/^[a-z0-9-]+$/.test(value));}catch{}
     const iconTitles={'arrow-down':'Стрелка вниз','arrow-left':'Стрелка влево','arrow-right':'Стрелка вправо','arrow-up':'Стрелка вверх','camera-off':'Нет фотографии','check':'Галочка','chevron-right':'Указатель вправо','code':'Код','columns-2':'Колонки','copy':'Копия','external-link':'Внешняя ссылка','eye-off':'Скрыто','eye':'Просмотр','folder':'Папка','grid-2x2':'Сетка','grip-vertical':'Перемещение','heading':'Заголовок','heart':'Сердце','history':'История','image':'Изображение','layers':'Слои','list':'Список','locate-fixed':'Расположение','lock-keyhole':'Замок','message-circle':'Сообщение','minus':'Минус','monitor':'Монитор','mouse-pointer-2':'Указатель','panel-left':'Боковая панель','pencil':'Карандаш','plus':'Плюс','redo-2':'Повторить','refresh-cw':'Обновить','settings-2':'Настройки','shopping-bag':'Пакет','shopping-cart':'Корзина','smartphone':'Телефон','tablet':'Планшет','ticket-percent':'Скидка','trash-2':'Корзина удаления','type':'Текст','undo-2':'Отменить','user-round':'Пользователь','x':'Крестик','zoom-in':'Увеличение'};
@@ -135,9 +139,15 @@
         const before = structuredClone(state);
         try {
             mutation();
-            if ((pageMode && state.sections.length > 16) || ['home', 'catalog', 'product'].some(surface => state.sections.filter(section => (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || elementMap().size > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
+            if (!pageMode) for (const surface of Object.keys(commerceTypes)) {
+                const key = 'shopsbox-system-' + surface, location = locate(key + '-element');
+                if (location?.section.id !== key || location.section.surface !== surface || location.row?.id !== key + '-row' || location.column?.id !== key + '-column' || location.column.span !== 12 || location.element.type !== surface) throw new Error('Обязательный элемент страницы нельзя удалить или перенести.');
+            }
+            const catalogs = [...elementMap().values()].filter(element => element.type === 'catalog' && !requiredNode(element.id));
+            if (catalogs.length > 1 || catalogs.some(element => (locate(element.id).section.surface || 'home') !== 'home')) throw new Error('Дополнительный каталог можно добавить только один раз на главной.');
+            if ((pageMode && state.sections.length > 16) || ['home', 'catalog', 'product'].some(surface => state.sections.filter(section => !requiredNode(section.id) && (section.surface || 'home') === surface).length > 16) || state.sections.some(section => section.rows.length > 6) || columns().some(column => column.elements.length > 12) || [...elementMap().keys()].filter(key => !requiredNode(key)).length > 100) throw new Error('Достигнут лимит секций, строк или элементов макета.');
             if (new TextEncoder().encode(JSON.stringify(state)).length > 131072) throw new Error('Макет слишком большой. Уменьшите объем текста.');
-        } catch (exception) { state = before; renderSidebar(); error(exception.message); return false; }
+        } catch (exception) { state = before; renderSidebar(); notify(); error(exception.message); return false; }
         field.value = JSON.stringify(state);
         syncControls();
         root.querySelectorAll('[data-layout-device-visibility]').forEach(input => {
@@ -204,7 +214,13 @@
         picker.append(thumbnail, choose, remove); refresh();
         return picker;
     };
-    const openPicker = (columnId, before = '') => { targetColumn = columnId;targetBefore=before;dialog.showModal(); };
+    const openPicker = (columnId, before = '') => {
+        const location = locate(columnId);
+        if (!location?.column) return;
+        const canAddCatalog = !pageMode && (location.section.surface || 'home') === 'home' && ![...elementMap().values()].some(element => element.type === 'catalog' && !requiredNode(element.id));
+        library.replaceChildren(...[...pickerChoices].filter(([type]) => type !== 'catalog' || canAddCatalog).map(([, choice]) => choice));
+        targetColumn = columnId; targetBefore = before || ''; dialog.showModal();
+    };
     const deviceHeader = (group, subject) => {
         const devices = [['desktop', 'Компьютер', 'monitor'], ['tablet', 'Планшет', 'tablet'], ['mobile', 'Телефон', 'smartphone']];
         const toggle = el('div', { class: 'layout-responsive-switch', role: 'group', 'aria-label': 'Устройство для настроек ' + subject });
@@ -373,13 +389,13 @@
     };
     const duplicateElement = key => {
         const location = locate(key);
-        if (!location?.element) return;
+        if (!location?.element || Object.hasOwn(commerceTypes, location.element.type)) return;
         const copy = prepareInsertedHeadings(clone(location.element));
         commit(() => location.column.elements.splice(location.column.elements.indexOf(location.element) + 1, 0, copy), true, copy.id);
     };
     const removeElement = key => {
         const location = locate(key);
-        if (!location?.element || !window.confirm('Удалить элемент?')) return;
+        if (!location?.element || requiredNode(key) || !window.confirm('Удалить элемент?')) return;
         commit(() => location.column.elements.splice(location.column.elements.indexOf(location.element), 1));
     };
     const itemCollection = (element, fields) => {
@@ -410,6 +426,10 @@
         handle.append(icon('grip-vertical'));
         summary.append(handle, icon(icons[element.type]), el('span', {}, labels[element.type]));
         const body = el('div', { class: 'layout-item-body' });
+        if (Object.hasOwn(commerceTypes, element.type)) {
+            details.append(summary, body);
+            return details;
+        }
         const tools = el('div', { class: 'layout-tools' });
         tools.append(button('arrow-up', 'Переместить элемент выше', () => shiftElement(element.id, -1)), button('arrow-down', 'Переместить элемент ниже', () => shiftElement(element.id, 1)), button('copy', 'Копировать элемент', () => duplicateElement(element.id)), button('trash-2', 'Удалить элемент', () => removeElement(element.id)));
         tools.children[0].disabled = column.elements[0] === element;
@@ -624,13 +644,14 @@
                 reset.dataset.layoutResetPreset=section.id;tools.append(reset);
             }
             panel.append(tools, textField('Название секции', section.label, value => { section.label = value; }, 80, false, 'section-label'));
-            tools.children[0].disabled = state.sections.filter(item => (item.surface || 'home') === (section.surface || 'home')).length >= 16;
-            if (!pageMode) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар']], value => {
+            tools.children[0].disabled = requiredNode(section.id) || state.sections.filter(item => !requiredNode(item.id) && (item.surface || 'home') === (section.surface || 'home')).length >= 16;
+            tools.children[1].disabled = requiredNode(section.id);
+            if (!pageMode && !requiredNode(section.id)) panel.append(choiceField('Страница', section.surface || 'home', [['home', 'Главная'], ['catalog', 'Каталог'], ['product', 'Товар']], value => {
                 if (commit(() => { section.surface = value; section.placement ||= 'after'; section.visibility ||= 'first'; })) {
                     const surface = editor.querySelector('[data-preview-surface]'); surface.value = value; surface.dispatchEvent(new Event('change'));
                 }
             }, 'surface'));
-            if (section.surface && section.surface !== 'home') {
+            if (section.surface && section.surface !== 'home' && !requiredNode(section.id)) {
                 panel.append(choiceField(pageMode ? 'Положение секции' : 'Положение относительно компонента', section.placement || 'after', [['before', pageMode ? 'Над основным текстом' : 'Над компонентом'], ['after', pageMode ? 'Под основным текстом' : 'Под компонентом']], value => commit(() => { section.placement = value; }, false), 'placement'));
                 if (section.surface === 'catalog') panel.append(choiceField('Показывать', section.visibility || 'first', [['first', 'Только на первой странице'], ['all', 'На всех страницах']], value => commit(() => { section.visibility = value; }, false), 'visibility'));
             }
@@ -669,8 +690,8 @@
                 }));
                 rowTools.children[0].disabled = rowIndex === 0;
                 rowTools.children[1].disabled = rowIndex === section.rows.length - 1;
-                rowTools.children[2].disabled = section.rows.length >= 6;
-                rowTools.children[3].disabled = section.rows.length === 1;
+                rowTools.children[2].disabled = requiredNode(row.id) || section.rows.length >= 6;
+                rowTools.children[3].disabled = requiredNode(row.id) || section.rows.length === 1;
                 const currentPreset = Object.entries(presets).find(([, spans]) => spans.join(',') === row.columns.map(column => column.span).join(','))?.[0] || 'custom';
                 const composition = choiceField('Состав строки', currentPreset, [['one', '1 колонка'], ['two', '2 колонки поровну'], ['wideLeft', '2 колонки (2:1)'], ['wideRight', '2 колонки (1:2)'], ['three', '3 колонки'], ['four', '4 колонки'], ['custom', 'Свои пропорции']], key => {
                     if (!presets[key]) return;
@@ -687,7 +708,8 @@
                     });
                 }, 'preset');
                 composition.querySelector('option[value=custom]').disabled = true;
-                rowBody.append(rowTools, composition, responsiveRowFields(row));
+                rowBody.append(rowTools);
+                if (!requiredNode(row.id)) rowBody.append(composition, responsiveRowFields(row));
                 row.columns.forEach((column, columnIndex) => {
                     const columnEditor = el('section', { class: 'layout-column-editor', 'data-layout-node': column.id });
                     columnEditor.append(el('h4', {}, 'Колонка ' + (columnIndex + 1)), choiceField('Содержимое по высоте', column.align, [['top', 'Сверху'], ['center', 'По центру'], ['bottom', 'Снизу']], value => commit(() => { column.align = value; }, false), 'column-align'));
@@ -698,7 +720,7 @@
                         if (value === '') delete column.padding; else column.padding = Number(value);
                     }, false), 'column-padding'));
                     columnEditor.append(choiceField('Минимальная высота', column.min_height ?? 'auto', [['auto', 'По содержимому'], ['compact', 'Компактная'], ['regular', 'Обычная'], ['tall', 'Высокая']], value => commit(() => { column.min_height = value; }, false), 'column-min-height'));
-                    columnEditor.append(responsiveColumnFields(column));
+                    if (!requiredNode(column.id)) columnEditor.append(responsiveColumnFields(column));
                     const list = el('div', { class: 'layout-element-list', 'data-column-id': column.id });
                     column.elements.forEach(element => list.append(renderElement(element, column, opened)));
                     columnEditor.append(list, button('plus', 'Добавить элемент', () => openPicker(column.id), 'Добавить элемент'));
@@ -742,14 +764,21 @@
         if (type === 'form' || type==='quiz') Object.assign(element, {kind: 'inquiry', display: 'inline', trigger_label: 'Оставить заявку', title: 'Связаться с магазином', description: '', submit_label: 'Отправить', privacy_slug: 'privacy', consent_slug: '', enabled: true});
         if(type==='quiz') Object.assign(element,{title:'Квиз',trigger_label:'Открыть',submit_label:'Отправить ответы',questions:[{id:id('question'),title:'Новый вопрос',options:[{id:id('answer'),label:'Ответ 1'},{id:id('answer'),label:'Ответ 2'}]}]});
         if (type === 'promotion') Object.assign(element,{title:'Специальное предложение',text:'',coupon_code:'',button_label:'Смотреть товары',button_url:'',show_timer:true});
-        if(commit(() => {const at=column.elements.findIndex(item=>item.id===targetBefore);column.elements.splice(at<0?column.elements.length:at,0,element);}, true, element.id))dialog.close();
+        if (commit(() => {
+            const at = column.elements.findIndex(item => item.id === targetBefore);
+            column.elements.splice(at < 0 ? column.elements.length : at, 0, element);
+        })) {
+            selected = '';
+            dialog.close();
+            editor.dispatchEvent(new CustomEvent('appearance:layout-element-added', {detail:{key:element.id}}));
+        }
     };
     const library=dialog.querySelector('[data-layout-element-library]');dialog.append(library);dialog.querySelectorAll('.layout-picker-tabs,.layout-picker-content').forEach(node=>node.remove());library.replaceChildren();
-    Object.keys(labels).forEach(type => {
+    const pickerChoices = new Map(Object.keys(labels).filter(type => type !== 'product' && (!pageMode || type !== 'catalog')).map(type => {
         const choice = button(icons[type], labels[type], () => addElement(type), labels[type]);
         choice.dataset.layoutAddType = type;
-        library.append(choice);
-    });
+        return [type, choice];
+    }));
     const pickerContent=el('div',{class:'layout-picker-content'});pickerContent.append(library);dialog.append(pickerContent);
     dialog.querySelector('[data-layout-dialog-close]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
@@ -770,6 +799,7 @@
         doc.querySelectorAll('[data-layout-element]').forEach(element => {
             const tools = doc.createElement('div'); tools.className = 'layout-element-tools';
             for (const [action, image, title] of [['locate', 'locate-fixed', 'Показать в дереве'], ['edit', 'pencil', 'Редактировать элемент'], ['copy', 'copy', 'Копировать элемент'], ['delete', 'trash-2', 'Удалить элемент']]) {
+                if (action === 'delete' && requiredNode(element.dataset.layoutElement) || action === 'copy' && Object.hasOwn(commerceTypes, element.dataset.layoutType)) continue;
                 const tool = doc.createElement('button');tool.type = 'button';
                 tool.dataset.layoutAction = action; tool.title = title; tool.setAttribute('aria-label', title);
                 const imageNode = doc.createElement('img'); imageNode.src = `/assets/editor-icons/${image}.svg`; imageNode.alt = '';
@@ -822,6 +852,16 @@
         openPicker(column,index<0?before:siblings[index+1]?.id);
     });
     editor.addEventListener('appearance:layout-order', event => {
+        if (!pageMode && event.detail.commerce) {
+            const {surface, sections} = event.detail.commerce;
+            const anchor = sections.indexOf('shopsbox-system-' + surface);
+            if (anchor < 0) return;
+            commit(() => sections.forEach((key, index) => {
+                const section = locate(key)?.section;
+                if (section && index !== anchor) section.placement = index < anchor ? 'before' : 'after';
+            }));
+            return;
+        }
         if (pageMode && event.detail.sections) {
             const order=event.detail.sections,byId=new Map(state.sections.map(section=>[section.id,section]));
             commit(()=>{let cursor=0;state.sections=state.sections.map(section=>order.includes(section.id)?byId.get(order[cursor++]):section);});return;
@@ -838,12 +878,34 @@
         if(action==='add-section'){
             const section={id:id('section'),label:'Свободная секция',background:'',padding:null,rows:[newRow()]};
             const surface=pageMode?'page':editor.querySelector('[data-preview-surface]')?.value || 'home';
-            if(surface!=='home')Object.assign(section,{surface,placement:where?.section.placement || 'after',visibility:'first'});
+            const before = event.detail.before === true;
+            const position = requiredNode(where?.section.id) ? (before ? 'before' : 'after') : where?.section.placement || 'after';
+            if(surface!=='home')Object.assign(section,{surface,placement:position,visibility:'first'});
             if(pageMode)section.enabled=true;
-            if(commit(()=>{const at=state.sections.indexOf(where?.section);state.sections.splice(at<0?state.sections.length:at+1,0,section);} )&&!pageMode&&(where||event.detail.after)){const source=controlFor(event.detail.after || 'layout:'+where.section.id),created=controlFor('layout:'+section.id);source?.after(created);notify();}
+            if(commit(()=>{const at=state.sections.indexOf(where?.section);state.sections.splice(at<0?state.sections.length:at+(before?0:1),0,section);} )&&!pageMode&&(where||event.detail.after)){
+                const source=controlFor(event.detail.after || 'layout:'+where.section.id),created=controlFor('layout:'+section.id);
+                if (source && before && requiredNode(where?.section.id)) {
+                    // The system section has its own visual position, independent of the hidden controls.
+                    const last = [...options.querySelectorAll('[data-section-control]')].reverse().find(control => {
+                        const sibling = locate(control.dataset.sectionControl.replace(/^layout:/, ''))?.section;
+                        return sibling !== section && sibling?.surface === surface && sibling.placement === 'before';
+                    });
+                    (last || source).after(created);
+                } else if (source && requiredNode(where?.section.id)) {
+                    const first = [...options.querySelectorAll('[data-section-control]')].find(control => {
+                        const sibling = locate(control.dataset.sectionControl.replace(/^layout:/, ''))?.section;
+                        return sibling !== section && sibling?.surface === surface && !requiredNode(sibling.id) && sibling.placement !== 'before';
+                    });
+                    if (first) first.before(created); else source.after(created);
+                } else if (source) {
+                    if (before) source.before(created); else source.after(created);
+                }
+                notify();
+            }
             return;
         }
         if(!where)return;
+        if ((action === 'copy' || action === 'delete') && requiredNode(key)) return;
         if(action==='add-row'){
             commit(()=>{const rows=where.section.rows;rows.splice(where.row?rows.indexOf(where.row)+1:rows.length,0,newRow());});
             return;

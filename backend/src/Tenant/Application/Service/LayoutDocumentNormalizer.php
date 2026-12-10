@@ -12,6 +12,35 @@ final class LayoutDocumentNormalizer
     public const ICONS = ['arrow-down', 'arrow-left', 'arrow-right', 'arrow-up', 'camera-off', 'check', 'chevron-right', 'code', 'columns-2', 'copy', 'external-link', 'eye-off', 'eye', 'folder', 'grid-2x2', 'grip-vertical', 'heading', 'heart', 'history', 'image', 'layers', 'list', 'locate-fixed', 'lock-keyhole', 'message-circle', 'minus', 'monitor', 'mouse-pointer-2', 'panel-left', 'pencil', 'plus', 'redo-2', 'refresh-cw', 'settings-2', 'shopping-bag', 'shopping-cart', 'smartphone', 'tablet', 'ticket-percent', 'trash-2', 'type', 'undo-2', 'user-round', 'x', 'zoom-in'];
     private const PRESENTATIONAL_TYPES = ['list', 'quotation', 'alert', 'code', 'icon', 'description_list', 'table'];
     private const MEDIA_TYPES = ['panel', 'overlay', 'grid', 'gallery'];
+    private const COMMERCE_SURFACES = ['catalog', 'product'];
+
+    public static function withCommerceSections(array $document): array
+    {
+        $ids = array_column($document['sections'], 'id');
+        foreach (self::COMMERCE_SURFACES as $surface) {
+            $section = self::commerceSection($surface);
+            if (!in_array($section['id'], $ids, true)) $document['sections'][] = $section;
+        }
+        return $document;
+    }
+
+    public static function commerceSection(string $surface): array
+    {
+        if (!in_array($surface, self::COMMERCE_SURFACES, true)) throw new \InvalidArgumentException('Unknown commerce surface.');
+        $id = 'shopsbox-system-'.$surface;
+        return [
+            'id' => $id,
+            'label' => $surface === 'catalog' ? 'Каталог' : 'Карточка товара',
+            'surface' => $surface, 'placement' => 'after', 'visibility' => 'all',
+            'background' => '', 'padding' => 0,
+            'rows' => [[
+                'id' => $id.'-row', 'gap' => 24, 'columns' => [[
+                    'id' => $id.'-column', 'span' => 12, 'align' => 'top',
+                    'elements' => [['id' => $id.'-element', 'type' => $surface, 'align' => 'left']],
+                ]],
+            ]],
+        ];
+    }
 
     /** @param array<string, StoreMediaFileView> $images @param list<string> $productBlockIds */
     public function normalize(array $document, array $images, array $productBlockIds, bool $page = false, bool $allowH1 = false): array
@@ -28,28 +57,54 @@ final class LayoutDocumentNormalizer
         $elementCount = 0;
         $sections = [];
         $surfaceCounts = [];
-        foreach ($this->items($document['sections'] ?? [], $page ? 16 : 48) as $section) {
+        $homeCatalog = false;
+        $inputSections = $this->items($document['sections'] ?? [], $page ? 16 : 50);
+        $requiredIds = array_map(static fn (string $surface): string => 'shopsbox-system-'.$surface, self::COMMERCE_SURFACES);
+        $systemCount = count(array_filter($requiredIds, static fn (string $id): bool => in_array($id, array_column($inputSections, 'id'), true)));
+        if (count($inputSections) - $systemCount > 48) $this->invalid('Недопустимое число секций, строк, колонок или элементов.');
+        foreach ($inputSections as $section) {
             $surface = $this->choice($section['surface'] ?? ($page ? 'page' : 'home'), $page ? ['page'] : ['home', 'catalog', 'product']);
-            $surfaceCounts[$surface] = ($surfaceCounts[$surface] ?? 0) + 1;
-            if ($surfaceCounts[$surface] > 16) $this->invalid('На каждой странице может быть не больше 16 дополнительных секций.');
             $sectionId = $this->id($section, $seen);
+            $systemId = 'shopsbox-system-'.$surface;
+            $required = in_array($surface, self::COMMERCE_SURFACES, true) && $sectionId === $systemId;
+            $foundComponent = false;
+            if (!$required) {
+                $surfaceCounts[$surface] = ($surfaceCounts[$surface] ?? 0) + 1;
+                if ($surfaceCounts[$surface] > 16) $this->invalid('На каждой странице может быть не больше 16 дополнительных секций.');
+            }
+            $this->checkSystemId($sectionId, $required);
             $rows = [];
             foreach ($this->items($section['rows'] ?? [], 6, 1) as $row) {
                 $rowId = $this->id($row, $seen);
+                $systemRow = $required && $rowId === $systemId.'-row';
+                $this->checkSystemId($rowId, $systemRow);
                 $columns = [];
                 $width = 0;
                 foreach ($this->items($row['columns'] ?? [], 4, 1) as $column) {
                     $columnId = $this->id($column, $seen);
+                    $systemColumn = $systemRow && $columnId === $systemId.'-column';
+                    $this->checkSystemId($columnId, $systemColumn);
                     $span = $column['span'] ?? 12;
                     if (!is_int($span) || $span < 1 || $span > 12) $this->invalid('Некорректная ширина колонки.');
+                    if ($systemColumn && ($span !== 12 || !empty($column['responsive']))) $this->invalid('Обязательному элементу нужна видимая колонка на всю ширину.');
                     $width += $span;
                     $elements = [];
                     foreach ($this->items($column['elements'] ?? [], 12) as $element) {
-                        if (++$elementCount > 100) $this->invalid('В макете может быть не больше 100 элементов.');
                         $elementId = $this->id($element, $seen);
-                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES));
+                        $type = $this->choice($element['type'] ?? null, array_merge(['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'contacts', 'html', 'divider', 'form', 'quiz', 'promotion'], self::PRESENTATIONAL_TYPES, self::MEDIA_TYPES, self::COMMERCE_SURFACES));
+                        $systemElement = $systemColumn && $elementId === $systemId.'-element' && $type === $surface;
+                        $this->checkSystemId($elementId, $systemElement);
+                        if (!$systemElement && ++$elementCount > 100) $this->invalid('В макете может быть не больше 100 элементов.');
                         $value = ['id' => $elementId, 'type' => $type, 'align' => $this->choice($element['align'] ?? 'left', ['left', 'center', 'right'])];
-                        if ($type === 'heading' || $type === 'text') {
+                        if (in_array($type, self::COMMERCE_SURFACES, true)) {
+                            if ($systemElement) {
+                                $foundComponent = true;
+                                $elements[] = $value;
+                                continue;
+                            }
+                            if ($type !== 'catalog' || $surface !== 'home' || $homeCatalog) $this->invalid('Дополнительный каталог можно добавить только один раз на главной.');
+                            $homeCatalog = true;
+                        } elseif ($type === 'heading' || $type === 'text') {
                             $value['text'] = $this->text($element['text'] ?? '', $type === 'heading' ? 160 : 5000);
                             $value['color'] = $this->color($element['color'] ?? '');
                             $value['size'] = $this->choice($element['size'] ?? 'normal', ['small', 'normal', 'large']);
@@ -163,6 +218,7 @@ final class LayoutDocumentNormalizer
                     if ($responsive !== []) $rows[array_key_last($rows)]['responsive'] = $responsive;
                 }
             }
+            if ($required && !$foundComponent) $this->invalid('Обязательный элемент страницы нельзя удалить или перенести.');
             $sections[] = [
                 'id' => $sectionId, 'label' => $this->text($section['label'] ?? 'Секция', 80),
                 'background' => $this->color($section['background'] ?? ''),
@@ -194,7 +250,7 @@ final class LayoutDocumentNormalizer
             if ($surface !== 'home') {
                 $sections[array_key_last($sections)]['surface'] = $surface;
                 $sections[array_key_last($sections)]['placement'] = $this->choice($section['placement'] ?? 'after', ['before', 'after']);
-                $sections[array_key_last($sections)]['visibility'] = $this->choice($section['visibility'] ?? 'first', ['first', 'all']);
+                $sections[array_key_last($sections)]['visibility'] = $required ? 'all' : $this->choice($section['visibility'] ?? 'first', ['first', 'all']);
             }
             if ($page) {
                 if (array_key_exists('enabled', $section) && !is_bool($section['enabled'])) $this->invalid('Некорректная видимость секции.');
@@ -203,6 +259,13 @@ final class LayoutDocumentNormalizer
         }
 
         return ['version' => 1, 'sections' => $sections];
+    }
+
+    private function checkSystemId(string $id, bool $isRequired): void
+    {
+        if (!$isRequired && preg_match('/^shopsbox-system-(catalog|product)(-(row|column|element))?$/D', $id)) {
+            $this->invalid('Обязательный элемент страницы нельзя перенести.');
+        }
     }
 
     private function presentationalElement(string $type, array $element): array

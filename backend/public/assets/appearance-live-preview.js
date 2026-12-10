@@ -91,7 +91,7 @@
         frame.classList.add('is-ready');
         document.querySelectorAll('[data-storefront-section]').forEach(section => {
             const name = section.dataset.storefrontSection;
-            if (['header','footer'].includes(name)) {
+            if (['header','footer'].includes(name) || section.closest('[data-layout-element]')) {
                 section.classList.remove('is-builder-section','is-builder-selected');
                 section.querySelector(':scope > .builder-section-tools')?.remove();
                 return;
@@ -103,7 +103,8 @@
             toolbar.className = 'builder-section-tools';
             toolbar.setAttribute('aria-label', 'Управление блоком');
             const freeHero = name === 'hero' && form.elements.home_layout?.value === 'free';
-            const actions = name.startsWith('layout:')?['edit','copy','delete']:freeHero ? ['edit','hide'] : ['hero', 'header', 'footer', 'catalog', 'product'].includes(name) ? ['edit'] : ['edit', 'hide'];
+            const required = ['layout:shopsbox-system-catalog', 'layout:shopsbox-system-product'].includes(name);
+            const actions = required ? ['edit'] : name.startsWith('layout:') ? ['edit','copy','delete'] : freeHero ? ['edit','hide'] : ['hero', 'header', 'footer', 'catalog', 'product'].includes(name) ? ['edit'] : ['edit', 'hide'];
             const icons = { copy:'copy',delete:'trash-2', edit: 'pencil', hide: 'eye-off' };
             const labels = { copy:'Копировать секцию',delete:'Удалить секцию', edit: 'Редактировать блок', hide: 'Скрыть блок' };
             actions.forEach(action => {
@@ -128,7 +129,14 @@
             document.documentElement.dataset.builderReady = '1';
             document.addEventListener('click', event => {
                 const pagination = event.target.closest('.catalog-pagination a');
-                if (pagination) { event.preventDefault(); previewPage = Number(new URL(pagination.href).searchParams.get('page') || 1); scrollY = 0; schedule(true); return; }
+                if (pagination) {
+                    event.preventDefault();
+                    if (surface.value === 'catalog') {
+                        previewPage = Number(new URL(pagination.href).searchParams.get('page') || 1);
+                        scrollY = 0; schedule(true);
+                    }
+                    return;
+                }
                 if (event.target.closest('[data-layout-element]')) return;
                 const action = event.target.closest('[data-builder-action]')?.dataset.builderAction;
                 const name = event.target.closest('[data-header-module]')?.dataset.headerModule || event.target.closest('[data-storefront-section]')?.dataset.storefrontSection;

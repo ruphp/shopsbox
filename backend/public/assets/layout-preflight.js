@@ -3,6 +3,8 @@
     Object.assign(types,{list:'Список',quotation:'Цитата',alert:'Уведомление',code:'Код',icon:'Иконка',description_list:'Список описаний',table:'Таблица'});
     Object.assign(types,{panel:'Панель',overlay:'Изображение с наложением',grid:'Сетка карточек',gallery:'Галерея'});
     Object.assign(types,{contacts:'Контакты магазина'});
+    Object.assign(types,{catalog:'Каталог товаров',product:'Товар и покупка'});
+    const requiredSection = key => /^shopsbox-system-(catalog|product)$/.test(key);
     const invalid = () => [{ code: 'invalid_document', severity: 'error', message: 'Не удалось прочитать макет. Обновите редактор.', node: '', section: '', surface: '', field: '' }];
     const safeLink = value => {
         if (!value) return true;
@@ -12,17 +14,19 @@
         try { return Boolean(new URL(value).hostname); } catch { return false; }
     };
     const scan = (document, enabled = null) => {
-        if (document?.version !== 1 || !Array.isArray(document.sections) || document.sections.length > 48) return invalid();
+        if (document?.version !== 1 || !Array.isArray(document.sections) || document.sections.length > 50 || document.sections.filter(section => !requiredSection(section?.id)).length > 48) return invalid();
         const issues = []; let count = 0;
         for (const section of document.sections) {
             if (!section || !Array.isArray(section.rows)) return invalid();
-            if (section.enabled === false || (enabled && !enabled.includes('layout:' + section.id))) continue;
+            const required = requiredSection(section.id);
+            if (!required && (section.enabled === false || (enabled && !enabled.includes('layout:' + section.id)))) continue;
             for (const row of section.rows) {
                 if (!row || !Array.isArray(row.columns)) return invalid();
                 for (const column of row.columns) {
                     if (!column || !Array.isArray(column.elements)) return invalid();
                     for (const element of column.elements) {
-                        if (!element || typeof element.id !== 'string' || !Object.hasOwn(types, element.type) || ++count > 100) return invalid();
+                        if (!element || typeof element.id !== 'string' || !Object.hasOwn(types, element.type)) return invalid();
+                        if (!(required && element.id === section.id + '-element') && ++count > 100) return invalid();
                         const text = key => typeof element[key] === 'string' ? element[key].trim() : '';
                         const add = (code, message, field, severity = 'warning') => issues.push({ code, message, field, severity, node: element.id, section: typeof section.label === 'string' && section.label ? section.label : 'Секция', surface: section.surface || 'home', type: types[element.type] });
                         if (['heading', 'text'].includes(element.type) && !text('text')) add('empty_text', element.type === 'heading' ? 'Пустой заголовок.' : 'Пустой текстовый элемент.', 'text');

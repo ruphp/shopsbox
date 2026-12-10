@@ -16,7 +16,9 @@
     <link rel="stylesheet" href="/assets/storefront-merchandising.css?v=20261209">
     {% if store.themeSettings.commerce_templates.catalog.favorites_enabled|default(false) %}<link rel="stylesheet" href="/assets/storefront-favorites.css?v=20261209">{% endif %}
     {% if store.themeSettings.design_tokens|default([]) is not empty %}<link rel="stylesheet" href="/assets/store-design.css?v=20261209-carousel-mobile">{% endif %}
-    {% if store.themeSettings.layout_document.sections|default([]) is not empty %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261210-native-content"><link rel="stylesheet" href="/assets/layout-media-elements.css?v=20261210-native-content">{% endif %}
+    {% set hasAuthoredLayout = store.themeSettings.layout_document.sections|default([]) is not empty %}
+    {% if hasAuthoredLayout or commerceLayout|default(false) %}<link rel="stylesheet" href="/assets/layout-blocks.css?v=20261210-native-content">{% endif %}
+    {% if hasAuthoredLayout %}<link rel="stylesheet" href="/assets/layout-media-elements.css?v=20261210-native-content">{% endif %}
     <link rel="stylesheet" href="/assets/storefront-compositions.css?v=20261210">
 {% endblock %}
 

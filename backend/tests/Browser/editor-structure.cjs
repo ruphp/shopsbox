@@ -147,7 +147,7 @@ const drag = async (page, source, target) => {
             assert.equal(await dialog.locator('[role=tab],[data-layout-picker-tab],[data-layout-preset-element]').count(), 0, 'Add Element has types only, no presets tabs');
             assert.equal(await dialog.locator('[data-ready-section],[data-ready-page]').count(), 0);
             const types = await dialog.locator('[data-layout-add-type]').evaluateAll(nodes => nodes.map(node => node.dataset.layoutAddType));
-            assert.deepEqual(types.sort(), ['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'form', 'quiz', 'promotion', 'html', 'divider', 'list', 'quotation', 'alert', 'code', 'icon', 'description_list', 'table', 'panel', 'overlay', 'grid', 'gallery', 'contacts'].sort(), 'All 24 native element types, no ready-content choices');
+            assert.deepEqual(types.sort(), ['heading', 'text', 'image', 'button', 'products', 'categories', 'accordion', 'form', 'quiz', 'promotion', 'html', 'divider', 'list', 'quotation', 'alert', 'code', 'icon', 'description_list', 'table', 'panel', 'overlay', 'grid', 'gallery', 'contacts', 'catalog'].sort(), 'Supported Home element types, no ready-content choices');
             return dialog;
         };
         for (const [type, field] of [['heading', 'text'], ['text', 'text'], ['button', 'label'], ['html', 'html']]) {
@@ -276,10 +276,12 @@ const drag = async (page, source, target) => {
         const destinationColumn = destination.rows[0].columns[0].id;
         let dialog = await openAdd(destinationColumn);
         await changed(page, () => dialog.locator('[data-layout-add-type=products]').click());
+        await page.locator('[data-structure-column="' + destinationColumn + '"] .structure-element-handle').getByText('Товары', {exact:true}).click();
         const configure = page.getByRole('button', { name: 'Настроить подборку', exact: true });
         await configure.waitFor({ state: 'visible' });
         await configure.click();
         assert.equal(await page.locator('[data-config-section^="product:"]:visible').count(), 1, 'Product source opens its real configuration');
+        assert.equal(await page.getByText('Наименование подборки', {exact:true}).isVisible(), true);
         await tree(page);
 
         for (const width of [1440, 390, 320]) {

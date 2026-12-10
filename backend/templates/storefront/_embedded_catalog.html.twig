@@ -1,0 +1,2 @@
+{% set catalogView = template_catalog_view(store, appearanceCanvas|default(false) or ownerPreview|default(false)) %}
+{% include 'storefront/_catalog_component.html.twig' with {view: catalogView, page_title: 'Каталог товаров', embeddedCatalog: true} %}

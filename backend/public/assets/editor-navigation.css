@@ -96,6 +96,8 @@ body:has([data-navigation-ready]) { overflow: hidden; }
 .structure-insert:hover, .structure-add-row:hover, .structure-section-insert:hover { background:#3696f3 !important; }
 .structure-add-row { right:-23px; bottom:0; }
 .structure-section-insert { left:0; bottom:7px; }
+.structure-section-insert-before { top:-7px; bottom:auto; }
+[data-structure-locked] > :is(.structure-element-handle,.structure-row-handle.icon-button) { cursor:pointer; }
 .structure-column-head, .structure-row-handle { opacity:0; pointer-events:none; }
 .navigation-tree-section:is(:hover,:focus-within,.structure-touch-active) > .structure-section-insert,
 .navigation-tree-section.has-structure:is(:hover,:focus-within,.structure-touch-active) > .navigation-tree-heading > .icon-button,

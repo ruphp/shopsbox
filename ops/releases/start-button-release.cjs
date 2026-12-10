@@ -49,6 +49,33 @@ profiles.builderControls={
  healthPaths:['/templates/demo/flowers--flower-market'],
 };
 profiles.builderControls.healthAssets=profiles.builderControls.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
+profiles.builderCommerce={
+ base:'74d66b8eac529d02ba6b746202716a13feda6c40',prefix:'shopsbox-builder-commerce',baseCount:936,count:937,maintenance:true,
+ files:[
+  'backend/public/assets/appearance-live-preview.js',
+  'backend/public/assets/editor-navigation.css',
+  'backend/public/assets/editor-navigation.js',
+  'backend/public/assets/layout-editor.js',
+  'backend/public/assets/layout-preflight.js',
+  'backend/public/assets/layout-structure.js',
+  'backend/public/assets/page-layout-editor.js',
+  'backend/src/Storefront/Presentation/Twig/TemplateSectionsExtension.php',
+  'backend/src/Tenant/Application/Service/LayoutDocumentNormalizer.php',
+  'backend/src/Tenant/Application/Service/LegacyThemeLayoutConverter.php',
+  'backend/templates/storefront/_catalog_component.html.twig',
+  'backend/templates/storefront/_embedded_catalog.html.twig',
+  'backend/templates/storefront/_layout.html.twig',
+  'backend/templates/storefront/_layout_section.html.twig',
+  'backend/templates/storefront/home.html.twig',
+  'backend/templates/storefront/product.html.twig',
+  'backend/templates/storefront/products.html.twig',
+  'backend/templates/tenant/_appearance_product_block.html.twig',
+  'backend/templates/tenant/store_appearance.html.twig',
+ ],
+ newFiles:['backend/templates/storefront/_embedded_catalog.html.twig'],
+ healthPaths:['/templates/demo/flowers--flower-market','/templates/demo/flowers--flower-market/products','/templates/demo/flowers--flower-market/products/rozy-tihoye-priznanie'],
+};
+profiles.builderCommerce.healthAssets=profiles.builderCommerce.files.filter(file=>file.startsWith('backend/public/')).map(file=>file.slice('backend/public'.length));
 const resolveAutoloadVerifier=profile=>{const file=profile.autoloadVerifier??'verify-guided-launch-autoload.php';if(typeof file!=='string'||!/^verify-[a-z0-9-]+-autoload\.php$/.test(file))throw Error('Invalid autoload verifier');return file;};
 const assertReleaseManifest=profile=>{
  if(profile.manifestFinalized===false)throw Error('Release manifest is not finalized; regenerate native-builder-files.json after the candidate commit');

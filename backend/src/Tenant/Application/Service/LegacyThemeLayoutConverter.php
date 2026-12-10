@@ -80,11 +80,6 @@ final class LegacyThemeLayoutConverter
             throw new \DomainException('Главную нельзя преобразовать без потери данных: '.$error->getMessage(), 0, $error);
         }
 
-        $count = 0;
-        foreach ($document['sections'] as $section) foreach ($section['rows'] as $row) foreach ($row['columns'] as $column) $count += count($column['elements']);
-        $homeCount = count(array_filter($document['sections'], static fn (array $section): bool => ($section['surface'] ?? 'home') === 'home'));
-        if ($homeCount > 16 || $count > 100) throw new \DomainException('Для преобразования нужно не больше 16 секций главной и 100 элементов.');
-
         // All legacy content, inactive block settings and merchant-owned data remain recoverable.
         return array_replace($theme, ['home_layout' => 'free', 'sections' => $sections, 'layout_document' => $document]);
     }

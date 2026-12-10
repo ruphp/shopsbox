@@ -67,6 +67,10 @@
                 entry?.classList.add('navigation-tree-highlight');
                 entry?.scrollIntoView({block:'center',behavior:'smooth'});
             },{signal:events.signal});
+            root.addEventListener('appearance:layout-element-added', event => {
+                if (selection !== 'tree') show('tree');
+                tree.querySelector(`[data-structure-element="${event.detail.key}"] .structure-element-handle`)?.focus();
+            }, {signal:events.signal});
             root.addEventListener('appearance:open-ready-library',event=>api.readySectionLibrary.open(root,event.detail?.after || ''),{signal:events.signal});
             root.querySelector('[data-page-node-tabs]').addEventListener('click', event => { const button = event.target.closest('[data-navigation-tab]'); if (button) { tab = button.dataset.navigationTab; renderFields(); } });
             root.querySelector('[data-page-node-tabs]').addEventListener('keydown', event => {

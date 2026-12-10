@@ -1,5 +1,6 @@
 {% extends 'storefront/_layout.html.twig' %}
 {% set store = view.store %}
+{% set commerceLayout = true %}
 {% set page_title = view.selectedCategory ? view.selectedCategory.name : 'Товары' %}
 {% block stylesheets %}{{ parent() }}<link rel="stylesheet" href="/assets/catalog-filters.css?v=20261209">{% endblock %}
 {% block title %}{{ page_title }}{{ view.page > 1 ? ' - Страница ' ~ view.page : '' }} - {{ store.name }}{% endblock %}
@@ -10,12 +11,11 @@
 {% block canonical_url %}{{ (app.request.attributes.has('storefront_host_slug') ? app.request.schemeAndHttpHost : site_public_base_url) ~ app.request.pathInfo ~ view.criteria.queryString(view.page) }}{% endblock %}
 {% block storefront_content %}
     {% set templateSections = template_sections(store, 'catalog', view.page) %}
-    {% set layoutProductBlocks = template_product_blocks(store, templateSections) %}
+    {% set commerceSection = template_commerce_section(store, 'catalog') %}
+    {% set layoutProductBlocks = template_product_blocks(store, templateSections|merge([commerceSection])) %}
     <div class="storefront-page" data-commerce-page="catalog" data-first-sections-ready="{{ view.page == 1 ? '1' : '0' }}">
         {% include 'storefront/_template_sections.html.twig' with {placement: 'before'} %}
-        <div class="wrap commerce-frame">
-            {% include 'storefront/_catalog_component.html.twig' %}
-        </div>
+        {% include 'storefront/_layout_section.html.twig' with {layoutSection: commerceSection, catalogComponentView: view} %}
         {% include 'storefront/_template_sections.html.twig' with {placement: 'after'} %}
     </div>
     {% if not appearanceCanvas|default(false) %}<script src="/assets/catalog-pagination.js?v=20261209-filters" defer></script>{% endif %}
